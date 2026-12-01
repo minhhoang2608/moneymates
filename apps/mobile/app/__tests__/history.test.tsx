@@ -204,7 +204,16 @@ describe("Lịch sử screen", () => {
 
   it("AC2/AC3: status bar content is dark", async () => {
     await renderHistory();
-    expect(StatusBar).toHaveBeenCalledWith(expect.objectContaining({ style: "dark" }), undefined);
+    expect(StatusBar).toHaveBeenLastCalledWith(expect.objectContaining({ style: "dark" }), undefined);
+  });
+
+  it.each([
+    ["/", "dark"],
+    ["/scan", "light"],
+    ["/bill", "light"],
+  ])("status bar content on %s is %s", async (initialUrl, style) => {
+    await renderRouter("./app", { initialUrl });
+    expect(StatusBar).toHaveBeenLastCalledWith(expect.objectContaining({ style }), undefined);
   });
 });
 

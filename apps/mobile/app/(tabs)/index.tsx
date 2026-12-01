@@ -56,7 +56,7 @@ export default function OverviewScreen() {
 
   const o = data?.overview;
   const topTotal = o ? o.top.reduce((a, c) => a + c.amount, 0) : 0;
-  const otherAmount = o ? Math.max(0, o.expenseTotal - o.myShareTotal - topTotal) : 0;
+  const otherAmount = o ? Math.max(0, o.expenseTotal - topTotal) : 0;
   const bannerParts =
     o && o.alert === "down" ? vi.overview.bannerDownParts(o.percent) : vi.overview.bannerUpParts(o?.percent ?? 0);
   const legendRows = o

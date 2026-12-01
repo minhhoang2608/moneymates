@@ -438,7 +438,7 @@ export const vi = {
     topCategories: "Top danh mục",
     seeAll: "Xem tất cả",
     statsLink: "Thống kê",
-    topEmpty: "Chưa có khoản chi cá nhân trong tháng này",
+    topEmpty: "Chưa có khoản chi trong tháng này",
   },
   stats: {
     title: "Thống kê",

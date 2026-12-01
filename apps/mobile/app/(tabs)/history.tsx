@@ -1,4 +1,3 @@
-import { StatusBar } from "expo-status-bar";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -156,7 +155,6 @@ export default function HistoryScreen() {
 
   return (
     <View style={styles.root} testID="screen-history">
-      <StatusBar style="dark" />
       <Text style={styles.title}>{vi.history.title}</Text>
       <TextInput
         testID="history-search"
