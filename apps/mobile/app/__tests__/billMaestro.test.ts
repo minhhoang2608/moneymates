@@ -15,6 +15,15 @@ describe("bill maestro flows", () => {
     expect(src.trimEnd().endsWith('- assertVisible: "−345.000đ"')).toBe(true);
   });
 
+  it("bill-fill-form clears the History month filter before asserting the saved bill", () => {
+    const src = read("bill-fill-form");
+    const history = src.indexOf('id: "screen-history"');
+    const clear = src.indexOf('id: "history-clear-filters"');
+    expect(history).toBeGreaterThan(-1);
+    expect(clear).toBeGreaterThan(history);
+    expect(clear).toBeLessThan(src.lastIndexOf('"Bánh căn Nhà Chung"'));
+  });
+
   it.each(FLOWS)("%s waits on the bill-done id, not heading text", (f) => {
     const src = read(f);
     expect(src).toMatch(/extendedWaitUntil:\s*\n\s*visible:\s*\n\s*id: "bill-done"/);
