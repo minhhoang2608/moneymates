@@ -133,44 +133,55 @@ export default function OverviewScreen() {
 
             <EntryButtons />
 
-            {o && o.top.length > 0 ? (
+            {o ? (
               <Animated.View style={styles.card} testID="overview-top" {...fade}>
                 <View style={styles.cardHead}>
                   <Text style={styles.cardTitle}>{vi.overview.topCategories}</Text>
-                  <PressableScale testID="overview-stats-link" onPress={() => router.push("/stats")}>
+                  <PressableScale
+                    testID="overview-stats-link"
+                    onPress={() => router.push({ pathname: "/stats", params: { month: data.month } })}
+                  >
                     <Text style={styles.link}>{vi.overview.statsLink}</Text>
                   </PressableScale>
                 </View>
-                <View style={styles.stack}>
-                  {bar.map((amount, i) => (
-                    <View
-                      key={i}
-                      style={{ flex: amount, backgroundColor: chartColors[Math.min(i, chartColors.length - 1)] }}
-                    />
-                  ))}
-                </View>
-                <View style={styles.legend}>
-                  {legendRows.map((row, r) => (
-                    <View key={r} style={styles.legendRow}>
-                      {row.map((c, j) => {
-                        const i = r * 2 + j;
-                        return (
-                          <View key={c.category} style={styles.legendCell} testID={`overview-top-${i}`}>
-                            <View
-                              style={[
-                                styles.dot,
-                                { backgroundColor: chartColors[Math.min(i, chartColors.length - 1)] },
-                              ]}
-                            />
-                            <Text style={styles.legendName}>{c.category}</Text>
-                            <Text style={styles.legendAmount}>{formatCompactVnd(c.amount)}</Text>
-                          </View>
-                        );
-                      })}
-                      {row.length < 2 ? <View style={styles.legendCell} /> : null}
+                {o.top.length === 0 ? (
+                  <Text style={styles.empty} testID="overview-top-empty">
+                    {vi.overview.topEmpty}
+                  </Text>
+                ) : (
+                  <>
+                    <View style={styles.stack}>
+                      {bar.map((amount, i) => (
+                        <View
+                          key={i}
+                          style={{ flex: amount, backgroundColor: chartColors[Math.min(i, chartColors.length - 1)] }}
+                        />
+                      ))}
                     </View>
-                  ))}
-                </View>
+                    <View style={styles.legend}>
+                      {legendRows.map((row, r) => (
+                        <View key={r} style={styles.legendRow}>
+                          {row.map((c, j) => {
+                            const i = r * 2 + j;
+                            return (
+                              <View key={c.category} style={styles.legendCell} testID={`overview-top-${i}`}>
+                                <View
+                                  style={[
+                                    styles.dot,
+                                    { backgroundColor: chartColors[Math.min(i, chartColors.length - 1)] },
+                                  ]}
+                                />
+                                <Text style={styles.legendName}>{c.category}</Text>
+                                <Text style={styles.legendAmount}>{formatCompactVnd(c.amount)}</Text>
+                              </View>
+                            );
+                          })}
+                          {row.length < 2 ? <View style={styles.legendCell} /> : null}
+                        </View>
+                      ))}
+                    </View>
+                  </>
+                )}
               </Animated.View>
             ) : null}
 
