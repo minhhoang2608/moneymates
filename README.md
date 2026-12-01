@@ -25,10 +25,11 @@ MoneyMates là ứng dụng quản lý chi tiêu dành cho người Việt. Bạ
 
 MoneyMates đang trong giai đoạn thử nghiệm, **chưa có trên Google Play và App Store**. Hiện có bản APK thử nghiệm cho Android (máy 64-bit):
 
-1. Đăng nhập GitHub và mở trang [Nightly APK](../../actions/workflows/nightly-apk.yml).
-2. Chọn lần chạy thành công mới nhất, tải `moneymates-apk` ở mục **Artifacts** (mỗi bản được giữ 7 ngày).
-3. Giải nén, chép file `.apk` vào điện thoại và mở để cài.
-4. Nếu Android hỏi, cho phép cài app từ nguồn này. Google Play Protect có thể cảnh báo vì app có tính năng đọc thông báo ngân hàng (mặc định tắt). Bạn chỉ nên cài file tải từ chính trang này.
+1. Trên điện thoại, mở trang [Releases](../../releases) và chọn bản mới nhất ở trên cùng.
+2. Tải file `.apk` ở mục **Assets**, rồi mở file để cài.
+3. Nếu Android hỏi, cho phép cài app từ nguồn này. Google Play Protect có thể cảnh báo vì app có tính năng đọc thông báo ngân hàng (mặc định tắt). Bạn chỉ nên cài file tải từ chính trang này.
+
+Bản thử nghiệm ký bằng khoá debug. Bản chính thức sau này dùng khoá khác, nên có thể phải gỡ bản cũ rồi cài lại, và gỡ app sẽ mất dữ liệu.
 
 Bản dùng thử cho iPhone chưa được phát hành.
 
