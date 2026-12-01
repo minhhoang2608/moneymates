@@ -8,6 +8,14 @@
   Quét QR, trả tiền và ghi chi tiêu trong một lần. Đi chơi nhóm thì chia tiền rõ ràng, đòi tiền bằng mã QR.
 </p>
 
+## Video hướng dẫn
+
+VIDEO_URL
+
+_Video dài 2 phút 50 giây, không có tiếng. Hình minh hoạ dùng dữ liệu mẫu, giao diện thực tế có thể khác đôi chút._
+
+## Giới thiệu
+
 MoneyMates là ứng dụng quản lý chi tiêu dành cho người Việt. Bạn quét mã VietQR, MoneyMates ghi lại khoản chi rồi mở app ngân hàng để bạn chuyển tiền, nên không phải nhập lại lần nữa. Dữ liệu chi tiêu lưu trên điện thoại của bạn, không cần tạo tài khoản.
 
 > MoneyMates không giữ tiền và không chuyển tiền thay bạn. Việc chuyển khoản luôn do bạn xác nhận trong app ngân hàng hoặc ví.
