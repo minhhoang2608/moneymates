@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { StatusBar } from "expo-status-bar";
+import { setStatusBarStyle } from "expo-status-bar";
 import { StyleSheet } from "react-native";
 import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 
@@ -13,7 +13,7 @@ import { catId } from "@/testing/repoTestUtils";
 
 jest.mock("expo-status-bar", () => ({
   ...jest.requireActual("expo-status-bar"),
-  StatusBar: jest.fn(() => null),
+  setStatusBarStyle: jest.fn(),
 }));
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
 jest.mock("@/db/DatabaseProvider", () => ({
@@ -204,7 +204,7 @@ describe("Lịch sử screen", () => {
 
   it("AC2/AC3: status bar content is dark", async () => {
     await renderHistory();
-    expect(StatusBar).toHaveBeenLastCalledWith(expect.objectContaining({ style: "dark" }), undefined);
+    expect(setStatusBarStyle).toHaveBeenLastCalledWith("dark");
   });
 
   it.each([
@@ -213,7 +213,7 @@ describe("Lịch sử screen", () => {
     ["/bill", "light"],
   ])("status bar content on %s is %s", async (initialUrl, style) => {
     await renderRouter("./app", { initialUrl });
-    expect(StatusBar).toHaveBeenLastCalledWith(expect.objectContaining({ style }), undefined);
+    await waitFor(() => expect(setStatusBarStyle).toHaveBeenLastCalledWith(style));
   });
 });
 

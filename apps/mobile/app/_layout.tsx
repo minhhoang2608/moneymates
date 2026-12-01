@@ -7,7 +7,7 @@ import {
   useFonts,
 } from "@expo-google-fonts/inter";
 import { Stack, usePathname } from "expo-router";
-import { StatusBar } from "expo-status-bar";
+import { setStatusBarStyle } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { Toast } from "@/components/Toast";
@@ -50,12 +50,12 @@ export default function RootLayout() {
   const pathname = usePathname();
   useEffect(() => {
     setCurrentPath(pathname);
+    setStatusBarStyle(DARK_SCREENS.includes(pathname) ? "light" : "dark");
   }, [pathname]);
   if (!loaded && !error) return null;
 
   return (
     <QueryProvider>
-      <StatusBar style={DARK_SCREENS.includes(pathname) ? "light" : "dark"} />
       <DatabaseProvider>
         <RepositoriesProvider>
           <BankNotificationWiring />
