@@ -1,6 +1,9 @@
 import { alertLevel, type AlertLevel } from "./alert";
+import { categoryBreakdown } from "./breakdown";
 import { monthTotals, type MyShare, type StatTxn } from "./monthTotals";
-import { topCategories, type CategoryTotal } from "./topCategories";
+import type { CategoryTotal } from "./topCategories";
+
+const TOP_COUNT = 4;
 
 export type OverviewTxn = StatTxn & { categoryId?: string | null };
 
@@ -13,6 +16,7 @@ export type Overview = {
   alert: AlertLevel;
   /** Integer percent difference vs last month (absolute value, rounded); 0 when last month is 0. */
   percent: number;
+  /** Largest categories, personal expenses plus my share of group expenses (same rules as Thống kê). */
   top: CategoryTotal[];
 };
 
@@ -41,16 +45,10 @@ export function buildOverview(input: {
   const cur = monthTotals(txns, myShares, month);
   const last = monthTotals(lastTxns, lastMyShares, prevMonthKey(month));
   const myShareTotal = monthTotals([], myShares, month).expenseTotal;
-  const top = topCategories(
-    txns
-      .filter((t) => !t.groupId)
-      .map((t) => ({
-        type: t.type,
-        amount: t.amount,
-        category: t.categoryId ? (categoryNames[t.categoryId] ?? null) : null,
-      })),
-    4,
-  );
+  const top = categoryBreakdown({ txns, myShares, month, kind: "expense", categoryNames })
+    .items.filter((c) => c.amount > 0)
+    .slice(0, TOP_COUNT)
+    .map(({ category, amount }) => ({ category, amount }));
   return {
     expenseTotal: cur.expenseTotal,
     incomeTotal: cur.incomeTotal,

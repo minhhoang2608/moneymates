@@ -171,9 +171,7 @@ describe("Tổng quan screen", () => {
   it("a month without expenses still shows the Thống kê link", async () => {
     await add(50_000, "2026-10-05T03:00:00Z");
     await renderOverview();
-    expect(await screen.findByTestId("overview-top-empty")).toHaveTextContent(
-      "Chưa có khoản chi cá nhân trong tháng này",
-    );
+    expect(await screen.findByTestId("overview-top-empty")).toHaveTextContent("Chưa có khoản chi trong tháng này");
     await fireEvent.press(screen.getByTestId("overview-stats-link"));
     await screen.findByTestId("screen-stats");
   });
@@ -229,12 +227,38 @@ describe("Tổng quan screen", () => {
       splitMode: "equal",
       shares: ids.map((memberId) => ({ memberId })),
       occurredAt: "2026-11-10T03:00:00Z",
+      categoryId: catId("Ăn uống", "expense"),
     });
     await renderOverview();
     await waitFor(() => expect(text("overview-expense")).toBe("250.000đ"));
     expect(screen.getByTestId("overview-group-share")).toBeTruthy();
-    expect(screen.getByTestId("overview-top-empty")).toBeTruthy();
     expect(screen.getByTestId("overview-stats-link")).toBeTruthy();
+    expect(screen.queryByTestId("overview-top-empty")).toBeNull();
+    expect(screen.getAllByTestId(/^overview-top-\d/)).toHaveLength(1);
+    expect(screen.getByTestId("overview-top-0")).toHaveTextContent(/^Ăn uống/);
+  });
+
+  it("switching months updates Top danh mục, also between an empty and a group-only month", async () => {
+    const db = global.__OVERVIEW_TEST_DB__ as unknown as AnyDb;
+    const g = await createGroupRepository(db).createGroup({ name: "Đà Lạt", members: ["An", "Bình", "Chi"] });
+    const ids = g.members.map((m) => m.id);
+    await createGroupExpenseRepository(db).createGroupExpense({
+      groupId: g.id,
+      amount: 1_000_000,
+      payerMemberId: ids[1],
+      splitMode: "equal",
+      shares: ids.map((memberId) => ({ memberId })),
+      occurredAt: "2026-10-10T03:00:00Z",
+      categoryId: catId("Di chuyển", "expense"),
+    });
+    await renderOverview();
+    await screen.findByTestId("overview-top-empty");
+    await fireEvent.press(screen.getByTestId("overview-month-button"));
+    await fireEvent.press(await screen.findByTestId("overview-pick-month-2026-10"));
+    await waitFor(() => expect(screen.getByTestId("overview-top-0")).toHaveTextContent(/^Di chuyển/));
+    await fireEvent.press(screen.getByTestId("overview-month-button"));
+    await fireEvent.press(await screen.findByTestId("overview-pick-month-2026-11"));
+    await screen.findByTestId("overview-top-empty");
   });
 
   it("header: greeting is 13px muted above a 22px bold month title", async () => {

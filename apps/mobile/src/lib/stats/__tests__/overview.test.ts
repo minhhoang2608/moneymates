@@ -17,7 +17,7 @@ const t = (
 const build = (
   txns: OverviewTxn[],
   lastTxns: OverviewTxn[] = [],
-  myShares: { amount: number; occurredAt: string }[] = [],
+  myShares: { amount: number; occurredAt: string; categoryId?: string | null }[] = [],
 ) => buildOverview({ txns, lastTxns, myShares, lastMyShares: [], categoryNames: names, month: "2026-11" });
 
 describe("prevMonthKey", () => {
@@ -74,5 +74,39 @@ describe("buildOverview", () => {
       { category: "Di chuyển", amount: 400_000 },
       { category: "Mua sắm", amount: 300_000 },
     ]);
+  });
+
+  it("top categories add my group share to the same category and skip the full group row", () => {
+    const at = "2026-11-07T03:00:00Z";
+    const o = build(
+      [t(100_000, "a", at), t(150_000, "b", at), t(999_000, "a", at, "expense", "g1")],
+      [],
+      [
+        { amount: 250_000, occurredAt: at, categoryId: "a" },
+        { amount: 30_000, occurredAt: at, categoryId: null },
+        { amount: 0, occurredAt: at, categoryId: "c" },
+        { amount: 70_000, occurredAt: "2026-10-07T03:00:00Z", categoryId: "a" },
+      ],
+    );
+    expect(o.top).toEqual([
+      { category: "Ăn uống", amount: 350_000 },
+      { category: "Di chuyển", amount: 150_000 },
+      { category: "Khác", amount: 30_000 },
+    ]);
+    expect(o.top.reduce((s, c) => s + c.amount, 0)).toBe(o.expenseTotal);
+  });
+
+  it("keeps the four largest categories; a fifth is left to the other segment", () => {
+    const at = "2026-11-07T03:00:00Z";
+    const o = buildOverview({
+      txns: ["a", "b", "c", "d"].map((id, i) => t((i + 2) * 10_000, id, at)),
+      lastTxns: [],
+      myShares: [{ amount: 10_000, occurredAt: at, categoryId: "e" }],
+      lastMyShares: [],
+      categoryNames: { ...names, d: "Giải trí", e: "Lưu trú" },
+      month: "2026-11",
+    });
+    expect(o.top.map((c) => c.amount)).toEqual([50_000, 40_000, 30_000, 20_000]);
+    expect(o.expenseTotal).toBe(150_000);
   });
 });
