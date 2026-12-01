@@ -10,9 +10,13 @@
 
 ## Video hướng dẫn
 
+<div align="center">
+
 https://github.com/user-attachments/assets/01ffcc02-02bc-4d65-a185-1ae72505ed1c
 
 _Video dài 2 phút 50 giây, không có tiếng. Hình minh hoạ dùng dữ liệu mẫu, giao diện thực tế có thể khác đôi chút._
+
+</div>
 
 ## Giới thiệu
 
