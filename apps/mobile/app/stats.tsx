@@ -1,5 +1,5 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { PressableScale } from "@/components/PressableScale";
@@ -50,7 +50,10 @@ export default function StatsScreen() {
   const repos = useRepositories();
   const [now] = useState(() => new Date());
   const months = useMemo(() => recentMonths(now), [now]);
-  const [month, setMonth] = useState(() => monthKeyOf(now.toISOString()));
+  const { month: monthParam } = useLocalSearchParams<{ month?: string }>();
+  const [month, setMonth] = useState(() =>
+    monthParam && months.includes(monthParam) ? monthParam : monthKeyOf(now.toISOString()),
+  );
   const [kind, setKind] = useState<Kind>("expense");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [breakdown, setBreakdown] = useState<Breakdown | null>(null);
@@ -112,38 +115,40 @@ export default function StatsScreen() {
           </Text>
         ) : null}
 
-        {breakdown && !empty ? (
+        {breakdown ? (
           <>
-            <View style={styles.card} testID="stats-breakdown">
-              <View style={styles.donutRow}>
-                <View style={styles.donut}>
-                  <Donut breakdown={breakdown} />
-                  <View style={styles.donutCenter} pointerEvents="none">
-                    <Text style={styles.donutLabel}>
-                      {kind === "expense" ? vi.stats.totalExpense : vi.stats.totalIncome}
-                    </Text>
-                    <Text style={styles.donutTotal} testID="stats-total">
-                      {formatVnd(breakdown.total)}
-                    </Text>
+            {!empty ? (
+              <View style={styles.card} testID="stats-breakdown">
+                <View style={styles.donutRow}>
+                  <View style={styles.donut}>
+                    <Donut breakdown={breakdown} />
+                    <View style={styles.donutCenter} pointerEvents="none">
+                      <Text style={styles.donutLabel}>
+                        {kind === "expense" ? vi.stats.totalExpense : vi.stats.totalIncome}
+                      </Text>
+                      <Text style={styles.donutTotal} testID="stats-total">
+                        {formatVnd(breakdown.total)}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.legend}>
+                    {breakdown.items.map((item, i) => (
+                      <View key={item.category} style={styles.legendRow} testID={`stats-category-${i}`}>
+                        <View style={[styles.dot, { backgroundColor: colorAt(i) }]} />
+                        <Text style={styles.legendName}>{item.category}</Text>
+                        <Text style={styles.legendAmount}>{formatVnd(item.amount)}</Text>
+                        <Text style={styles.legendPct}>{Math.round((item.amount * 100) / breakdown.total)}%</Text>
+                      </View>
+                    ))}
                   </View>
                 </View>
-                <View style={styles.legend}>
-                  {breakdown.items.map((item, i) => (
-                    <View key={item.category} style={styles.legendRow} testID={`stats-category-${i}`}>
-                      <View style={[styles.dot, { backgroundColor: colorAt(i) }]} />
-                      <Text style={styles.legendName}>{item.category}</Text>
-                      <Text style={styles.legendAmount}>{formatVnd(item.amount)}</Text>
-                      <Text style={styles.legendPct}>{Math.round((item.amount * 100) / breakdown.total)}%</Text>
-                    </View>
-                  ))}
-                </View>
+                {kind === "expense" && breakdown.groupShareTotal > 0 ? (
+                  <Text style={styles.note} testID="stats-group-share">
+                    {vi.stats.groupShare(formatVnd(breakdown.groupShareTotal))}
+                  </Text>
+                ) : null}
               </View>
-              {kind === "expense" && breakdown.groupShareTotal > 0 ? (
-                <Text style={styles.note} testID="stats-group-share">
-                  {vi.stats.groupShare(formatVnd(breakdown.groupShareTotal))}
-                </Text>
-              ) : null}
-            </View>
+            ) : null}
 
             <View style={styles.card} testID="stats-trend">
               <View style={styles.trendHead}>

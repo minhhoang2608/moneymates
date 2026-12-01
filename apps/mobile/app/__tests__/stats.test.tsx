@@ -142,14 +142,32 @@ describe("Thống kê screen", () => {
     expect(screen.getByText("Tháng 10 ▾")).toBeTruthy();
   });
 
-  it("AC6: an empty month shows the empty state and no chart", async () => {
+  it("AC6: an empty month shows the empty state but keeps the 6-month trend", async () => {
     await add(300_000, "2025-11-05T03:00:00Z");
     await renderStats();
     await waitFor(() => expect(text("stats-total")).toBe("300.000đ"));
     await fireEvent.press(screen.getByTestId("stats-month-button"));
     await fireEvent.press(await screen.findByTestId("stats-pick-month-2025-09"));
     await screen.findByTestId("stats-empty");
-    expect(screen.queryByTestId("stats-trend")).toBeNull();
+    expect(screen.getAllByTestId(/^stats-trend-bar-\d/)).toHaveLength(6);
+    expect(screen.queryByTestId("stats-breakdown")).toBeNull();
     expect(screen.queryByTestId("stats-total")).toBeNull();
+  });
+
+  it("a new month without expenses still shows the earlier months in the trend", async () => {
+    await add(8_450_000, "2025-10-05T03:00:00Z");
+    await renderStats();
+    await screen.findByTestId("stats-empty");
+    expect(screen.getByText("8,45")).toBeTruthy();
+  });
+
+  it("opens on the month in the link and ignores an unknown one", async () => {
+    await add(120_000, "2025-10-05T03:00:00Z");
+    const { unmount } = await renderRouter("./app", { initialUrl: "/stats?month=2025-10" });
+    await waitFor(() => expect(text("stats-total")).toBe("120.000đ"));
+    expect(screen.getByText("Tháng 10 ▾")).toBeTruthy();
+    await unmount();
+    await renderRouter("./app", { initialUrl: "/stats?month=abc" });
+    expect(await screen.findByText("Tháng 11 ▾")).toBeTruthy();
   });
 });

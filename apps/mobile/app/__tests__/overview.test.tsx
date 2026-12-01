@@ -168,6 +168,35 @@ describe("Tổng quan screen", () => {
     await screen.findByTestId("screen-stats");
   });
 
+  it("a month without expenses still shows the Thống kê link", async () => {
+    await add(50_000, "2026-10-05T03:00:00Z");
+    await renderOverview();
+    expect(await screen.findByTestId("overview-top-empty")).toHaveTextContent(
+      "Chưa có khoản chi cá nhân trong tháng này",
+    );
+    await fireEvent.press(screen.getByTestId("overview-stats-link"));
+    await screen.findByTestId("screen-stats");
+  });
+
+  it("a month with only income still shows the Thống kê link", async () => {
+    await add(25_000_000, "2026-11-01T03:00:00Z", "income");
+    await renderOverview();
+    await screen.findByTestId("overview-top-empty");
+    expect(screen.getByTestId("overview-stats-link")).toBeTruthy();
+  });
+
+  it("the Thống kê link opens the month picked on the overview", async () => {
+    await add(50_000, "2026-11-05T03:00:00Z");
+    await add(70_000, "2026-10-05T03:00:00Z");
+    await renderOverview();
+    await waitFor(() => expect(text("overview-expense")).toBe("50.000đ"));
+    await fireEvent.press(screen.getByTestId("overview-month-button"));
+    await fireEvent.press(await screen.findByTestId("overview-pick-month-2026-10"));
+    await waitFor(() => expect(text("overview-expense")).toBe("70.000đ"));
+    await fireEvent.press(screen.getByTestId("overview-stats-link"));
+    await waitFor(() => expect(text("stats-total")).toBe("70.000đ"));
+  });
+
   it("the + button opens the menu and manual entry", async () => {
     await renderOverview();
     await fireEvent.press(screen.getByTestId("overview-add-button"));
@@ -204,6 +233,8 @@ describe("Tổng quan screen", () => {
     await renderOverview();
     await waitFor(() => expect(text("overview-expense")).toBe("250.000đ"));
     expect(screen.getByTestId("overview-group-share")).toBeTruthy();
+    expect(screen.getByTestId("overview-top-empty")).toBeTruthy();
+    expect(screen.getByTestId("overview-stats-link")).toBeTruthy();
   });
 
   it("header: greeting is 13px muted above a 22px bold month title", async () => {
