@@ -36,5 +36,12 @@ appId: com.moneymates.app
     visible:
       id: "screen-history"
     timeout: 10000
+# The fixture bill is dated 22/11/2026 but History defaults to the current month,
+# so clear the month filter to keep this flow independent of today's date.
+- tapOn:
+    id: "history-clear-filters"
+- extendedWaitUntil:
+    visible: "Bánh căn Nhà Chung"
+    timeout: 10000
 - assertVisible: "Bánh căn Nhà Chung"
 - assertVisible: "−345.000đ"
