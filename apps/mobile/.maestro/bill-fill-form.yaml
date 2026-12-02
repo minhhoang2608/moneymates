@@ -37,9 +37,12 @@ appId: com.moneymates.app
       id: "screen-history"
     timeout: 10000
 # The fixture bill is dated 22/11/2026 but History defaults to the current month,
-# so clear the month filter to keep this flow independent of today's date.
+# so pick "Tất cả" in the month filter to keep this flow independent of today's date.
+# (The "Xoá lọc" button sits after the chips and is off-screen on a 320 dp emulator.)
 - tapOn:
-    id: "history-clear-filters"
+    id: "history-chip-month"
+- tapOn:
+    id: "history-pick-all"
 - extendedWaitUntil:
     visible: "Bánh căn Nhà Chung"
     timeout: 10000

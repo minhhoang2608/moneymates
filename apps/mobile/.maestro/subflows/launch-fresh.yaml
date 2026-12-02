@@ -1,17 +1,22 @@
 # Fresh launch helper: clears state, dismisses a system "isn't responding" dialog and waits for Tổng quan.
+# The launch is retried because the emulator sometimes kills the new process right after a clear-state
+# start and leaves a blank screen (#498).
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
-- runFlow:
-    when:
-      visible: ".*isn't responding.*"
+- retry:
+    maxRetries: 2
     commands:
-      - tapOn: "Wait"
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 60000
+      - launchApp:
+          clearState: true
+      - runFlow:
+          when:
+            visible: ".*isn't responding.*"
+          commands:
+            - tapOn: "Wait"
+      - extendedWaitUntil:
+          visible:
+            id: "screen-overview"
+          timeout: 60000
 - runFlow:
     when:
       visible: ".*isn't responding.*"

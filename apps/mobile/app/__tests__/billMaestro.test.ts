@@ -15,13 +15,17 @@ describe("bill maestro flows", () => {
     expect(src.trimEnd().endsWith('- assertVisible: "−345.000đ"')).toBe(true);
   });
 
-  it("bill-fill-form clears the History month filter before asserting the saved bill", () => {
+  it("bill-fill-form picks all months in History before asserting the saved bill", () => {
     const src = read("bill-fill-form");
     const history = src.indexOf('id: "screen-history"');
-    const clear = src.indexOf('id: "history-clear-filters"');
+    const chip = src.indexOf('id: "history-chip-month"');
+    const all = src.indexOf('id: "history-pick-all"');
     expect(history).toBeGreaterThan(-1);
-    expect(clear).toBeGreaterThan(history);
-    expect(clear).toBeLessThan(src.lastIndexOf('"Bánh căn Nhà Chung"'));
+    expect(chip).toBeGreaterThan(history);
+    expect(all).toBeGreaterThan(chip);
+    expect(all).toBeLessThan(src.lastIndexOf('"Bánh căn Nhà Chung"'));
+    // The clear button is off-screen on the 320 dp emulator (#498).
+    expect(src).not.toContain('id: "history-clear-filters"');
   });
 
   it.each(FLOWS)("%s waits on the bill-done id, not heading text", (f) => {

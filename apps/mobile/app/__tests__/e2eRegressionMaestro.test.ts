@@ -27,6 +27,18 @@ describe("e2e regression maestro flows (#454)", () => {
   });
 });
 
+describe("launch-fresh subflow (#498)", () => {
+  it("retries the clear-state launch until Tổng quan is visible", () => {
+    const src = fs.readFileSync(path.join(dir, "subflows", "launch-fresh.yaml"), "utf8");
+    const retry = src.search(/- retry:\s*\n\s*maxRetries: \d+\s*\n\s*commands:/);
+    expect(retry).toBeGreaterThan(-1);
+    const launch = src.search(/launchApp:\s*\n\s*clearState: true/);
+    const wait = src.indexOf('id: "screen-overview"');
+    expect(launch).toBeGreaterThan(retry);
+    expect(wait).toBeGreaterThan(launch);
+  });
+});
+
 describe("e2e regression maestro flows (#456)", () => {
   it.each(["add-fab-tabs", "settings-effects", "notif-auto-paid"])("%s starts with the launch-fresh subflow", (f) => {
     expect(body(f).startsWith("- runFlow: subflows/launch-fresh.yaml\n")).toBe(true);
