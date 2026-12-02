@@ -27,6 +27,15 @@ describe("e2e regression maestro flows (#454)", () => {
   });
 });
 
+describe("overview flow (#506)", () => {
+  it("scrolls to the empty recent list before asserting it", () => {
+    const src = read("overview");
+    const scroll = src.search(/scrollUntilVisible:\s*\n\s*element: "Chưa có giao dịch nào"/);
+    expect(scroll).toBeGreaterThan(-1);
+    expect(scroll).toBeLessThan(src.indexOf('- assertVisible: "Chưa có giao dịch nào"'));
+  });
+});
+
 describe("launch-fresh subflow (#498)", () => {
   it("retries the clear-state launch until Tổng quan is visible", () => {
     const src = fs.readFileSync(path.join(dir, "subflows", "launch-fresh.yaml"), "utf8");

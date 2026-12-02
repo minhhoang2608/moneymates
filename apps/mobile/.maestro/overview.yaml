@@ -11,6 +11,12 @@ appId: com.moneymates.app
     text: "0đ"
 - assertVisible:
     id: "overview-month-button"
+# Top danh mục is always shown (#499), so the empty recent list can be below the fold
+# on the 320 dp emulator (#506).
+- scrollUntilVisible:
+    element: "Chưa có giao dịch nào"
+    direction: DOWN
+    timeout: 10000
 - assertVisible: "Chưa có giao dịch nào"
 - assertNotVisible:
     id: "overview-banner"
