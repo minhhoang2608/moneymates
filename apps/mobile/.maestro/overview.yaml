@@ -33,6 +33,12 @@ appId: com.moneymates.app
 - tapOn: "Ăn uống"
 - tapOn:
     id: "save-button"
+# The screen is still scrolled down from the empty-state check (#506).
+- scrollUntilVisible:
+    element:
+      id: "overview-expense"
+    direction: UP
+    timeout: 10000
 - assertVisible:
     id: "overview-expense"
     text: "50.000đ"
