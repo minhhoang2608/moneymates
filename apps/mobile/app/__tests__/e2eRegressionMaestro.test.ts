@@ -34,6 +34,14 @@ describe("overview flow (#506)", () => {
     expect(scroll).toBeGreaterThan(-1);
     expect(scroll).toBeLessThan(src.indexOf('- assertVisible: "Chưa có giao dịch nào"'));
   });
+
+  it("scrolls back up to the total before asserting 50.000đ", () => {
+    const src = read("overview");
+    const save = src.indexOf('id: "save-button"');
+    const up = src.search(/scrollUntilVisible:\s*\n\s*element:\s*\n\s*id: "overview-expense"\s*\n\s*direction: UP/);
+    expect(up).toBeGreaterThan(save);
+    expect(up).toBeLessThan(src.indexOf('text: "50.000đ"'));
+  });
 });
 
 describe("launch-fresh subflow (#498)", () => {
