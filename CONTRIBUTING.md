@@ -103,14 +103,7 @@ npm run format:check    # what CI runs
 
 ## Building an Android APK
 
-The `nightly-apk.yml` workflow builds a release APK (arm64-v8a, real API) from `dev` every night and on demand, and uploads it as the `moneymates-apk` artifact.
-
-```powershell
-# Windows: triggers the build if today's is missing, waits, and downloads the APK
-./scripts/download-latest-apk.ps1
-```
-
-You can also run the workflow from the GitHub Actions tab and download the artifact, or build locally:
+There is no CI build of the APK. Build it locally:
 
 ```bash
 cd apps/mobile
