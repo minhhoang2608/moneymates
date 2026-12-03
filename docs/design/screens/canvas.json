@@ -1,333 +1,388 @@
 {
-"v": 3,
-"createdOnFiles": {
-"v": 1,
-"at": "2026-11-22T10:00:00Z"
-},
-"title": "App thu chi – Mockup 18 màn",
-"launch": {
-"view": "canvas"
-},
-"pages": [],
-"boards": {
-"Main.dc.html": {
-"x": 0,
-"y": 300,
-"w": 390,
-"h": 844,
-"title": "01 Tổng quan"
-},
-"Scan.dc.html": {
-"x": 470,
-"y": 300,
-"w": 390,
-"h": 844,
-"title": "02 Quét QR"
-},
-"PayConfirm.dc.html": {
-"x": 940,
-"y": 300,
-"w": 390,
-"h": 844,
-"title": "03 Xác nhận thanh toán"
-},
-"AddTxn.dc.html": {
-"x": 1410,
-"y": 300,
-"w": 390,
-"h": 844,
-"title": "04 Nhập giao dịch"
-},
-"Voice.dc.html": {
-"x": 1880,
-"y": 300,
-"w": 390,
-"h": 844,
-"title": "05 Voice"
-},
-"BillScan.dc.html": {
-"x": 2350,
-"y": 300,
-"w": 390,
-"h": 844,
-"title": "06 Chụp bill"
-},
-"TargetPicker.dc.html": {
-"x": 2820,
-"y": 300,
-"w": 390,
-"h": 844,
-"title": "19 Chọn nơi ghi"
-},
-"History.dc.html": {
-"x": 0,
-"y": 1484,
-"w": 390,
-"h": 844,
-"title": "07 Lịch sử"
-},
-"TxnDetail.dc.html": {
-"x": 470,
-"y": 1484,
-"w": 390,
-"h": 844,
-"title": "08 Chi tiết giao dịch"
-},
-"Groups.dc.html": {
-"x": 940,
-"y": 1484,
-"w": 390,
-"h": 844,
-"title": "09 Danh sách nhóm"
-},
-"GroupDetail.dc.html": {
-"x": 1410,
-"y": 1484,
-"w": 390,
-"h": 844,
-"title": "10 Chi tiết nhóm"
-},
-"GroupEdit.dc.html": {
-"x": 1880,
-"y": 1484,
-"w": 390,
-"h": 844,
-"title": "11 Tạo/sửa nhóm"
-},
-"GroupSummary.dc.html": {
-"x": 2350,
-"y": 1484,
-"w": 390,
-"h": 844,
-"title": "12 Tổng kết nhóm"
-},
-"QrPopup.dc.html": {
-"x": 0,
-"y": 2668,
-"w": 390,
-"h": 844,
-"title": "13 Popup QR"
-},
-"Stats.dc.html": {
-"x": 470,
-"y": 2668,
-"w": 390,
-"h": 844,
-"title": "14 Thống kê"
-},
-"Profile.dc.html": {
-"x": 940,
-"y": 2668,
-"w": 390,
-"h": 844,
-"title": "15 Hồ sơ"
-},
-"BankAccounts.dc.html": {
-"x": 1410,
-"y": 2668,
-"w": 390,
-"h": 844,
-"title": "16 Tài khoản nhận tiền"
-},
-"Categories.dc.html": {
-"x": 1880,
-"y": 2668,
-"w": 390,
-"h": 844,
-"title": "17 Danh mục"
-},
-"Settings.dc.html": {
-"x": 2350,
-"y": 2668,
-"w": 390,
-"h": 844,
-"title": "18 Cài đặt"
-},
-"HandoffReturn.dc.html": {
-"x": 470,
-"y": 3852,
-"w": 390,
-"h": 844,
-"title": "03c Sau khi chuyển"
-},
-"VoiceStates.dc.html": {
-"x": 940,
-"y": 3852,
-"w": 390,
-"h": 844,
-"title": "05b Voice – trạng thái mic"
-},
-"OnbProfile.dc.html": {
-"x": 0,
-"y": 5036,
-"w": 390,
-"h": 844,
-"title": "20 Onboarding 1 – Hồ sơ"
-},
-"OnbApps.dc.html": {
-"x": 470,
-"y": 5036,
-"w": 390,
-"h": 844,
-"title": "21 Onboarding 2 – App thanh toán"
-},
-"OnbPermissions.dc.html": {
-"x": 940,
-"y": 5036,
-"w": 390,
-"h": 844,
-"title": "22 Onboarding 3 – Quyền"
-},
-"OnbReceiveAccount.dc.html": {
-"x": 1410,
-"y": 5036,
-"w": 390,
-"h": 844,
-"title": "23 Onboarding 4 – TK nhận tiền"
-},
-"PaymentApps.dc.html": {
-"x": 0,
-"y": 6220,
-"w": 390,
-"h": 844,
-"title": "24 App thanh toán (ẩn/hiện)"
-},
-"NotifAccess.dc.html": {
-"x": 470,
-"y": 6220,
-"w": 390,
-"h": 844,
-"title": "25 Tự nhận biết chuyển khoản (Android)"
-},
-"ReceiptSheet.dc.html": {
-"x": 940,
-"y": 6220,
-"w": 390,
-"h": 844,
-"title": "26 Nhận biên lai – không khớp (sheet)"
-},
-"QrImage.dc.html": {
-"x": 1410,
-"y": 6220,
-"w": 600,
-"h": 900,
-"title": "27 Ảnh QR chuyển khoản (PNG)"
-},
-"PayAppPicker.dc.html": {
-"x": 0,
-"y": 3852,
-"w": 390,
-"h": 844,
-"title": "03b Chọn app thanh toán (sheet)"
-},
-"ReceiptMatched.dc.html": {
-"x": 2610,
-"y": 6220,
-"w": 390,
-"h": 844,
-"title": "26b Nhận biên lai – khớp (toast)"
-}
-},
-"order": [
-"Main.dc.html",
-"Scan.dc.html",
-"PayConfirm.dc.html",
-"AddTxn.dc.html",
-"Voice.dc.html",
-"BillScan.dc.html",
-"TargetPicker.dc.html",
-"History.dc.html",
-"TxnDetail.dc.html",
-"Groups.dc.html",
-"GroupDetail.dc.html",
-"GroupEdit.dc.html",
-"GroupSummary.dc.html",
-"QrPopup.dc.html",
-"Stats.dc.html",
-"Profile.dc.html",
-"BankAccounts.dc.html",
-"Categories.dc.html",
-"Settings.dc.html",
-"PayAppPicker.dc.html",
-"HandoffReturn.dc.html",
-"VoiceStates.dc.html",
-"OnbProfile.dc.html",
-"OnbApps.dc.html",
-"OnbPermissions.dc.html",
-"OnbReceiveAccount.dc.html",
-"PaymentApps.dc.html",
-"NotifAccess.dc.html",
-"ReceiptSheet.dc.html",
-"QrImage.dc.html",
-"ReceiptMatched.dc.html"
-],
-"notes": {
-"row1": {
-"x": 0,
-"y": 0,
-"text": "Ghi chép: quét QR, nhập tay, voice, ảnh bill",
-"kind": "title1",
-"maxW": 3210
-},
-"row2": {
-"x": 0,
-"y": 1184,
-"text": "Lịch sử & chi tiêu nhóm",
-"kind": "title1",
-"maxW": 2740
-},
-"row3": {
-"x": 0,
-"y": 2368,
-"text": "QR đòi tiền, thống kê & hồ sơ",
-"kind": "title1",
-"maxW": 2740
-},
-"row4": {
-"x": 0,
-"y": 3552,
-"text": "Thanh toán mọi ngân hàng & phản hồi chạm (24/11)",
-"kind": "title1",
-"maxW": 1800
-},
-"motion": {
-"x": 1410,
-"y": 3852,
-"w": 420,
-"fill": "teal",
-"size": "m",
-"text": "Chuyển động & phản hồi chạm (#265)\n\n• Mọi nút, hàng, chip, tab: khi nhấn thu nhỏ còn 0.97 hoặc mờ, 100–150 ms.\n• Bottom sheet (Ghi vào, coach sheet, danh mục, Popup QR): trượt lên + nền mờ dần, ≤ 250 ms.\n• Toast/banner: trượt + mờ vào/ra.\n• Màn stack: hiệu ứng trượt gốc của hệ điều hành.\n• Lịch sử: hàng mới/xóa có animation; Tổng quan và cảnh báo >20% hiện dần; khi tải dữ liệu dùng skeleton.\n• Quét QR (02): khung quét có vệt quét chạy; nháy sáng ngắn khi nhận được mã.\n• Rung: nhẹ khi lưu/thanh toán/chuyển app, selection khi chọn, rung lỗi khi nhập sai.\n• “Giảm chuyển động” bật: đổi trạng thái tức thì, vẫn giữ rung."
-},
-"row5": {
-"x": 0,
-"y": 4736,
-"text": "v1.0.1 · Hướng dẫn lần đầu",
-"kind": "title1",
-"maxW": 1800
-},
-"onb": {
-"x": 1880,
-"y": 5036,
-"w": 420,
-"fill": "blue",
-"size": "m",
-"text": "Onboarding (v1.0.1)\n\n• Hiện một lần khi mở app lần đầu; lưu onboarding_completed_at. Hồ sơ có lối vào để làm lại.\n• Bước nào cũng có “Để sau”; bấm “Để sau” ở bước 1 là bỏ cả onboarding.\n• Bước 3: nút “Tiếp tục” trên từng quyền mới mở hộp thoại hệ thống (quy định Apple: không dùng nút “Cho phép” ở màn giải thích). Quyền bị bỏ qua được hỏi lại lúc cần.\n• Quyền Ảnh trên iOS phải là đọc/ghi (chế độ “Ảnh đã chọn” là đủ) để xoá được ảnh QR.\n• Dòng “Thông báo ngân hàng” chỉ có trên Android.\n• Chế độ E2E bỏ qua onboarding để flow Maestro không đổi."
-},
-"row6": {
-"x": 0,
-"y": 5920,
-"text": "v1.0.1 · App thanh toán, ảnh QR & biên lai",
-"kind": "title1",
-"maxW": 2010
-},
-"qrclean": {
-"x": 2090,
-"y": 6220,
-"w": 440,
-"fill": "teal",
-"size": "m",
-"text": "Thanh toán ít bước nhất & ảnh QR tạm (v1.0.1)\n\n• Màn 03: app chọn sẵn (app dùng lần trước với ngân hàng đó, rồi ngân hàng trong mã QR); “Đổi ›” mở sheet 03b. Gợi ý thao tác trong app ngân hàng nằm ngay dưới nút Thanh toán, không còn coach sheet.\n• Quay lại app: không hỏi “Đã thanh toán xong chưa?”. Coi là đã trả khi đã quá 60 giây, thông báo ngân hàng khớp (Android, tuỳ chọn) hoặc biên lai khớp. Banner chỉ có “Hoàn tác” và tự ẩn.\n• Biên lai khớp: tự ghi, chỉ hiện toast có “Hoàn tác” (26b). Sheet 26 chỉ hiện khi không khớp.\n• Ảnh chỉ cần cho app KHÔNG tự điền. Android: ngân hàng đã biết nhận ảnh gửi thẳng → file tạm, không vào thư viện; còn lại lưu album MoneyMates và xoá ngay khi quay lại, không hỏi. iOS: xoá khi quay lại, một hộp thoại hệ thống; có thể chọn “Không lưu ảnh” (copy STK để dán).\n• “Mở lại TPBank” trên banner tạo lại ảnh mới. Ảnh còn sót: dọn sau 24 giờ.\n• Ảnh PNG (27): QR ≥ 70% chiều ngang, viền trắng 4 ô, đen trên trắng, không có tag 59; chữ nằm ngoài viền. Kiểm tra lại TPBank, Techcombank, MoMo trên máy thật."
-}
-},
-"designSystems": []
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-22T10:00:00Z"
+  },
+  "title": "App thu chi – Mockup 18 màn",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "01 Tổng quan"
+    },
+    "Scan.dc.html": {
+      "x": 470,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "02 Quét QR"
+    },
+    "PayConfirm.dc.html": {
+      "x": 940,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "03 Xác nhận thanh toán"
+    },
+    "AddTxn.dc.html": {
+      "x": 1410,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "04 Nhập giao dịch (nhóm)"
+    },
+    "Voice.dc.html": {
+      "x": 1880,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "05 Voice"
+    },
+    "BillScan.dc.html": {
+      "x": 2350,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "06 Chụp bill"
+    },
+    "TargetPicker.dc.html": {
+      "x": 2820,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "19 Chọn nơi ghi"
+    },
+    "History.dc.html": {
+      "x": 0,
+      "y": 1484,
+      "w": 390,
+      "h": 844,
+      "title": "07 Lịch sử"
+    },
+    "TxnDetail.dc.html": {
+      "x": 470,
+      "y": 1484,
+      "w": 390,
+      "h": 844,
+      "title": "08 Chi tiết giao dịch"
+    },
+    "Groups.dc.html": {
+      "x": 940,
+      "y": 1484,
+      "w": 390,
+      "h": 844,
+      "title": "09 Danh sách nhóm"
+    },
+    "GroupDetail.dc.html": {
+      "x": 1410,
+      "y": 1484,
+      "w": 390,
+      "h": 844,
+      "title": "10 Chi tiết nhóm"
+    },
+    "GroupEdit.dc.html": {
+      "x": 1880,
+      "y": 1484,
+      "w": 390,
+      "h": 844,
+      "title": "11 Tạo/sửa nhóm"
+    },
+    "GroupSummary.dc.html": {
+      "x": 2350,
+      "y": 1484,
+      "w": 390,
+      "h": 844,
+      "title": "12 Tổng kết nhóm"
+    },
+    "QrPopup.dc.html": {
+      "x": 0,
+      "y": 2668,
+      "w": 390,
+      "h": 844,
+      "title": "13 Popup QR"
+    },
+    "Stats.dc.html": {
+      "x": 470,
+      "y": 2668,
+      "w": 390,
+      "h": 844,
+      "title": "14 Thống kê"
+    },
+    "Profile.dc.html": {
+      "x": 940,
+      "y": 2668,
+      "w": 390,
+      "h": 844,
+      "title": "15 Hồ sơ"
+    },
+    "BankAccounts.dc.html": {
+      "x": 1410,
+      "y": 2668,
+      "w": 390,
+      "h": 844,
+      "title": "16 Tài khoản nhận tiền"
+    },
+    "Categories.dc.html": {
+      "x": 1880,
+      "y": 2668,
+      "w": 390,
+      "h": 844,
+      "title": "17 Danh mục"
+    },
+    "Settings.dc.html": {
+      "x": 2350,
+      "y": 2668,
+      "w": 390,
+      "h": 844,
+      "title": "18 Cài đặt"
+    },
+    "HandoffReturn.dc.html": {
+      "x": 470,
+      "y": 3852,
+      "w": 390,
+      "h": 844,
+      "title": "03c Sau khi chuyển"
+    },
+    "VoiceStates.dc.html": {
+      "x": 940,
+      "y": 3852,
+      "w": 390,
+      "h": 844,
+      "title": "05b Voice – trạng thái mic"
+    },
+    "OnbProfile.dc.html": {
+      "x": 0,
+      "y": 5036,
+      "w": 390,
+      "h": 844,
+      "title": "20 Onboarding 1 – Hồ sơ"
+    },
+    "OnbApps.dc.html": {
+      "x": 470,
+      "y": 5036,
+      "w": 390,
+      "h": 844,
+      "title": "21 Onboarding 2 – App thanh toán"
+    },
+    "OnbPermissions.dc.html": {
+      "x": 940,
+      "y": 5036,
+      "w": 390,
+      "h": 844,
+      "title": "22 Onboarding 3 – Quyền"
+    },
+    "OnbReceiveAccount.dc.html": {
+      "x": 1410,
+      "y": 5036,
+      "w": 390,
+      "h": 844,
+      "title": "23 Onboarding 4 – TK nhận tiền"
+    },
+    "PaymentApps.dc.html": {
+      "x": 0,
+      "y": 6220,
+      "w": 390,
+      "h": 844,
+      "title": "24 App thanh toán (ẩn/hiện)"
+    },
+    "NotifAccess.dc.html": {
+      "x": 470,
+      "y": 6220,
+      "w": 390,
+      "h": 844,
+      "title": "25 Tự nhận biết chuyển khoản (Android)"
+    },
+    "ReceiptSheet.dc.html": {
+      "x": 940,
+      "y": 6220,
+      "w": 390,
+      "h": 844,
+      "title": "26 Nhận biên lai – không khớp (sheet)"
+    },
+    "QrImage.dc.html": {
+      "x": 1410,
+      "y": 6220,
+      "w": 600,
+      "h": 900,
+      "title": "27 Ảnh QR có chữ (Popup QR nhóm)"
+    },
+    "PayAppPicker.dc.html": {
+      "x": 0,
+      "y": 3852,
+      "w": 390,
+      "h": 844,
+      "title": "03b Chọn app thanh toán (sheet)"
+    },
+    "ReceiptMatched.dc.html": {
+      "x": 2610,
+      "y": 6220,
+      "w": 390,
+      "h": 844,
+      "title": "26b Nhận biên lai – khớp (toast)"
+    },
+    "AddMenu.dc.html": {
+      "x": 0,
+      "y": 7460,
+      "w": 390,
+      "h": 844,
+      "title": "28 Menu Thêm giao dịch (nút +)"
+    },
+    "BillStates.dc.html": {
+      "x": 470,
+      "y": 7460,
+      "w": 390,
+      "h": 844,
+      "title": "29 Chụp bill – trạng thái"
+    },
+    "AddTxnVoice.dc.html": {
+      "x": 940,
+      "y": 7460,
+      "w": 390,
+      "h": 844,
+      "title": "04b Nhập giao dịch – từ Voice"
+    },
+    "DiscardConfirm.dc.html": {
+      "x": 1410,
+      "y": 7460,
+      "w": 390,
+      "h": 844,
+      "title": "04c Bỏ nội dung đã nhập"
+    },
+    "QrHandoff.dc.html": {
+      "x": 1880,
+      "y": 7460,
+      "w": 540,
+      "h": 540,
+      "title": "27b Ảnh QR gửi app ngân hàng (chỉ mã)"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Scan.dc.html",
+    "PayConfirm.dc.html",
+    "AddTxn.dc.html",
+    "Voice.dc.html",
+    "BillScan.dc.html",
+    "TargetPicker.dc.html",
+    "History.dc.html",
+    "TxnDetail.dc.html",
+    "Groups.dc.html",
+    "GroupDetail.dc.html",
+    "GroupEdit.dc.html",
+    "GroupSummary.dc.html",
+    "QrPopup.dc.html",
+    "Stats.dc.html",
+    "Profile.dc.html",
+    "BankAccounts.dc.html",
+    "Categories.dc.html",
+    "Settings.dc.html",
+    "PayAppPicker.dc.html",
+    "HandoffReturn.dc.html",
+    "VoiceStates.dc.html",
+    "OnbProfile.dc.html",
+    "OnbApps.dc.html",
+    "OnbPermissions.dc.html",
+    "OnbReceiveAccount.dc.html",
+    "PaymentApps.dc.html",
+    "NotifAccess.dc.html",
+    "ReceiptSheet.dc.html",
+    "QrImage.dc.html",
+    "ReceiptMatched.dc.html",
+    "AddMenu.dc.html",
+    "BillStates.dc.html",
+    "AddTxnVoice.dc.html",
+    "DiscardConfirm.dc.html",
+    "QrHandoff.dc.html"
+  ],
+  "notes": {
+    "row1": {
+      "x": 0,
+      "y": 0,
+      "text": "Ghi chép: quét QR, nhập tay, voice, ảnh bill",
+      "kind": "title1",
+      "maxW": 3210
+    },
+    "row2": {
+      "x": 0,
+      "y": 1184,
+      "text": "Lịch sử & chi tiêu nhóm",
+      "kind": "title1",
+      "maxW": 2740
+    },
+    "row3": {
+      "x": 0,
+      "y": 2368,
+      "text": "QR đòi tiền, thống kê & hồ sơ",
+      "kind": "title1",
+      "maxW": 2740
+    },
+    "row4": {
+      "x": 0,
+      "y": 3552,
+      "text": "Thanh toán mọi ngân hàng & phản hồi chạm (24/11)",
+      "kind": "title1",
+      "maxW": 1800
+    },
+    "motion": {
+      "x": 1410,
+      "y": 3852,
+      "w": 420,
+      "fill": "teal",
+      "size": "m",
+      "text": "Chuyển động & phản hồi chạm (#265)\n\n• Mọi nút, hàng, chip, tab: khi nhấn thu nhỏ còn 0.97 hoặc mờ, 100–150 ms.\n• Bottom sheet (Ghi vào, coach sheet, danh mục, Popup QR): trượt lên + nền mờ dần, ≤ 250 ms.\n• Toast/banner: trượt + mờ vào/ra.\n• Màn stack: hiệu ứng trượt gốc của hệ điều hành.\n• Lịch sử: hàng mới/xóa có animation; Tổng quan và cảnh báo >20% hiện dần; khi tải dữ liệu dùng skeleton.\n• Quét QR (02): khung quét có vệt quét chạy; nháy sáng ngắn khi nhận được mã.\n• Rung: nhẹ khi lưu/thanh toán/chuyển app, selection khi chọn, rung lỗi khi nhập sai.\n• “Giảm chuyển động” bật: đổi trạng thái tức thì, vẫn giữ rung."
+    },
+    "row5": {
+      "x": 0,
+      "y": 4736,
+      "text": "v1.0.1 · Hướng dẫn lần đầu",
+      "kind": "title1",
+      "maxW": 1800
+    },
+    "onb": {
+      "x": 1880,
+      "y": 5036,
+      "w": 420,
+      "fill": "blue",
+      "size": "m",
+      "text": "Onboarding (v1.0.1)\n\n• Hiện một lần khi mở app lần đầu; lưu onboarding_completed_at. Hồ sơ có lối vào để làm lại.\n• Bước nào cũng có “Để sau”; bấm “Để sau” ở bước 1 là bỏ cả onboarding.\n• Bước 3: nút “Tiếp tục” trên từng quyền mới mở hộp thoại hệ thống (quy định Apple: không dùng nút “Cho phép” ở màn giải thích). Quyền bị bỏ qua được hỏi lại lúc cần.\n• Quyền Ảnh trên iOS phải là đọc/ghi (chế độ “Ảnh đã chọn” là đủ) để xoá được ảnh QR.\n• Dòng “Thông báo ngân hàng” chỉ có trên Android. “Tiếp tục” mở màn 25 (Tự nhận biết chuyển khoản); xong thì quay về đúng bước 3, không về bước 1.\n• Chế độ E2E bỏ qua onboarding để flow Maestro không đổi."
+    },
+    "row6": {
+      "x": 0,
+      "y": 5920,
+      "text": "v1.0.1 · App thanh toán, ảnh QR & biên lai",
+      "kind": "title1",
+      "maxW": 2010
+    },
+    "qrclean": {
+      "x": 2090,
+      "y": 6220,
+      "w": 440,
+      "fill": "teal",
+      "size": "m",
+      "text": "Thanh toán ít bước nhất & ảnh QR tạm (v1.0.1)\n\n• Màn 03: app chọn sẵn (app dùng lần trước với ngân hàng đó, rồi ngân hàng trong mã QR); “Đổi ›” mở sheet 03b. Gợi ý thao tác trong app ngân hàng nằm ngay dưới nút Thanh toán, không còn coach sheet.\n• Quay lại app: không hỏi “Đã thanh toán xong chưa?”. Coi là đã trả khi đã quá 60 giây, thông báo ngân hàng khớp (Android, tuỳ chọn) hoặc biên lai khớp. Banner chỉ có “Hoàn tác” và tự ẩn.\n• Biên lai khớp: tự ghi, chỉ hiện toast có “Hoàn tác” (26b). Sheet 26 chỉ hiện khi không khớp.\n• Ảnh chỉ cần cho app KHÔNG tự điền. Android: ngân hàng đã biết nhận ảnh gửi thẳng → file tạm, không vào thư viện; còn lại lưu album MoneyMates và xoá ngay khi quay lại, không hỏi. iOS: xoá khi quay lại, một hộp thoại hệ thống; có thể chọn “Không lưu ảnh” (copy STK để dán).\n• “Mở lại TPBank” trên banner tạo lại ảnh mới. Ảnh còn sót: dọn sau 24 giờ.\n• Ảnh gửi app ngân hàng (27b): chỉ có mã QR, đen trên trắng, viền trắng 4 ô, khoảng 540 px (12 px/ô), không chữ, không logo. Bản có chữ (27) chỉ cho Popup QR nhóm. Kiểm tra lại TPBank, Techcombank, MoMo trên máy thật."
+    },
+    "row7": {
+      "x": 0,
+      "y": 7160,
+      "text": "Nhập nhanh, nút + và ảnh QR chỉ có mã (#437)",
+      "kind": "title1",
+      "maxW": 2900
+    },
+    "quickadd": {
+      "x": 2500,
+      "y": 7460,
+      "w": 440,
+      "fill": "teal",
+      "size": "m",
+      "text": "Nhập nhanh & nút + (#437)\n\n• Tổng quan (01): hàng 3 nút Nhập tay / Voice / Chụp bill nằm giữa cảnh báo >20% và Top danh mục, luôn hiện. Rộng bằng nhau, cao 44, bo 12; vừa một hàng ở 320 dp.\n• Nút + (52 px, phải 20, đáy 104) có trên cả 4 tab: Tổng quan, Lịch sử, Nhóm, Hồ sơ. Không bao giờ hiện trên màn đẩy vào hay màn modal (thêm/sửa giao dịch, quét, voice, bill, cài đặt…). Ẩn khi bàn phím mở. Danh sách chừa 96 px dưới cùng để hàng cuối không bị nút che.\n• Nút + mở menu 28 (cùng menu với Tổng quan). Nút QR ở tab bar không có menu nhấn giữ.\n• Chụp bill (29): không bao giờ là nút xám chết. Khi AI chưa sẵn sàng thì chữ mờ, dòng dưới nói lý do; chạm vào là kiểm tra lại máy chủ. Voice vẫn dùng được khi không có AI, với dòng “Chỉ dùng quy tắc offline”.\n• Form nhóm (04): 3 chip hoạt động khi tạo mới (không có khi sửa). Đổi chip sau khi đã gõ thì hỏi trước (04c). Kết quả Voice / bill mở form điền sẵn (số tiền, ghi chú, danh mục, người chi nếu khớp thành viên); phần chia vẫn sửa được.\n• 04b: danh mục chọn sẵn từ từ khoá trong ghi chú; không khớp thì hiện “Chọn danh mục ›”.\n• Tiêu đề form nằm dưới thanh trạng thái (cộng safe-area trên vào header 64 px).\n• 27b: ảnh gửi app ngân hàng qua thư viện chỉ có mã QR trên nền trắng, viền 4 ô, 12 px/ô, không chữ, không logo. Bản có chữ (27) chỉ dùng cho Popup QR nhóm."
+    }
+  },
+  "designSystems": []
 }

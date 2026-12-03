@@ -61,7 +61,7 @@ Bank picker badges: "Tự điền" (VietQR autofill: MB Bank, VietinBank, BIDV, 
 | 25 | Tự nhận biết chuyển khoản (Android, quyền đọc thông báo) | `screens/NotifAccess.dc.html` |
 | 26 | Nhận biên lai – không khớp giao dịch nào (bottom sheet) | `screens/ReceiptSheet.dc.html` |
 | 26b | Nhận biên lai – khớp giao dịch đang chờ (toast + Hoàn tác) | `screens/ReceiptMatched.dc.html` |
-| 27 | Ảnh QR chuyển khoản (PNG 600 × 900) | `screens/QrImage.dc.html` |
+| 27 | Ảnh QR có chữ (PNG 600 × 900, Popup QR nhóm) | `screens/QrImage.dc.html` |
 
 Updated for v1.0.1 (fewest taps):
 
@@ -76,11 +76,39 @@ Onboarding rules:
 - Step 3: each permission has its own "Tiếp tục" button that opens the system prompt (Apple: no "Cho phép" on a pre-prompt screen). Skipped permissions are asked again when first needed.
 - iOS photo permission must be read/write ("Ảnh đã chọn" is enough) so the app can delete its QR images. The "Thông báo ngân hàng" row is Android only.
 
+### Quick add boards (#437)
+
+| # | Screen | File |
+| --- | --- | --- |
+| 04b | Nhập giao dịch – mở từ Voice, danh mục chọn sẵn | `screens/AddTxnVoice.dc.html` |
+| 04c | Bỏ nội dung đã nhập? (đổi chip sau khi đã gõ) | `screens/DiscardConfirm.dc.html` |
+| 27b | Ảnh QR gửi app ngân hàng (PNG 540 × 540, chỉ có mã) | `screens/QrHandoff.dc.html` |
+| 28 | Menu "Thêm giao dịch" (nút +) | `screens/AddMenu.dc.html` |
+| 29 | Chụp bill – trạng thái | `screens/BillStates.dc.html` |
+
+Updated for #437:
+
+- `Main.dc.html` (01): a row of three buttons "Nhập tay", "Voice", "Chụp bill" sits between the > 20% alert and "Top danh mục", always visible. Equal width, 44 px high, radius 12, white with `border`, 16 px icon and 13 px semibold label, gap 8; the row fits one line at 320 dp.
+- `History`, `Groups`, `Profile` (07, 09, 15): the floating "+" button, same as Tổng quan. It opens the menu 28.
+- `AddTxn.dc.html` (04): the header "✕ Thêm giao dịch" sits below the status bar (top safe-area inset added to the 64 px header). With a group as target the three chips Nhập tay / Voice / Chụp bill are active (only when creating, not editing). Switching chip after typing asks first (04c).
+- `BillScan.dc.html` (06): the "Ghi vào: <nhóm>" line, as on Voice. Voice and bill results open the form prefilled (amount, note, category, payer when it matches a member); the split stays editable.
+- 04b: the category is preselected from keywords in the note ("đi grab hết" → "Di chuyển"); with no match the row shows "Chọn danh mục ›".
+- `OnbPermissions.dc.html` (22): "Tiếp tục" on "Thông báo ngân hàng" opens 25 and comes back to step 3, not step 1.
+
+Chụp bill states (Tổng quan row and menu 28, board 29). It is never a dead grey button: while the AI is not confirmed available the label is dimmed (`#A5ABB5`), a 12 px `textMuted` line under the row says why, and a tap re-checks the server.
+
+- Normal: no line.
+- Checking: "Đang kiểm tra máy chủ…".
+- AI off: "Tính năng AI đang tắt trên máy chủ.".
+- Failed: the Vietnamese error text, the code in parentheses, then "Chạm để thử lại.".
+- Voice stays available without the AI (rules only) with the line "Chỉ dùng quy tắc offline".
+
 Temporary QR image rules:
 
 - Only non-autofill apps need an image. Android: banks known to accept a direct share get a cache file, never the gallery; otherwise the image goes to the "MoneyMates" album and is deleted silently when the user returns to the app. iOS: deleted on return with one system prompt for all pending images; the user may choose "Không lưu ảnh" (copy account, amount and message to paste instead).
 - Deleted earlier when a bank notification matches (Android, opt-in), or a shared receipt matches. "Mở lại <bank>" regenerates the image. Leftovers are swept after 24 hours.
-- The PNG (27): QR ≥ 70% of the width, 4-module white quiet zone, black on white, no tag 59; account name, bank and account number, amount and message sit outside the quiet zone, with the MoneyMates wordmark and "Ảnh tạm của MoneyMates · tự xoá sau khi dùng". The QR in the board is an illustration, not a real payload.
+- The image handed to a bank app (27b) is only the QR code: black on white, 4-module white quiet zone, about 540 px (12 px per module), no tag 59, no name, bank, amount, note, footer or logo.
+- The text version (27) is only for the group QR popup (13): QR ≥ 70% of the width, 4-module quiet zone, then account name, bank and account number, amount and message below it. No logo and no "Ảnh tạm" footer. The QR in the boards is an illustration, not a real payload.
 
 ## Logo
 
@@ -123,6 +151,7 @@ Inter (400, 500, 600, 700; 800 for the logo). Sizes in px: 11 (tab labels), 12 (
 
 - Screen 390 × 844, horizontal padding 20.
 - Radius: 10–12 (small tiles, inputs), 14 (buttons, list cards), 16 (cards), 18 (chips, pill height 36), 20 (hero card), 24 (bottom sheet top corners).
+- The "+" button is on all four tabs (Tổng quan, Lịch sử, Nhóm, Hồ sơ): 52 px white circle with `border` and shadow, `right: 20px; bottom: 104px`, opening the menu "Thêm giao dịch". Never on pushed or modal screens (add/edit transaction, scan, voice, bill, settings…); hidden while the keyboard is open. Lists keep 96 px clear at the bottom so the last row scrolls above it. The QR tab button has no long-press menu.
 - Touch targets ≥ 44 px. The primary button is 52–54 px tall and fills the width in a bottom bar (white, top border `border`).
 - Bottom tab bar: 84 px high. 4 tabs (Tổng quan · Lịch sử · Nhóm · Hồ sơ) plus a 60 px raised round QR button in the centre (`primary`, shadow `0 6px 16px rgba(14,124,102,0.35)`).
 - Icons: 24 px stroke icons, stroke width 1.8, rounded caps and joins. No emoji.
