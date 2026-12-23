@@ -72,6 +72,13 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
     if (canSend) void submit(draft);
   };
 
+  // The list's own scrollToEnd guesses the height of a row it has not measured yet, and a new row is measured only
+  // after the content size changes, so it stops short of a tall card. The native scroll view knows its real end. It is
+  // asked on the next frame, because Android runs scroll commands before the layout changes of the same frame (#697).
+  const showNewest = () => {
+    requestAnimationFrame(() => list.current?.getNativeScrollRef()?.scrollToEnd({ animated: !reduceMotion }));
+  };
+
   const empty = (
     <View style={styles.empty}>
       <View style={[styles.hero, { backgroundColor: colors.primarySoft }]}>
@@ -148,7 +155,7 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
           ListEmptyComponent={empty}
           ListFooterComponent={processing ? <TypingDots reduceMotion={reduceMotion} /> : undefined}
           contentContainerStyle={styles.listContent}
-          onContentSizeChange={() => list.current?.scrollToEnd({ animated: !reduceMotion })}
+          onContentSizeChange={showNewest}
           keyboardShouldPersistTaps="handled"
         />
         <View
