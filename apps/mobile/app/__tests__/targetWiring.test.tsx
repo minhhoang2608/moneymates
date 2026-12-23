@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
+import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 
 import qr from "../../e2e/fixtures/qr.json";
 import {
@@ -74,7 +74,7 @@ describe("Ghi vào default wiring", () => {
     await seedGroup("Đà Lạt", ["An"], true);
     await renderRouter("./app", { initialUrl: "/transaction/new" });
     await screen.findByTestId("payer-picker");
-    expect(screen.getByText("Đà Lạt ›")).toBeTruthy();
+    expect(screen.getByTestId("group-card-name")).toHaveTextContent("Đà Lạt");
     expect(screen.queryByTestId("money-source-row")).toBeNull();
   });
 
@@ -82,17 +82,15 @@ describe("Ghi vào default wiring", () => {
     await seedGroup("Đà Lạt", ["An"], false);
     await renderRouter("./app", { initialUrl: "/transaction/new" });
     await screen.findByTestId("payer-picker");
-    expect(screen.getByText("Đà Lạt ›")).toBeTruthy();
+    expect(screen.getByTestId("group-card-name")).toHaveTextContent("Đà Lạt");
     expect(screen.queryByTestId("money-source-row")).toBeNull();
   });
 
   it("AC3: with no group, manual entry says Chưa chọn nhóm, cannot save, and Tạo nhóm creates and selects one", async () => {
     await renderRouter("./app", { initialUrl: "/transaction/new" });
-    expect(await screen.findByText("Chưa chọn nhóm · Chọn ›")).toBeTruthy();
+    expect(await screen.findByTestId("group-card-empty")).toBeTruthy();
     expect(screen.getByTestId("save-button")).toHaveTextContent("Chọn nhóm để tiếp tục");
-    await fireEvent.press(screen.getByTestId("target-line"));
-    expect(screen.queryByTestId("target-row-personal")).toBeNull();
-    await fireEvent.press(await screen.findByTestId("target-create-group"));
+    await fireEvent.press(screen.getByTestId("group-card-create"));
     await screen.findByTestId("screen-group-edit");
     expect(screen).toHavePathname("/group/edit");
     await fireEvent.changeText(screen.getByTestId("group-name"), "Đà Lạt");
@@ -100,7 +98,7 @@ describe("Ghi vào default wiring", () => {
     await fireEvent.press(screen.getByTestId("member-add"));
     await fireEvent.press(screen.getByTestId("group-save"));
     await screen.findByTestId("payer-picker");
-    expect(screen.getByText("Đà Lạt ›")).toBeTruthy();
+    expect(screen.getByTestId("group-card-name")).toHaveTextContent("Đà Lạt");
     expect(await createTransactionRepository(d()).list()).toHaveLength(0);
   });
 
@@ -109,21 +107,20 @@ describe("Ghi vào default wiring", () => {
     const lunch = await createGroupRepository(d()).createGroup({ name: "Ăn trưa văn phòng", members: ["Minh"] });
     await renderRouter("./app", { initialUrl: `/transaction/new?groupId=${lunch.id}` });
     await screen.findByTestId("payer-picker");
-    expect(screen.getByText("Ăn trưa văn phòng ›")).toBeTruthy();
+    expect(screen.getByTestId("group-card-name")).toHaveTextContent("Ăn trưa văn phòng");
   });
 
   it("switching the target in the sheet keeps group mode and saves into the chosen group", async () => {
     const g = await seedGroup("Đà Lạt", ["An"], false);
     const lunch = await createGroupRepository(d()).createGroup({ name: "Ăn trưa", members: ["Minh"] });
     await renderRouter("./app", { initialUrl: `/transaction/new?groupId=${lunch.id}` });
-    await screen.findByText("Ăn trưa ›");
-    await fireEvent.press(screen.getByTestId("target-line"));
+    await waitFor(() => expect(screen.getByTestId("group-card-name")).toHaveTextContent("Ăn trưa"));
+    await fireEvent.press(screen.getByTestId("group-card"));
     await fireEvent.press(await screen.findByText("Đà Lạt"));
     await screen.findByTestId("payer-picker");
     expect(screen.queryByTestId("money-source-row")).toBeNull();
     await fireEvent.changeText(screen.getByTestId("amount-input"), "200000");
-    await fireEvent.press(screen.getByTestId("category-row"));
-    await fireEvent.press(await screen.findByTestId(`category-item-${catId("Ăn uống")}`));
+    await fireEvent.press(await screen.findByTestId(`category-chip-${catId("Ăn uống")}`));
     await fireEvent.press(screen.getByTestId("save-button"));
     await until(async () => (await createGroupExpenseRepository(d()).groupTotal(g.id)) === 200_000);
   });

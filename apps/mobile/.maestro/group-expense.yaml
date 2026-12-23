@@ -52,23 +52,11 @@ appId: com.moneymates.app
     id: "amount-input"
 - inputText: "1000000"
 - tapOn:
-    id: "amount-preview"
-- waitForAnimationToEnd
-- scrollUntilVisible:
-    element:
-      id: "split-summary"
+    id: "amount-continue"
 - assertVisible:
     id: "split-summary"
-    text: "Chia đều · 3 người.*333.334đ mỗi người"
-- scrollUntilVisible:
-    element:
-      id: "category-row"
-- tapOn:
-    id: "category-row"
+    text: "Đều 3 người.*333.334đ"
 - tapOn: "Ăn uống"
-- scrollUntilVisible:
-    element:
-      id: "save-button"
 - tapOn:
     id: "save-button"
 - assertVisible:

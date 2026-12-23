@@ -35,6 +35,8 @@ appId: com.moneymates.app
 - tapOn:
     id: "entry-mode-bill"
 - tapOn:
+    id: "mode-open-bill"
+- tapOn:
     id: "bill-accept"
 - extendedWaitUntil:
     visible:

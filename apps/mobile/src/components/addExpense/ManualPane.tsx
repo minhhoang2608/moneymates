@@ -1,0 +1,205 @@
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+
+import { PressableScale } from "@/components/PressableScale";
+import type { CategoryRow, GroupMember } from "@/db/repositories";
+import { vi } from "@/i18n/vi";
+import { formatVnd } from "@/lib/money";
+import { formatTxnDateLabel } from "@/lib/transaction/form";
+import { colors as staticColors, fontFamily, fontSize, radii } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
+
+type Props = {
+  amountText: string;
+  amountVnd: number | null;
+  onAmountText: (t: string) => void;
+  onOpenPad: () => void;
+  name: string;
+  onName: (t: string) => void;
+  categories: CategoryRow[];
+  categoryId: string | null;
+  onCategory: (id: string) => void;
+  members: GroupMember[];
+  payerId: string | null;
+  onPayer: (id: string) => void;
+  /** Equal split: how many people share and what each pays (null while the amount is invalid). */
+  splitCount: number;
+  perPerson: number | null;
+  occurredAt: Date;
+  onOpenTime: () => void;
+  error?: "amount" | "category" | "save" | null;
+};
+
+const memberLabel = (m: GroupMember) => (m.isMe ? vi.groups.me : m.displayName);
+
+/** The Nhập tay form: amount card, name, category chips, "Ai trả?" grid, split summary and time. */
+export function ManualPane(p: Props) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <View style={styles.card}>
+        <Text style={styles.label}>{vi.txn.amount}</Text>
+        <TextInput
+          testID="amount-input"
+          value={p.amountText}
+          onChangeText={p.onAmountText}
+          onFocus={p.onOpenPad}
+          showSoftInputOnFocus={false}
+          placeholder="0"
+          placeholderTextColor={staticColors.neutral}
+          autoCapitalize="none"
+          style={[styles.amountInput, p.error === "amount" && styles.errorText]}
+        />
+        {p.error === "amount" ? (
+          <Text testID="amount-error" style={styles.errorCaption}>
+            {vi.txn.amountError}
+          </Text>
+        ) : (
+          <Text testID="amount-preview" style={styles.hint}>
+            {p.amountVnd ? formatVnd(p.amountVnd) : vi.addExpense.tapToEdit}
+          </Text>
+        )}
+      </View>
+
+      <TextInput
+        testID="note-input"
+        value={p.name}
+        onChangeText={p.onName}
+        placeholder={vi.addExpense.namePlaceholder}
+        placeholderTextColor={staticColors.neutral}
+        style={styles.nameInput}
+      />
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        {p.categories.map((c) => {
+          const active = c.id === p.categoryId;
+          return (
+            <PressableScale
+              key={c.id}
+              testID={`category-chip-${c.id}`}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => p.onCategory(c.id)}
+              style={[styles.chip, active && styles.chipActive]}
+            >
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>{c.name}</Text>
+            </PressableScale>
+          );
+        })}
+      </ScrollView>
+      {p.error === "category" ? <Text style={styles.errorCaption}>{vi.txn.categoryError}</Text> : null}
+
+      <Text style={styles.label}>{vi.addExpense.whoPaid}</Text>
+      <View testID="payer-picker" style={styles.grid}>
+        {p.members.map((m) => {
+          const active = m.id === p.payerId;
+          return (
+            <PressableScale
+              key={m.id}
+              testID={`payer-${m.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={memberLabel(m)}
+              accessibilityState={{ selected: active }}
+              onPress={() => p.onPayer(m.id)}
+              style={[styles.member, active && styles.memberActive]}
+            >
+              <Text numberOfLines={1} style={[styles.memberText, active && styles.chipTextActive]}>
+                {memberLabel(m)}
+              </Text>
+            </PressableScale>
+          );
+        })}
+      </View>
+
+      <View style={[styles.card, styles.rows]}>
+        <View style={styles.row}>
+          <Text style={styles.rowLabel}>{vi.addExpense.splitLabel}</Text>
+          <Text testID="split-summary" style={styles.rowValue}>
+            {vi.addExpense.splitEqual(p.splitCount, formatVnd(p.perPerson ?? 0))}
+          </Text>
+        </View>
+        <PressableScale
+          testID="datetime-row"
+          accessibilityRole="button"
+          onPress={p.onOpenTime}
+          style={[styles.row, styles.lastRow]}
+        >
+          <Text style={styles.rowLabel}>{vi.addExpense.time}</Text>
+          <Text style={styles.rowValue}>{`${formatTxnDateLabel(p.occurredAt, new Date())} ›`}</Text>
+        </PressableScale>
+      </View>
+      {p.error === "save" ? (
+        <Text testID="save-error" style={styles.errorCaption}>
+          {vi.txn.saveError}
+        </Text>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    body: { padding: 16, gap: 12 },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radii.card,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      gap: 4,
+    },
+    rows: { paddingVertical: 2 },
+    label: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    amountInput: { padding: 0, fontFamily: fontFamily.bold, fontSize: 30, color: colors.text },
+    hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    errorText: { color: colors.danger },
+    errorCaption: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.danger },
+    nameInput: {
+      height: 48,
+      paddingHorizontal: 14,
+      borderRadius: radii.input,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: colors.text,
+    },
+    chips: { gap: 8, paddingVertical: 2 },
+    chip: {
+      height: 36,
+      paddingHorizontal: 14,
+      borderRadius: radii.chip,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      justifyContent: "center",
+    },
+    chipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+    chipText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
+    chipTextActive: { fontFamily: fontFamily.semibold, color: colors.primary },
+    grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    member: {
+      width: "23%",
+      height: 44,
+      borderRadius: radii.sm,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 4,
+    },
+    memberActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+    memberText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
+    row: {
+      minHeight: 48,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    lastRow: { borderBottomWidth: 0 },
+    rowLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
+    rowValue: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+  });

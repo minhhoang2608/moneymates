@@ -99,11 +99,11 @@ describe("e2e regression maestro flows (#611)", () => {
     }
   });
 
-  it("target-line scrolls to target-line before the first Đà Lạt › check", () => {
+  it("target-line scrolls to the group card before the first Đà Lạt check", () => {
     const src = read("target-line");
-    const scroll = src.indexOf('id: "target-line"');
+    const scroll = src.indexOf('id: "group-card"');
     expect(scroll).toBeGreaterThan(-1);
-    expect(scroll).toBeLessThan(src.indexOf('"Đà Lạt ›"'));
+    expect(scroll).toBeLessThan(src.indexOf('id: "group-card-name"'));
   });
 
   it("settlement waits for qr-popup-code after tapping QR", () => {

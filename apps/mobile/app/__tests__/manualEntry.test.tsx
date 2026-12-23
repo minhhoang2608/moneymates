@@ -27,10 +27,9 @@ describe("manual entry flow (mirrors .maestro/manual-entry.yaml)", () => {
     await renderRouter("./app", { initialUrl: "/" });
     await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
     await fireEvent.press(await screen.findByTestId("plus-menu-manual"));
-    expect(await screen.findByTestId("transaction-form")).toBeTruthy();
+    expect(await screen.findByTestId("add-expense-sheet")).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId("amount-input"), "50k");
-    await fireEvent.press(screen.getByTestId("category-row"));
-    await fireEvent.press(await screen.findByTestId(`category-item-${catId("Ăn uống")}`));
+    await fireEvent.press(await screen.findByTestId(`category-chip-${catId("Ăn uống")}`));
     await screen.findByTestId("payer-picker");
     await fireEvent.press(screen.getByTestId("save-button"));
     await waitFor(() => expect(screen.getByTestId("screen-overview")).toBeTruthy());
@@ -47,8 +46,7 @@ describe("manual entry flow (mirrors .maestro/manual-entry.yaml)", () => {
       await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
       await fireEvent.press(await screen.findByTestId("plus-menu-manual"));
       await fireEvent.changeText(await screen.findByTestId("amount-input"), "50k");
-      await fireEvent.press(screen.getByTestId("category-row"));
-      await fireEvent.press(await screen.findByTestId(`category-item-${catId("Ăn uống")}`));
+      await fireEvent.press(await screen.findByTestId(`category-chip-${catId("Ăn uống")}`));
       await screen.findByTestId("payer-picker");
       await fireEvent.press(screen.getByTestId("save-button"));
       await waitFor(() => expect(screen.getByTestId("screen-overview")).toBeTruthy());
@@ -69,8 +67,7 @@ describe("manual entry flow (mirrors .maestro/manual-entry.yaml)", () => {
       await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
       await fireEvent.press(await screen.findByTestId("plus-menu-manual"));
       await fireEvent.changeText(await screen.findByTestId("amount-input"), "50k");
-      await fireEvent.press(screen.getByTestId("category-row"));
-      await fireEvent.press(await screen.findByTestId(`category-item-${catId("Ăn uống")}`));
+      await fireEvent.press(await screen.findByTestId(`category-chip-${catId("Ăn uống")}`));
       await screen.findByTestId("payer-picker");
       await fireEvent.press(screen.getByTestId("save-button"));
       await waitFor(() => expect(screen.getByTestId("screen-overview")).toBeTruthy());

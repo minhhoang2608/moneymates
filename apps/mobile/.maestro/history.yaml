@@ -15,9 +15,8 @@ appId: com.moneymates.app
 - tapOn:
     id: "amount-input"
 - inputText: "50k"
-- hideKeyboard
 - tapOn:
-    id: "category-row"
+    id: "amount-continue"
 - tapOn: "Ăn uống"
 - tapOn:
     id: "save-button"

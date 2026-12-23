@@ -36,6 +36,8 @@ appId: com.moneymates.app
 - tapOn:
     id: "entry-mode-voice"
 - tapOn:
+    id: "mode-open-voice"
+- tapOn:
     id: "voice-mic"
 - assertVisible: "“ăn phở 50 nghìn”"
 - tapOn:

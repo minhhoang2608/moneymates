@@ -1,0 +1,70 @@
+# Thêm chi tiêu sheet: + -> Nhập tay -> pad 200 -> suggestion -> name -> switch Voice and back -> Lưu, thêm tiếp -> Lưu chi tiêu.
+appId: com.moneymates.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 30000
+- runFlow: subflows/create-group.yaml
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-manual"
+- assertVisible:
+    id: "add-expense-sheet"
+- tapOn:
+    id: "amount-input"
+- tapOn:
+    id: "pad-key-2"
+- tapOn:
+    id: "pad-key-0"
+- tapOn:
+    id: "pad-key-0"
+- assertVisible:
+    id: "amount-pad-value"
+    text: "200.000đ"
+- tapOn:
+    id: "amount-suggestion-1"
+- assertVisible:
+    id: "amount-pad-value"
+    text: "2.000.000đ"
+- tapOn:
+    id: "amount-continue"
+- tapOn:
+    id: "note-input"
+- inputText: "Ăn tối"
+- hideKeyboard
+- tapOn:
+    id: "entry-mode-voice"
+- tapOn:
+    id: "entry-mode-manual"
+- assertVisible:
+    id: "note-input"
+    text: "Ăn tối"
+- tapOn:
+    id: "save-another-button"
+- assertVisible:
+    id: "group-card-name"
+    text: "Đà Lạt"
+- assertVisible:
+    id: "amount-preview"
+    text: "Chạm để sửa số tiền"
+- tapOn:
+    id: "amount-input"
+- inputText: "50k"
+- tapOn:
+    id: "amount-continue"
+- tapOn: "Ăn uống"
+- tapOn:
+    id: "save-button"
+- assertVisible:
+    id: "screen-overview"
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    text: "Đà Lạt"
+- assertVisible:
+    id: "group-total"
+    text: "2.050.000đ"

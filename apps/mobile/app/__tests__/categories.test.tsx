@@ -138,8 +138,7 @@ describe("Danh mục screen", () => {
     await renderRouter("./app", { initialUrl: "/" });
     await fireEvent.press(await screen.findByTestId("bottom-bar-plus"));
     await fireEvent.press(await screen.findByTestId("plus-menu-manual"));
-    await fireEvent.press(await screen.findByTestId("category-row"));
-    expect(await screen.findByTestId(`category-item-${cf.id}`)).toBeTruthy();
+    expect(await screen.findByTestId(`category-chip-${cf.id}`)).toBeTruthy();
   });
 
   it("AC4: the row delete opens a popup; cancel keeps the category", async () => {
