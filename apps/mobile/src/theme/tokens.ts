@@ -120,3 +120,18 @@ export type ThemeTokens = { scheme: ThemeScheme; colors: ThemeColors; pastels: P
 export function tokensFor(scheme: ThemeScheme): ThemeTokens {
   return { scheme, colors: scheme === "dark" ? darkColors : lightColors, pastels: pastels[scheme] };
 }
+
+/** Camera screens (scan, bill) stay dark in both themes (Scan design). */
+export const camera = {
+  bg: "#1B1F24",
+  accent: "#3DD6B0",
+  text: "#FFFFFF",
+  muted: "#D5D9DF",
+  danger: "#B3261E",
+  round: "rgba(255,255,255,0.14)",
+  galleryBg: "rgba(255,255,255,0.08)",
+  galleryBorder: "rgba(255,255,255,0.3)",
+  receipt: "#FBFAF6",
+  receiptInk: "#2B2F36",
+  receiptLine: "#D5D9DF",
+} as const;

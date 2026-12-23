@@ -10,7 +10,10 @@ import { vi } from "@/i18n/vi";
 import { expenseLine } from "@/lib/group/expenseLine";
 import { groupByDay } from "@/lib/history";
 import { formatVnd } from "@/lib/money";
-import { colors, fontFamily, fontSize, layout, radii } from "@/theme";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { brand } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.groupDetail;
 
@@ -22,6 +25,7 @@ type Loaded = {
 };
 
 export default function GroupDetailScreen() {
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -187,80 +191,81 @@ export default function GroupDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  iconBtn: { minWidth: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  backText: { fontFamily: fontFamily.semibold, fontSize: 28, color: colors.text },
-  editText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
-  title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  notFound: {
-    padding: 24,
-    textAlign: "center",
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-  },
-  content: { paddingHorizontal: layout.screenPadding, paddingBottom: 140, gap: 14 },
-  hero: { backgroundColor: colors.surface, borderRadius: radii.profileCard, padding: 16, gap: 8 },
-  heroLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  heroTotal: { fontFamily: fontFamily.bold, fontSize: 22, color: colors.text, marginBottom: 6 },
-  primaryBtn: {
-    height: 48,
-    borderRadius: radii.button,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primaryText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.onPrimary },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 4 },
-  cardTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text, paddingVertical: 12 },
-  empty: {
-    paddingBottom: 16,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-  },
-  dayLabel: {
-    paddingTop: 8,
-    paddingBottom: 4,
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.caption,
-    color: colors.textMuted,
-  },
-  row: {
-    minHeight: 60,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
-  },
-  rowText: { flex: 1, gap: 2 },
-  rowTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-  rowMeta: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  rowAmount: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-  delete: { height: 48, alignItems: "center", justifyContent: "center" },
-  deleteText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.expense },
-  footer: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 28,
-  },
-  outlineBtn: {
-    height: 52,
-    borderRadius: radii.button,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  outlineText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+    iconBtn: { minWidth: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    backText: { fontFamily: fontFamily.semibold, fontSize: 28, color: colors.text },
+    editText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
+    title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    notFound: {
+      padding: 24,
+      textAlign: "center",
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: colors.textMuted,
+    },
+    content: { paddingHorizontal: layout.screenPadding, paddingBottom: 140, gap: 14 },
+    hero: { backgroundColor: colors.surface, borderRadius: radii.profileCard, padding: 16, gap: 8 },
+    heroLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    heroTotal: { fontFamily: fontFamily.bold, fontSize: 22, color: colors.text, marginBottom: 6 },
+    primaryBtn: {
+      height: 48,
+      borderRadius: radii.button,
+      backgroundColor: brand.gradient.from,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    primaryText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.onPrimary },
+    card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 4 },
+    cardTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text, paddingVertical: 12 },
+    empty: {
+      paddingBottom: 16,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: colors.textMuted,
+    },
+    dayLabel: {
+      paddingTop: 8,
+      paddingBottom: 4,
+      fontFamily: fontFamily.semibold,
+      fontSize: fontSize.caption,
+      color: colors.textMuted,
+    },
+    row: {
+      minHeight: 60,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
+    rowText: { flex: 1, gap: 2 },
+    rowTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    rowMeta: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    rowAmount: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    delete: { height: 48, alignItems: "center", justifyContent: "center" },
+    deleteText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.danger },
+    footer: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      paddingHorizontal: 20,
+      paddingTop: 12,
+      paddingBottom: 28,
+    },
+    outlineBtn: {
+      height: 52,
+      borderRadius: radii.button,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    outlineText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
+  });

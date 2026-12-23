@@ -10,10 +10,15 @@ import { useRepositories } from "@/db/RepositoriesProvider";
 import { useFinishOnboarding } from "@/hooks/useFinishOnboarding";
 import { vi } from "@/i18n/vi";
 import { initials, validateDisplayName } from "@/lib/profile/displayName";
-import { colors, fontFamily, radii } from "@/theme";
+import { fontFamily, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { brand } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 /** Onboarding step 1/4: display name and optional avatar. */
 export default function OnboardingProfileScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const router = useRouter();
   const { profile } = useRepositories();
   const finish = useFinishOnboarding();
@@ -97,44 +102,45 @@ export default function OnboardingProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  body: { paddingTop: 26, alignItems: "center", gap: 28 },
-  avatar: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    backgroundColor: colors.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarImage: { width: 112, height: 112, borderRadius: 56 },
-  avatarText: { fontFamily: fontFamily.bold, fontSize: 40, color: colors.primary },
-  badge: {
-    position: "absolute",
-    right: 0,
-    bottom: 4,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
-    borderWidth: 3,
-    borderColor: colors.background,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  field: { width: "100%", gap: 8 },
-  label: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.textMuted },
-  input: {
-    height: 52,
-    borderRadius: radii.input,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 14,
-    fontFamily: fontFamily.regular,
-    fontSize: 16,
-    color: colors.text,
-  },
-  hint: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },
-  error: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.expense },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    body: { paddingTop: 26, alignItems: "center", gap: 28 },
+    avatar: {
+      width: 112,
+      height: 112,
+      borderRadius: 56,
+      backgroundColor: colors.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    avatarImage: { width: 112, height: 112, borderRadius: 56 },
+    avatarText: { fontFamily: fontFamily.bold, fontSize: 40, color: colors.primary },
+    badge: {
+      position: "absolute",
+      right: 0,
+      bottom: 4,
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: brand.gradient.from,
+      borderWidth: 3,
+      borderColor: colors.background,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    field: { width: "100%", gap: 8 },
+    label: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.textMuted },
+    input: {
+      height: 52,
+      borderRadius: radii.input,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 14,
+      fontFamily: fontFamily.regular,
+      fontSize: 16,
+      color: colors.text,
+    },
+    hint: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },
+    error: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.danger },
+  });

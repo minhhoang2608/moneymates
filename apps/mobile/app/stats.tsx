@@ -15,7 +15,10 @@ import { loadCategoryBreakdown, loadMonthlyTrend } from "@/lib/stats/loadStats";
 import { monthKeyOf } from "@/lib/stats/monthKey";
 import type { Breakdown } from "@/lib/stats/breakdown";
 import type { TrendPoint } from "@/lib/stats/trend";
-import { chartColors, colors, fontFamily, fontSize, layout, radii } from "@/theme";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { chartColors } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const BAR_MAX = 100;
 const colorAt = (i: number) => chartColors[Math.min(i, chartColors.length - 1)];
@@ -44,6 +47,8 @@ function Donut({ breakdown }: { breakdown: Breakdown }) {
 }
 
 export default function StatsScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const repos = useRepositories();
@@ -183,63 +188,64 @@ export default function StatsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  backText: { fontFamily: fontFamily.bold, fontSize: 28, color: colors.text },
-  title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  chip: {
-    height: 36,
-    paddingHorizontal: 12,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    justifyContent: "center",
-  },
-  chipText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
-  scroll: { paddingHorizontal: layout.screenPadding, paddingBottom: 24, gap: 14 },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 14 },
-  cardTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  donutRow: { gap: 16, alignItems: "center" },
-  donut: { width: 132, height: 132 },
-  donutCenter: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 22,
-  },
-  donutLabel: { fontFamily: fontFamily.regular, fontSize: 11, color: colors.textMuted },
-  donutTotal: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.text, textAlign: "center" },
-  legend: { alignSelf: "stretch", gap: 8 },
-  legendRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  dot: { width: 10, height: 10, borderRadius: 3 },
-  legendName: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
-  legendAmount: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
-  legendPct: {
-    width: 40,
-    textAlign: "right",
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.secondary,
-    color: colors.textMuted,
-  },
-  note: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  trendHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
-  bars: { flexDirection: "row", gap: 14, alignItems: "flex-end" },
-  barCol: { flex: 1, alignItems: "center", gap: 4, justifyContent: "flex-end", height: BAR_MAX + 20 },
-  bar: { width: "100%", borderTopLeftRadius: 6, borderTopRightRadius: 6 },
-  barValue: { fontFamily: fontFamily.regular, fontSize: 11, color: colors.textMuted },
-  barLabel: { flex: 1, textAlign: "center", fontFamily: fontFamily.regular, fontSize: 11, color: colors.textMuted },
-  empty: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-    paddingVertical: 24,
-    textAlign: "center",
-  },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+    back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    backText: { fontFamily: fontFamily.bold, fontSize: 28, color: colors.text },
+    title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    chip: {
+      height: 36,
+      paddingHorizontal: 12,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      justifyContent: "center",
+    },
+    chipText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
+    scroll: { paddingHorizontal: layout.screenPadding, paddingBottom: 24, gap: 14 },
+    card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 14 },
+    cardTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    donutRow: { gap: 16, alignItems: "center" },
+    donut: { width: 132, height: 132 },
+    donutCenter: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 22,
+    },
+    donutLabel: { fontFamily: fontFamily.regular, fontSize: 11, color: colors.textMuted },
+    donutTotal: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.text, textAlign: "center" },
+    legend: { alignSelf: "stretch", gap: 8 },
+    legendRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    dot: { width: 10, height: 10, borderRadius: 3 },
+    legendName: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
+    legendAmount: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
+    legendPct: {
+      width: 40,
+      textAlign: "right",
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.secondary,
+      color: colors.textMuted,
+    },
+    note: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    trendHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
+    bars: { flexDirection: "row", gap: 14, alignItems: "flex-end" },
+    barCol: { flex: 1, alignItems: "center", gap: 4, justifyContent: "flex-end", height: BAR_MAX + 20 },
+    bar: { width: "100%", borderTopLeftRadius: 6, borderTopRightRadius: 6 },
+    barValue: { fontFamily: fontFamily.regular, fontSize: 11, color: colors.textMuted },
+    barLabel: { flex: 1, textAlign: "center", fontFamily: fontFamily.regular, fontSize: 11, color: colors.textMuted },
+    empty: {
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: colors.textMuted,
+      paddingVertical: 24,
+      textAlign: "center",
+    },
+  });

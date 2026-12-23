@@ -12,11 +12,15 @@ import { isE2E } from "@/e2e/isE2E";
 import { vi } from "@/i18n/vi";
 import { getPermissionInfo, openAppSettings, requestPermissionInfo, type PermissionInfo } from "@/lib/permissions";
 import { scanResultToRoute } from "@/lib/vietqr/scanRoute";
-import { colors, fontFamily, fontSize, layout } from "@/theme";
+import { fontFamily, fontSize, layout } from "@/theme";
+import { type Theme } from "@/theme/ThemeProvider";
+import { camera } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const ERROR_MS = 3000;
 
 export default function ScanScreen() {
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const e2e = isE2E();
@@ -157,65 +161,66 @@ export default function ScanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.scannerBg, paddingTop: 20 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: layout.screenPadding,
-  },
-  round: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.14)",
-  },
-  roundOn: { backgroundColor: colors.accent },
-  roundText: { color: colors.onPrimary, fontSize: fontSize.title },
-  title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.onPrimary },
-  frameWrap: { alignItems: "center", marginTop: 120 },
-  feed: { position: "absolute", width: 60, height: 60, top: 110 },
-  hint: {
-    marginTop: 24,
-    paddingHorizontal: 40,
-    textAlign: "center",
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: "#D5D9DF",
-  },
-  denied: { alignItems: "center", gap: 12 },
-  error: {
-    alignSelf: "center",
-    marginTop: 16,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    overflow: "hidden",
-    backgroundColor: colors.expense,
-    color: colors.onPrimary,
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.secondary,
-  },
-  bottom: { position: "absolute", left: 20, right: 20, bottom: 40, gap: 12, alignItems: "center" },
-  gallery: {
-    alignSelf: "stretch",
-    height: 52,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.3)",
-    backgroundColor: "rgba(255,255,255,0.08)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  galleryText: { color: colors.onPrimary, fontFamily: fontFamily.semibold, fontSize: fontSize.row },
-  link: {
-    color: colors.onPrimary,
-    textDecorationLine: "underline",
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.body,
-    padding: 10,
-  },
-});
+const makeStyles = (_: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: camera.bg, paddingTop: 20 },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: layout.screenPadding,
+    },
+    round: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: camera.round,
+    },
+    roundOn: { backgroundColor: camera.accent },
+    roundText: { color: camera.text, fontSize: fontSize.title },
+    title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: camera.text },
+    frameWrap: { alignItems: "center", marginTop: 120 },
+    feed: { position: "absolute", width: 60, height: 60, top: 110 },
+    hint: {
+      marginTop: 24,
+      paddingHorizontal: 40,
+      textAlign: "center",
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: camera.muted,
+    },
+    denied: { alignItems: "center", gap: 12 },
+    error: {
+      alignSelf: "center",
+      marginTop: 16,
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+      overflow: "hidden",
+      backgroundColor: camera.danger,
+      color: camera.text,
+      fontFamily: fontFamily.medium,
+      fontSize: fontSize.secondary,
+    },
+    bottom: { position: "absolute", left: 20, right: 20, bottom: 40, gap: 12, alignItems: "center" },
+    gallery: {
+      alignSelf: "stretch",
+      height: 52,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: camera.galleryBorder,
+      backgroundColor: camera.galleryBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    galleryText: { color: camera.text, fontFamily: fontFamily.semibold, fontSize: fontSize.row },
+    link: {
+      color: camera.text,
+      textDecorationLine: "underline",
+      fontFamily: fontFamily.medium,
+      fontSize: fontSize.body,
+      padding: 10,
+    },
+  });

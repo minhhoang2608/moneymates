@@ -18,11 +18,16 @@ import { formatVnd } from "@/lib/money";
 import { durations, useReduceMotion } from "@/lib/motion";
 import { initialVoiceState, parseSpokenExpense, resolveVoiceEntry, toVoiceFormParams, voiceReducer } from "@/lib/voice";
 import { getSpeechRecognizer, VOICE_LANG } from "@/voice/speech";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { brand } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const BARS = [12, 22, 34, 26, 38, 18, 28, 14, 8];
 
 export default function VoiceScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { groupId } = useLocalSearchParams<{ groupId?: string }>();
@@ -282,87 +287,88 @@ export default function VoiceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  closeText: { fontSize: 20, color: colors.text },
-  title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  content: { paddingHorizontal: 20, gap: 18 },
-  chip: {
-    alignSelf: "flex-start",
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.caption,
-    color: colors.primaryDark,
-    backgroundColor: colors.primarySoft,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    overflow: "hidden",
-  },
-  transcript: { fontFamily: fontFamily.semibold, fontSize: 24, lineHeight: 32, color: colors.text },
-  placeholder: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
-  error: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.expense },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 4 },
-  row: {
-    minHeight: 46,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  lastRow: { borderBottomWidth: 0 },
-  rowLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
-  rowValue: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-  matched: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.primary },
-  footnote: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.caption,
-    color: colors.textMuted,
-    textAlign: "center",
-  },
-  bottom: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: 20,
-    paddingBottom: 32,
-    alignItems: "center",
-    gap: 18,
-  },
-  bars: { flexDirection: "row", alignItems: "center", gap: 4, height: 40 },
-  bar: { width: 4, borderRadius: 2 },
-  mic: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 10,
-    borderColor: colors.primarySoft2,
-    boxSizing: "content-box",
-  },
-  micWrap: { alignItems: "center", justifyContent: "center" },
-  micActive: { backgroundColor: colors.primaryDark },
-  statusLabel: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
-  processing: { flexDirection: "row", alignItems: "center", gap: 8 },
-  doneOverlay: {
-    ...(StyleSheet.absoluteFill as object),
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: colors.background,
-  },
-  doneCheck: { fontSize: 56, color: colors.primary },
-  hold: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-  buttons: { width: "100%", flexDirection: "row", gap: 10 },
-  btn: { flex: 1, height: 52, borderRadius: radii.button, alignItems: "center", justifyContent: "center" },
-  btnGhost: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  btnGhostText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
-  btnPrimary: { backgroundColor: colors.primary },
-  btnDisabled: { backgroundColor: colors.neutral },
-  btnPrimaryText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.onPrimary },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+    close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    closeText: { fontSize: 20, color: colors.text },
+    title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    content: { paddingHorizontal: 20, gap: 18 },
+    chip: {
+      alignSelf: "flex-start",
+      fontFamily: fontFamily.semibold,
+      fontSize: fontSize.caption,
+      color: colors.primary,
+      backgroundColor: colors.primarySoft,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 8,
+      overflow: "hidden",
+    },
+    transcript: { fontFamily: fontFamily.semibold, fontSize: 24, lineHeight: 32, color: colors.text },
+    placeholder: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
+    error: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.danger },
+    card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 4 },
+    row: {
+      minHeight: 46,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    lastRow: { borderBottomWidth: 0 },
+    rowLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
+    rowValue: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    matched: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.primary },
+    footnote: {
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.caption,
+      color: colors.textMuted,
+      textAlign: "center",
+    },
+    bottom: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      paddingHorizontal: 20,
+      paddingBottom: 32,
+      alignItems: "center",
+      gap: 18,
+    },
+    bars: { flexDirection: "row", alignItems: "center", gap: 4, height: 40 },
+    bar: { width: 4, borderRadius: 2 },
+    mic: {
+      width: 84,
+      height: 84,
+      borderRadius: 42,
+      backgroundColor: brand.gradient.from,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 10,
+      borderColor: colors.primarySoft2,
+      boxSizing: "content-box",
+    },
+    micWrap: { alignItems: "center", justifyContent: "center" },
+    micActive: { backgroundColor: brand.gradient.from },
+    statusLabel: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
+    processing: { flexDirection: "row", alignItems: "center", gap: 8 },
+    doneOverlay: {
+      ...(StyleSheet.absoluteFill as object),
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      backgroundColor: colors.background,
+    },
+    doneCheck: { fontSize: 56, color: colors.primary },
+    hold: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    buttons: { width: "100%", flexDirection: "row", gap: 10 },
+    btn: { flex: 1, height: 52, borderRadius: radii.button, alignItems: "center", justifyContent: "center" },
+    btnGhost: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    btnGhostText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
+    btnPrimary: { backgroundColor: brand.gradient.from },
+    btnDisabled: { backgroundColor: colors.neutral },
+    btnPrimaryText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.onPrimary },
+  });

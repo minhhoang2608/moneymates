@@ -34,11 +34,16 @@ import { DEFAULT_NON_AUTOFILL_MODE, PREF_KEYS, type NonAutofillMode } from "@/li
 import { useToast } from "@/stores/toast";
 import { useHandOffDiag } from "@/stores/handOffDiag";
 import { usePendingHandOff } from "@/stores/pendingHandOff";
-import { colors, fontFamily, fontSize, layout, radii } from "@/theme";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { brand } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const RECENT_KEY = PREF_KEYS.recentPayApps;
 
 export default function PayConfirmScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<Record<string, string>>();
@@ -411,86 +416,87 @@ export default function PayConfirmScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  backText: { fontSize: 30, color: colors.text, fontFamily: fontFamily.regular },
-  title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  body: { paddingHorizontal: layout.screenPadding, paddingTop: 4, paddingBottom: 24, gap: 14 },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 14 },
-  recipient: { flexDirection: "row", alignItems: "center", gap: 12 },
-  badge: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: colors.bankTpbBg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeText: { fontFamily: fontFamily.bold, fontSize: fontSize.caption, color: colors.bankTpbFg },
-  recipientText: { flex: 1, gap: 2 },
-  recipientName: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
-  muted: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-  amountBlock: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 14, gap: 4 },
-  amountInput: { fontFamily: fontFamily.bold, fontSize: fontSize.hero, color: colors.text, padding: 0 },
-  hint: { fontFamily: fontFamily.medium, fontSize: fontSize.caption, color: colors.primary },
-  noteRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
-  noteInput: {
-    flex: 1,
-    textAlign: "right",
-    padding: 0,
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.secondary,
-    color: colors.text,
-  },
-  section: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: radii.chip,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    justifyContent: "center",
-  },
-  chipOn: { borderWidth: 1.5, borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  chipText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
-  chipTextOn: { fontFamily: fontFamily.semibold, color: colors.primaryDark },
-  error: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.expense },
-  footer: {
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingHorizontal: layout.screenPadding,
-    paddingTop: 12,
-    paddingBottom: 28,
-    gap: 8,
-  },
-  submit: {
-    height: 54,
-    borderRadius: radii.button,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  submitOff: { opacity: 0.4 },
-  shareBtn: { alignItems: "center", paddingVertical: 10 },
-  shareText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primaryDark },
-  submitText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.onPrimary },
-  howTo: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.caption,
-    lineHeight: 17,
-    color: colors.textMuted,
-    textAlign: "center",
-  },
-  howToBold: { fontFamily: fontFamily.semibold, color: colors.text },
-  footNote: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.caption,
-    color: colors.textMuted,
-    textAlign: "center",
-  },
-});
+const makeStyles = ({ colors, pastels }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+    back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    backText: { fontSize: 30, color: colors.text, fontFamily: fontFamily.regular },
+    title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    body: { paddingHorizontal: layout.screenPadding, paddingTop: 4, paddingBottom: 24, gap: 14 },
+    card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 14 },
+    recipient: { flexDirection: "row", alignItems: "center", gap: 12 },
+    badge: {
+      width: 44,
+      height: 44,
+      borderRadius: 12,
+      backgroundColor: pastels.violet.bg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    badgeText: { fontFamily: fontFamily.bold, fontSize: fontSize.caption, color: pastels.violet.fg },
+    recipientText: { flex: 1, gap: 2 },
+    recipientName: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
+    muted: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    amountBlock: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 14, gap: 4 },
+    amountInput: { fontFamily: fontFamily.bold, fontSize: fontSize.hero, color: colors.text, padding: 0 },
+    hint: { fontFamily: fontFamily.medium, fontSize: fontSize.caption, color: colors.primary },
+    noteRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
+    noteInput: {
+      flex: 1,
+      textAlign: "right",
+      padding: 0,
+      fontFamily: fontFamily.medium,
+      fontSize: fontSize.secondary,
+      color: colors.text,
+    },
+    section: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    chip: {
+      height: 36,
+      paddingHorizontal: 14,
+      borderRadius: radii.chip,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      justifyContent: "center",
+    },
+    chipOn: { borderWidth: 1.5, borderColor: colors.primary, backgroundColor: colors.primarySoft },
+    chipText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
+    chipTextOn: { fontFamily: fontFamily.semibold, color: colors.primary },
+    error: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.danger },
+    footer: {
+      backgroundColor: colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingHorizontal: layout.screenPadding,
+      paddingTop: 12,
+      paddingBottom: 28,
+      gap: 8,
+    },
+    submit: {
+      height: 54,
+      borderRadius: radii.button,
+      backgroundColor: brand.gradient.from,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    submitOff: { opacity: 0.4 },
+    shareBtn: { alignItems: "center", paddingVertical: 10 },
+    shareText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
+    submitText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.onPrimary },
+    howTo: {
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.caption,
+      lineHeight: 17,
+      color: colors.textMuted,
+      textAlign: "center",
+    },
+    howToBold: { fontFamily: fontFamily.semibold, color: colors.text },
+    footNote: {
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.caption,
+      color: colors.textMuted,
+      textAlign: "center",
+    },
+  });

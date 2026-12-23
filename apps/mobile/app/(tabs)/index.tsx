@@ -17,9 +17,14 @@ import { formatVnd } from "@/lib/money";
 import { fadeInProps, useReduceMotion } from "@/lib/motion";
 import { formatCompactVnd } from "@/lib/stats/formatCompactVnd";
 import { loadOverview, type OverviewData } from "@/lib/stats/loadOverview";
-import { chartColors, colors, fontFamily, fontSize, layout, overlays, radii } from "@/theme";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { brand, camera, chartColors } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export default function OverviewScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const router = useRouter();
   const reduceMotion = useReduceMotion();
   const fade = fadeInProps(reduceMotion);
@@ -222,76 +227,82 @@ export default function OverviewScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, paddingTop: 56, backgroundColor: colors.background },
-  scroll: { paddingHorizontal: layout.screenPadding, paddingBottom: FAB_CLEARANCE, gap: 16 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  headerText: { gap: 2 },
-  greeting: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-  title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
-  monthButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  hero: { backgroundColor: colors.primary, borderRadius: radii.hero, padding: 20, gap: 14 },
-  heroText: { gap: 4 },
-  heroLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.onPrimary, opacity: 0.85 },
-  heroAmount: {
-    fontFamily: fontFamily.bold,
-    fontSize: fontSize.hero,
-    letterSpacing: -0.5,
-    color: colors.onPrimary,
-  },
-  heroNote: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.onPrimary, opacity: 0.85 },
-  tiles: { flexDirection: "row", gap: 12 },
-  tile: {
-    flex: 1,
-    backgroundColor: overlays.button,
-    borderRadius: radii.input,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    gap: 2,
-  },
-  tileLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.onPrimary, opacity: 0.85 },
-  tileAmount: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.onPrimary },
-  banner: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    backgroundColor: colors.warningBg,
-    borderColor: colors.warningBorder,
-    borderWidth: 1,
-    borderRadius: radii.button,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-  },
-  bannerIcon: { marginTop: 1 },
-  bannerText: {
-    flex: 1,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.secondary,
-    lineHeight: 19,
-    color: colors.warningText,
-  },
-  bannerPercent: { fontFamily: fontFamily.bold },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 12 },
-  recentCard: { backgroundColor: colors.surface, borderRadius: radii.card, paddingVertical: 8, paddingHorizontal: 16 },
-  recentHead: { paddingVertical: 8 },
-  cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  cardTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
-  link: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.primary },
-  stack: { flexDirection: "row", height: 10, borderRadius: 5, overflow: "hidden", gap: 2 },
-  legend: { gap: 8 },
-  legendRow: { flexDirection: "row", columnGap: 16 },
-  legendCell: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
-  dot: { width: 10, height: 10, borderRadius: 3 },
-  legendName: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
-  legendAmount: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
-  empty: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted, paddingVertical: 16 },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, paddingTop: 56, backgroundColor: colors.background },
+    scroll: { paddingHorizontal: layout.screenPadding, paddingBottom: FAB_CLEARANCE, gap: 16 },
+    header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    headerText: { gap: 2 },
+    greeting: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
+    monthButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    hero: { backgroundColor: brand.gradient.from, borderRadius: radii.hero, padding: 20, gap: 14 },
+    heroText: { gap: 4 },
+    heroLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.onPrimary, opacity: 0.85 },
+    heroAmount: {
+      fontFamily: fontFamily.bold,
+      fontSize: fontSize.hero,
+      letterSpacing: -0.5,
+      color: colors.onPrimary,
+    },
+    heroNote: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.onPrimary, opacity: 0.85 },
+    tiles: { flexDirection: "row", gap: 12 },
+    tile: {
+      flex: 1,
+      backgroundColor: camera.round,
+      borderRadius: radii.input,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      gap: 2,
+    },
+    tileLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.onPrimary, opacity: 0.85 },
+    tileAmount: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.onPrimary },
+    banner: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 10,
+      backgroundColor: colors.warningBg,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderRadius: radii.button,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+    },
+    bannerIcon: { marginTop: 1 },
+    bannerText: {
+      flex: 1,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.secondary,
+      lineHeight: 19,
+      color: colors.warningText,
+    },
+    bannerPercent: { fontFamily: fontFamily.bold },
+    card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 12 },
+    recentCard: {
+      backgroundColor: colors.surface,
+      borderRadius: radii.card,
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+    },
+    recentHead: { paddingVertical: 8 },
+    cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+    cardTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
+    link: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.primary },
+    stack: { flexDirection: "row", height: 10, borderRadius: 5, overflow: "hidden", gap: 2 },
+    legend: { gap: 8 },
+    legendRow: { flexDirection: "row", columnGap: 16 },
+    legendCell: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+    dot: { width: 10, height: 10, borderRadius: 3 },
+    legendName: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
+    legendAmount: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
+    empty: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted, paddingVertical: 16 },
+  });

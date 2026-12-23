@@ -11,9 +11,12 @@ import { useEnabledPayApps } from "@/hooks/useEnabledPayApps";
 import { vi } from "@/i18n/vi";
 import { searchApps, type PayApp } from "@/lib/payConfirm/apps";
 import { partitionApps } from "@/lib/payConfirm/enabledApps";
-import { colors, fontFamily, fontSize, layout, radii } from "@/theme";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 function Group({ apps, enabled, onToggle }: { apps: PayApp[]; enabled: Set<string>; onToggle: Props["onToggle"] }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.card}>
       {apps.map((a, i) => (
@@ -31,6 +34,8 @@ function Group({ apps, enabled, onToggle }: { apps: PayApp[]; enabled: Set<strin
 type Props = { onToggle: (id: string, on: boolean) => void };
 
 export default function PaymentAppsScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const payApps = usePayApps();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -105,24 +110,25 @@ export default function PaymentAppsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  back: { fontSize: 30, color: colors.text },
-  title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  body: { paddingHorizontal: layout.screenPadding, gap: 10, paddingBottom: 32 },
-  intro: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, lineHeight: 19, color: colors.textMuted },
-  search: {
-    height: 44,
-    borderRadius: radii.input,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 12,
-    justifyContent: "center",
-  },
-  input: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.text, padding: 0 },
-  section: { marginTop: 4, fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, overflow: "hidden", paddingHorizontal: 14 },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+    iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    back: { fontSize: 30, color: colors.text },
+    title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    body: { paddingHorizontal: layout.screenPadding, gap: 10, paddingBottom: 32 },
+    intro: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, lineHeight: 19, color: colors.textMuted },
+    search: {
+      height: 44,
+      borderRadius: radii.input,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 12,
+      justifyContent: "center",
+    },
+    input: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.text, padding: 0 },
+    section: { marginTop: 4, fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
+    card: { backgroundColor: colors.surface, borderRadius: radii.card, overflow: "hidden", paddingHorizontal: 14 },
+  });

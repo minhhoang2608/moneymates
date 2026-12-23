@@ -14,7 +14,8 @@ import {
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
-import { colors, overlays } from "@/theme";
+import { colors } from "@/theme";
+import { camera, lightColors } from "@/theme/tokens";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
 jest.mock("@/db/DatabaseProvider", () => ({
@@ -328,7 +329,7 @@ describe("Tổng quan screen", () => {
       height: 44,
       borderRadius: 22,
       backgroundColor: colors.surface,
-      borderColor: colors.border,
+      borderColor: lightColors.border,
     });
     await fireEvent.press(btn);
     await fireEvent.press(await screen.findByTestId("overview-pick-month-2026-10"));
@@ -371,7 +372,7 @@ describe("Tổng quan screen", () => {
     expect(flat(last).fontFamily).toMatch(/semibold/i);
     const tile = flat(last.parent as never);
     expect(tile).toMatchObject({
-      backgroundColor: overlays.button,
+      backgroundColor: camera.round,
       borderRadius: 12,
       paddingVertical: 10,
       paddingHorizontal: 12,
