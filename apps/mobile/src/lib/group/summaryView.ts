@@ -46,6 +46,11 @@ export function formatSigned(n: number): string {
   return `${n > 0 ? "+" : MINUS}${formatVnd(Math.abs(n))}`;
 }
 
+/** What is still to collect for me: the remaining of every settlement item paid to me. */
+export function toCollectTotal(summary: Pick<GroupSettlementSummary, "items">, meId: string | undefined): number {
+  return summary.items.filter((it) => it.to === meId).reduce((s, it) => s + it.remaining, 0);
+}
+
 export function toSummaryView(
   members: { id: string; displayName: string; isMe: boolean }[],
   summary: GroupSettlementSummary,
@@ -83,6 +88,6 @@ export function toSummaryView(
       lastPaymentId: last?.id ?? null,
     };
   });
-  const toCollect = summary.items.filter((it) => it.to === meId).reduce((s, it) => s + it.remaining, 0);
+  const toCollect = toCollectTotal(summary, meId);
   return { rows, items, toCollect };
 }

@@ -3,12 +3,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import { act } from "react";
+import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import { createGroupExpenseRepository, createGroupRepository, createProfileRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { vi } from "@/i18n/vi";
+import { pastels } from "@/theme/tokens";
+import { useThemeStore } from "@/stores/theme";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
 jest.mock("@/db/DatabaseProvider", () => ({
@@ -53,14 +56,13 @@ describe("Chi tiết nhóm", () => {
     expect(screen.getByTestId("screen-header")).toHaveStyle({ paddingTop: 30, height: 94 });
   });
 
-  it("AC1: empty group shows 0đ, empty text, summary and add-expense", async () => {
+  it("AC1: empty group shows 0đ, empty text and summary, with no add-expense footer", async () => {
     const { g } = await setup();
     await open(g.id);
     await waitFor(() => expect(screen.getByTestId("group-total").props.children).toBe("0đ"));
     expect(screen.getByText(vi.groupDetail.empty)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId("group-add-expense"));
-    expect(screen).toHavePathname("/transaction/new");
-    expect(screen).toHaveSearchParams({ groupId: g.id });
+    expect(screen.queryByTestId("group-add-expense")).toBeNull();
+    expect(screen.queryByTestId("group-hint")).toBeNull();
   });
 
   it("AC1: summary button navigates to /group/summary", async () => {
@@ -109,6 +111,85 @@ describe("Chi tiết nhóm", () => {
     expect(screen.getByText("Tôi trả · chia đều 2")).toBeTruthy();
     expect(screen.getByText("An trả · chia đều 2")).toBeTruthy();
     expect(screen.queryByText(vi.groupDetail.empty)).toBeNull();
+  });
+
+  describe("#710 summary, search and payer chips", () => {
+    async function seed() {
+      const t = await setup();
+      const exp = createGroupExpenseRepository(d());
+      const add = (amount: number, payerMemberId: string, note: string, occurredAt: string) =>
+        exp.createGroupExpense({
+          groupId: t.g.id,
+          amount,
+          payerMemberId,
+          splitMode: "equal",
+          shares: [{ memberId: t.me }, { memberId: t.an }],
+          occurredAt,
+          note,
+        });
+      await add(200000, t.me, "Khách sạn", "2026-11-20T08:00:00Z");
+      await add(100000, t.an, "Lẩu", "2026-11-21T08:00:00Z");
+      return t;
+    }
+
+    it("AC1: Còn được nhận equals Còn phải thu of Tổng kết", async () => {
+      const { g } = await seed();
+      await open(g.id);
+      await waitFor(() => expect(screen.getByTestId("group-to-collect").props.children).toBe("50.000đ"));
+      await fireEvent.press(screen.getByTestId("group-summary"));
+      const remaining = await screen.findByTestId("summary-remaining");
+      expect(remaining.props.children).toBe("50.000đ");
+    });
+
+    it("AC1: is 0đ for a group with nothing to collect", async () => {
+      const { g } = await setup();
+      await open(g.id);
+      await waitFor(() => expect(screen.getByTestId("group-to-collect").props.children).toBe("0đ"));
+    });
+
+    it("AC2: chips show counts and payer totals; chip and search narrow the list together", async () => {
+      const { g, an } = await seed();
+      await open(g.id);
+      await screen.findByText("Khách sạn");
+      expect(screen.getByText(vi.groupDetail.count(2))).toBeTruthy();
+      expect(screen.getByText(vi.groupDetail.paidByMe)).toBeTruthy();
+      expect(screen.getByText(vi.groupDetail.paidBy("An"))).toBeTruthy();
+      expect(screen.getAllByText("200.000đ").length).toBeGreaterThan(1); // the row and the "Tôi đã chi" chip
+
+      await fireEvent.press(screen.getByTestId(`group-chip-${an}`));
+      await waitFor(() => expect(screen.queryByText("Khách sạn")).toBeNull());
+      expect(screen.getByText("Lẩu")).toBeTruthy();
+
+      await fireEvent.press(screen.getByTestId("group-chip-all"));
+      await screen.findByText("Khách sạn");
+
+      await fireEvent.changeText(screen.getByTestId("group-search"), "KHÁCH");
+      await waitFor(() => expect(screen.queryByText("Lẩu")).toBeNull());
+      await fireEvent.press(screen.getByTestId(`group-chip-${an}`));
+      expect(await screen.findByText(vi.groupDetail.noMatch)).toBeTruthy();
+
+      await fireEvent.press(screen.getByTestId("group-chip-all"));
+      await screen.findByText("Khách sạn");
+      expect(screen.queryByText("Lẩu")).toBeNull();
+      await fireEvent.changeText(screen.getByTestId("group-search"), "");
+      await screen.findByText("Lẩu");
+    });
+
+    describe.each(["light", "dark"] as const)("AC3 in %s", (scheme) => {
+      it("uses the blue pastel card, pencil icon, hint, and keeps a way to delete", async () => {
+        const { g } = await seed();
+        await open(g.id);
+        await act(async () => useThemeStore.getState().setPreference(scheme));
+        await screen.findByText("Khách sạn");
+        expect(screen.getByTestId("group-summary-card")).toHaveStyle({ backgroundColor: pastels[scheme].blue.bg });
+        expect(within(screen.getByTestId("group-edit")).queryByText(vi.detail.edit)).toBeNull();
+        expect(screen.getByTestId("group-edit")).toBeTruthy();
+        expect(screen.getByText(vi.groupDetail.hint)).toBeTruthy();
+        expect(screen.queryByTestId("group-add-expense")).toBeNull();
+        await fireEvent.press(screen.getByTestId("group-delete"));
+        expect(await screen.findByText(vi.groupDetail.deleteTitle)).toBeTruthy();
+      });
+    });
   });
 
   describe("#549 swipe actions", () => {

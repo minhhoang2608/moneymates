@@ -7,7 +7,7 @@ import { tokensFor } from "@/theme/tokens";
 import { BottomBar } from "../BottomBar";
 
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }), usePathname: () => "/" }));
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
 
 const mockEnsurePermission = jest.fn(async (_p: string) => true);

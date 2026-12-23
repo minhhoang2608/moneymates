@@ -37,7 +37,9 @@ appId: com.moneymates.app
 - tapOn:
     text: "Đà Lạt"
 - tapOn:
-    id: "group-add-expense"
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-manual"
 - tapOn:
     id: "amount-input"
 - tapOn:
@@ -59,7 +61,9 @@ appId: com.moneymates.app
     id: "group-total"
     text: "2.400.000đ"
 - tapOn:
-    id: "group-add-expense"
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-manual"
 - tapOn:
     id: "amount-input"
 - tapOn:
@@ -77,7 +81,9 @@ appId: com.moneymates.app
     id: "group-total"
     text: "3.200.000đ"
 - tapOn:
-    id: "group-add-expense"
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-manual"
 - tapOn:
     id: "amount-input"
 - tapOn:

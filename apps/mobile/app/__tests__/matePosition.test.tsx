@@ -81,7 +81,6 @@ const FOOTERS: [string, () => string, string, string, number][] = [
   ["Tổng kết", () => `/group/summary?id=${groupId}`, "screen-group-summary", "summary-send", 112],
   ["Gửi tổng kết", () => `/group/share-summary?id=${groupId}`, "screen-share-summary", "share-summary-share", 95],
   ["Nhìn lại chuyến đi", () => `/group/recap?id=${groupId}`, "screen-trip-recap", "trip-recap-share", 95],
-  ["Chi tiết nhóm", () => `/group/${groupId}`, "screen-group-detail", "group-add-expense", 93],
   ["Chi tiết khoản chi", () => `/transaction/${expenseId}`, "screen-transaction-detail", "detail-delete", 93],
   ["Xác nhận thanh toán", () => PAY_URL, "screen-pay-confirm", "pay-submit", 134],
 ];

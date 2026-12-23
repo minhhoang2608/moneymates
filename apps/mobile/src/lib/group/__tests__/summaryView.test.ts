@@ -1,4 +1,4 @@
-import { formatSigned, toSummaryView } from "../summaryView";
+import { formatSigned, toSummaryView, toCollectTotal } from "../summaryView";
 
 const members = [
   { id: "me", displayName: "Hoàng", isMe: true },
@@ -120,5 +120,16 @@ describe("toSummaryView", () => {
       lastPaymentId: "p1",
     });
     expect(v.toCollect).toBe(0);
+  });
+});
+
+describe("toCollectTotal", () => {
+  const item = (to: string, remaining: number) => ({ to, remaining }) as never;
+  it("adds what is still to come to me and ignores what I pay", () => {
+    expect(toCollectTotal({ items: [item("me", 300), item("me", 100), item("an", 999)] }, "me")).toBe(400);
+  });
+  it("is 0 without items or without me", () => {
+    expect(toCollectTotal({ items: [] }, "me")).toBe(0);
+    expect(toCollectTotal({ items: [item("me", 5)] }, undefined)).toBe(0);
   });
 });

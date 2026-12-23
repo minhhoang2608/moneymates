@@ -1,19 +1,20 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { memo, useCallback, useMemo, useRef, useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FlatList, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 import { useExpenseDelete, type DeletableExpense } from "@/components/expense/useExpenseDelete";
 import { SwipeableRow } from "@/components/history/SwipeableRow";
+import { ChartIcon, ChevronLeftIcon, PencilIcon, SearchIcon } from "@/components/icons";
 
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { GroupExpenseListRow, GroupWithMembers } from "@/db/repositories";
-import { useMateFooter } from "@/stores/mateLayout";
 import { vi } from "@/i18n/vi";
 import { expenseLine } from "@/lib/group/expenseLine";
 import { groupByDay } from "@/lib/history";
+import { toCollectTotal } from "@/lib/group/summaryView";
 import { formatVnd } from "@/lib/money";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
@@ -35,7 +36,16 @@ type Loaded = {
   /** More expenses may follow the last page. */
   more: boolean;
   categoryNames: Map<string, string>;
+  /** Live expenses of the whole group, whatever the filters. */
+  count: number;
+  /** What each member paid (whole group, whatever the filters). */
+  paidBy: Map<string, number>;
+  /** "Còn được nhận": the same figure as "Còn phải thu" in Tổng kết. */
+  toCollect: number;
 };
+
+/** Same pause as the search box in Lịch sử. */
+export const SEARCH_DEBOUNCE_MS = 150;
 
 type Item = { kind: "day"; key: string; label: string } | { kind: "expense"; row: GroupExpenseListRow };
 const keyOf = (it: Item) => (it.kind === "day" ? `d-${it.key}` : it.row.id);
@@ -48,21 +58,41 @@ function flatten(expenses: GroupExpenseListRow[]): Item[] {
 }
 
 export default function GroupDetailScreen() {
-  const onFooterLayout = useMateFooter();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { colors, pastels } = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = String(id);
-  const { groups, groupExpenses, categories } = useRepositories();
+  const { groups, groupExpenses, categories, settlements } = useRepositories();
   const [data, setData] = useState<Loaded | null>(null);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [payerId, setPayerId] = useState<string | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const filterKey = `${payerId ?? ""}|${debouncedSearch.trim()}`;
+  const lastFilterKey = useRef(filterKey);
   const version = useExpenseChanges((s) => s.version); // reload after delete / Hoàn tác
 
   const { request: requestDelete, popup: deletePopup } = useExpenseDelete({
     onDeleted: (row) =>
-      setData((d) =>
-        d ? { ...d, expenses: d.expenses.filter((e) => e.id !== row.id), total: d.total - row.amount } : d,
-      ),
+      setData((d) => {
+        if (!d) return d;
+        const gone = d.expenses.find((e) => e.id === row.id);
+        const paidBy = new Map(d.paidBy);
+        if (gone?.paid_by_member_id)
+          paidBy.set(gone.paid_by_member_id, (paidBy.get(gone.paid_by_member_id) ?? 0) - row.amount);
+        return {
+          ...d,
+          expenses: d.expenses.filter((e) => e.id !== row.id),
+          total: d.total - row.amount,
+          count: d.count - 1,
+          paidBy,
+        };
+      }),
   });
   // A reload (focus, delete, undo) reads as many expenses as are on screen, so the scroll position stays valid.
   const shown = useRef(0);
@@ -73,6 +103,12 @@ export default function GroupDetailScreen() {
     useCallback(() => {
       const mine = ++token.current;
       void version;
+      // A new filter starts again from the first page.
+      if (lastFilterKey.current !== filterKey) {
+        lastFilterKey.current = filterKey;
+        shown.current = 0;
+      }
+      const filter = { payerMemberId: payerId ?? undefined, search: debouncedSearch };
       (async () => {
         let group: GroupWithMembers | null = null;
         try {
@@ -81,13 +117,17 @@ export default function GroupDetailScreen() {
           group = null;
         }
         const limit = Math.max(GROUP_PAGE_SIZE, shown.current);
-        const [total, expenses, cats] = group
+        const meId = group?.members.find((m) => m.isMe)?.id;
+        const [total, expenses, cats, spent, parts, summary] = group
           ? await Promise.all([
               groupExpenses.groupTotal(groupId),
-              groupExpenses.listGroupExpenses(groupId, { offset: 0, limit }),
+              groupExpenses.listGroupExpenses(groupId, { offset: 0, limit }, filter),
               categories.listByKind("expense"),
+              groupExpenses.spentInGroup(groupId),
+              groupExpenses.spentInGroupBy(groupId, "payer"),
+              settlements.getGroupSummary(groupId),
             ])
-          : [0, [], []];
+          : [0, [], [], { total: 0, count: 0 }, [], { items: [] }];
         if (mine !== token.current) return;
         shown.current = expenses.length;
         setData({
@@ -96,12 +136,15 @@ export default function GroupDetailScreen() {
           expenses,
           more: expenses.length === limit,
           categoryNames: new Map(cats.map((c) => [c.id, c.name])),
+          count: spent.count,
+          paidBy: new Map(parts.map((p) => [p.key, p.total])),
+          toCollect: toCollectTotal(summary, meId),
         });
       })();
       return () => {
         token.current++;
       };
-    }, [groups, groupExpenses, categories, groupId, version]),
+    }, [groups, groupExpenses, categories, settlements, groupId, version, filterKey, payerId, debouncedSearch]),
   );
 
   const loaded = data?.expenses.length ?? 0;
@@ -111,7 +154,11 @@ export default function GroupDetailScreen() {
     loadingMore.current = true;
     const mine = token.current;
     groupExpenses
-      .listGroupExpenses(groupId, { offset: loaded, limit: GROUP_PAGE_SIZE })
+      .listGroupExpenses(
+        groupId,
+        { offset: loaded, limit: GROUP_PAGE_SIZE },
+        { payerMemberId: payerId ?? undefined, search: debouncedSearch },
+      )
       .then((page) => {
         if (mine !== token.current) return;
         shown.current = loaded + page.length;
@@ -120,7 +167,7 @@ export default function GroupDetailScreen() {
       .finally(() => {
         loadingMore.current = false;
       });
-  }, [more, loaded, groupExpenses, groupId]);
+  }, [more, loaded, groupExpenses, groupId, payerId, debouncedSearch]);
 
   const [confirming, setConfirming] = useState(false);
   const confirmDelete = () => setConfirming(true);
@@ -174,7 +221,7 @@ export default function GroupDetailScreen() {
           onPress={() => router.back()}
           style={styles.iconBtn}
         >
-          <Text style={styles.backText}>‹</Text>
+          <ChevronLeftIcon color={colors.text} size={22} />
         </PressableScale>
         <Text style={styles.title} numberOfLines={1}>
           {group?.name ?? ""}
@@ -187,7 +234,7 @@ export default function GroupDetailScreen() {
             onPress={() => router.push({ pathname: "/group/edit", params: { id: groupId } })}
             style={styles.iconBtn}
           >
-            <Text style={styles.editText}>{vi.detail.edit}</Text>
+            <PencilIcon color={colors.text} size={20} />
           </PressableScale>
         ) : null}
       </View>
@@ -206,25 +253,37 @@ export default function GroupDetailScreen() {
             data={items}
             keyExtractor={keyOf}
             renderItem={renderItem}
+            keyboardShouldPersistTaps="handled"
             onEndReached={loadMore}
             onEndReachedThreshold={0.5}
             initialNumToRender={GROUP_INITIAL_ITEMS}
             windowSize={5}
             ListHeaderComponent={
               <>
-                <View style={styles.hero}>
-                  <Text style={styles.heroLabel}>{t.total}</Text>
-                  <Text style={styles.heroTotal} testID="group-total">
-                    {formatVnd(data?.total ?? 0)}
-                  </Text>
+                <View style={[styles.hero, { backgroundColor: pastels.blue.bg }]} testID="group-summary-card">
+                  <View style={styles.heroGrid}>
+                    <View style={styles.heroCell}>
+                      <Text style={styles.heroLabel}>{t.total}</Text>
+                      <Text style={styles.heroTotal} testID="group-total">
+                        {formatVnd(data?.total ?? 0)}
+                      </Text>
+                    </View>
+                    <View style={styles.heroCell}>
+                      <Text style={styles.heroLabel}>{t.toCollect}</Text>
+                      <Text style={[styles.heroTotal, { color: colors.primary }]} testID="group-to-collect">
+                        {formatVnd(data?.toCollect ?? 0)}
+                      </Text>
+                    </View>
+                  </View>
                   <GradientButton
                     testID="group-summary"
                     label={t.summary}
+                    icon={<ChartIcon color={colors.onPrimary} size={18} />}
                     style={styles.primaryBtn}
                     onPress={() => router.push({ pathname: "/group/summary", params: { id: groupId } })}
                   />
                   {/* The recap exists exactly when the group has a live expense (`computeTripRecap` returns null otherwise). */}
-                  {data && data.expenses.length > 0 ? (
+                  {data && data.count > 0 ? (
                     <PressableScale
                       testID="group-recap"
                       accessibilityRole="button"
@@ -235,11 +294,51 @@ export default function GroupDetailScreen() {
                     </PressableScale>
                   ) : null}
                 </View>
+                <View style={styles.searchBox}>
+                  <SearchIcon color={colors.textMuted} size={18} />
+                  <TextInput
+                    testID="group-search"
+                    accessibilityLabel={t.search}
+                    placeholder={t.search}
+                    placeholderTextColor={colors.textMuted}
+                    value={search}
+                    onChangeText={setSearch}
+                    style={styles.searchInput}
+                    returnKeyType="search"
+                  />
+                </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  accessibilityLabel={t.chipsLabel}
+                  testID="group-payer-chips"
+                  keyboardShouldPersistTaps="handled"
+                  style={styles.chipsScroll}
+                  contentContainerStyle={styles.chips}
+                >
+                  <Chip
+                    testID="group-chip-all"
+                    label={t.all}
+                    value={t.count(data?.count ?? 0)}
+                    selected={payerId === null}
+                    onPress={() => setPayerId(null)}
+                  />
+                  {group.members.map((m) => (
+                    <Chip
+                      key={m.id}
+                      testID={`group-chip-${m.id}`}
+                      label={m.isMe ? t.paidByMe : t.paidBy(m.displayName)}
+                      value={formatVnd(data?.paidBy.get(m.id) ?? 0)}
+                      selected={payerId === m.id}
+                      onPress={() => setPayerId(m.id)}
+                    />
+                  ))}
+                </ScrollView>
                 <View style={styles.cardTop}>
                   <Text style={styles.cardTitle}>{t.expenses}</Text>
-                  {loaded === 0 ? (
+                  {loaded === 0 && data ? (
                     <Text style={styles.empty} testID="group-expenses-empty">
-                      {t.empty}
+                      {data.count === 0 ? t.empty : t.noMatch}
                     </Text>
                   ) : null}
                 </View>
@@ -248,6 +347,11 @@ export default function GroupDetailScreen() {
             ListFooterComponent={
               <>
                 <View style={styles.cardBottom} />
+                {loaded > 0 ? (
+                  <Text style={styles.hint} testID="group-hint">
+                    {t.hint}
+                  </Text>
+                ) : null}
                 <PressableScale
                   testID="group-delete"
                   accessibilityRole="button"
@@ -259,16 +363,6 @@ export default function GroupDetailScreen() {
               </>
             }
           />
-          <View style={styles.footer} onLayout={onFooterLayout}>
-            <PressableScale
-              testID="group-add-expense"
-              accessibilityRole="button"
-              style={styles.outlineBtn}
-              onPress={() => router.push({ pathname: "/transaction/new", params: { groupId } })}
-            >
-              <Text style={styles.outlineText}>{t.addExpense}</Text>
-            </PressableScale>
-          </View>
         </>
       ) : null}
       {deletePopup}
@@ -284,6 +378,34 @@ export default function GroupDetailScreen() {
         onCancel={() => setConfirming(false)}
       />
     </View>
+  );
+}
+
+function Chip({
+  testID,
+  label,
+  value,
+  selected,
+  onPress,
+}: {
+  testID: string;
+  label: string;
+  value: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <PressableScale
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.chip, selected && styles.chipOn]}
+    >
+      <Text style={[styles.chipLabel, selected && styles.chipTextOn]}>{label}</Text>
+      <Text style={[styles.chipValue, selected && styles.chipTextOn]}>{value}</Text>
+    </PressableScale>
   );
 }
 
@@ -326,13 +448,11 @@ const ExpenseRow = memo(function ExpenseRow({
   );
 });
 
-const makeStyles = ({ colors }: Theme) =>
+const makeStyles = ({ colors, pastels }: Theme) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: colors.background },
     header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
     iconBtn: { minWidth: 44, height: 44, alignItems: "center", justifyContent: "center" },
-    backText: { fontFamily: fontFamily.semibold, fontSize: 28, color: colors.text },
-    editText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
     title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
     notFound: {
       padding: 24,
@@ -341,14 +461,60 @@ const makeStyles = ({ colors }: Theme) =>
       fontSize: fontSize.body,
       color: colors.textMuted,
     },
-    content: { paddingHorizontal: layout.screenPadding, paddingBottom: 140 + layout.mateClearance },
-    hero: { backgroundColor: colors.surface, borderRadius: radii.profileCard, padding: 16, gap: 8 },
+    content: { paddingHorizontal: layout.screenPadding, paddingBottom: 24 + layout.mateClearance },
+    hero: { borderRadius: 20, padding: 16, gap: 14 },
+    heroGrid: { flexDirection: "row", gap: 12 },
+    heroCell: { flex: 1, gap: 2 },
     heroLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-    heroTotal: { fontFamily: fontFamily.bold, fontSize: 22, color: colors.text, marginBottom: 6 },
+    heroTotal: { fontFamily: fontFamily.bold, fontSize: 22, color: colors.text },
     primaryBtn: { height: 48, borderRadius: radii.input },
     recapLink: { minHeight: 44, alignItems: "center", justifyContent: "center" },
     recapText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
     // The expense card is drawn by its list items: a rounded top, flat rows and a rounded bottom.
+    searchBox: {
+      marginTop: 14,
+      height: 44,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingHorizontal: 12,
+      borderRadius: radii.input,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    searchInput: {
+      flex: 1,
+      minWidth: 0,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: colors.text,
+      padding: 0,
+    },
+    chipsScroll: { marginTop: 14, marginHorizontal: -layout.screenPadding },
+    chips: { gap: 8, paddingHorizontal: layout.screenPadding },
+    chip: {
+      minHeight: 52,
+      justifyContent: "center",
+      gap: 2,
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: radii.input,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    chipOn: { borderWidth: 1.5, borderColor: pastels.green.fg, backgroundColor: pastels.green.bg },
+    chipLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    chipValue: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    chipTextOn: { color: pastels.green.fg },
+    hint: {
+      textAlign: "center",
+      paddingBottom: 12,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.caption,
+      color: colors.textMuted,
+    },
     cardTop: {
       marginTop: 14,
       paddingTop: 4,
@@ -392,27 +558,6 @@ const makeStyles = ({ colors }: Theme) =>
     rowTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
     rowMeta: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     rowAmount: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-    delete: { height: 48, alignItems: "center", justifyContent: "center" },
-    deleteText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.danger },
-    footer: {
-      position: "absolute",
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: colors.surface,
-      borderTopWidth: 1,
-      borderTopColor: colors.divider,
-      paddingHorizontal: 20,
-      paddingTop: 12,
-      paddingBottom: 28,
-    },
-    outlineBtn: {
-      height: 52,
-      borderRadius: radii.button,
-      borderWidth: 1.5,
-      borderColor: colors.primary,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    outlineText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
+    delete: { height: 44, alignItems: "center", justifyContent: "center" },
+    deleteText: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.danger },
   });

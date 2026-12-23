@@ -15,7 +15,7 @@ import { splitByAmount, splitByPercent, splitEqual, type SplitResult } from "../
 import type { MyShare } from "../../lib/stats/monthTotals";
 import { nowUtc } from "../columns";
 import { newId } from "../ids";
-import { expenseShares, groupMembers, groups, transactions } from "../schema";
+import { category, expenseShares, groupMembers, groups, transactions } from "../schema";
 import type { AnyDb } from "../seed";
 import {
   billColumns,
@@ -31,6 +31,7 @@ import { createTransactionRepository, type TransactionSource } from "./transacti
 
 export type ExpenseShareRow = typeof expenseShares.$inferSelect;
 export type GroupExpenseListRow = typeof transactions.$inferSelect & { share_count: number };
+export type GroupExpenseFilter = { payerMemberId?: string; search?: string };
 export type SplitMode = "equal" | "amount" | "percent";
 
 /** equal → `{memberId}`, amount → `{memberId, amount}`, percent → `{memberId, bp}` (10000 = 100%). */
@@ -476,15 +477,39 @@ export function createGroupExpenseRepository(db: AnyDb) {
         .limit(limit);
     },
 
-    /** Live expenses of a group, newest first, with the number of live shares. All of them without `page`. */
-    async listGroupExpenses(groupId: string, page?: { offset: number; limit: number }): Promise<GroupExpenseListRow[]> {
+    /**
+     * Live expenses of a group, newest first, with the number of live shares. All of them without `page`.
+     * `filter.payerMemberId` keeps one payer; `filter.search` matches the shown title (note, or the category name
+     * when the note is empty) case-insensitively, folded the same way as Lịch sử.
+     */
+    async listGroupExpenses(
+      groupId: string,
+      page?: { offset: number; limit: number },
+      filter: GroupExpenseFilter = {},
+    ): Promise<GroupExpenseListRow[]> {
+      const conds = [eq(transactions.group_id, groupId), liveTxn, eq(transactions.type, "expense")];
+      if (filter.payerMemberId) conds.push(eq(transactions.paid_by_member_id, filter.payerMemberId));
+      const q = filter.search?.trim().toLocaleLowerCase("vi");
+      if (q) {
+        const base = and(...conds);
+        const [notes, cats] = await Promise.all([
+          db.selectDistinct({ note: transactions.note }).from(transactions).where(base),
+          db.select({ id: category.id, name: category.name }).from(category),
+        ]);
+        const matchingNotes = notes.map((r) => r.note).filter((n) => n && n.toLocaleLowerCase("vi").includes(q));
+        const matchingCats = cats.filter((c) => c.name.toLocaleLowerCase("vi").includes(q)).map((c) => c.id);
+        if (matchingNotes.length === 0 && matchingCats.length === 0) return [];
+        conds.push(
+          sql`(${transactions.note} in (select value from json_each(${JSON.stringify(matchingNotes)})) or (${transactions.note} = '' and ${transactions.category_id} in (select value from json_each(${JSON.stringify(matchingCats)}))))`,
+        );
+      }
       const query = db
         .select({
           txn: transactions,
           share_count: sql<number>`(select count(*) from expense_shares es where es.transaction_id = transactions.id and es.deleted_at is null)`,
         })
         .from(transactions)
-        .where(and(eq(transactions.group_id, groupId), liveTxn, eq(transactions.type, "expense")))
+        .where(and(...conds))
         .orderBy(desc(transactions.occurred_at), desc(sql`transactions.rowid`));
       const rows = page ? await query.limit(page.limit).offset(page.offset) : await query;
       return rows.map((r) => ({ ...r.txn, share_count: Number(r.share_count) }));
