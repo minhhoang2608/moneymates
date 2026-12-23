@@ -59,6 +59,12 @@ describe("useBankApps", () => {
     );
   });
 
+  it("shows the bundled list at once while the API never answers (#581 AC5)", async () => {
+    mockFetch(() => new Promise(() => {}));
+    const { result } = await renderHook(() => useBankApps(), { wrapper: wrapper() });
+    expect(result.current).toEqual(SNAPSHOT);
+  });
+
   const failures: [string, () => unknown][] = [
     ["429", async () => ({ ok: false, status: 429, json: async () => ({ error: "quota_exceeded" }) })],
     ["503", async () => ({ ok: false, status: 503, json: async () => ({ error: "banks_unavailable" }) })],

@@ -276,7 +276,7 @@ describe("receipt migration", () => {
         "select name from sqlite_master where type = 'index' and tbl_name = 'transactions' and name not like 'sqlite_autoindex%'",
       )
       .all();
-    expect(idx).toHaveLength(3);
+    expect(idx).toHaveLength(4);
 
     const cols = (t: string) => sqlite.pragma(`table_info(${t})`) as { name: string; notnull: number }[];
     expect(cols("transactions").find((c) => c.name === "attachment_uri")?.notnull).toBe(0);

@@ -99,6 +99,13 @@
       "when": 1798028894599,
       "tag": "0013_expense_bill_items",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798039382971,
+      "tag": "0014_latency_indexes",
+      "breakpoints": true
     }
   ]
 }

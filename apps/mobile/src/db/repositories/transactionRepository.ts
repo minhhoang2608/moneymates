@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNotNull, isNull, lt, max, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, isNull, lt, lte, or, sql, type SQL } from "drizzle-orm";
 
 import { TransactionError } from "../../lib/transaction/types";
 import { nowUtc } from "../columns";
@@ -65,6 +65,11 @@ export type HistoryPage = { rows: HistoryRowData[]; cursor: HistoryCursor | null
 
 const SCAN_CHUNK = 200;
 
+/** Newest `created_at` of a group's live rows, read from `transactions_group_id_deleted_at_idx` alone. */
+const newestInGroup = sql<
+  string | null
+>`(select max(t.created_at) from transactions t where t.group_id = groups.id and t.deleted_at is null)`;
+
 export type TransactionWithReceiptFlag = TransactionRow & { hasReceipt: boolean; my_share: number };
 
 /** A transaction "has a receipt" when it has its own attachment or a live hand-off with a receipt. */
@@ -76,7 +81,7 @@ export function hasReceipt(
 }
 
 function listConditions(filter: TransactionFilter) {
-  const conds = [live];
+  const conds: SQL[] = [live];
   if (filter.from !== undefined) conds.push(gte(transactions.occurred_at, filter.from));
   if (filter.to !== undefined) conds.push(lt(transactions.occurred_at, filter.to));
   if (filter.categoryId !== undefined) conds.push(eq(transactions.category_id, filter.categoryId));
@@ -138,6 +143,20 @@ export function createTransactionRepository(db: AnyDb) {
       .where(and(eq(category.id, id), isNull(category.deleted_at)));
     if (rows.length === 0) throw new TransactionError("category_required");
     return id;
+  }
+
+  /**
+   * Condition for a search on the note, or null when nothing matches. SQLite can't fold Vietnamese, so the distinct
+   * notes are matched in JS; the rows themselves are then filtered and paged in SQL.
+   */
+  async function noteCondition(conds: SQL[], search: string): Promise<SQL | null> {
+    const notes = await db
+      .selectDistinct({ note: transactions.note })
+      .from(transactions)
+      .where(and(...conds));
+    const matching = notes.map((r) => r.note).filter((note) => matchesSearch(note, search));
+    if (matching.length === 0) return null;
+    return sql`${transactions.note} in (select value from json_each(${JSON.stringify(matching)}))`;
   }
 
   return {
@@ -204,25 +223,30 @@ export function createTransactionRepository(db: AnyDb) {
     /** group id → newest `created_at` (when recorded, not the editable `occurred_at`) of its live transactions. */
     async lastRecordedAtByGroup(): Promise<Map<string, string>> {
       const rows = await db
-        .select({ group_id: transactions.group_id, last: max(transactions.created_at) })
-        .from(transactions)
-        .innerJoin(groups, and(eq(groups.id, transactions.group_id), isNull(groups.deleted_at)))
-        .where(and(live, isNotNull(transactions.group_id)))
-        .groupBy(transactions.group_id);
+        .select({ group_id: groups.id, last: newestInGroup })
+        .from(groups)
+        .where(isNull(groups.deleted_at));
       const map = new Map<string, string>();
-      for (const r of rows) if (r.group_id && r.last) map.set(r.group_id, r.last);
+      for (const r of rows) if (r.last) map.set(r.group_id, r.last);
       return map;
     },
 
     /** Where the newest live transaction went (rows of soft-deleted groups are ignored). Null on an empty DB. */
     async lastUsedTarget(): Promise<LastUsed> {
-      const rows = await db
-        .select({ group_id: transactions.group_id, at: transactions.created_at })
-        .from(transactions)
-        .leftJoin(groups, eq(groups.id, transactions.group_id))
-        .where(and(live, sql`(${transactions.group_id} is null or ${groups.deleted_at} is null)`))
-        .orderBy(desc(transactions.created_at), sql`${transactions}.rowid desc`)
-        .limit(1);
+      // One index seek per live group (and one for personal rows) instead of sorting every transaction (#581).
+      const newest = (where: SQL) =>
+        sql`(select x.rowid from transactions x where ${where} and x.deleted_at is null order by x.created_at desc, x.rowid desc limit 1)`;
+      const rows = (await (db as any).all(sql`
+        select t.group_id, t.created_at as at
+        from (
+          select ${newest(sql`x.group_id = g.id`)} as id from groups g where g.deleted_at is null
+          union all
+          select ${newest(sql`x.group_id is null`)}
+        ) newest
+        cross join transactions t on t.rowid = newest.id
+        order by t.created_at desc, t.rowid desc
+        limit 1
+      `)) as { group_id: string | null; at: string }[];
       if (rows.length === 0) return null;
       const { group_id, at } = rows[0];
       return { target: group_id === null ? "personal" : { groupId: group_id }, at };
@@ -262,7 +286,6 @@ export function createTransactionRepository(db: AnyDb) {
     /**
      * One page of group expenses for Lịch sử (keyset paging, newest first). Rows of deleted groups are hidden.
      * The page is extended to the end of the last day it touches, so a day total is never split across pages.
-     * Search runs in JS (SQLite can't fold Vietnamese), scanning SQL chunks until the page is full.
      */
     async listHistoryPage(
       filter: TransactionFilter = {},
@@ -273,13 +296,21 @@ export function createTransactionRepository(db: AnyDb) {
       const myShare = sql<number>`coalesce((select sum(s.amount) from expense_shares s inner join group_members m on m.id = s.member_id where s.transaction_id = transactions.id and s.deleted_at is null and m.is_me = 1), 0)`;
       const q = filter.search?.trim().toLocaleLowerCase("vi");
       const dayOf = (iso: string) => new Date(Date.parse(iso) + 7 * 3_600_000).toISOString().slice(0, 10);
+      const filters = listConditions({ ...filter, groupOnly: true });
+      if (q) {
+        const noteMatches = await noteCondition(filters, q);
+        if (!noteMatches) return { rows: [], cursor: null };
+        filters.push(noteMatches);
+      }
       const out: HistoryRowData[] = [];
       let pos = cursor;
       let exhausted = false;
       let lastDay: string | null = null;
       while (!exhausted) {
-        const conds = [...listConditions({ ...filter, groupOnly: true }), isNull(groups.deleted_at)];
+        const conds = [...filters, isNull(groups.deleted_at)];
         if (pos) {
+          // The index can start at this bound; the row-by-row comparison below can't use it.
+          conds.push(lte(transactions.occurred_at, pos.occurred_at));
           conds.push(
             or(
               lt(transactions.occurred_at, pos.occurred_at),
@@ -309,7 +340,6 @@ export function createTransactionRepository(db: AnyDb) {
             break;
           }
           pos = { occurred_at: r.t.occurred_at, created_at: r.t.created_at, id: r.t.id };
-          if (!matchesSearch(r.t.note, q)) continue;
           out.push({
             ...r.t,
             hasReceipt: hasReceipt(r.t, r.handOffReceipt ? "x" : null),
