@@ -1,4 +1,4 @@
-# Mate adds expenses: "An trả lẩu 800k" -> card -> Sửa lại -> form with Xoá -> back; "Cà phê Tùng" -> asks the amount; Dũng -> Thêm Dũng.
+# Mate adds expenses: "An trả lẩu 800k" -> card -> Sửa lại -> form with Xoá -> back; "Cà phê Tùng" -> asks the amount; Dũng -> Thêm Dũng; a sentence for the AI gets the E2E answer.
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -57,4 +57,12 @@ appId: com.moneymates.app
 - tapOn: "Thêm Dũng"
 - extendedWaitUntil:
     visible: "Dũng trả · chia đều 4 người.*"
+    timeout: 10000
+- tapOn:
+    id: "mate-input"
+- inputText: "ăn tối 200k 300k"
+- tapOn:
+    id: "mate-send"
+- extendedWaitUntil:
+    visible: "300.000đ"
     timeout: 10000

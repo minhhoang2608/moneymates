@@ -56,7 +56,8 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
     return rows.map((g) => ({
       id: g.id,
       name: g.name,
-      members: g.members.map((m) => ({ id: m.id, name: m.displayName, isMe: m.isMe })),
+      // Without a profile name my display name is empty, which the server refuses for the whole request.
+      members: g.members.map((m) => ({ id: m.id, name: m.displayName || vi.groups.me, isMe: m.isMe })),
     }));
   }
 
