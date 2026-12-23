@@ -179,6 +179,12 @@ describe("Home month calendar", () => {
   it("AC4: with no group the calendar is empty and the start-a-group card opens group creation", async () => {
     await renderHome();
     await waitFor(() => expect(screen.getByText("Bắt đầu bằng một nhóm")).toBeTruthy());
+    // The card sits directly under the calendar, before the other sections.
+    const order = JSON.stringify(screen.toJSON());
+    const start = order.indexOf("home-start-group");
+    expect(start).toBeGreaterThan(order.indexOf("home-day-1"));
+    const recent = order.indexOf("overview-recent");
+    if (recent !== -1) expect(start).toBeLessThan(recent);
     expect(text("overview-expense")).toBe("0đ");
     expect(text("overview-receivable")).toBe("0đ");
     expect(text("overview-last-expense")).toBe("0đ");

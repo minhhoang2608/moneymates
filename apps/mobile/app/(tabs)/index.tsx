@@ -53,18 +53,29 @@ export default function OverviewScreen() {
         }),
         profile.getProfile(),
         repos.preferences.getAlertOverLastMonth(),
-        repos.groups.listGroups(),
-      ]).then(([d, p, a, g]) => {
+      ]).then(([d, p, a]) => {
         if (!alive) return;
         setData(d);
         setName(p.display_name);
         setAlertOn(a);
-        setGroupCount(g.length);
       });
       return () => {
         alive = false;
       };
     }, [repos, profile, isCurrentMonth, selectedKey]),
+  );
+
+  // Groups load on their own so the start card never waits on the overview.
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      repos.groups.listGroups().then((g) => {
+        if (alive) setGroupCount(g.length);
+      });
+      return () => {
+        alive = false;
+      };
+    }, [repos]),
   );
 
   const goTo = useCallback((delta: number) => setSelected((s) => shiftMonth(s, delta)), []);
@@ -108,6 +119,18 @@ export default function OverviewScreen() {
           onOpenPicker={onOpenPicker}
           onDayPress={onDayPress}
         />
+
+        {groupCount === 0 ? (
+          <View style={styles.startCard} testID="home-start-group">
+            <Text style={styles.startTitle}>{vi.home.emptyTitle}</Text>
+            <Text style={styles.startBody}>{vi.home.emptyBody}</Text>
+            <GradientButton
+              label={vi.home.createGroup}
+              testID="home-create-group"
+              onPress={() => router.push("/group/edit")}
+            />
+          </View>
+        ) : null}
 
         {data === null ? (
           <>
@@ -203,18 +226,6 @@ export default function OverviewScreen() {
                 ))}
               </View>
             </Animated.View>
-
-            {groupCount === 0 ? (
-              <View style={styles.startCard} testID="home-start-group">
-                <Text style={styles.startTitle}>{vi.home.emptyTitle}</Text>
-                <Text style={styles.startBody}>{vi.home.emptyBody}</Text>
-                <GradientButton
-                  label={vi.home.createGroup}
-                  testID="home-create-group"
-                  onPress={() => router.push("/group/edit")}
-                />
-              </View>
-            ) : null}
           </>
         )}
       </ScrollView>
