@@ -5,23 +5,13 @@ import { CheckIcon } from "@/components/icons";
 import { PressableScale } from "@/components/PressableScale";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
-import { loadMateCard, toLocalDate, type MateCard } from "@/lib/mate";
+import { dayLabel, loadMateCard, type MateCard } from "@/lib/mate";
 import { formatVnd } from "@/lib/money";
-import { shiftLocalDate } from "@/lib/stats/dayPopup";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
-
-/** Null for today; the card names the day only when it is another one. */
-export function cardDay(date: string, now: Date): string | null {
-  const today = toLocalDate(now);
-  if (date === today) return null;
-  if (date === shiftLocalDate(today, -1)) return vi.mate.yesterday;
-  const [y, m, d] = date.split("-");
-  return y === today.slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${y}`;
-}
 
 /** The expense Mate just saved. It follows later edits, a delete and "Hoàn tác". */
 export function MateExpenseCard({ card, onFix }: { card: MateCard; onFix: (txnId: string) => void }) {
@@ -53,7 +43,7 @@ export function MateExpenseCard({ card, onFix }: { card: MateCard; onFix: (txnId
     vi.mate.paidBy(shown.payerName),
     split(shown.shareCount),
     shown.categoryName,
-    cardDay(shown.date, new Date()),
+    dayLabel(shown.date, new Date()),
   ];
   return (
     <View style={styles.card} testID="mate-card">

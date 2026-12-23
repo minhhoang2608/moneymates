@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import { vi } from "@/i18n/vi";
-import type { MateAction, MateCard, MateReply } from "@/lib/mate/chat";
+import type { MateAction, MateAnswer, MateCard, MateReply } from "@/lib/mate/chat";
 
 export type { MateReply } from "@/lib/mate/chat";
 export type MateMessageKind = "user" | "mate" | "error" | "notice" | "card";
@@ -10,6 +10,7 @@ export type MateChatMessage = {
   kind: MateMessageKind;
   text: string;
   card?: MateCard;
+  answer?: MateAnswer;
   /** Buttons that still wait for an answer. */
   actions?: MateAction[];
   /** The buttons go away with the user's next message. */
@@ -36,14 +37,15 @@ type State = {
 let handler: MateSubmitHandler = async () => [];
 let nextId = 1;
 
-/** The add-expense and query tickets plug in here. Pass null to restore the default (no replies). */
+/** The add-expense and question handler plugs in here. Pass null to restore the default (no replies). */
 export function setSubmitHandler(fn: MateSubmitHandler | null): void {
   handler = fn ?? (async () => []);
 }
 
 function toMessage(r: MateReply): MateChatMessage {
-  const kind = r.card ? "card" : r.notice ? "notice" : "mate";
-  return { id: nextId++, kind, text: r.text, card: r.card, actions: r.actions, suggests: r.suggests };
+  const kind = r.card || r.answer ? "card" : r.notice ? "notice" : "mate";
+  const { text, card, answer, actions, suggests } = r;
+  return { id: nextId++, kind, text, card, answer, actions, suggests };
 }
 
 /** Adds the user's message and drops the ideas for what to say that stood above it. */

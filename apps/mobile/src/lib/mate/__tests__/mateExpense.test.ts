@@ -5,6 +5,7 @@ import {
   createCategoryRepository,
   createGroupExpenseRepository,
   createGroupRepository,
+  createSettlementRepository,
   createTransactionRepository,
 } from "@/db/repositories";
 import { transactions } from "@/db/schema";
@@ -31,6 +32,7 @@ function world() {
     groups: createGroupRepository(db),
     groupExpenses: createGroupExpenseRepository(db),
     categories: createCategoryRepository(db),
+    settlements: createSettlementRepository(db),
   };
   const s = { online: true, selected: null as string | null, picked: null as string | null };
   const calls = { createGroup: jest.fn(), openManual: jest.fn(), onSaved: jest.fn() };

@@ -1,0 +1,38 @@
+# Mate answers spending questions: "Ai còn nợ mình?" -> card -> Tổng kết with the same number; then the group and Ăn uống totals.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- runFlow: subflows/create-group.yaml
+- tapOn:
+    id: "mate-button"
+- tapOn:
+    id: "mate-input"
+- inputText: "Mình trả lẩu 900k"
+- tapOn:
+    id: "mate-send"
+- extendedWaitUntil:
+    visible: "Đã thêm vào Đà Lạt"
+    timeout: 10000
+- tapOn:
+    id: "mate-input"
+- inputText: "Nhóm chi ăn uống hết bao nhiêu?"
+- tapOn:
+    id: "mate-send"
+- extendedWaitUntil:
+    visible: "Ăn uống · 1 khoản"
+    timeout: 10000
+- tapOn:
+    id: "mate-input"
+- inputText: "Ai còn nợ mình?"
+- tapOn:
+    id: "mate-send"
+- extendedWaitUntil:
+    visible: "Còn thiếu bạn · 2 người"
+    timeout: 10000
+- assertVisible: "600.000đ"
+- takeScreenshot: ChatQuery
+- tapOn: "Mở Tổng kết để đòi tiền"
+- assertVisible:
+    id: "screen-group-summary"
+- assertVisible: "An trả Tôi 300.000đ"
+- assertVisible: "Bình trả Tôi 300.000đ"

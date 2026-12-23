@@ -4,6 +4,7 @@ import {
   createCategoryRepository,
   createGroupExpenseRepository,
   createGroupRepository,
+  createSettlementRepository,
   createTransactionRepository,
 } from "@/db/repositories";
 import { transactions } from "@/db/schema";
@@ -40,6 +41,7 @@ async function world() {
       transactions: createTransactionRepository(db),
       groupExpenses: createGroupExpenseRepository(db),
       categories: createCategoryRepository(db),
+      settlements: createSettlementRepository(db),
     },
     now: () => NOW,
     isOnline: () => true,

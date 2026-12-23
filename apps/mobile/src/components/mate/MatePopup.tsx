@@ -33,6 +33,8 @@ type Props = {
   groupCardSlot?: ReactNode;
   /** "Chưa đúng? Sửa lại" on an expense card. */
   onFix?: (txnId: string) => void;
+  /** "Mở Tổng kết" on an answer card. */
+  onOpenSummary?: (groupId: string) => void;
 };
 
 function useAppActive(): boolean {
@@ -45,15 +47,15 @@ function useAppActive(): boolean {
 }
 
 /** The popup shell. It is mounted lazily on first open and reads nothing from the database. */
-export function MatePopup({ groupCardSlot, onFix }: Props) {
+export function MatePopup({ groupCardSlot, onFix, onOpenSummary }: Props) {
   const open = useMate((s) => s.open);
   const [everOpened, setEverOpened] = useState(open);
   if (open && !everOpened) setEverOpened(true);
   if (!everOpened) return null;
-  return <PopupBody open={open} groupCardSlot={groupCardSlot} onFix={onFix} />;
+  return <PopupBody open={open} groupCardSlot={groupCardSlot} onFix={onFix} onOpenSummary={onOpenSummary} />;
 }
 
-function PopupBody({ open, groupCardSlot, onFix }: Props & { open: boolean }) {
+function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open: boolean }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
@@ -158,7 +160,9 @@ function PopupBody({ open, groupCardSlot, onFix }: Props & { open: boolean }) {
           testID="mate-list"
           data={messages}
           keyExtractor={(m) => String(m.id)}
-          renderItem={({ item }) => <MateMessage message={item} reduceMotion={reduceMotion} onFix={onFix} />}
+          renderItem={({ item }) => (
+            <MateMessage message={item} reduceMotion={reduceMotion} onFix={onFix} onOpenSummary={onOpenSummary} />
+          )}
           ListEmptyComponent={empty}
           ListFooterComponent={processing ? <TypingDots reduceMotion={reduceMotion} /> : undefined}
           contentContainerStyle={styles.listContent}
