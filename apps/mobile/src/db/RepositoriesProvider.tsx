@@ -3,6 +3,7 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { db as defaultDb } from "./client";
 import {
   createAppSettingRepository,
+  createBackupRepository,
   createBankAccountRepository,
   createCategoryRepository,
   createGroupExpenseRepository,
@@ -16,6 +17,7 @@ import {
   createSettlementRepository,
   createTransactionRepository,
   type AppSettingRepository,
+  type BackupRepository,
   type BankAccountRepository,
   type CategoryRepository,
   type GroupExpenseRepository,
@@ -45,6 +47,7 @@ export type Repositories = {
   preferences: PreferencesRepository;
   handOffMemory: HandOffMemoryRepository;
   handOffs: HandOffRepository;
+  backup: BackupRepository;
 };
 
 const RepositoriesContext = createContext<Repositories | null>(null);
@@ -67,6 +70,7 @@ export function RepositoriesProvider({ children, db }: { children: ReactNode; db
       preferences: createPreferencesRepository(target),
       handOffMemory: createHandOffMemoryRepository(target),
       handOffs: createHandOffRepository(target),
+      backup: createBackupRepository(target),
     };
   }, [db]);
   return <RepositoriesContext.Provider value={value}>{children}</RepositoriesContext.Provider>;

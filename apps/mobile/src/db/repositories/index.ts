@@ -58,3 +58,5 @@ export { createPreferencesRepository } from "./preferencesRepository";
 export type { PreferencesRepository } from "./preferencesRepository";
 export { createHandOffRepository } from "./handOffRepository";
 export type { HandOffRepository, NewHandOff } from "./handOffRepository";
+export { createBackupRepository, LAST_BACKUP_KEY } from "./backupRepository";
+export type { BackupRepository } from "./backupRepository";
