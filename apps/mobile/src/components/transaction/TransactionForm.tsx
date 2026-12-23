@@ -1,4 +1,4 @@
-import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
+import { KeyboardLift } from "@/components/keyboard/KeyboardLift";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { haptics } from "@/lib/haptics";
 import { useEffect, useMemo, useState } from "react";
@@ -255,7 +255,7 @@ export function TransactionForm({
   if (!loaded || !targetState.loaded) return null;
 
   return (
-    <KeyboardInsetView style={styles.root} testID="transaction-form">
+    <View style={styles.root} testID="transaction-form">
       <View style={[styles.header, { paddingTop: insets.top, height: 64 + insets.top }]}>
         <PressableScale
           testID="close-button"
@@ -269,7 +269,7 @@ export function TransactionForm({
         <Text style={styles.headerTitle}>{transactionId ? vi.txn.editTitle : vi.txn.addTitle}</Text>
       </View>
 
-      <KeyboardScrollView contentContainerStyle={styles.body}>
+      <KeyboardScrollView page contentContainerStyle={styles.body}>
         {isGroup && source === "manual" && !initial && onVoice && onBill ? (
           <EntryModeSwitch onVoice={onVoice} onBill={onBill} />
         ) : null}
@@ -391,7 +391,7 @@ export function TransactionForm({
         ) : null}
       </KeyboardScrollView>
 
-      <View style={styles.footer}>
+      <KeyboardLift style={styles.footer}>
         <GradientButton
           testID="save-button"
           label={needsGroup ? vi.txn.pickGroupToContinue : vi.txn.save}
@@ -400,7 +400,7 @@ export function TransactionForm({
           style={styles.save}
           textStyle={styles.saveText}
         />
-      </View>
+      </KeyboardLift>
 
       <CategoryPicker
         visible={sheet === "category"}
@@ -416,7 +416,7 @@ export function TransactionForm({
       {sheet === "time" ? (
         <DateTimeField value={occurredAt} onChange={setOccurredAt} onClose={() => setSheet(null)} />
       ) : null}
-    </KeyboardInsetView>
+    </View>
   );
 }
 

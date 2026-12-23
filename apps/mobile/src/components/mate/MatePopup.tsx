@@ -3,8 +3,8 @@ import { FlatList, Modal, StyleSheet, Text, TextInput, View } from "react-native
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
-import { useFooterPadding } from "@/lib/useKeyboardInset";
-import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
+import { useKeyboardInset } from "@/lib/useKeyboardInset";
+import { KeyboardLift } from "@/components/keyboard/KeyboardLift";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "../PressableScale";
@@ -30,6 +30,9 @@ type Props = {
   onOpenSummary?: (groupId: string) => void;
 };
 
+const INPUT_PADDING = 12;
+const LIST_PADDING = 14;
+
 /** The popup shell. It is mounted lazily on first open and reads nothing from the database. */
 export function MatePopup({ groupCardSlot, onFix, onOpenSummary }: Props) {
   const open = useMate((s) => s.open);
@@ -42,7 +45,10 @@ export function MatePopup({ groupCardSlot, onFix, onOpenSummary }: Props) {
 function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open: boolean }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const footerPadding = useFooterPadding(12);
+  const inputPadding = Math.max(insets.bottom, INPUT_PADDING);
+  /** The part of the input row's padding that stays behind the keyboard. */
+  const belowInput = inputPadding - INPUT_PADDING;
+  const lift = Math.max(0, useKeyboardInset() - belowInput);
   const reduceMotion = useReduceMotion();
   const online = useIsOnline();
   const appActive = useAppActive();
@@ -109,7 +115,7 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
 
   return (
     <Modal visible={open} animationType="slide" transparent onRequestClose={closePopup} statusBarTranslucent>
-      <KeyboardInsetView
+      <View
         style={[styles.sheet, { backgroundColor: colors.background, marginTop: insets.top + 12 }]}
         testID="mate-popup"
       >
@@ -165,19 +171,22 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
               </View>
             ) : undefined
           }
-          contentContainerStyle={styles.listContent}
+          // The chat keeps its height behind the keyboard, and gets that much more room at the end. Made shorter with the
+          // keyboard, it stayed short after Enter in the E2E runs and cut off the answer (#705).
+          contentContainerStyle={[styles.listContent, lift > 0 && { paddingBottom: LIST_PADDING + lift }]}
           onContentSizeChange={showNewest}
-          // The keyboard makes the list shorter: the newest message moves up with the input.
           onLayout={showNewest}
           keyboardShouldPersistTaps="handled"
         />
-        <View
+        <KeyboardLift
+          testID="mate-input-row"
+          below={belowInput}
           style={[
             styles.inputRow,
             {
               backgroundColor: colors.surface,
               borderTopColor: colors.border,
-              paddingBottom: footerPadding,
+              paddingBottom: inputPadding,
             },
           ]}
         >
@@ -209,8 +218,8 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
           ) : (
             <MateVoiceInput onText={setDraft} />
           )}
-        </View>
-      </KeyboardInsetView>
+        </KeyboardLift>
+      </View>
     </Modal>
   );
 }
@@ -250,7 +259,7 @@ const styles = StyleSheet.create({
   },
   offline: { paddingVertical: 8, alignItems: "center" },
   offlineText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary },
-  listContent: { paddingHorizontal: 16, paddingVertical: 14, gap: 12, flexGrow: 1 },
+  listContent: { paddingHorizontal: 16, paddingVertical: LIST_PADDING, gap: 12, flexGrow: 1 },
   empty: { alignItems: "center", gap: 12, paddingTop: 16 },
   hero: { width: 120, height: 120, borderRadius: 40, alignItems: "center", justifyContent: "center" },
   hello: { marginTop: 8, fontFamily: fontFamily.bold, fontSize: 20 },

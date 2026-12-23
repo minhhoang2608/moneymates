@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, type ComponentRef, type Ref } from "react";
-import { Platform, ScrollView, TextInput, useWindowDimensions, View, type ScrollViewProps } from "react-native";
+import { Platform, ScrollView, TextInput, View, type ScrollViewProps } from "react-native";
 
 import { useKeyboardInset } from "@/lib/useKeyboardInset";
 
@@ -17,19 +17,20 @@ const LAYOUT_MS = 100;
  *
  * With `page` it keeps its height behind the keyboard and only gets that much more room to scroll at the end, so
  * nothing on the page moves or is cut off when the keyboard opens or closes. No platform scrolls to the field then.
+ * `footer` is the height of a `KeyboardLift` bar that lies over the end of this view instead of below it.
  */
 export function KeyboardScrollView({
   ref,
   page = false,
+  footer = 0,
   onScroll,
   onFocus,
   children,
   ...rest
-}: ScrollViewProps & { ref?: Ref<ScrollRef | null>; page?: boolean }) {
+}: ScrollViewProps & { ref?: Ref<ScrollRef | null>; page?: boolean; footer?: number }) {
   const scroll = useRef<ScrollRef>(null);
   const offset = useRef(0);
   const inset = useKeyboardInset();
-  const { height: windowHeight } = useWindowDimensions();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useImperativeHandle<ScrollRef | null, ScrollRef | null>(ref, () => scroll.current);
 
@@ -42,7 +43,8 @@ export function KeyboardScrollView({
         const view = scroll.current?.getNativeScrollRef();
         if (!input || !view) return;
         view.measureInWindow((_x, top, _w, height) => {
-          const bottom = page ? Math.min(top + height, windowHeight - inset) : top + height;
+          // Whatever is below this view is lifted with the keyboard.
+          const bottom = top + height - (page ? inset + footer : 0);
           input.measureInWindow((_ix, inputTop, _iw, inputHeight) => {
             const hidden = inputTop + inputHeight + GAP - bottom;
             if (hidden > 0) scroll.current?.scrollTo({ y: offset.current + hidden, animated: true });
@@ -51,7 +53,7 @@ export function KeyboardScrollView({
       },
       page ? LAYOUT_MS : 0,
     );
-  }, [inset, page, windowHeight]);
+  }, [footer, inset, page]);
 
   useEffect(() => {
     if (inset > 0) reveal();

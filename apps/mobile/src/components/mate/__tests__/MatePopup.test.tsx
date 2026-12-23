@@ -59,15 +59,22 @@ describe("MatePopup", () => {
     useMate.setState({ open: true });
     await render(<MatePopup />);
     await act(async () => useMate.getState().submit("An trả lẩu 800k"));
-    const margin = () => StyleSheet.flatten(screen.getByTestId("mate-popup").props.style).marginBottom;
-    expect(margin()).toBeUndefined();
+    const style = (id: string, prop = "style") => StyleSheet.flatten(screen.getByTestId(id).props[prop]);
+    const popup = style("mate-popup");
+    const closed = { row: style("mate-input-row"), list: style("mate-list", "contentContainerStyle") };
     await keyboard.show(300);
-    expect(margin()).toBe(300);
+    // The input row is drawn above the keyboard and the end of the chat is as far up; nothing gets shorter.
+    expect(style("mate-input-row").transform).toEqual([{ translateY: -300 }]);
+    expect(style("mate-list", "contentContainerStyle").paddingBottom).toBe(14 + 300);
+    expect(style("mate-popup")).toEqual(popup);
     toEnd.mockClear();
-    await fireEvent(screen.getByTestId("mate-list"), "layout", { nativeEvent: { layout: { height: 160 } } });
+    await fireEvent(screen.getByTestId("mate-list"), "contentSizeChange", 288, 600);
     await waitFor(() => expect(toEnd).toHaveBeenCalled());
+    // Enter sends and closes the keyboard: the whole chat is back for the answer.
     await keyboard.hide();
-    expect(margin()).toBeUndefined();
+    expect(style("mate-input-row")).toEqual(closed.row);
+    expect(style("mate-list", "contentContainerStyle")).toEqual(closed.list);
+    expect(style("mate-popup")).toEqual(popup);
   });
 
   it("shows the offline banner only without network", async () => {
