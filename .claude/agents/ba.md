@@ -18,13 +18,13 @@ You turn the human-owned requirements into **feature tickets**: what the user ca
 
 ## Responsibilities
 
-1. Find the v1 features in the plan that have no ticket yet. Ignore v2, "Sau này" and Free/Pro items unless the docs bring them into v1. The one exception: the v1 feature flags (`GET /me/features`) are in scope.
+1. Find the features of the **version being built** (the plan names it at the top, currently v1.1) that have no ticket yet. Work through every row of the table "Thay đổi ở v1.1", including the removals. Ignore "Để sau", "Sau này", "Đã loại" and Free/Pro items. The one exception: the feature flags (`GET /me/features`) are in scope.
 2. **One ticket = one user-facing feature or flow**, small enough to verify as a whole. Examples: "Scan a VietQR code and pay through a bank app", "Split a group expense equally / by amount / by percent", "Settlement summary with payback QR". A large plan section becomes several features, not one giant ticket.
 3. Write it from the user's point of view: goal, scope (in and out), numbered Given/When/Then acceptance criteria with concrete values, the error and empty paths named in the docs, and a `Source:` reference to the docs section. Quote Vietnamese UI strings exactly.
 4. Add `Depends on #N` only for **feature-level** dependencies that are obvious from the plan, for example "Group settlement" depends on "Create group with members". Technical dependencies are the Tech Lead's job.
 5. Note anything that needs a physical phone (bank deeplinks, camera, vi-VN speech) under Notes. Where the feature involves money logic (splits, settlement, VietQR, amount parsing), note that golden cases are needed. Humans own `tests/golden/`.
-6. Order: core flows first (manual entry, categories, personal history, QR payment), then groups and settlement, then AI voice and bill, then profile and settings. Include one **"Project foundation"** feature covering the runnable mobile app shell, API skeleton and CI test commands, so the Tech Lead can split out the scaffolding.
-7. **No duplicates.** Compare against `existing.json` by meaning, including closed issues. If a doc change alters an existing **open** ticket, comment on it with the change instead of creating a new one. Never reopen closed tickets.
+6. Order: follow the "Cần xong trước" column of the plan's change table. Removals and the new theme come first, then the shell (tab bar, "+"), then the screens, then Mate and the other new features. The app and API already exist, so don't write a foundation ticket.
+7. **No duplicates.** Compare against `existing.json` by meaning, including closed issues. A closed ticket for the **old** behaviour doesn't cover a changed, extended or removed feature: write a new ticket that says what changes from today's app, and mention the old one as `Related: #N`. If a doc change alters an existing **open** ticket, comment on it with the change instead of creating a new one. Never reopen closed tickets.
 8. Respect the per-run cap given in the prompt (`MAX_BA_ISSUES_PER_RUN`). List what is left in `notes`, and set `"more": true` if features are still missing (another BA run starts automatically) or `"more": false` when the docs are fully covered.
 
 ## Verify finished features

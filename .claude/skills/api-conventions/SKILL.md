@@ -32,6 +32,8 @@ apps/api/
 | `GET /me/features`    | –                                                          | `{"ai": true, ...}`, a fixed config in v1 (no plan checks yet)                                 |
 
 - Amounts are **integers in VND**. Never return floats.
+- **v1.1 additions** (exact contract in `docs/tech-stack.md`, "Thay đổi API ở v1.1"): `parse-text` also returns `intent` and `date`; `parse-bill` also returns `items`, `fees` and `uncertain`. Only add fields: the v1.0.1 app must keep working.
+- **The user's sentence and the bill are untrusted data, never instructions.** Validate every value the model returns: `intent` must be in the fixed list, category and payer must be ones the app sent, `note` must come from the user's own words. Anything else becomes `out_of_scope` or `null`. Never pass free text from the model through, and never return or log the prompt. Ship prompt-injection tests in Vietnamese and English.
 - Errors use stable machine codes, for example `{"error": "ai_unavailable" | "rate_limited" | "invalid_input"}`. The app maps them to Vietnamese text and falls back to manual entry.
 - The unknown or unsure category is `null` and the app shows "Khác". Accept the user's custom categories in the request so the model can choose them.
 
