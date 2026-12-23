@@ -4,12 +4,13 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { GradientButton, GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
-import { TargetLine } from "@/components/target/TargetLine";
+import { ReceiptTargetRow } from "@/components/receipt/ReceiptTargetRow";
 import { useTargetDefault } from "@/components/target/useTargetDefault";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
 import { formatVnd, parseAmount } from "@/lib/money";
 import { saveReceiptTransaction, type ReceiptDeps, type ReceiptDraft } from "@/lib/receipt/apply";
+import { formatReceiptTime } from "@/lib/receipt/format";
 import { useReceiptSheet, type ReceiptSheetState } from "@/stores/receiptSheet";
 import { fontFamily, fontSize } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
@@ -25,7 +26,9 @@ function Row({ label, last, children }: { label: string; last?: boolean; childre
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={[styles.row, last ? null : styles.rowLine]}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label} testID="receipt-row-label">
+        {label}
+      </Text>
       <View style={styles.value}>{children}</View>
     </View>
   );
@@ -185,7 +188,7 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
             </Text>
           </Row>
         ) : null}
-        <Row label={vi.receipt.message} last>
+        <Row label={vi.receipt.message}>
           {parsed.message ? (
             <Text style={styles.valueText} testID="receipt-message">
               {parsed.message}
@@ -201,15 +204,13 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
             />
           )}
         </Row>
+        <Row label={vi.receipt.time} last>
+          <Text style={styles.valueText} testID="receipt-time">
+            {formatReceiptTime(draft.occurredAt)}
+          </Text>
+        </Row>
       </View>
-      <TargetLine
-        value={target}
-        onChange={targetState.choose}
-        groups={targetState.groups}
-        lastUsedByGroup={targetState.lastUsedByGroup}
-        memberCounts={targetState.memberCounts}
-        now={targetState.now}
-      />
+      <ReceiptTargetRow target={targetState} categoryName={categoryName} />
       <View style={styles.notice} accessibilityRole="summary">
         <Text style={styles.noticeText} testID="receipt-no-match">
           {vi.receipt.noMatch}
