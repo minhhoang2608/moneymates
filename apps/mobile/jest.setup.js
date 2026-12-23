@@ -84,9 +84,9 @@ jest.mock("react-native-qrcode-svg", () => {
   const { View } = require("react-native");
   return {
     __esModule: true,
-    default: ({ getRef, value }) => {
+    default: ({ getRef, value, color, backgroundColor }) => {
       if (getRef) getRef({ toDataURL: (cb) => cb("BASE64PNG") });
-      return React.createElement(View, { testID: "qr-svg", value });
+      return React.createElement(View, { testID: "qr-svg", value, color, backgroundColor });
     },
   };
 });

@@ -8,7 +8,10 @@ import { vi } from "@/i18n/vi";
 import { formatVnd, parseAmount } from "@/lib/money";
 import { saveReceiptTransaction, type ReceiptDeps, type ReceiptDraft } from "@/lib/receipt/apply";
 import { useReceiptSheet, type ReceiptSheetState } from "@/stores/receiptSheet";
-import { colors, fontFamily, fontSize } from "@/theme";
+import { fontFamily, fontSize } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useTheme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 /** "0123456789" → "0123 4567 89" (groups of 4, 4, rest). */
 export function groupAccount(n: string): string {
@@ -16,6 +19,7 @@ export function groupAccount(n: string): string {
 }
 
 function Row({ label, last, children }: { label: string; last?: boolean; children: React.ReactNode }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={[styles.row, last ? null : styles.rowLine]}>
       <Text style={styles.label}>{label}</Text>
@@ -44,6 +48,8 @@ export function ReceiptSheet({ onEdit }: { onEdit?: (draft: ReceiptDraft) => voi
 }
 
 function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onEdit?: (draft: ReceiptDraft) => void }) {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const { transactions, categories } = useRepositories();
   const { draft, parsed } = current;
   const [amountText, setAmountText] = useState(draft.amount === null ? "" : String(draft.amount));
@@ -201,52 +207,53 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
   );
 }
 
-const styles = StyleSheet.create({
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 10,
-    paddingHorizontal: 20,
-    paddingBottom: 28,
-    gap: 14,
-  },
-  handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border },
-  head: { flexDirection: "row", alignItems: "center", gap: 12 },
-  headText: { flex: 1, gap: 2 },
-  title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  sub: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-  row: { minHeight: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  rowLine: { borderBottomWidth: 1, borderBottomColor: colors.divider },
-  label: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-  value: { flex: 1, alignItems: "flex-end" },
-  valueText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text, textAlign: "right" },
-  amount: { fontFamily: fontFamily.bold, fontSize: fontSize.title, color: colors.text },
-  input: {
-    minWidth: 160,
-    textAlign: "right",
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.body,
-    color: colors.text,
-    paddingVertical: 6,
-  },
-  notice: {
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-  },
-  noticeText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, lineHeight: 19, color: colors.text },
-  bold: { fontFamily: fontFamily.bold },
-  error: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.expense },
-  buttons: { flexDirection: "row", gap: 10 },
-  btn: { flex: 1, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  ghost: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  primary: { backgroundColor: colors.primary },
-  ghostText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
-  primaryText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.onPrimary },
-  skip: { height: 44, alignItems: "center", justifyContent: "center" },
-  skipText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.textMuted },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    sheet: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      paddingTop: 10,
+      paddingHorizontal: 20,
+      paddingBottom: 28,
+      gap: 14,
+    },
+    handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border },
+    head: { flexDirection: "row", alignItems: "center", gap: 12 },
+    headText: { flex: 1, gap: 2 },
+    title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    sub: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    row: { minHeight: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+    rowLine: { borderBottomWidth: 1, borderBottomColor: colors.divider },
+    label: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    value: { flex: 1, alignItems: "flex-end" },
+    valueText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text, textAlign: "right" },
+    amount: { fontFamily: fontFamily.bold, fontSize: fontSize.title, color: colors.text },
+    input: {
+      minWidth: 160,
+      textAlign: "right",
+      fontFamily: fontFamily.semibold,
+      fontSize: fontSize.body,
+      color: colors.text,
+      paddingVertical: 6,
+    },
+    notice: {
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 14,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+    },
+    noticeText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, lineHeight: 19, color: colors.text },
+    bold: { fontFamily: fontFamily.bold },
+    error: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.danger },
+    buttons: { flexDirection: "row", gap: 10 },
+    btn: { flex: 1, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+    ghost: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+    primary: { backgroundColor: colors.primary },
+    ghostText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
+    primaryText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.onPrimary },
+    skip: { height: 44, alignItems: "center", justifyContent: "center" },
+    skipText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.textMuted },
+  });

@@ -19,7 +19,10 @@ import { vi } from "@/i18n/vi";
 import { groupIconFor } from "@/lib/group/icons";
 import { formatEndedOn, formatLastUsed, listTargets } from "@/lib/target";
 import type { Target, TargetGroup } from "@/lib/target";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useTheme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const PERSON_PATH = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8c0-3.3 3.1-6 7-6s7 2.7 7 6";
 
@@ -51,6 +54,8 @@ export function TargetPickerSheet({
   onSelect,
   onClose,
 }: TargetPickerSheetProps) {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const [query, setQuery] = useState("");
   const { height } = useWindowDimensions();
   const select = (t: Target) => {
@@ -188,6 +193,7 @@ function Row({
   muted?: boolean;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <PressableScale
       testID={testID}
@@ -205,66 +211,67 @@ function Row({
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  list: { flexGrow: 0, flexShrink: 1 },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.sheet,
-    borderTopRightRadius: radii.sheet,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 28,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-  },
-  handle: {
-    alignSelf: "center",
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.border,
-    marginBottom: 12,
-  },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-  title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  close: { fontFamily: fontFamily.medium, fontSize: fontSize.title, color: colors.textMuted },
-  search: {
-    height: 44,
-    borderRadius: radii.input,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 12,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.text,
-    marginBottom: 8,
-  },
-  section: {
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.caption,
-    color: colors.textMuted,
-    marginTop: 14,
-    marginBottom: 4,
-  },
-  row: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  muted: { opacity: 0.6 },
-  tile: { width: 36, height: 36, borderRadius: radii.sm, alignItems: "center", justifyContent: "center" },
-  rowTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
-  rowSub: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  check: { fontFamily: fontFamily.bold, fontSize: fontSize.title, color: colors.primary },
-  hint: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.caption,
-    color: colors.textMuted,
-    marginTop: 16,
-  },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    list: { flexGrow: 0, flexShrink: 1 },
+    sheet: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: radii.sheet,
+      borderTopRightRadius: radii.sheet,
+      paddingHorizontal: 20,
+      paddingTop: 8,
+      paddingBottom: 28,
+      borderTopWidth: 1,
+      borderColor: colors.border,
+    },
+    handle: {
+      alignSelf: "center",
+      width: 40,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.border,
+      marginBottom: 12,
+    },
+    header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+    title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    close: { fontFamily: fontFamily.medium, fontSize: fontSize.title, color: colors.textMuted },
+    search: {
+      height: 44,
+      borderRadius: radii.input,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 12,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: colors.text,
+      marginBottom: 8,
+    },
+    section: {
+      fontFamily: fontFamily.semibold,
+      fontSize: fontSize.caption,
+      color: colors.textMuted,
+      marginTop: 14,
+      marginBottom: 4,
+    },
+    row: {
+      minHeight: 56,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    muted: { opacity: 0.6 },
+    tile: { width: 36, height: 36, borderRadius: radii.sm, alignItems: "center", justifyContent: "center" },
+    rowTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
+    rowSub: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    check: { fontFamily: fontFamily.bold, fontSize: fontSize.title, color: colors.primary },
+    hint: {
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.caption,
+      color: colors.textMuted,
+      marginTop: 16,
+    },
+  });

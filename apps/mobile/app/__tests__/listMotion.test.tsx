@@ -5,6 +5,8 @@ import GroupsScreen from "../(tabs)/groups";
 import HistoryScreen from "../(tabs)/history";
 import OverviewScreen from "../(tabs)/index";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 // Direct renders with deferred repositories, to observe the loading state before the data arrives.
 const mockRepos: { current: Record<string, unknown> } = { current: {} };
 jest.mock("expo-router", () => ({

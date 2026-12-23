@@ -7,7 +7,10 @@ import { PressableScale } from "@/components/PressableScale";
 import { isE2E } from "@/e2e/isE2E";
 import { toastMotionProps, useReduceMotion } from "@/lib/motion";
 import { useToast } from "@/stores/toast";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { darkColors } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export const TOAST_MS = 3000;
 /** Longer in E2E so Maestro (which waits for the screen to settle before polling) can still see it. */
@@ -22,6 +25,7 @@ export function Toast() {
   const text = useToast((s) => s.text);
   const action = useToast((s) => s.action);
   const motion = toastMotionProps(useReduceMotion());
+  const styles = useThemedStyles(makeStyles);
 
   useEffect(() => {
     if (!text) return;
@@ -31,7 +35,7 @@ export function Toast() {
 
   if (!text) return null;
   return (
-    <View style={styles.wrap} pointerEvents={action ? "box-none" : "none"}>
+    <View style={wrapStyle.wrap} pointerEvents={action ? "box-none" : "none"}>
       <Animated.View
         {...motion}
         style={styles.bar}
@@ -59,17 +63,33 @@ export function Toast() {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { position: "absolute", left: 16, right: 16, bottom: 96 },
-  bar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: colors.text,
-    borderRadius: radii.button,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  text: { flex: 1, fontFamily: fontFamily.medium, fontSize: fontSize.secondary, color: colors.onPrimary },
-  action: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.accent },
-});
+/** Toast: dark ink bar on the light theme, surface bar on the dark theme; the mint action reads on both. */
+const makeStyles = ({ scheme, colors }: Theme) => {
+  const dark = scheme === "dark";
+  return StyleSheet.create({
+    bar: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      backgroundColor: dark ? colors.surface : colors.text,
+      borderWidth: dark ? 1 : 0,
+      borderColor: colors.border,
+      borderRadius: radii.button,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    text: {
+      flex: 1,
+      fontFamily: fontFamily.medium,
+      fontSize: fontSize.secondary,
+      color: dark ? colors.text : colors.onPrimary,
+    },
+    action: {
+      fontFamily: fontFamily.semibold,
+      fontSize: fontSize.secondary,
+      color: darkColors.primary,
+    },
+  });
+};
+
+const wrapStyle = StyleSheet.create({ wrap: { position: "absolute", left: 16, right: 16, bottom: 96 } });

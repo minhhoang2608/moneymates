@@ -69,8 +69,16 @@ export const brand = {
   mateAntenna: "#FFC27A",
 } as const;
 
+/** QR codes are scanned by other apps, so they stay black on white in both themes. */
+export const QR_INK = "#000000";
+export const QR_PAPER = "#FFFFFF";
+
 /** Dim layer behind the "+" arc menu (PlusMenu board), the same in both themes. */
 export const scrim = "rgba(9,16,32,0.82)";
+
+/** Backdrop behind bottom sheets and popups (AnimatedSheet), the same in both themes. */
+export const sheetScrim = "rgba(0,0,0,0.4)";
+export const popupScrim = "rgba(0,0,0,0.6)";
 
 export type PastelName = "green" | "blue" | "violet" | "orange" | "yellow" | "pink" | "red" | "sky" | "sand";
 export type PastelPair = { bg: string; fg: string };

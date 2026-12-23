@@ -2,11 +2,14 @@ import { ScrollView, StyleSheet, Text } from "react-native";
 import { PressableScale } from "@/components/PressableScale";
 
 import { vi } from "@/i18n/vi";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export type Chip = { key: string; label: string; active: boolean; onPress: () => void };
 
 export function FilterChips({ chips, showClear, onClear }: { chips: Chip[]; showClear: boolean; onClear: () => void }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <ScrollView
       horizontal
@@ -40,21 +43,22 @@ export function FilterChips({ chips, showClear, onClear }: { chips: Chip[]; show
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { flexGrow: 0, flexShrink: 0, marginTop: 12 },
-  row: { gap: 8, alignItems: "center" },
-  chip: {
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: radii.chip,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    justifyContent: "center",
-  },
-  chipActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  chipText: { fontFamily: fontFamily.medium, fontSize: fontSize.secondary, color: colors.text },
-  chipTextActive: { color: colors.primary },
-  clear: { paddingHorizontal: 8, height: 36, justifyContent: "center" },
-  clearText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.primary },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    scroll: { flexGrow: 0, flexShrink: 0, marginTop: 12 },
+    row: { gap: 8, alignItems: "center" },
+    chip: {
+      height: 36,
+      paddingHorizontal: 14,
+      borderRadius: radii.chip,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      justifyContent: "center",
+    },
+    chipActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+    chipText: { fontFamily: fontFamily.medium, fontSize: fontSize.secondary, color: colors.text },
+    chipTextActive: { color: colors.primary },
+    clear: { paddingHorizontal: 8, height: 36, justifyContent: "center" },
+    clearText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.primary },
+  });

@@ -5,6 +5,8 @@ import { grp, hoursAgo, NOW } from "@/lib/target/testFixtures";
 
 import { TargetLine } from "../TargetLine";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 const groups = [grp("dalat", "Đà Lạt 12/2026"), grp("antrua", "Ăn trưa văn phòng")];
 const dalat: Target = { kind: "group", groupId: "dalat", name: "Đà Lạt 12/2026", icon: "🏖️", ended: false };
 

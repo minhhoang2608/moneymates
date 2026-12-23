@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { lightColors } from "@/theme/tokens";
 import Svg, { G, Rect, Text as SvgText } from "react-native-svg";
 
 import {
@@ -13,7 +14,7 @@ import {
 const TEXT_GREY = "#374151";
 const FOOTER_GREY = "#5B6472";
 const INK = "#111827";
-const GREEN = "#0E7C66";
+const GREEN = lightColors.primary;
 
 type SvgRef = { toDataURL: (cb: (data: string) => void) => void };
 

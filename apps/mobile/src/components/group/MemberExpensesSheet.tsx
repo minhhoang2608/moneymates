@@ -5,7 +5,10 @@ import { PressableScale } from "@/components/PressableScale";
 import type { MemberExpense } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import { formatVnd } from "@/lib/money";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useTheme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.groupSummary;
 
@@ -22,6 +25,7 @@ export function MemberExpensesSheet({
   categoryNames: Map<string, string>;
   onClose: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <AnimatedSheet
       visible={visible}
@@ -65,32 +69,33 @@ export function MemberExpensesSheet({
   );
 }
 
-const styles = StyleSheet.create({
-  sheet: {
-    maxHeight: "70%",
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.sheet,
-    borderTopRightRadius: radii.sheet,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 28,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-  },
-  title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text, marginBottom: 8 },
-  empty: { paddingVertical: 12, fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
-  item: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  text: { flex: 1, gap: 2 },
-  itemTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-  meta: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  amount: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-  close: { height: 48, alignItems: "center", justifyContent: "center", marginTop: 8 },
-  closeText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    sheet: {
+      maxHeight: "70%",
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: radii.sheet,
+      borderTopRightRadius: radii.sheet,
+      paddingHorizontal: 20,
+      paddingTop: 16,
+      paddingBottom: 28,
+      borderTopWidth: 1,
+      borderColor: colors.border,
+    },
+    title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text, marginBottom: 8 },
+    empty: { paddingVertical: 12, fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
+    item: {
+      minHeight: 56,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    text: { flex: 1, gap: 2 },
+    itemTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    meta: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    amount: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    close: { height: 48, alignItems: "center", justifyContent: "center", marginTop: 8 },
+    closeText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
+  });

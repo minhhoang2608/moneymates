@@ -5,7 +5,10 @@ import { PressableScale } from "@/components/PressableScale";
 
 import { toastMotionProps, useReduceMotion } from "@/lib/motion";
 import { vi } from "@/i18n/vi";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { darkColors } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const HIDE_AFTER_MS = 5000;
 
@@ -25,6 +28,7 @@ export function UndoSnackbar({
   }, [token, onHide]);
 
   const motion = toastMotionProps(useReduceMotion());
+  const styles = useThemedStyles(makeStyles);
   return (
     <Animated.View style={styles.bar} testID="undo-snackbar" {...motion}>
       <Text style={styles.text}>{vi.history.deleted}</Text>
@@ -35,20 +39,25 @@ export function UndoSnackbar({
   );
 }
 
-const styles = StyleSheet.create({
-  bar: {
-    position: "absolute",
-    left: 16,
-    right: 16,
-    bottom: 24,
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    borderRadius: radii.input,
-    backgroundColor: colors.text,
-  },
-  text: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.onPrimary },
-  action: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.accent },
-});
+const makeStyles = ({ scheme, colors }: Theme) => {
+  const dark = scheme === "dark";
+  return StyleSheet.create({
+    bar: {
+      position: "absolute",
+      left: 16,
+      right: 16,
+      bottom: 24,
+      minHeight: 48,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 16,
+      borderRadius: radii.input,
+      backgroundColor: dark ? colors.surface : colors.text,
+      borderWidth: dark ? 1 : 0,
+      borderColor: colors.border,
+    },
+    text: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: dark ? colors.text : colors.onPrimary },
+    action: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: darkColors.primary },
+  });
+};

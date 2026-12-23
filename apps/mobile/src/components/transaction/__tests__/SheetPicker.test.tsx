@@ -4,6 +4,8 @@ import { Dimensions, StyleSheet } from "react-native";
 import { SheetPicker, sheetMaxHeight } from "../SheetPicker";
 import { setHapticsEnabled } from "@/lib/haptics";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 const Haptics = jest.requireMock("expo-haptics");
 const options = [{ key: "a", label: "Alpha", testID: "opt-a" }];
 

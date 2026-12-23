@@ -3,13 +3,17 @@ import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { PressableScale } from "@/components/PressableScale";
 import QRCode from "react-native-qrcode-svg";
+import { GradientButton } from "@/components/GradientButton";
 import { QrImageTemplate } from "@/components/share/QrImageTemplate";
 
 import { vi } from "@/i18n/vi";
 import type { PaybackQr } from "@/lib/group/paybackQr";
 import { formatVnd } from "@/lib/money";
 import { saveQrToGallery, shareQr } from "@/lib/share/qrImage";
-import { colors, fontFamily, fontSize } from "@/theme";
+import { fontFamily, fontSize } from "@/theme";
+import { QR_INK, QR_PAPER } from "@/theme/tokens";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.qrPopup;
 
@@ -33,6 +37,7 @@ export function QrPopup({
   onClose: () => void;
   onAddAccount: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const [picked, setPicked] = useState<QrMode | null>(null);
   const mode: QrMode = memberName ? (picked ?? initialMode) : "group";
   const qr = mode === "member" ? memberQr : groupQr;
@@ -105,19 +110,12 @@ export function QrPopup({
               <Text style={styles.noAccount} testID="qr-no-account">
                 {t.noAccount}
               </Text>
-              <PressableScale
-                testID="qr-add-account"
-                accessibilityRole="button"
-                style={[styles.btn, styles.primary, styles.full]}
-                onPress={onAddAccount}
-              >
-                <Text style={styles.primaryText}>{t.addAccount}</Text>
-              </PressableScale>
+              <GradientButton testID="qr-add-account" label={t.addAccount} onPress={onAddAccount} style={styles.full} />
             </>
           ) : (
             <>
               <View testID="qr-popup-code" accessibilityLabel={qr.payload} style={styles.qrBox}>
-                <QRCode value={qr.payload} size={200} quietZone={20} backgroundColor="white" />
+                <QRCode value={qr.payload} size={200} quietZone={20} color={QR_INK} backgroundColor={QR_PAPER} />
               </View>
               <View style={styles.hiddenQr} pointerEvents="none" accessibilityElementsHidden>
                 {/* Exported image: same 600x900 template as pay-confirm, without the temporary footer. */}
@@ -150,14 +148,12 @@ export function QrPopup({
                 >
                   <Text style={styles.outlineText}>{t.download}</Text>
                 </PressableScale>
-                <PressableScale
+                <GradientButton
                   testID="qr-share"
-                  accessibilityRole="button"
-                  style={[styles.btn, styles.primary]}
+                  label={t.share}
                   onPress={() => run(shareQr)}
-                >
-                  <Text style={styles.primaryText}>{t.share}</Text>
-                </PressableScale>
+                  style={styles.shareBtn}
+                />
               </View>
               <Text style={styles.hint}>{mode === "member" && memberName ? t.hint(memberName) : t.hintGroup}</Text>
             </>
@@ -168,44 +164,49 @@ export function QrPopup({
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 24, padding: 20, alignItems: "center", gap: 16 },
-  head: { width: "100%", flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  closeBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.segmentBg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  closeText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-  segment: {
-    width: "100%",
-    flexDirection: "row",
-    gap: 4,
-    backgroundColor: colors.segmentBg,
-    borderRadius: 12,
-    padding: 4,
-  },
-  segBtn: { flex: 1, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  segActive: { backgroundColor: colors.surface },
-  segText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-  segTextActive: { fontFamily: fontFamily.semibold, color: colors.text },
-  qrBox: { padding: 14, borderWidth: 1, borderColor: colors.border, borderRadius: 18, backgroundColor: colors.surface },
-  hiddenQr: { position: "absolute", left: -1000, top: -1000, opacity: 0 },
-  info: { alignItems: "center", gap: 4 },
-  amount: { fontFamily: fontFamily.bold, fontSize: 28, color: colors.text },
-  holder: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-  meta: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-  buttons: { width: "100%", flexDirection: "row", gap: 10 },
-  btn: { flex: 1, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  full: { flex: 0, width: "100%" },
-  outline: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  outlineText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
-  primary: { backgroundColor: colors.primary },
-  primaryText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.surface },
-  hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted, textAlign: "center" },
-  noAccount: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted, textAlign: "center" },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    card: { backgroundColor: colors.surface, borderRadius: 24, padding: 20, alignItems: "center", gap: 16 },
+    head: { width: "100%", flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+    title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    closeBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.segmentBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    closeText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    segment: {
+      width: "100%",
+      flexDirection: "row",
+      gap: 4,
+      backgroundColor: colors.segmentBg,
+      borderRadius: 12,
+      padding: 4,
+    },
+    segBtn: { flex: 1, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+    segActive: { backgroundColor: colors.surface },
+    segText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    segTextActive: { fontFamily: fontFamily.semibold, color: colors.text },
+    qrBox: { padding: 14, borderWidth: 1, borderColor: colors.border, borderRadius: 18, backgroundColor: QR_PAPER },
+    hiddenQr: { position: "absolute", left: -1000, top: -1000, opacity: 0 },
+    info: { alignItems: "center", gap: 4 },
+    amount: { fontFamily: fontFamily.bold, fontSize: 28, color: colors.text },
+    holder: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    meta: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    buttons: { width: "100%", flexDirection: "row", gap: 10 },
+    btn: { flex: 1, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+    full: { flex: 0, width: "100%" },
+    outline: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+    outlineText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
+    shareBtn: { flex: 1 },
+    hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted, textAlign: "center" },
+    noAccount: {
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: colors.textMuted,
+      textAlign: "center",
+    },
+  });
