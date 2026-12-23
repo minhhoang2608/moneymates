@@ -9,18 +9,32 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 type Gradient = { from: string; to: string };
 
-/** Absolute-fill 135° gradient background (brand gradient by default). */
-export function GradientFill({ gradient = brand.gradient, id = "grad" }: { gradient?: Gradient; id?: string }) {
+/**
+ * Absolute-fill 135° gradient background (brand gradient by default).
+ * The Svg sits in an absolutely positioned host with no padding: a percentage size on an absolute Svg resolves
+ * against the parent's content box, which would leave the parent's padding uncovered.
+ */
+export function GradientFill({
+  gradient = brand.gradient,
+  id = "grad",
+  testID = "gradient-fill",
+}: {
+  gradient?: Gradient;
+  id?: string;
+  testID?: string;
+}) {
   return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" pointerEvents="none">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={gradient.from} />
-          <Stop offset="1" stopColor={gradient.to} />
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
+    <View testID={testID} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={gradient.from} />
+            <Stop offset="1" stopColor={gradient.to} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
   );
 }
 
