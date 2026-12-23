@@ -177,7 +177,6 @@ export default function GroupDetailScreen() {
                             group_id: groupId,
                             title,
                             amount: row.amount,
-                            caption: group?.name,
                           })
                         }
                       >

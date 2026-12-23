@@ -72,9 +72,9 @@ export function buildGroupExpenseInput(
   };
 }
 
-/** "−50.000đ" (U+2212) for expenses, "+25.000.000đ" for income. */
+/** "50.000đ" for expenses (no minus sign, docs/design/README.md), "+25.000.000đ" for income. */
 export function signedAmountLabel(type: FormType, vnd: number): string {
-  return `${type === "expense" ? "−" : "+"}${formatVnd(vnd)}`;
+  return `${type === "expense" ? "" : "+"}${formatVnd(vnd)}`;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");

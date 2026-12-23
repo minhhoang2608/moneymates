@@ -138,7 +138,7 @@ describe("Chi tiết giao dịch screen", () => {
       money_source: "Ngân hàng",
     });
     await open(t.id);
-    expect(await screen.findByText("−50.000đ")).toBeTruthy();
+    expect(await screen.findByText("50.000đ")).toBeTruthy();
     expect(screen.getByTestId("detail-category").props.children).toBe("Ăn uống");
     expect(screen.getByText("21/11/2026, 14:02")).toBeTruthy();
     expect(screen.getByTestId("detail-note").props.children).toBe("phở bò");
@@ -149,7 +149,7 @@ describe("Chi tiết giao dịch screen", () => {
   it("AC4: Overview recent row opens the detail", async () => {
     const t = await add(30_000, "2026-11-21T07:02:00Z", { note: "xăng" });
     await open(t.id, "/");
-    expect(await screen.findByText("−30.000đ")).toBeTruthy();
+    expect(await screen.findByText("30.000đ")).toBeTruthy();
   });
 
   it("shows the scanned QR card with payee and message", async () => {
@@ -176,24 +176,24 @@ describe("Chi tiết giao dịch screen", () => {
   it("AC2: edit updates the detail and History", async () => {
     const t = await add(50_000, "2026-11-21T07:02:00Z", { note: "phở bò" });
     await open(t.id);
-    await screen.findByText("−50.000đ");
+    await screen.findByText("50.000đ");
     await fireEvent.press(screen.getByTestId("detail-edit"));
     const input = await screen.findByTestId("amount-input");
     await fireEvent.changeText(input, "60000");
     await fireEvent.press(screen.getByTestId("save-button"));
-    expect(await screen.findByText("−60.000đ")).toBeTruthy();
-    expect(screen.queryByText("−50.000đ")).toBeNull();
+    expect(await screen.findByText("60.000đ")).toBeTruthy();
+    expect(screen.queryByText("50.000đ")).toBeNull();
     await fireEvent.press(screen.getByTestId("detail-back"));
     await screen.findByTestId("screen-history");
-    expect(await screen.findByText("−60.000đ")).toBeTruthy();
-    expect(screen.queryByText("−50.000đ")).toBeNull();
+    expect(await screen.findByText("60.000đ")).toBeTruthy();
+    expect(screen.queryByText("50.000đ")).toBeNull();
   });
 
   describe("AC3: delete", () => {
     it("has Sửa and Xoá buttons", async () => {
       const t = await add(50_000, "2026-11-21T07:02:00Z", { note: "phở bò" });
       await open(t.id);
-      await screen.findByText("−50.000đ");
+      await screen.findByText("50.000đ");
       expect(screen.getByTestId("detail-edit")).toBeTruthy();
       expect(screen.getByTestId("detail-delete")).toBeTruthy();
     });
@@ -201,10 +201,12 @@ describe("Chi tiết giao dịch screen", () => {
     it("confirm soft-deletes, returns to History and offers Hoàn tác", async () => {
       const t = await add(50_000, "2026-11-21T07:02:00Z", { note: "phở bò" });
       await open(t.id);
-      await screen.findByText("−50.000đ");
+      await screen.findByText("50.000đ");
       await fireEvent.press(screen.getByTestId("detail-delete"));
       expect(await screen.findByText("Xoá khoản chi này?")).toBeTruthy();
       expect(screen.getByTestId("expense-delete-popup-amount").props.children).toBe("50.000đ");
+      expect(screen.getByText(/ · Tôi trả$/)).toBeTruthy(); // #663
+      expect(screen.queryByText(/−/)).toBeNull();
       await fireEvent.press(screen.getByTestId("expense-delete-popup-confirm"));
       await screen.findByTestId("screen-history");
       await waitFor(() => expect(screen.queryByText("phở bò")).toBeNull());
@@ -218,7 +220,7 @@ describe("Chi tiết giao dịch screen", () => {
     it("cancel leaves the transaction untouched", async () => {
       const t = await add(50_000, "2026-11-21T07:02:00Z", { note: "phở bò" });
       await open(t.id);
-      await screen.findByText("−50.000đ");
+      await screen.findByText("50.000đ");
       await fireEvent.press(screen.getByTestId("detail-delete"));
       await fireEvent.press(await screen.findByTestId("expense-delete-popup-cancel"));
       expect(screen.getByTestId("screen-transaction-detail")).toBeTruthy();
@@ -277,7 +279,7 @@ describe("Chi tiết giao dịch screen", () => {
       await fireEvent.press(screen.getByTestId("detail-edit"));
       await fireEvent.changeText(await screen.findByTestId("amount-input"), "900000");
       await fireEvent.press(screen.getByTestId("save-button"));
-      expect(await screen.findByText("−900.000đ")).toBeTruthy();
+      expect(await screen.findByText("900.000đ")).toBeTruthy();
       await waitFor(() => expect(screen.getByTestId(`detail-share-${me}`).props.children).toBe("300.000đ"));
       expect(screen.getByTestId(`detail-share-${an}`).props.children).toBe("300.000đ");
       expect((await exp.getShares(t.id)).map((x) => x.amount)).toEqual([300_000, 300_000, 300_000]);

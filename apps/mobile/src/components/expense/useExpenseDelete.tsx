@@ -3,15 +3,16 @@ import { useCallback, useMemo, useState } from "react";
 import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
+import { deleteCaption } from "@/lib/group/expenseLine";
 import { formatVnd } from "@/lib/money";
 import { describeDeleteImpact, impactMessage } from "@/lib/settlement";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { useToast } from "@/stores/toast";
 
 /** What the popup needs to know about the expense being deleted. */
-export type DeletableExpense = { id: string; group_id: string | null; title: string; amount: number; caption?: string };
+export type DeletableExpense = { id: string; group_id: string | null; title: string; amount: number };
 
-type Pending = { row: DeletableExpense; warnings: string[] };
+type Pending = { row: DeletableExpense; caption?: string; warnings: string[] };
 
 /**
  * Shared delete flow of the three expense screens: popup (with the paid-balance consequence) -> optimistic
@@ -26,13 +27,21 @@ export function useExpenseDelete({
   /** Called after Hoàn tác restored the row, to reload the screen. */
   onRestored?: (row: DeletableExpense) => void;
 }) {
-  const { transactions, groupExpenses, settlements } = useRepositories();
+  const { transactions, groups, groupExpenses, settlements } = useRepositories();
   const [pending, setPending] = useState<Pending | null>(null);
 
   const request = useCallback(
     async (row: DeletableExpense) => {
       let warnings: string[] = [];
+      let caption: string | undefined;
       if (row.group_id) {
+        try {
+          const [group, saved] = await Promise.all([groups.getGroup(row.group_id), transactions.getById(row.id)]);
+          const payer = group.members.find((m) => m.id === saved?.paid_by_member_id);
+          caption = deleteCaption(group.name, payer);
+        } catch {
+          caption = undefined; // group not found: delete without a caption
+        }
         try {
           const state = await settlements.getGroupState(row.group_id);
           const names = new Map(state.members.map((m) => [m.id, m.name]));
@@ -42,9 +51,9 @@ export function useExpenseDelete({
           warnings = []; // group or expense not found: delete without a consequence note
         }
       }
-      setPending({ row, warnings });
+      setPending({ row, caption, warnings });
     },
-    [settlements],
+    [groups, transactions, settlements],
   );
 
   const cancel = useCallback(() => setPending(null), []);
@@ -77,7 +86,7 @@ export function useExpenseDelete({
         testID="expense-delete-popup"
         title={vi.expenseDelete.title}
         itemName={pending?.row.title ?? ""}
-        itemCaption={pending?.row.caption}
+        itemCaption={pending?.caption}
         amount={pending ? formatVnd(pending.row.amount) : undefined}
         warning={pending?.warnings}
         message={vi.expenseDelete.recalc}

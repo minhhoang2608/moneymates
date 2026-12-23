@@ -140,6 +140,7 @@ describe("Chi tiết nhóm", () => {
       await fireEvent.press(screen.getByTestId(`group-expense-delete-${e.id}`));
       expect(await screen.findByText("Xoá khoản chi này?")).toBeTruthy();
       expect(screen.getByTestId("expense-delete-popup-amount").props.children).toBe("120.000đ");
+      expect(screen.getByText(`${g.name} · Tôi trả`)).toBeTruthy(); // #663
       await fireEvent.press(screen.getByTestId("expense-delete-popup-cancel"));
       await waitFor(() => expect(screen.queryByText("Xoá khoản chi này?")).toBeNull());
       expect(screen.getByText("Cà phê")).toBeTruthy();
