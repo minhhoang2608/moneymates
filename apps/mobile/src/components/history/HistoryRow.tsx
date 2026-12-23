@@ -1,10 +1,10 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import type { TransactionRow } from "@/db/repositories";
+import type { RowPlace } from "./rowPlace";
 import { vi } from "@/i18n/vi";
 import { categoryTileColors } from "@/lib/category/palette";
 import { timeOf } from "@/lib/history";
-import { signedAmountLabel } from "@/lib/transaction/form";
 import { formatVnd } from "@/lib/money";
 import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -18,6 +18,7 @@ export function HistoryRow({
   hasReceipt,
   payerLabel,
   myShare,
+  place = "single",
 }: {
   txn: TransactionRow;
   categoryName: string;
@@ -29,15 +30,19 @@ export function HistoryRow({
   payerLabel?: string;
   /** Group mode: my share of the expense. */
   myShare?: number;
+  /** Position inside the day card; rows after the first get a divider on top. */
+  place?: RowPlace;
 }) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
-  const { colors } = theme;
   const pair = categoryTileColors(categoryTile?.color, theme);
   const title = txn.note || categoryName;
   const source = vi.history.sources[txn.source] ?? "";
   return (
-    <View style={styles.row} testID={`history-row-${txn.id}`}>
+    <View
+      style={[styles.row, (place === "last" || place === "middle") && styles.rowDivided]}
+      testID={`history-row-${txn.id}`}
+    >
       <View style={[styles.badge, { backgroundColor: pair.bg }]} testID={`history-tile-${txn.id}`}>
         <Text style={[styles.badgeText, { color: pair.fg }]}>
           {categoryTile?.icon || categoryName.slice(0, 2).toLocaleUpperCase("vi") || "?"}
@@ -61,9 +66,7 @@ export function HistoryRow({
         ) : null}
       </View>
       <View style={styles.right}>
-        <Text style={[styles.amount, { color: txn.type === "expense" ? colors.danger : colors.primary }]}>
-          {signedAmountLabel(txn.type, txn.amount)}
-        </Text>
+        <Text style={styles.amount}>{formatVnd(txn.amount)}</Text>
         {myShare !== undefined ? (
           <Text style={styles.share} testID={`history-share-${txn.id}`}>
             {vi.history.myShareRow(formatVnd(myShare))}
@@ -77,15 +80,13 @@ export function HistoryRow({
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     row: {
-      minHeight: 60,
+      minHeight: 62,
       flexDirection: "row",
       alignItems: "center",
+      gap: 12,
       paddingVertical: 8,
-      paddingHorizontal: 4,
-      backgroundColor: colors.background,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.divider,
     },
+    rowDivided: { borderTopWidth: 1, borderTopColor: colors.divider },
     badge: {
       width: 40,
       height: 40,
@@ -94,11 +95,11 @@ const makeStyles = ({ colors }: Theme) =>
       justifyContent: "center",
     },
     badgeText: { fontFamily: fontFamily.bold, fontSize: fontSize.secondary },
-    main: { flex: 1, paddingHorizontal: 12 },
+    main: { flex: 1 },
     title: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
     sub: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     receipt: { fontFamily: fontFamily.medium, fontSize: fontSize.caption, color: colors.primary },
     right: { alignItems: "flex-end" },
     share: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-    amount: { fontFamily: fontFamily.bold, fontSize: fontSize.row },
+    amount: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
   });

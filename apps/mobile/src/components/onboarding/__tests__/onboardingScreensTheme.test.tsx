@@ -89,15 +89,10 @@ describe.each([
   it("apps: background and search box come from tokens", async () => {
     await render(<OnboardingAppsScreen />);
     expect(flat("onboarding-apps").backgroundColor).toBe(c.background);
-    expect(flat("onb-apps-search")).toEqual(
-      expect.objectContaining({
-        height: 44,
-        borderRadius: 12,
-        borderColor: c.border,
-        backgroundColor: c.surface,
-        color: c.text,
-      }),
+    expect(flat("onb-apps-search-field")).toEqual(
+      expect.objectContaining({ height: 44, borderRadius: 12, borderColor: c.border, backgroundColor: c.surface }),
     );
+    expect(flat("onb-apps-search").color).toBe(c.text);
     expectShell();
   });
 

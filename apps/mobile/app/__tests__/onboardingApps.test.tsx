@@ -61,6 +61,12 @@ describe("onboarding step 2", () => {
     expect(await repo().getEnabledApps()).toEqual(["mb", "tpb", "tcb", "momo"]);
   });
 
+  it("#711 AC3: the search field has a magnifier icon", async () => {
+    await open();
+    expect(screen.getByTestId("onb-apps-search-icon")).toBeTruthy();
+    expect(screen.getByTestId("onb-apps-search")).toBeTruthy();
+  });
+
   it("a searched app can be selected and counted", async () => {
     await open();
     await fireEvent.changeText(screen.getByTestId("onb-apps-search"), "zalo");
