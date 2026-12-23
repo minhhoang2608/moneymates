@@ -34,6 +34,7 @@ Every ticket's acceptance criteria map to tests at the lowest level that can pro
 
 ## E2E (Maestro on an Android emulator)
 
+- A flow that opens a new or changed screen ends that step with `takeScreenshot: <DesignName>` (the name of its file in `docs/design/screens/`), so the Tester and the BA can compare it with the design.
 - Runs only in `tester.yml` after merges into `dev`, on the Linux runner (`reactivecircus/android-emulator-runner`, API 34, x86_64). No human machine needs Android Studio.
 - The app is built as a release APK with **`EXPO_PUBLIC_E2E=1`**, which switches to mock data:
   - **QR:** the emulator has no camera. In E2E mode the app accepts a deep link `moneymates://e2e/scan?payload=<urlencoded VietQR>`, used by Maestro `openLink`, which goes straight to the confirm screen. Sample payloads live in `apps/mobile/e2e/fixtures/qr.json`.

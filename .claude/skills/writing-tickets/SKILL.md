@@ -92,6 +92,7 @@ Title: imperative and specific, with no area prefix. For example: "Parse VietQR 
 - Use concrete values. Write "Given amount 1.000.000đ split equally among 3 members, then shares are 333.334đ, 333.333đ, 333.333đ", not "splits correctly".
 - Cover the error and empty paths named in the docs, for example: AI fails or quota runs out → form stays editable and category is "Khác".
 - Quote Vietnamese UI strings exactly as in the docs.
+- A ticket that changes the UI names the design file of every screen it touches (`docs/design/screens/<Name>.dc.html`) and has the criterion "matches the design in the light and the dark theme".
 - 3–7 criteria. More than that means the ticket is too big.
 
 ## Sizing (sub-tickets)

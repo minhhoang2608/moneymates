@@ -132,6 +132,9 @@ jobs:
             Write `.factory/result.json`:
             `{"results":[{"issue":N,"verdict":"pass"|"fail"|"real_device"|"pending","needs_e2e":true|false,"notes":"<markdown, per criterion>","bug":{"title":"...","body":"<markdown with acceptance criteria>","area":"area:mobile|area:api|area:infra","priority":"priority:p0..p3"}}]}`
             (`bug` is only for `fail`.)
+            For every ticket or feature with UI, do the "Design check" of `.claude/agents/tester.md` against
+            `docs/design/screens/`. Name the design files in `notes`, and add each deviation as a UI bug to a top-level
+            list next to `results`: `"regressions":[{"title":"UI: <Screen> – <defect>","body":"...","area":"area:mobile","priority":"priority:p1|p2"}]`.
       - name: Apply verification (Tester)
         if: steps.agent.outcome == 'success'
         env:
@@ -181,6 +184,9 @@ jobs:
             Write `.factory/result.json`:
             `{"results":[{"issue":N,"verdict":"pass"|"fail"|"real_device"|"pending","needs_e2e":true|false,"notes":"<markdown, per criterion>","bug":{"title":"...","body":"<markdown with acceptance criteria>","area":"area:mobile|area:api|area:infra","priority":"priority:p0..p3"}}]}`
             (`bug` is only for `fail`.)
+            For every ticket or feature with UI, do the "Design check" of `.claude/agents/tester.md` against
+            `docs/design/screens/`. Name the design files in `notes`, and add each deviation as a UI bug to a top-level
+            list next to `results`: `"regressions":[{"title":"UI: <Screen> – <defect>","body":"...","area":"area:mobile","priority":"priority:p1|p2"}]`.
       - name: Apply verification (BA)
         if: ${{ !cancelled() && steps.ba_agent.outcome == 'success' }}
         env:
