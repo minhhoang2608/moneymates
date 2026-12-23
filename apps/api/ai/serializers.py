@@ -23,6 +23,12 @@ class ParseTextRequestSerializer(serializers.Serializer):
     )
 
 
+class MateRequestSerializer(serializers.Serializer):
+    sentence = StrictCharField(max_length=300)
+    categories = serializers.ListField(child=StrictCharField(max_length=100), max_length=50)
+    members = serializers.ListField(child=StrictCharField(max_length=100), max_length=20)
+
+
 JPEG_MAGIC = b"\xff\xd8\xff"
 PNG_MAGIC = b"\x89PNG"
 

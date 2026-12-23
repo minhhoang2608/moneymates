@@ -5,7 +5,7 @@ def test_features_flags_all_true():
     r = APIClient().get("/me/features")
     assert r.status_code == 200
     data = r.json()
-    for key in ("ai_enabled", "ai_parse_text", "ai_parse_bill"):
+    for key in ("ai_enabled", "ai_parse_text", "ai_parse_bill", "ai_mate"):
         assert data[key] is True
 
 

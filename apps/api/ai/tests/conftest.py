@@ -105,3 +105,23 @@ def post_bill():
         return APIClient().post("/ai/parse-bill", data, format="multipart", **headers)
 
     return _post
+
+
+MATE_BODY = {
+    "sentence": "An trả lẩu 800k",
+    "categories": ["Ăn uống", "Khác"],
+    "members": ["Tôi", "An", "Bình", "Chi"],
+}
+
+
+@pytest.fixture
+def post_mate():
+    def _post(body=MATE_BODY, device="dev-1", secret=SECRET):
+        headers = {}
+        if device is not None:
+            headers["HTTP_X_DEVICE_ID"] = device
+        if secret is not None:
+            headers["HTTP_X_APP_SECRET"] = secret
+        return APIClient().post("/ai/mate", body, format="json", **headers)
+
+    return _post

@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 # Fixed flags for v1; no DB and no auth.
-FEATURES = {"ai_enabled": True, "ai_parse_text": True, "ai_parse_bill": True}
+FEATURES = {"ai_enabled": True, "ai_parse_text": True, "ai_parse_bill": True, "ai_mate": True}
 
 
 logger = logging.getLogger(__name__)
