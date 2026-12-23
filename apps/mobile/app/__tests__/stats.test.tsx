@@ -8,7 +8,7 @@ import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-li
 import { createGroupExpenseRepository, createGroupRepository, createTransactionRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
-import { catId } from "@/testing/repoTestUtils";
+import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
 jest.mock("@/db/DatabaseProvider", () => ({
@@ -122,14 +122,26 @@ describe("Thống kê screen", () => {
     expect(screen.getByTestId("stats-category-0")).toHaveTextContent(/250\.000đ/);
   });
 
-  it("AC3: Thu switch is empty because income is hidden", async () => {
+  it("AC1: no Chi / Thu switch, no Tổng thu, and a hidden income row is ignored", async () => {
     await addPersonal(25_000_000, "2025-11-01T03:00:00Z", "income");
     await add(250_000, "2025-11-10T03:00:00Z");
     await renderStats();
     await waitFor(() => expect(text("stats-total")).toBe("250.000đ"));
-    await fireEvent.press(screen.getByTestId("stats-kind-income"));
-    await waitFor(() => expect(screen.queryByText(/25\.000\.000đ/)).toBeNull());
-    expect(screen.queryByTestId("stats-group-share")).toBeNull();
+    expect(screen.queryByTestId("stats-kind-income")).toBeNull();
+    expect(screen.queryByTestId("stats-kind-expense")).toBeNull();
+    expect(screen.queryByText(/Tổng thu/)).toBeNull();
+    expect(screen.queryByText("Thu")).toBeNull();
+    expect(screen.getByText("Tổng chi")).toBeTruthy();
+    expect(screen.queryByText(/25\.000\.000đ/)).toBeNull();
+  });
+
+  it("AC4: hidden personal, income and money-source rows do not crash the screen and are not deleted", async () => {
+    const db = global.__STATS_TEST_DB__ as unknown as AnyDb;
+    await seedHiddenRows(db);
+    const before = await countLiveRows(db);
+    await renderStats();
+    await screen.findByTestId("stats-empty");
+    expect(await countLiveRows(db)).toEqual(before);
   });
 
   it("AC4: trend shows 6 bars T6..T11 with empty months at 0", async () => {

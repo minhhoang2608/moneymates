@@ -30,7 +30,7 @@ import { colors, fontFamily, fontSize, layout, radii } from "@/theme";
 export const historyLayout = { headerGap: 12, listTop: 12, dayGap: 14 } as const;
 
 const ALL = "__all__";
-type Picker = "month" | "category" | "source" | null;
+type Picker = "month" | "category" | null;
 
 export default function HistoryScreen() {
   const router = useRouter();
@@ -53,11 +53,9 @@ export default function HistoryScreen() {
       Promise.all([
         transactions.listWithReceiptFlag(toTransactionFilter(filters)),
         categories.listByKind("expense"),
-        categories.listByKind("income"),
         groupRepo.listGroups(),
-      ]).then(([list, exp, inc, gs]) => {
+      ]).then(([list, cats, gs]) => {
         if (!alive) return;
-        const cats = [...exp, ...inc];
         setRows(list);
         setGroupNames(Object.fromEntries(gs.map((g) => [g.id, g.name])));
         setAllCategories(cats);
@@ -89,7 +87,6 @@ export default function HistoryScreen() {
   const now = new Date();
   const customized = JSON.stringify(filters) !== JSON.stringify(defaultFilters(now));
   const months = recentMonths(now);
-  const nextType = { null: "expense", expense: "income", income: null } as const;
   const chips: Chip[] = [
     {
       key: "month",
@@ -102,18 +99,6 @@ export default function HistoryScreen() {
       label: `${filters.categoryId ? (names[filters.categoryId] ?? vi.history.category) : vi.history.category} ▾`,
       active: filters.categoryId !== null,
       onPress: () => setPicker("category"),
-    },
-    {
-      key: "source",
-      label: `${filters.moneySource ?? vi.history.moneySource} ▾`,
-      active: filters.moneySource !== null,
-      onPress: () => setPicker("source"),
-    },
-    {
-      key: "type",
-      label: filters.type ? vi.history[filters.type] : vi.history.typeAll,
-      active: filters.type !== null,
-      onPress: () => patch({ type: nextType[String(filters.type) as keyof typeof nextType] }),
     },
   ];
 
@@ -141,15 +126,6 @@ export default function HistoryScreen() {
       selected: filters.categoryId,
       apply: (k: string) => patch({ categoryId: k === ALL ? null : k }),
     },
-    source: {
-      title: vi.history.moneySource,
-      options: [
-        allOption,
-        ...vi.moneySources.map((s, i) => ({ key: s, label: s, testID: `history-pick-source-${i}` })),
-      ],
-      selected: filters.moneySource,
-      apply: (k: string) => patch({ moneySource: k === ALL ? null : k }),
-    },
   };
   const active = picker ? pickerConfig[picker] : null;
 
@@ -168,7 +144,7 @@ export default function HistoryScreen() {
       <FilterChips
         chips={chips}
         showClear={isFiltered(filters)}
-        onClear={() => setFilters({ month: null, categoryId: null, moneySource: null, type: null, search: "" })}
+        onClear={() => setFilters({ month: null, categoryId: null, search: "" })}
       />
       <ScrollView style={styles.listScroll} contentContainerStyle={styles.list} testID="history-list">
         {!loaded ? <SkeletonList testID="history-skeleton" count={5} /> : null}
@@ -182,12 +158,7 @@ export default function HistoryScreen() {
             <View style={styles.dayHeader}>
               <Text style={styles.dayLabel}>{g.label}</Text>
               <Text style={styles.dayTotal}>
-                {[
-                  g.expenseTotal > 0 ? `${vi.history.expense} ${formatVnd(g.expenseTotal)}` : null,
-                  g.incomeTotal > 0 ? `${vi.history.income} ${formatVnd(g.incomeTotal)}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
+                {g.expenseTotal > 0 ? `${vi.history.expense} ${formatVnd(g.expenseTotal)}` : ""}
               </Text>
             </View>
             {g.rows.map((t) => (

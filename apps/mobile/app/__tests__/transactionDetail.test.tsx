@@ -16,7 +16,7 @@ import {
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { generateVietQr } from "@/lib/vietqr";
-import { catId } from "@/testing/repoTestUtils";
+import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
 jest.mock("@/db/DatabaseProvider", () => ({
@@ -114,13 +114,23 @@ describe("Chi tiết giao dịch screen", () => {
     expect(screen.getByTestId("screen-header")).toHaveStyle({ paddingTop: 30, height: 94 });
   });
 
-  it("settings AC3: a transaction keeps its money source after the source is deleted", async () => {
-    const sources = createMoneySourceRepository(global.__DETAIL_TEST_DB__ as unknown as AnyDb);
-    const visa = await sources.addSource("Visa", "card");
+  it("AC1: shows no Nguồn tiền row", async () => {
     const t = await add(50_000, "2026-11-21T07:02:00Z", { money_source: "Visa" });
-    await sources.deleteSource(visa.id);
     await open(t.id);
-    expect(screen.getByTestId("detail-money-source").props.children).toBe("Visa");
+    expect(screen.queryByTestId("detail-money-source")).toBeNull();
+    expect(screen.queryByText(/Nguồn tiền/)).toBeNull();
+    expect(screen.queryByText("Visa")).toBeNull();
+  });
+
+  it("AC4: a hidden income row opened by a stale link renders and nothing is deleted", async () => {
+    const db = global.__DETAIL_TEST_DB__ as unknown as AnyDb;
+    const seeded = await seedHiddenRows(db);
+    const before = await countLiveRows(db);
+    await renderRouter("./app", { initialUrl: `/transaction/${seeded.income.id}` });
+    await screen.findByTestId("screen-transaction-detail");
+    expect(await screen.findByText("+25.000.000đ")).toBeTruthy();
+    expect(screen.queryByText(/Nguồn tiền/)).toBeNull();
+    expect(await countLiveRows(db)).toEqual(before);
   });
 
   it("AC1/AC4: History row opens the detail with all fields", async () => {
@@ -134,7 +144,6 @@ describe("Chi tiết giao dịch screen", () => {
     expect(screen.getByTestId("detail-category").props.children).toBe("Ăn uống");
     expect(screen.getByText("21/11/2026, 14:02")).toBeTruthy();
     expect(screen.getByTestId("detail-note").props.children).toBe("phở bò");
-    expect(screen.getByTestId("detail-money-source").props.children).toBe("Ngân hàng");
     expect(screen.getByTestId("detail-source").props.children).toBe("Nhập tay");
     expect(screen.getByTestId("detail-photo")).toBeTruthy();
   });

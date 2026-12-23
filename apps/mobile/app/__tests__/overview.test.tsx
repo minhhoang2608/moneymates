@@ -13,7 +13,7 @@ import {
 } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
-import { catId } from "@/testing/repoTestUtils";
+import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 import { colors, overlays } from "@/theme";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
@@ -105,7 +105,7 @@ describe("Tổng quan screen", () => {
     await screen.findByTestId("amount-input");
   });
 
-  it("AC1: shows monthly expense and income", async () => {
+  it("AC1: shows the monthly expense and no income tile", async () => {
     await add(50_000, "2026-11-05T03:00:00Z");
     await add(150_000, "2026-11-06T03:00:00Z");
     await repo().create({
@@ -117,9 +117,20 @@ describe("Tổng quan screen", () => {
     });
     await renderOverview();
     await waitFor(() => expect(text("overview-expense")).toBe("200.000đ"));
-    // Personal income is hidden in v1.1 and never counted.
-    expect(text("overview-income")).toBe("0đ");
+    // Personal income is hidden in v1.1: no tile, no "Thu" label, and the row is untouched.
+    expect(screen.queryByTestId("overview-income")).toBeNull();
+    expect(screen.queryByText("Thu")).toBeNull();
     expect(screen.getByText("Tháng 11/2026")).toBeTruthy();
+  });
+
+  it("AC4: hidden personal, income and money-source rows do not crash the screen and are not deleted", async () => {
+    const db = global.__OVERVIEW_TEST_DB__ as unknown as AnyDb;
+    await seedHiddenRows(db);
+    const before = await countLiveRows(db);
+    await renderOverview();
+    await screen.findByTestId("overview-recent");
+    expect(screen.queryByText(/Nguồn tiền/)).toBeNull();
+    expect(await countLiveRows(db)).toEqual(before);
   });
 
   it("AC2: banner shows above 20% and is absent otherwise", async () => {
@@ -355,10 +366,10 @@ describe("Tổng quan screen", () => {
     expect(amount.fontFamily).toMatch(/bold/i);
     const label = flat(screen.getByText("Đã chi tháng này"));
     expect(label).toMatchObject({ fontSize: 13, opacity: 0.85 });
-    const income = screen.getByTestId("overview-income");
-    expect(flat(income)).toMatchObject({ fontSize: 16 });
-    expect(flat(income).fontFamily).toMatch(/semibold/i);
-    const tile = flat(income.parent as never);
+    const last = screen.getByTestId("overview-last-expense");
+    expect(flat(last)).toMatchObject({ fontSize: 16 });
+    expect(flat(last).fontFamily).toMatch(/semibold/i);
+    const tile = flat(last.parent as never);
     expect(tile).toMatchObject({
       backgroundColor: overlays.button,
       borderRadius: 12,

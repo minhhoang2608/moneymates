@@ -104,12 +104,6 @@ export default function OverviewScreen() {
               </View>
               <View style={styles.tiles}>
                 <View style={styles.tile}>
-                  <Text style={styles.tileLabel}>{vi.overview.income}</Text>
-                  <Text style={styles.tileAmount} testID="overview-income">
-                    {formatVnd(o?.incomeTotal ?? 0)}
-                  </Text>
-                </View>
-                <View style={styles.tile}>
                   <Text style={styles.tileLabel}>{vi.overview.lastMonthSpent}</Text>
                   <Text style={styles.tileAmount} testID="overview-last-expense">
                     {formatVnd(o?.lastExpenseTotal ?? 0)}

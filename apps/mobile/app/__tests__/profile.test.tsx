@@ -4,13 +4,14 @@ import path from "node:path";
 
 import { router } from "expo-router";
 import * as safeArea from "react-native-safe-area-context";
-import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import { pickAvatar } from "@/components/AvatarPicker";
 import { createProfileRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { vi } from "@/i18n/vi";
+import { countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
 jest.mock("@/db/DatabaseProvider", () => ({
@@ -127,6 +128,17 @@ describe("Hồ sơ screen", () => {
       });
       await screen.findByTestId("screen-profile");
     }
+  });
+
+  it("AC3: no money-source mention; the category count is the expense categories only", async () => {
+    freshFile();
+    const db = openTestDb(file).db as unknown as AnyDb;
+    await seedHiddenRows(db);
+    const before = await countLiveRows(db);
+    await renderProfile();
+    expect(screen.queryByText(/Nguồn tiền/)).toBeNull();
+    await waitFor(() => expect(within(screen.getByTestId("row-categories")).getByText("9")).toBeTruthy());
+    expect(await countLiveRows(db)).toEqual(before);
   });
 
   it("AC4: works offline", async () => {

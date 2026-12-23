@@ -11,7 +11,7 @@ import {
 } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
-import { catId } from "@/testing/repoTestUtils";
+import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
 jest.mock("@/db/DatabaseProvider", () => ({
@@ -79,11 +79,31 @@ describe("Danh mục screen", () => {
     spy.mockRestore();
   });
 
-  it("AC1: shows 9 expense tiles and 3 income tiles", async () => {
+  it("AC1: lists only the 9 expense categories, with no Thu tab or section", async () => {
     await open();
     await waitFor(() => expect(screen.getAllByTestId(/^category-tile-/)).toHaveLength(9));
-    await fireEvent.press(screen.getByTestId("category-tab-income"));
-    await waitFor(() => expect(screen.getAllByTestId(/^category-tile-/)).toHaveLength(3));
+    expect(screen.queryByTestId("category-tab-income")).toBeNull();
+    expect(screen.queryByTestId("category-tab-expense")).toBeNull();
+    expect(screen.queryByText("Thu")).toBeNull();
+    expect(screen.queryByTestId(`category-tile-${catId("Lương", "income")}`)).toBeNull();
+  });
+
+  it("AC1: a new category is created as an expense", async () => {
+    await open();
+    await addCustom("Cà phê");
+    await screen.findByText("Cà phê");
+    expect((await repo().listByKind("income")).map((c) => c.name)).not.toContain("Cà phê");
+    expect((await repo().listByKind("expense")).map((c) => c.name)).toContain("Cà phê");
+  });
+
+  it("AC4: a hidden income category and money source stay in the database", async () => {
+    const seeded = await seedHiddenRows(db);
+    const before = await countLiveRows(db);
+    await open();
+    await waitFor(() => expect(screen.getAllByTestId(/^category-tile-/)).toHaveLength(9));
+    expect(screen.queryByText("Thưởng")).toBeNull();
+    expect(screen.queryByTestId(`category-tile-${seeded.incomeCategory.id}`)).toBeNull();
+    expect(await countLiveRows(db)).toEqual(before);
   });
 
   it("AC2: defaults can't be deleted; icon and colour can change", async () => {

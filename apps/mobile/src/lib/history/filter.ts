@@ -8,16 +8,12 @@ export type HistoryFilters = {
   /** "YYYY-MM" (Vietnam local) or null for all months. */
   month: string | null;
   categoryId: string | null;
-  moneySource: string | null;
-  type: "expense" | "income" | null;
   search: string;
 };
 
 export const emptyFilters: HistoryFilters = {
   month: null,
   categoryId: null,
-  moneySource: null,
-  type: null,
   search: "",
 };
 
@@ -39,17 +35,13 @@ export function toTransactionFilter(f: HistoryFilters): TransactionFilter {
   const out: TransactionFilter = { groupOnly: true };
   if (f.month) Object.assign(out, monthBounds(f.month));
   if (f.categoryId) out.categoryId = f.categoryId;
-  if (f.moneySource) out.moneySource = f.moneySource;
-  if (f.type) out.type = f.type;
   if (f.search.trim()) out.search = f.search;
   return out;
 }
 
 /** True when a filter or search is active (the month counts: the default month is a filter). */
 export function isFiltered(f: HistoryFilters): boolean {
-  return (
-    f.month !== null || f.categoryId !== null || f.moneySource !== null || f.type !== null || f.search.trim() !== ""
-  );
+  return f.month !== null || f.categoryId !== null || f.search.trim() !== "";
 }
 
 /** Last `count` month keys, newest first, starting at `now`'s month. */

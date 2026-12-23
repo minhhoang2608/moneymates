@@ -86,14 +86,12 @@ describe("group-only totals (#524)", () => {
     ]);
   });
 
-  it("AC1: a leftover income filter returns nothing", async () => {
+  it("AC1: the history filter lists only group rows, never a hidden income row", async () => {
     const s = await setup();
     await s.personal(5_000_000, "2026-11-13T03:00:00Z", "income");
     await s.group(1_000_000, "2026-11-20T03:00:00Z", food);
-    const rows = await s.repos.transactions.listWithReceiptFlag(
-      toTransactionFilter({ ...defaultFilters(NOW), type: "income" }),
-    );
-    expect(rows).toEqual([]);
+    const rows = await s.repos.transactions.listWithReceiptFlag(toTransactionFilter(defaultFilters(NOW)));
+    expect(rows.map((r) => r.type)).toEqual(["expense"]);
   });
 
   it("AC2: I pay 1.000.000 in a group of 4 and every total reads 250.000", async () => {

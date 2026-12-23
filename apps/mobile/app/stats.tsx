@@ -17,7 +17,6 @@ import type { Breakdown } from "@/lib/stats/breakdown";
 import type { TrendPoint } from "@/lib/stats/trend";
 import { chartColors, colors, fontFamily, fontSize, layout, radii } from "@/theme";
 
-type Kind = "expense" | "income";
 const BAR_MAX = 100;
 const colorAt = (i: number) => chartColors[Math.min(i, chartColors.length - 1)];
 
@@ -54,7 +53,6 @@ export default function StatsScreen() {
   const [month, setMonth] = useState(() =>
     monthParam && months.includes(monthParam) ? monthParam : monthKeyOf(now.toISOString()),
   );
-  const [kind, setKind] = useState<Kind>("expense");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [breakdown, setBreakdown] = useState<Breakdown | null>(null);
   const [trend, setTrend] = useState<TrendPoint[]>([]);
@@ -62,7 +60,7 @@ export default function StatsScreen() {
   useFocusEffect(
     useCallback(() => {
       let alive = true;
-      Promise.all([loadCategoryBreakdown(repos, month, kind), loadMonthlyTrend(repos, month)]).then(([b, t]) => {
+      Promise.all([loadCategoryBreakdown(repos, month, "expense"), loadMonthlyTrend(repos, month)]).then(([b, t]) => {
         if (!alive) return;
         setBreakdown(b);
         setTrend(t);
@@ -70,7 +68,7 @@ export default function StatsScreen() {
       return () => {
         alive = false;
       };
-    }, [repos, month, kind]),
+    }, [repos, month]),
   );
 
   const empty = breakdown !== null && breakdown.total === 0;
@@ -94,21 +92,6 @@ export default function StatsScreen() {
         </PressableScale>
       </View>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.segment} accessibilityRole="radiogroup">
-          {(["expense", "income"] as const).map((k) => (
-            <PressableScale
-              key={k}
-              testID={`stats-kind-${k}`}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: kind === k }}
-              onPress={() => setKind(k)}
-              style={[styles.segItem, kind === k && styles.segActive]}
-            >
-              <Text style={[styles.segText, kind === k && styles.segTextActive]}>{vi.stats[k]}</Text>
-            </PressableScale>
-          ))}
-        </View>
-
         {empty ? (
           <Text style={styles.empty} testID="stats-empty">
             {vi.stats.empty}
@@ -123,9 +106,7 @@ export default function StatsScreen() {
                   <View style={styles.donut}>
                     <Donut breakdown={breakdown} />
                     <View style={styles.donutCenter} pointerEvents="none">
-                      <Text style={styles.donutLabel}>
-                        {kind === "expense" ? vi.stats.totalExpense : vi.stats.totalIncome}
-                      </Text>
+                      <Text style={styles.donutLabel}>{vi.stats.totalExpense}</Text>
                       <Text style={styles.donutTotal} testID="stats-total">
                         {formatVnd(breakdown.total)}
                       </Text>
@@ -142,7 +123,7 @@ export default function StatsScreen() {
                     ))}
                   </View>
                 </View>
-                {kind === "expense" && breakdown.groupShareTotal > 0 ? (
+                {breakdown.groupShareTotal > 0 ? (
                   <Text style={styles.note} testID="stats-group-share">
                     {vi.stats.groupShare(formatVnd(breakdown.groupShareTotal))}
                   </Text>
@@ -219,11 +200,6 @@ const styles = StyleSheet.create({
   },
   chipText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
   scroll: { paddingHorizontal: layout.screenPadding, paddingBottom: 24, gap: 14 },
-  segment: { flexDirection: "row", gap: 4, backgroundColor: colors.segmentBg, borderRadius: 12, padding: 4 },
-  segItem: { flex: 1, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  segActive: { backgroundColor: colors.surface },
-  segText: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
-  segTextActive: { fontFamily: fontFamily.semibold, color: colors.text },
   card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 14 },
   cardTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
   donutRow: { gap: 16, alignItems: "center" },
