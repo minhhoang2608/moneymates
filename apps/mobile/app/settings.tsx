@@ -15,11 +15,14 @@ import { suggestDefaultApp } from "@/lib/payConfirm/defaultSuggestion";
 import { SheetPicker } from "@/components/transaction/SheetPicker";
 import { DEFAULT_NON_AUTOFILL_MODE, PREF_KEYS, type NonAutofillMode } from "@/lib/preferences/defaults";
 import { useAppLock } from "@/stores/appLock";
-import { useTheme } from "@/theme/ThemeProvider";
 import { THEME_PREFERENCES, type ThemePreference } from "@/theme/preference";
-import { colors, fontFamily, fontSize, layout, radii } from "@/theme";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export default function SettingsScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const payApps = usePayApps();
   const theme = useTheme();
   const themeLabel: Record<ThemePreference, string> = {
@@ -268,31 +271,32 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  back: { fontSize: 30, color: colors.text },
-  title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  body: { paddingHorizontal: layout.screenPadding, gap: 10, paddingBottom: 32 },
-  section: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
-  sectionGap: { marginTop: 8 },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16 },
-  themeCard: { paddingVertical: 12, gap: 8 },
-  segment: { flexDirection: "row", borderRadius: 12, padding: 3 },
-  segmentItem: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  segmentText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body },
-  divider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
-  row: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  flex: { flex: 1 },
-  label: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.text },
-  value: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-  hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  footer: {
-    textAlign: "center",
-    paddingTop: 8,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.caption,
-    color: colors.textMuted,
-  },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+    iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    back: { fontSize: 30, color: colors.text },
+    title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    body: { paddingHorizontal: layout.screenPadding, gap: 10, paddingBottom: 32 },
+    section: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
+    sectionGap: { marginTop: 8 },
+    card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16 },
+    themeCard: { paddingVertical: 12, gap: 8 },
+    segment: { flexDirection: "row", borderRadius: 12, padding: 3 },
+    segmentItem: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+    segmentText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body },
+    divider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
+    row: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+    flex: { flex: 1 },
+    label: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.text },
+    value: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    footer: {
+      textAlign: "center",
+      paddingTop: 8,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.caption,
+      color: colors.textMuted,
+    },
+  });

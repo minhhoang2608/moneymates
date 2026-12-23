@@ -10,13 +10,16 @@ import { CategoryTile } from "@/components/category/CategoryTile";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { CategoryRow as Row } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
-import { colors, fontFamily, fontSize, layout, radii } from "@/theme";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const kind = "expense" as const;
 
 type Sheet = { item: Row | null } | null;
 
 export default function CategoriesScreen() {
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { categories } = useRepositories();
@@ -120,17 +123,18 @@ export default function CategoriesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  back: { fontSize: 30, color: colors.text },
-  plus: { fontSize: 28, color: colors.primary },
-  title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  body: { paddingHorizontal: layout.screenPadding, gap: 14, paddingBottom: 32 },
-  section: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16 },
-  empty: { paddingVertical: 16, fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
-  note: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+    iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    back: { fontSize: 30, color: colors.text },
+    plus: { fontSize: 28, color: colors.primary },
+    title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    body: { paddingHorizontal: layout.screenPadding, gap: 14, paddingBottom: 32 },
+    section: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
+    grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+    card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16 },
+    empty: { paddingVertical: 16, fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
+    note: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+  });

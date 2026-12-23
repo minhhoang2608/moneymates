@@ -15,11 +15,16 @@ import { billErrorMessage, toBillCard, toFormParams } from "@/lib/bill/billResul
 import { getBillImageSource } from "@/lib/bill/imageSource";
 import { CheckIcon } from "@/components/icons";
 import { persistAttachment } from "@/lib/photoPicker";
-import { colors, overlays, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { brand, camera } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 type Phase = "init" | "consent" | "idle" | "uploading" | "result" | "error";
 
 export default function BillScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { groupId } = useLocalSearchParams<{ groupId?: string }>();
@@ -149,7 +154,7 @@ export default function BillScreen() {
 
       <View style={styles.receipt} accessibilityElementsHidden>
         <View
-          style={[styles.line, { width: "70%", alignSelf: "center", height: 10, backgroundColor: colors.receiptInk }]}
+          style={[styles.line, { width: "70%", alignSelf: "center", height: 10, backgroundColor: camera.receiptInk }]}
         />
         <View style={[styles.line, { width: "50%", alignSelf: "center" }]} />
         <View style={styles.rule} />
@@ -281,85 +286,86 @@ export default function BillScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.scannerBg },
-  header: {
-    paddingHorizontal: 20,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  close: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  closeText: {
-    fontSize: 20,
-    color: colors.onPrimary,
-    backgroundColor: overlays.button,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    textAlign: "center",
-    lineHeight: 44,
-    overflow: "hidden",
-  },
-  title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.onPrimary },
-  receipt: {
-    position: "absolute",
-    top: 96,
-    alignSelf: "center",
-    width: 200,
-    height: 300,
-    backgroundColor: colors.receipt,
-    borderRadius: 4,
-    transform: [{ rotate: "-3deg" }],
-    paddingVertical: 18,
-    paddingHorizontal: 16,
-    gap: 8,
-  },
-  line: { height: 6, borderRadius: 2, backgroundColor: colors.neutral },
-  rule: { height: 1, backgroundColor: colors.receiptLine, marginVertical: 6 },
-  total: { height: 14, width: "60%", alignSelf: "flex-end", borderRadius: 2, backgroundColor: colors.primary },
-  sheet: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.sheet,
-    borderTopRightRadius: radii.sheet,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 32,
-    minHeight: 160,
-  },
-  gap: { gap: 14 },
-  center: { alignItems: "center" },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  sheetTitle: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.text },
-  card: { backgroundColor: colors.background, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 4 },
-  row: {
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  lastRow: { borderBottomWidth: 0 },
-  rowLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
-  rowValue: {
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.body,
-    color: colors.text,
-    flexShrink: 1,
-    textAlign: "right",
-  },
-  amount: { fontFamily: fontFamily.bold, fontSize: 16, color: colors.text },
-  privacy: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  error: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.expense },
-  buttons: { flexDirection: "row", gap: 10 },
-  btn: { flex: 1, height: 52, borderRadius: radii.button, alignItems: "center", justifyContent: "center" },
-  ghost: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  ghostText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
-  primary: { backgroundColor: colors.primary },
-  primaryText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.onPrimary },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: camera.bg },
+    header: {
+      paddingHorizontal: 20,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    close: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+    closeText: {
+      fontSize: 20,
+      color: colors.onPrimary,
+      backgroundColor: camera.round,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      textAlign: "center",
+      lineHeight: 44,
+      overflow: "hidden",
+    },
+    title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.onPrimary },
+    receipt: {
+      position: "absolute",
+      top: 96,
+      alignSelf: "center",
+      width: 200,
+      height: 300,
+      backgroundColor: camera.receipt,
+      borderRadius: 4,
+      transform: [{ rotate: "-3deg" }],
+      paddingVertical: 18,
+      paddingHorizontal: 16,
+      gap: 8,
+    },
+    line: { height: 6, borderRadius: 2, backgroundColor: colors.neutral },
+    rule: { height: 1, backgroundColor: camera.receiptLine, marginVertical: 6 },
+    total: { height: 14, width: "60%", alignSelf: "flex-end", borderRadius: 2, backgroundColor: brand.gradient.from },
+    sheet: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: radii.sheet,
+      borderTopRightRadius: radii.sheet,
+      paddingHorizontal: 20,
+      paddingTop: 20,
+      paddingBottom: 32,
+      minHeight: 160,
+    },
+    gap: { gap: 14 },
+    center: { alignItems: "center" },
+    titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    sheetTitle: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.text },
+    card: { backgroundColor: colors.background, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 4 },
+    row: {
+      minHeight: 44,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    lastRow: { borderBottomWidth: 0 },
+    rowLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
+    rowValue: {
+      fontFamily: fontFamily.semibold,
+      fontSize: fontSize.body,
+      color: colors.text,
+      flexShrink: 1,
+      textAlign: "right",
+    },
+    amount: { fontFamily: fontFamily.bold, fontSize: 16, color: colors.text },
+    privacy: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    error: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.danger },
+    buttons: { flexDirection: "row", gap: 10 },
+    btn: { flex: 1, height: 52, borderRadius: radii.button, alignItems: "center", justifyContent: "center" },
+    ghost: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    ghostText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
+    primary: { backgroundColor: brand.gradient.from },
+    primaryText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.onPrimary },
+  });

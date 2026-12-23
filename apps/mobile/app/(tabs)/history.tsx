@@ -25,7 +25,9 @@ import {
 } from "@/lib/history";
 import { formatVnd } from "@/lib/money";
 import { motionProps, useReduceMotion } from "@/lib/motion";
-import { colors, fontFamily, fontSize, layout, radii } from "@/theme";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export const historyLayout = { headerGap: 12, listTop: 12, dayGap: 14 } as const;
 
@@ -33,6 +35,8 @@ const ALL = "__all__";
 type Picker = "month" | "category" | null;
 
 export default function HistoryScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const router = useRouter();
   const reduceMotion = useReduceMotion();
   const { transactions, categories, groups: groupRepo } = useRepositories();
@@ -195,26 +199,27 @@ export default function HistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, paddingTop: 56, paddingHorizontal: layout.screenPadding, backgroundColor: colors.background },
-  title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
-  search: {
-    marginTop: historyLayout.headerGap,
-    height: 44,
-    paddingHorizontal: 14,
-    borderRadius: radii.input,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.text,
-  },
-  listScroll: { flex: 1 },
-  list: { paddingTop: historyLayout.listTop, paddingBottom: FAB_CLEARANCE },
-  dayGroupSpaced: { marginTop: historyLayout.dayGap },
-  dayHeader: { flexDirection: "row", justifyContent: "space-between", paddingBottom: 6 },
-  dayLabel: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
-  dayTotal: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  empty: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted, paddingVertical: 24 },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, paddingTop: 56, paddingHorizontal: layout.screenPadding, backgroundColor: colors.background },
+    title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
+    search: {
+      marginTop: historyLayout.headerGap,
+      height: 44,
+      paddingHorizontal: 14,
+      borderRadius: radii.input,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: colors.text,
+    },
+    listScroll: { flex: 1 },
+    list: { paddingTop: historyLayout.listTop, paddingBottom: FAB_CLEARANCE },
+    dayGroupSpaced: { marginTop: historyLayout.dayGap },
+    dayHeader: { flexDirection: "row", justifyContent: "space-between", paddingBottom: 6 },
+    dayLabel: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
+    dayTotal: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    empty: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted, paddingVertical: 24 },
+  });

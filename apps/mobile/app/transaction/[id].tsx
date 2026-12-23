@@ -11,11 +11,14 @@ import { formatVnd } from "@/lib/money";
 import { formatDetailDateTime, qrDetails } from "@/lib/transaction/detail";
 import { buildGroupSplitView, type GroupSplitView } from "@/lib/transaction/groupDetail";
 import { signedAmountLabel } from "@/lib/transaction/form";
-import { colors, fontFamily, fontSize, layout, radii } from "@/theme";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 type Loaded = { txn: TransactionRow | null; categoryName: string; split: GroupSplitView | null } | null;
 
 function Row({ label, value, last, testID }: { label: string; value: string; last?: boolean; testID: string }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={[styles.infoRow, !last && styles.infoDivider]}>
       <Text style={styles.infoLabel}>{label}</Text>
@@ -27,6 +30,8 @@ function Row({ label, value, last, testID }: { label: string; value: string; las
 }
 
 export default function TransactionDetailScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -125,7 +130,7 @@ export default function TransactionDetailScreen() {
                 {title}
               </Text>
               <Text
-                style={[styles.amount, { color: txn.type === "expense" ? colors.expense : colors.primary }]}
+                style={[styles.amount, { color: txn.type === "expense" ? colors.danger : colors.primary }]}
                 testID="detail-amount"
               >
                 {signedAmountLabel(txn.type, txn.amount)}
@@ -194,67 +199,68 @@ export default function TransactionDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  backText: { fontFamily: fontFamily.semibold, fontSize: 28, color: colors.text },
-  headerTitle: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  edit: { paddingHorizontal: 12, height: 44, justifyContent: "center" },
-  editText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
-  content: { paddingHorizontal: layout.screenPadding, paddingBottom: 120, gap: 14 },
-  hero: { alignItems: "center", gap: 6, paddingVertical: 8 },
-  groupBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: radii.card,
-    backgroundColor: colors.primarySoft,
-  },
-  groupBadgeText: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.primary },
-  badge: {
-    width: 56,
-    height: 56,
-    borderRadius: radii.card,
-    backgroundColor: colors.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeText: { fontFamily: fontFamily.bold, fontSize: 16, color: colors.primary },
-  heroTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
-  amount: { fontFamily: fontFamily.bold, fontSize: 30 },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 4 },
-  infoRow: { minHeight: 44, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
-  infoDivider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
-  infoLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
-  infoValue: {
-    flex: 1,
-    textAlign: "right",
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.body,
-    color: colors.text,
-  },
-  qrCard: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
-  motif: { width: 56, height: 56, borderRadius: radii.sm, backgroundColor: colors.divider },
-  qrText: { flex: 1, gap: 2 },
-  qrTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-  qrMessage: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  photo: { width: "100%", height: 220, borderRadius: radii.card, backgroundColor: colors.divider },
-  notFound: {
-    padding: 24,
-    textAlign: "center",
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-  },
-  footer: { position: "absolute", left: 20, right: 20, bottom: 32 },
-  delete: {
-    height: 52,
-    borderRadius: radii.button,
-    borderWidth: 1,
-    borderColor: colors.expenseBorder,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  deleteText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.expense },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+    back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    backText: { fontFamily: fontFamily.semibold, fontSize: 28, color: colors.text },
+    headerTitle: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    edit: { paddingHorizontal: 12, height: 44, justifyContent: "center" },
+    editText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
+    content: { paddingHorizontal: layout.screenPadding, paddingBottom: 120, gap: 14 },
+    hero: { alignItems: "center", gap: 6, paddingVertical: 8 },
+    groupBadge: {
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+      borderRadius: radii.card,
+      backgroundColor: colors.primarySoft,
+    },
+    groupBadgeText: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.primary },
+    badge: {
+      width: 56,
+      height: 56,
+      borderRadius: radii.card,
+      backgroundColor: colors.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    badgeText: { fontFamily: fontFamily.bold, fontSize: 16, color: colors.primary },
+    heroTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
+    amount: { fontFamily: fontFamily.bold, fontSize: 30 },
+    card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 4 },
+    infoRow: { minHeight: 44, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
+    infoDivider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
+    infoLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
+    infoValue: {
+      flex: 1,
+      textAlign: "right",
+      fontFamily: fontFamily.semibold,
+      fontSize: fontSize.body,
+      color: colors.text,
+    },
+    qrCard: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
+    motif: { width: 56, height: 56, borderRadius: radii.sm, backgroundColor: colors.divider },
+    qrText: { flex: 1, gap: 2 },
+    qrTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    qrMessage: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    photo: { width: "100%", height: 220, borderRadius: radii.card, backgroundColor: colors.divider },
+    notFound: {
+      padding: 24,
+      textAlign: "center",
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: colors.textMuted,
+    },
+    footer: { position: "absolute", left: 20, right: 20, bottom: 32 },
+    delete: {
+      height: 52,
+      borderRadius: radii.button,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    deleteText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.danger },
+  });

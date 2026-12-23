@@ -12,6 +12,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
+import { statusBarStyleFor } from "@/theme/statusBar";
 
 import { AnimatedSplash } from "@/components/splash/AnimatedSplash";
 import { Toast } from "@/components/Toast";
@@ -29,16 +30,40 @@ import { isE2E } from "@/e2e/isE2E";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
-/** Screens with a dark background; every other screen is light. */
-const DARK_SCREENS = ["/scan", "/bill"];
-
 function StatusBarSync() {
   const pathname = usePathname();
   const { scheme } = useTheme();
   useEffect(() => {
-    setStatusBarStyle(DARK_SCREENS.includes(pathname) || scheme === "dark" ? "light" : "dark");
+    setStatusBarStyle(statusBarStyleFor(pathname, scheme));
   }, [pathname, scheme]);
   return null;
+}
+
+function ThemedStack({ reduceMotion }: { reduceMotion: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <Stack
+      screenOptions={{ ...stackScreenOptions(reduceMotion), contentStyle: { backgroundColor: colors.background } }}
+    >
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="scan" options={{ presentation: "modal" }} />
+      <Stack.Screen name="pay-confirm" />
+      <Stack.Screen name="bank-accounts" />
+      <Stack.Screen name="categories" />
+      <Stack.Screen name="settings" />
+      <Stack.Screen name="onboarding/index" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="onboarding/apps" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="onboarding/permissions" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="onboarding/account" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="payment-apps" />
+      <Stack.Screen name="stats" />
+      <Stack.Screen name="group/[id]" />
+      <Stack.Screen name="group/summary" />
+      <Stack.Screen name="group/edit" options={{ presentation: "modal" }} />
+      <Stack.Screen name="transaction/[id]" />
+      <Stack.Screen name="transaction/new" options={{ presentation: "modal" }} />
+    </Stack>
+  );
 }
 
 function QrLeftoverSweep() {
@@ -77,25 +102,7 @@ export default function RootLayout() {
             <QrLeftoverSweep />
             <OnboardingGate />
             <AppLockGate>
-              <Stack screenOptions={stackScreenOptions(reduceMotion)}>
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="scan" options={{ presentation: "modal" }} />
-                <Stack.Screen name="pay-confirm" />
-                <Stack.Screen name="bank-accounts" />
-                <Stack.Screen name="categories" />
-                <Stack.Screen name="settings" />
-                <Stack.Screen name="onboarding/index" options={{ gestureEnabled: false }} />
-                <Stack.Screen name="onboarding/apps" options={{ gestureEnabled: false }} />
-                <Stack.Screen name="onboarding/permissions" options={{ gestureEnabled: false }} />
-                <Stack.Screen name="onboarding/account" options={{ gestureEnabled: false }} />
-                <Stack.Screen name="payment-apps" />
-                <Stack.Screen name="stats" />
-                <Stack.Screen name="group/[id]" />
-                <Stack.Screen name="group/summary" />
-                <Stack.Screen name="group/edit" options={{ presentation: "modal" }} />
-                <Stack.Screen name="transaction/[id]" />
-                <Stack.Screen name="transaction/new" options={{ presentation: "modal" }} />
-              </Stack>
+              <ThemedStack reduceMotion={reduceMotion} />
               <HandOffReturnWatcher />
               <Toast />
               <ReceiptShareHandler />

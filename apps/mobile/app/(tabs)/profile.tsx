@@ -12,11 +12,16 @@ import type { BankAccountRow } from "@/db/repositories";
 import { useResetOnboarding } from "@/hooks/useOnboardingStatus";
 import { vi } from "@/i18n/vi";
 import { initials, validateDisplayName } from "@/lib/profile/displayName";
-import { colors, fontFamily, fontSize, layout, radii } from "@/theme";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { brand } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 type Href = "/bank-accounts" | "/categories" | "/settings";
 
 export default function ProfileScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { profile, bankAccounts, categories } = useRepositories();
@@ -197,101 +202,106 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  scroll: { flex: 1 },
-  content: { padding: layout.screenPadding, gap: 16, paddingBottom: Math.max(layout.tabBarHeight + 24, FAB_CLEARANCE) },
-  title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.profileCard,
-    paddingVertical: 18,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-  },
-  avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  avatarImage: { width: 64, height: 64 },
-  avatarText: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.onPrimary },
-  nameBlock: { flex: 1, gap: 2 },
-  name: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  input: {
-    height: 36,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.sm,
-    paddingHorizontal: 8,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.row,
-    color: colors.text,
-  },
-  subtitle: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-  smallButton: {
-    height: 36,
-    paddingHorizontal: 12,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  smallButtonText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
-  error: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.expense },
-  accountCard: {
-    backgroundColor: colors.primary,
-    borderRadius: radii.profileCard,
-    padding: 16,
-    gap: 10,
-  },
-  accountHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  accountLabel: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.secondary,
-    color: colors.onPrimary,
-    opacity: 0.85,
-  },
-  badge: {
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.tab,
-    color: colors.onPrimary,
-    backgroundColor: colors.primaryDark,
-    paddingVertical: 3,
-    paddingHorizontal: 8,
-    borderRadius: 6,
-    overflow: "hidden",
-  },
-  accountNo: {
-    fontFamily: fontFamily.bold,
-    fontSize: 18,
-    letterSpacing: 0.5,
-    color: colors.onPrimary,
-  },
-  accountMeta: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.secondary,
-    color: colors.onPrimary,
-    opacity: 0.9,
-  },
-  list: { backgroundColor: colors.surface, borderRadius: radii.card, overflow: "hidden" },
-  row: {
-    minHeight: 56,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.divider },
-  rowLabel: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.row, color: colors.text },
-  rowCount: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-  chevron: { color: colors.neutral },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    scroll: { flex: 1 },
+    content: {
+      padding: layout.screenPadding,
+      gap: 16,
+      paddingBottom: Math.max(layout.tabBarHeight + 24, FAB_CLEARANCE),
+    },
+    title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radii.profileCard,
+      paddingVertical: 18,
+      paddingHorizontal: 16,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+    },
+    avatar: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      backgroundColor: brand.gradient.from,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+    },
+    avatarImage: { width: 64, height: 64 },
+    avatarText: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.onPrimary },
+    nameBlock: { flex: 1, gap: 2 },
+    name: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    input: {
+      height: 36,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radii.sm,
+      paddingHorizontal: 8,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.row,
+      color: colors.text,
+    },
+    subtitle: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    smallButton: {
+      height: 36,
+      paddingHorizontal: 12,
+      borderRadius: radii.sm,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    smallButtonText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
+    error: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.danger },
+    accountCard: {
+      backgroundColor: brand.gradient.from,
+      borderRadius: radii.profileCard,
+      padding: 16,
+      gap: 10,
+    },
+    accountHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+    accountLabel: {
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.secondary,
+      color: colors.onPrimary,
+      opacity: 0.85,
+    },
+    badge: {
+      fontFamily: fontFamily.semibold,
+      fontSize: fontSize.tab,
+      color: colors.onPrimary,
+      backgroundColor: brand.gradient.from,
+      paddingVertical: 3,
+      paddingHorizontal: 8,
+      borderRadius: 6,
+      overflow: "hidden",
+    },
+    accountNo: {
+      fontFamily: fontFamily.bold,
+      fontSize: 18,
+      letterSpacing: 0.5,
+      color: colors.onPrimary,
+    },
+    accountMeta: {
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.secondary,
+      color: colors.onPrimary,
+      opacity: 0.9,
+    },
+    list: { backgroundColor: colors.surface, borderRadius: radii.card, overflow: "hidden" },
+    row: {
+      minHeight: 56,
+      paddingHorizontal: 16,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.divider },
+    rowLabel: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.row, color: colors.text },
+    rowCount: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    chevron: { color: colors.neutral },
+  });

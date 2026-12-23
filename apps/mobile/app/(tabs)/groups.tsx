@@ -15,11 +15,15 @@ import { formatGroupDates, memberLabel } from "@/lib/group/format";
 import { groupIconFor } from "@/lib/group/icons";
 import { formatVnd } from "@/lib/money";
 import { fadeInProps, useReduceMotion } from "@/lib/motion";
-import { colors, fontFamily, fontSize, layout, radii } from "@/theme";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { type Theme } from "@/theme/ThemeProvider";
+import { brand } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.groups;
 
 export default function GroupsScreen() {
+  const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const reduceMotion = useReduceMotion();
   const { groups } = useRepositories();
@@ -104,33 +108,34 @@ export default function GroupsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background, paddingTop: 20 },
-  header: {
-    paddingHorizontal: layout.screenPadding,
-    paddingTop: 20,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
-  createBtn: {
-    height: 40,
-    paddingHorizontal: 14,
-    borderRadius: radii.input,
-    backgroundColor: colors.primary,
-    justifyContent: "center",
-  },
-  createText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.onPrimary },
-  body: { padding: layout.screenPadding, gap: 16, paddingBottom: Math.max(layout.tabBarHeight + 24, FAB_CLEARANCE) },
-  empty: { alignItems: "center", gap: 16, paddingTop: 48 },
-  emptyText: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
-  card: { backgroundColor: colors.surface, borderRadius: radii.profileCard, padding: 16, gap: 12 },
-  top: { flexDirection: "row", alignItems: "center", gap: 12 },
-  tile: { width: 48, height: 48, borderRadius: radii.button, alignItems: "center", justifyContent: "center" },
-  info: { flex: 1, gap: 2 },
-  name: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.text },
-  meta: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-  total: { fontFamily: fontFamily.bold, fontSize: fontSize.row, color: colors.text },
-  bottom: { flexDirection: "row", borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 12 },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background, paddingTop: 20 },
+    header: {
+      paddingHorizontal: layout.screenPadding,
+      paddingTop: 20,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
+    createBtn: {
+      height: 40,
+      paddingHorizontal: 14,
+      borderRadius: radii.input,
+      backgroundColor: brand.gradient.from,
+      justifyContent: "center",
+    },
+    createText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.onPrimary },
+    body: { padding: layout.screenPadding, gap: 16, paddingBottom: Math.max(layout.tabBarHeight + 24, FAB_CLEARANCE) },
+    empty: { alignItems: "center", gap: 16, paddingTop: 48 },
+    emptyText: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
+    card: { backgroundColor: colors.surface, borderRadius: radii.profileCard, padding: 16, gap: 12 },
+    top: { flexDirection: "row", alignItems: "center", gap: 12 },
+    tile: { width: 48, height: 48, borderRadius: radii.button, alignItems: "center", justifyContent: "center" },
+    info: { flex: 1, gap: 2 },
+    name: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.text },
+    meta: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    total: { fontFamily: fontFamily.bold, fontSize: fontSize.row, color: colors.text },
+    bottom: { flexDirection: "row", borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 12 },
+  });

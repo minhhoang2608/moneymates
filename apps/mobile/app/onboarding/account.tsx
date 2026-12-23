@@ -14,12 +14,15 @@ import {
   type AccountFormErrors,
 } from "@/lib/account/form";
 import { findBankByBin, type Bank } from "@/lib/vietqr/banks";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.onboarding.account;
 
 /** Onboarding step 4/4: receiving bank account, then finish. */
 export default function OnboardingAccountScreen() {
+  const styles = useThemedStyles(makeStyles);
   const finish = useFinishOnboarding();
   const { bankAccounts } = useRepositories();
   const [bank, setBank] = useState<Bank | null>(null);
@@ -139,26 +142,27 @@ export default function OnboardingAccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  form: { paddingTop: 14, gap: 16 },
-  field: { gap: 8 },
-  label: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.textMuted },
-  input: {
-    height: 52,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  inputText: { fontFamily: fontFamily.regular, fontSize: 15, color: colors.text },
-  placeholder: { fontFamily: fontFamily.regular, fontSize: 15, color: colors.textMuted },
-  chevron: { fontSize: 18, color: colors.textMuted },
-  hint: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },
-  error: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.expense },
-  info: { backgroundColor: colors.primarySoft2, borderRadius: radii.card, padding: 14 },
-  infoText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, lineHeight: 19, color: colors.primaryDark },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    form: { paddingTop: 14, gap: 16 },
+    field: { gap: 8 },
+    label: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.textMuted },
+    input: {
+      height: 52,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 14,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    inputText: { fontFamily: fontFamily.regular, fontSize: 15, color: colors.text },
+    placeholder: { fontFamily: fontFamily.regular, fontSize: 15, color: colors.textMuted },
+    chevron: { fontSize: 18, color: colors.textMuted },
+    hint: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },
+    error: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.danger },
+    info: { backgroundColor: colors.primarySoft2, borderRadius: radii.card, padding: 14 },
+    infoText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, lineHeight: 19, color: colors.primary },
+  });

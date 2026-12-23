@@ -10,10 +10,14 @@ import { useEnabledPayApps } from "@/hooks/useEnabledPayApps";
 import { vi } from "@/i18n/vi";
 import { FEATURED_APP_IDS, searchApps, type PayApp } from "@/lib/payConfirm/apps";
 import { getInstalledPayApps } from "@/lib/payConfirm/getInstalledPayApps";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 /** Onboarding step 2/4: pick the payment apps. Nothing is written until "Tiếp tục". */
 export default function OnboardingAppsScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const payApps = usePayApps();
   const router = useRouter();
   const { reorder } = useEnabledPayApps();
@@ -109,20 +113,21 @@ export default function OnboardingAppsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  body: { paddingTop: 10, gap: 10 },
-  search: {
-    height: 44,
-    borderRadius: radii.input,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 12,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.text,
-  },
-  group: { marginTop: 4, fontFamily: fontFamily.semibold, fontSize: 13, color: colors.textMuted },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, overflow: "hidden" },
-  link: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.primary },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    body: { paddingTop: 10, gap: 10 },
+    search: {
+      height: 44,
+      borderRadius: radii.input,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 12,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: colors.text,
+    },
+    group: { marginTop: 4, fontFamily: fontFamily.semibold, fontSize: 13, color: colors.textMuted },
+    card: { backgroundColor: colors.surface, borderRadius: radii.card, overflow: "hidden" },
+    link: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.primary },
+  });

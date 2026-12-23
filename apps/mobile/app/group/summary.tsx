@@ -13,7 +13,9 @@ import { vi } from "@/i18n/vi";
 import { buildPaybackQr } from "@/lib/group/paybackQr";
 import { toSummaryView, type SummaryView } from "@/lib/group/summaryView";
 import { formatVnd } from "@/lib/money";
-import { colors, fontFamily, fontSize, layout, radii } from "@/theme";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.groupSummary;
 
@@ -29,6 +31,7 @@ type Loaded = {
 const EMPTY_VIEW: SummaryView = { rows: [], items: [], toCollect: 0 };
 
 export default function GroupSummaryScreen() {
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -247,77 +250,78 @@ export default function GroupSummaryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  iconBtn: { minWidth: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  backText: { fontFamily: fontFamily.semibold, fontSize: 28, color: colors.text },
-  headerText: { flex: 1 },
-  title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  subtitle: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  notFound: {
-    padding: 24,
-    textAlign: "center",
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-  },
-  content: { paddingHorizontal: layout.screenPadding, paddingBottom: 140, gap: 14 },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 6 },
-  grid: { flexDirection: "row", gap: 6, paddingVertical: 10 },
-  gridHead: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.divider },
-  gridBorder: { borderBottomWidth: 1, borderBottomColor: colors.divider },
-  cell1: { flex: 1.1 },
-  cell: { flex: 1, textAlign: "right" },
-  cell2: { flex: 1.1, textAlign: "right" },
-  headText: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  name: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
-  num: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
-  balance: { fontFamily: fontFamily.bold, fontSize: fontSize.secondary },
-  positive: { color: colors.primary },
-  negative: { color: colors.expense },
-  zero: { color: colors.textMuted },
-  hint: { paddingTop: 8, fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
-  sectionTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
-  account: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  empty: { paddingVertical: 16, fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
-  remaining: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    backgroundColor: colors.primarySoft,
-    borderRadius: radii.card,
-    padding: 16,
-  },
-  remainingLabel: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primaryDark },
-  remainingValue: { fontFamily: fontFamily.bold, fontSize: fontSize.title, color: colors.primaryDark },
-  footer: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 28,
-    gap: 6,
-  },
-  outlineBtn: {
-    height: 52,
-    borderRadius: radii.button,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  outlineText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
-  footerHint: {
-    textAlign: "center",
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.caption,
-    color: colors.textMuted,
-  },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+    iconBtn: { minWidth: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    backText: { fontFamily: fontFamily.semibold, fontSize: 28, color: colors.text },
+    headerText: { flex: 1 },
+    title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    subtitle: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    notFound: {
+      padding: 24,
+      textAlign: "center",
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: colors.textMuted,
+    },
+    content: { paddingHorizontal: layout.screenPadding, paddingBottom: 140, gap: 14 },
+    card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 6 },
+    grid: { flexDirection: "row", gap: 6, paddingVertical: 10 },
+    gridHead: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.divider },
+    gridBorder: { borderBottomWidth: 1, borderBottomColor: colors.divider },
+    cell1: { flex: 1.1 },
+    cell: { flex: 1, textAlign: "right" },
+    cell2: { flex: 1.1, textAlign: "right" },
+    headText: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    name: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
+    num: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
+    balance: { fontFamily: fontFamily.bold, fontSize: fontSize.secondary },
+    positive: { color: colors.primary },
+    negative: { color: colors.danger },
+    zero: { color: colors.textMuted },
+    hint: { paddingTop: 8, fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
+    sectionTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
+    account: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    empty: { paddingVertical: 16, fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
+    remaining: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      backgroundColor: colors.primarySoft,
+      borderRadius: radii.card,
+      padding: 16,
+    },
+    remainingLabel: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
+    remainingValue: { fontFamily: fontFamily.bold, fontSize: fontSize.title, color: colors.primary },
+    footer: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      paddingHorizontal: 20,
+      paddingTop: 12,
+      paddingBottom: 28,
+      gap: 6,
+    },
+    outlineBtn: {
+      height: 52,
+      borderRadius: radii.button,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    outlineText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
+    footerHint: {
+      textAlign: "center",
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.caption,
+      color: colors.textMuted,
+    },
+  });
