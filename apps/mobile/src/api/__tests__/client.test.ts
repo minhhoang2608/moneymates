@@ -104,6 +104,11 @@ describe("api client", () => {
       expect(err.code).toBe("quota_exceeded");
     });
 
+    it("a 503 from the host without an error code means the AI is unavailable", async () => {
+      fetchMock.mockResolvedValue(fail(503, null));
+      expect((await fails(apiPost("/x", {}))).code).toBe("ai_unavailable");
+    });
+
     it("unknown status maps to http_error", async () => {
       fetchMock.mockResolvedValue(fail(500, {}));
       expect((await fails(apiGet("/x"))).code).toBe("http_error");
