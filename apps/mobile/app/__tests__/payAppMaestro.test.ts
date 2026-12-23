@@ -19,6 +19,22 @@ describe("pay app row maestro flows", () => {
     expect(scrolls[1]).toBeLessThan(mb);
   });
 
+  it("pay-app-change scrolls on to the end of the page before each tap on Đổi, clear of the Mate button (#698)", () => {
+    const beforeTaps = read("pay-app-change").split('- tapOn:\n    id: "pay-app-change"').slice(0, -1);
+    expect(beforeTaps).toHaveLength(2);
+    for (const steps of beforeTaps) {
+      const row = [...steps.matchAll(SCROLL)].pop();
+      expect(steps.slice(row!.index! + row![0].length)).toMatch(/^\n- scroll\n/);
+    }
+  });
+
+  it("pay-app-change has a group, because the pay button names the app only when there is one", () => {
+    const src = read("pay-app-change");
+    expect(src).toContain("qua MBBank");
+    expect(src.indexOf("subflows/create-group.yaml")).toBeGreaterThan(0);
+    expect(src.indexOf("subflows/create-group.yaml")).toBeLessThan(src.indexOf('id: "bottom-bar-plus"'));
+  });
+
   it("settings-effects scrolls to the pay app row after opening pay-confirm", () => {
     const src = read("settings-effects");
     const scroll = src.search(SCROLL);

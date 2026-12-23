@@ -1,7 +1,10 @@
 # Pay-confirm shows one preselected app; "Đổi ›" opens the picker sheet with search and a link to manage apps.
+# scrollUntilVisible stops with the row at the bottom edge, where the Mate button covers "Đổi ›". The extra scroll goes
+# to the end of the page, which keeps the row clear of the button (#698).
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
+- runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-bar-plus"
 - tapOn:
@@ -13,6 +16,7 @@ appId: com.moneymates.app
 - scrollUntilVisible:
     element:
       id: "pay-app-row-name"
+- scroll
 - assertVisible:
     id: "pay-app-row-name"
     text: "TPBank"
@@ -41,6 +45,7 @@ appId: com.moneymates.app
 - scrollUntilVisible:
     element:
       id: "pay-app-row-name"
+- scroll
 - assertVisible:
     id: "pay-app-row-name"
     text: "MBBank"
