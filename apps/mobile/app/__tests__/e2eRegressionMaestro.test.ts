@@ -151,3 +151,36 @@ describe("e2e regression maestro flows (#618)", () => {
     expect(src).toContain('id: "mark-paid-.*"');
   });
 });
+
+describe("small emulator (#680)", () => {
+  it.each([
+    ["group-bill", "payer-picker"],
+    ["bill-fill-form", "payer-picker"],
+    ["backup-restore", "restore-pick"],
+    ["backup-restore", "restore-unlock"],
+    ["add-expense-sheet", "split-row"],
+    ["payment-apps", "payment-app-switch-vnpay"],
+  ])("%s scrolls to %s before using it", (f, id) => {
+    const src = read(f);
+    expect(src.slice(0, src.indexOf(`id: "${id}"`))).toMatch(/scrollUntilVisible:\s*\n\s*element:\s*\n\s*$/);
+  });
+
+  it("payment-apps searches before it scrolls down the list", () => {
+    const src = read("payment-apps");
+    expect(src.indexOf('id: "payment-apps-search"')).toBeLessThan(src.indexOf("scrollUntilVisible"));
+    expect(src).not.toContain("direction: UP");
+  });
+
+  it.each(["mate-query", "mate-refuse", "mate-add-expense"])("%s closes the keyboard after every message", (f) => {
+    const lines = read(f).split("\n");
+    const inputs = lines.flatMap((l, i) => (l.startsWith("- inputText:") ? [i] : []));
+    expect(inputs.length).toBeGreaterThan(0);
+    for (const i of inputs) expect(lines[i + 1]).toBe("- pressKey: Enter");
+  });
+
+  it("bill-items shows all months in Lịch sử, because the fixture bill has a fixed date", () => {
+    const src = read("bill-items");
+    expect(src.indexOf('id: "history-pick-all"')).toBeGreaterThan(src.indexOf('id: "bottom-tab-history"'));
+    expect(src.indexOf('id: "history-pick-all"')).toBeLessThan(src.indexOf('id: "history-open-.*"'));
+  });
+});

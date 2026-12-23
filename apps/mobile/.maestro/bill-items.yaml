@@ -107,6 +107,15 @@ appId: com.moneymates.app
     id: "group-back"
 - tapOn:
     id: "bottom-tab-history"
+# The fixture bill is dated 22/11/2026 and Lịch sử opens on the current month.
+- tapOn:
+    id: "history-chip-month"
+- tapOn:
+    id: "history-pick-all"
+- extendedWaitUntil:
+    visible:
+      id: "history-open-.*"
+    timeout: 10000
 - tapOn:
     id: "history-open-.*"
 - assertVisible:

@@ -1,7 +1,6 @@
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
+- runFlow: subflows/launch-fresh.yaml
 - runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-tab-profile"
@@ -50,12 +49,24 @@ appId: com.moneymates.app
     id: "row-settings"
 - tapOn:
     id: "settings-backup-row"
+- scrollUntilVisible:
+    element:
+      id: "restore-pick"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn:
     id: "restore-pick"
 - tapOn:
     id: "restore-password"
 - inputText: "matkhau123"
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "restore-unlock"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn:
     id: "restore-unlock"
 - assertVisible: "Khôi phục từ file này?"

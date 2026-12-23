@@ -1,4 +1,5 @@
 # Mate answers spending questions: "Ai còn nợ mình?" -> card -> Tổng kết with the same number; then the group and Ăn uống totals.
+# Enter sends and closes the keyboard: with it open, the 320 dp emulator has no room for a whole card (#680).
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -8,24 +9,21 @@ appId: com.moneymates.app
 - tapOn:
     id: "mate-input"
 - inputText: "Mình trả lẩu 900k"
-- tapOn:
-    id: "mate-send"
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Đã thêm vào Đà Lạt"
     timeout: 10000
 - tapOn:
     id: "mate-input"
 - inputText: "Nhóm chi ăn uống hết bao nhiêu?"
-- tapOn:
-    id: "mate-send"
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Ăn uống · 1 khoản"
     timeout: 10000
 - tapOn:
     id: "mate-input"
 - inputText: "Ai còn nợ mình?"
-- tapOn:
-    id: "mate-send"
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Còn thiếu bạn · 2 người"
     timeout: 10000
@@ -34,5 +32,11 @@ appId: com.moneymates.app
 - tapOn: "Mở Tổng kết để đòi tiền"
 - assertVisible:
     id: "screen-group-summary"
-- assertVisible: "An trả Tôi 300.000đ"
-- assertVisible: "Bình trả Tôi 300.000đ"
+- scrollUntilVisible:
+    element: "An trả Tôi 300.000đ"
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Bình trả Tôi 300.000đ"
+    direction: DOWN
+    timeout: 20000

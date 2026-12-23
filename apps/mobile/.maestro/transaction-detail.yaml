@@ -1,12 +1,7 @@
 # Detail flow: add via manual entry -> Lịch sử -> open row -> edit the amount in the shared sheet -> delete.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 30000
+- runFlow: subflows/launch-fresh.yaml
 - runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-bar-plus"

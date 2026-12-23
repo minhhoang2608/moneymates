@@ -1,12 +1,7 @@
 # Expense edit: add an expense -> Lịch sử swipe -> Sửa -> change the amount -> Lưu lại -> new amount; Sửa -> Xoá -> confirm -> Hoàn tác.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 30000
+- runFlow: subflows/launch-fresh.yaml
 - runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-bar-plus"

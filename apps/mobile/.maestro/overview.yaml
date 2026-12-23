@@ -1,12 +1,7 @@
 # Overview flow: empty state -> create a group -> add a manual expense -> total updates -> open a recent row.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 30000
+- runFlow: subflows/launch-fresh.yaml
 - assertVisible:
     id: "overview-expense"
     text: "0đ"

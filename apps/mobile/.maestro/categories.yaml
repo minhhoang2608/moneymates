@@ -1,12 +1,7 @@
 # Danh mục: Hồ sơ -> Danh mục -> add "Cà phê" -> visible -> delete -> gone.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 30000
+- runFlow: subflows/launch-fresh.yaml
 - tapOn:
     id: "bottom-tab-profile"
 - tapOn:

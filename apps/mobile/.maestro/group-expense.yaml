@@ -1,8 +1,7 @@
 # Group expense: create group with An and Bình -> Thêm chi tiêu -> 1.000.000 equal split -> total shows.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
+- runFlow: subflows/launch-fresh.yaml
 - tapOn:
     id: "bottom-tab-groups"
 - assertVisible: "Chưa có nhóm nào"

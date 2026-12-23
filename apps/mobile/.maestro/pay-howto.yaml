@@ -1,12 +1,7 @@
 # Bank without autofill (TPBank fixture): a how-to line under the pay button, and no sheet on the first payment.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 30000
+- runFlow: subflows/launch-fresh.yaml
 - runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-bar-plus"

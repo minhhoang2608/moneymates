@@ -47,6 +47,11 @@ appId: com.moneymates.app
     timeout: 10000
 - assertVisible: "345.000đ"
 - assertVisible: "Bánh căn Nhà Chung"
+- scrollUntilVisible:
+    element:
+      id: "payer-picker"
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: "payer-picker"
 - scrollUntilVisible:

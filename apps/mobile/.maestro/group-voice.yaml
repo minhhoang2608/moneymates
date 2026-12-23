@@ -1,8 +1,7 @@
 # Group voice entry (E2E mode, fixture recognizer "ăn phở 50 nghìn"): group -> Thêm chi tiêu -> Voice -> stop -> Gửi -> Mate card -> close Mate -> group total.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
+- runFlow: subflows/launch-fresh.yaml
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:

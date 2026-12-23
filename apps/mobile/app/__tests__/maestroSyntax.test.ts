@@ -29,6 +29,25 @@ describe("maestro flow syntax (#656)", () => {
     expect(src.slice(0, plus)).toMatch(/subflows\/create-group\.yaml|id: "group-save"/);
   });
 
+  // The emulator sometimes shows a blank screen after a clear-state launch (#498); the subflow tries again.
+  // `onboarding` and `perf-seed` test the launch itself and start from a link.
+  it.each(flows.filter((f) => !f.includes(path.sep) && !["onboarding.yaml", "perf-seed.yaml"].includes(f)))(
+    "%s starts through launch-fresh (#680)",
+    (flow) => {
+      const src = fs.readFileSync(path.join(root, flow), "utf8");
+      expect(src.split("\n---\n")[1]).toMatch(/^- runFlow: subflows\/launch-fresh\.yaml\n/);
+      expect(src).not.toMatch(/launchApp:\s*\n\s*clearState/);
+    },
+  );
+
+  // The Home buttons are below the calendar on the 320 dp emulator.
+  it.each(flows)("%s scrolls to a Home entry button before using it (#680)", (flow) => {
+    const src = fs.readFileSync(path.join(root, flow), "utf8");
+    const first = src.search(/id: "overview-entry-/);
+    if (first < 0) return;
+    expect(src.slice(0, first)).toMatch(/scrollUntilVisible:\s*\n\s*element:\s*\n\s*$/);
+  });
+
   it("finds the mistake that stopped the suite", () => {
     expect(secondCommands('appId: a\n---\n- assertVisible: "x"\n  optional: true\n')).toEqual(["  optional: true"]);
     expect(secondCommands('appId: a\n---\n- assertVisible:\n    text: "x"\n    optional: true\n')).toEqual([]);
