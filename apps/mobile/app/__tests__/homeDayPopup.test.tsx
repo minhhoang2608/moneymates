@@ -79,6 +79,8 @@ describe("Home day popup (#547)", () => {
     await screen.findByTestId("screen-overview");
     await fireEvent.press(screen.getByTestId("home-day-5"));
     expect(await screen.findByTestId("day-sheet-summary")).toHaveTextContent("Phần bạn 250.000đ · 2 khoản");
+    await waitFor(() => expect(screen.getAllByTestId(/^day-sheet-sub-/)[0]).toHaveTextContent("Đà Lạt · An trả"));
+    expect(screen.getAllByTestId(/^day-sheet-tile-/)[0]).toHaveTextContent("ĂU");
     await fireEvent.press(screen.getByTestId("day-sheet-next"));
     await waitFor(() => expect(screen.getByTestId("day-sheet-title")).toHaveTextContent("Chủ Nhật, 06/12"));
     await waitFor(() =>

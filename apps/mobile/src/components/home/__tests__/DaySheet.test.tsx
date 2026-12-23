@@ -20,6 +20,7 @@ const row = (id: string, amount: number, my_share: number, note: string) =>
     note,
     category_id: "c1",
     group_id: "g1",
+    paid_by_member_id: id === "a" ? "m1" : "m2",
     hasReceipt: false,
   }) as unknown as TransactionWithReceiptFlag;
 
@@ -38,6 +39,8 @@ async function setup(rows: TransactionWithReceiptFlag[], loaded = true) {
       loaded={loaded}
       groupNames={{ g1: "Đà Lạt" }}
       categoryNames={{ c1: "Ăn uống" }}
+      categoryTiles={{ c1: { icon: "ĂU", color: "#0E7C66" } }}
+      payers={{ m1: "An", m2: "Tôi" }}
       {...p}
     />,
   );
@@ -49,6 +52,9 @@ describe("DaySheet (#547)", () => {
     const p = await setup([row("a", 200000, 100000, "Bún bò"), row("b", 300000, 150000, "Cà phê")]);
     expect(screen.getByTestId("day-sheet-summary")).toHaveTextContent("Phần bạn 250.000đ · 2 khoản");
     expect(screen.getByTestId("day-sheet-row-a")).toHaveTextContent(/phần bạn 100.000đ/);
+    expect(screen.getByTestId("day-sheet-sub-a")).toHaveTextContent("Đà Lạt · An trả");
+    expect(screen.getByTestId("day-sheet-sub-b")).toHaveTextContent("Đà Lạt · Tôi trả");
+    expect(screen.getByTestId("day-sheet-tile-a")).toHaveTextContent("ĂU");
     await fireEvent.press(screen.getByTestId("day-sheet-next"));
     expect(p.onChangeDate).toHaveBeenLastCalledWith("2027-01-01");
     await fireEvent.press(screen.getByTestId("day-sheet-prev"));

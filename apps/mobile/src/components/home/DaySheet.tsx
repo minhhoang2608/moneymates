@@ -5,6 +5,7 @@ import { PressableScale } from "@/components/PressableScale";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "@/components/icons";
 import type { TransactionWithReceiptFlag } from "@/db/repositories/transactionRepository";
 import { vi } from "@/i18n/vi";
+import { tintFor } from "@/lib/category/palette";
 import { formatVnd } from "@/lib/money/formatVnd";
 import { daySummary, formatDayTitle, shiftLocalDate } from "@/lib/stats/dayPopup";
 import { fontFamily, radii } from "@/theme";
@@ -18,6 +19,8 @@ export function DaySheet({
   loaded,
   groupNames,
   categoryNames,
+  categoryTiles = {},
+  payers = {},
   onChangeDate,
   onClose,
   onOpenExpense,
@@ -29,6 +32,9 @@ export function DaySheet({
   loaded: boolean;
   groupNames: Record<string, string>;
   categoryNames: Record<string, string>;
+  categoryTiles?: Record<string, { icon: string; color: string }>;
+  /** Member id → payer label ("Tôi" for me). */
+  payers?: Record<string, string>;
   onChangeDate: (date: string) => void;
   onClose: () => void;
   onOpenExpense: (id: string) => void;
@@ -112,6 +118,10 @@ export function DaySheet({
               {rows.map((r) => {
                 const category = categoryNames[r.category_id] ?? "";
                 const group = r.group_id ? groupNames[r.group_id] : undefined;
+                const payer = r.paid_by_member_id ? payers[r.paid_by_member_id] : undefined;
+                const sub = group && payer ? `${group} · ${vi.history.paidBy(payer)}` : group;
+                const tile = categoryTiles[r.category_id];
+                const fg = tile?.color ?? colors.primary;
                 return (
                   <PressableScale
                     key={r.id}
@@ -120,16 +130,21 @@ export function DaySheet({
                     onPress={() => onOpenExpense(r.id)}
                     style={styles.row}
                   >
-                    <View style={styles.tile}>
-                      <Text style={styles.tileText}>{category.slice(0, 1).toLocaleUpperCase("vi")}</Text>
+                    <View
+                      style={[styles.tile, { backgroundColor: tile ? tintFor(tile.color) : colors.primarySoft }]}
+                      testID={`day-sheet-tile-${r.id}`}
+                    >
+                      <Text style={[styles.tileText, { color: fg }]}>
+                        {tile?.icon || category.slice(0, 2).toLocaleUpperCase("vi")}
+                      </Text>
                     </View>
                     <View style={styles.rowMain}>
                       <Text style={styles.rowTitle} numberOfLines={1}>
                         {r.note || category}
                       </Text>
-                      {group ? (
-                        <Text style={styles.rowSub} numberOfLines={1}>
-                          {group}
+                      {sub ? (
+                        <Text style={styles.rowSub} numberOfLines={1} testID={`day-sheet-sub-${r.id}`}>
+                          {sub}
                         </Text>
                       ) : null}
                     </View>
@@ -197,7 +212,7 @@ const makeStyles = ({ colors }: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    tileText: { fontFamily: fontFamily.bold, fontSize: 16, color: colors.primary },
+    tileText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.primary },
     rowMain: { flex: 1, gap: 2 },
     rowTitle: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
     rowSub: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },

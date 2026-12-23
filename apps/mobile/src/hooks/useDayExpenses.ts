@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+import { vi } from "@/i18n/vi";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { shiftLocalDate } from "@/lib/stats/dayPopup";
 import { useExpenseChanges } from "@/stores/expenseChanges";
@@ -18,6 +19,13 @@ export function useDayExpenses(date: string | null) {
       return {
         groups: Object.fromEntries(groups.map((g) => [g.id, g.name])) as Record<string, string>,
         categories: Object.fromEntries(cats.map((c) => [c.id, c.name])) as Record<string, string>,
+        categoryTiles: Object.fromEntries(cats.map((c) => [c.id, { icon: c.icon, color: c.color }])) as Record<
+          string,
+          { icon: string; color: string }
+        >,
+        payers: Object.fromEntries(
+          groups.flatMap((g) => g.members.map((m) => [m.id, m.isMe ? vi.groups.me : m.displayName])),
+        ) as Record<string, string>,
       };
     },
     enabled: date !== null,
@@ -48,5 +56,7 @@ export function useDayExpenses(date: string | null) {
     loaded: query.data !== undefined && !query.isPlaceholderData,
     groupNames: names.data?.groups ?? {},
     categoryNames: names.data?.categories ?? {},
+    categoryTiles: names.data?.categoryTiles ?? {},
+    payers: names.data?.payers ?? {},
   };
 }

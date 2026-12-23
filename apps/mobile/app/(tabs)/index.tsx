@@ -260,6 +260,8 @@ export default function OverviewScreen() {
         loaded={day.loaded}
         groupNames={day.groupNames}
         categoryNames={day.categoryNames}
+        categoryTiles={day.categoryTiles}
+        payers={day.payers}
         onChangeDate={setDayOpen}
         onClose={closeDay}
         onOpenExpense={openExpense}
