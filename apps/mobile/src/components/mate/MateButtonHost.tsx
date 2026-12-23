@@ -18,7 +18,7 @@ import { shouldShowMateButton } from "./mateVisibility";
 
 export const MATE_BUTTON_CLEARANCE = layout.mateClearance;
 
-/** The round Mate button, mounted once under the root stack. It sits above the bottom bar (or a page footer). */
+/** The round Mate button, mounted once under the root stack. It sits above the bottom bar, and above the page footer when there is one. */
 export function MateButtonHost() {
   const pathname = usePathname();
   const keyboardOpen = useKeyboardVisible();
@@ -37,7 +37,8 @@ export function MateButtonHost() {
   }, []);
 
   if (!shouldShowMateButton(pathname, keyboardOpen)) return null;
-  const barHeight = shouldShowBottomBar(pathname, keyboardOpen) ? layout.tabBarHeight + insets.bottom : insets.bottom;
+  // The bar is in the layout flow with a fixed height, so a page footer ends where the bar starts: the heights add up.
+  const barHeight = shouldShowBottomBar(pathname, keyboardOpen) ? layout.tabBarHeight : insets.bottom;
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <PressableScale
@@ -45,7 +46,7 @@ export function MateButtonHost() {
         accessibilityRole="button"
         accessibilityLabel={vi.mate.open}
         onPress={openPopup}
-        style={[styles.button, { backgroundColor: colors.surface, bottom: Math.max(barHeight, footer) + 16 }]}
+        style={[styles.button, { backgroundColor: colors.surface, bottom: barHeight + footer + layout.mateGap }]}
       >
         <MateRobot size={40} active={!open && appActive && !reduceMotion} />
       </PressableScale>

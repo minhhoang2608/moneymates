@@ -33,6 +33,7 @@ import { formatVnd, parseAmount } from "@/lib/money";
 import { DEFAULT_NON_AUTOFILL_MODE, PREF_KEYS, type NonAutofillMode } from "@/lib/preferences/defaults";
 import { useToast } from "@/stores/toast";
 import { useHandOffDiag } from "@/stores/handOffDiag";
+import { useMateFooter } from "@/stores/mateLayout";
 import { usePendingHandOff } from "@/stores/pendingHandOff";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -58,6 +59,7 @@ export default function PayConfirmScreen() {
     preferences,
   } = useRepositories();
   const targetState = useTargetDefault();
+  const onFooterLayout = useMateFooter();
   const { target } = targetState;
 
   const [amountText, setAmountText] = useState(model.amount !== undefined ? String(model.amount) : "");
@@ -346,7 +348,7 @@ export default function PayConfirmScreen() {
         ) : null}
       </ScrollView>
 
-      <View style={styles.footer}>
+      <View style={styles.footer} onLayout={onFooterLayout}>
         <PressableScale
           testID="pay-submit"
           accessibilityRole="button"
@@ -427,7 +429,7 @@ const makeStyles = ({ colors, pastels }: Theme) =>
     back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
     backText: { fontSize: 30, color: colors.text, fontFamily: fontFamily.regular },
     title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-    body: { paddingHorizontal: layout.screenPadding, paddingTop: 4, paddingBottom: 24, gap: 14 },
+    body: { paddingHorizontal: layout.screenPadding, paddingTop: 4, paddingBottom: 24 + layout.mateClearance, gap: 14 },
     card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 14 },
     recipient: { flexDirection: "row", alignItems: "center", gap: 12 },
     badge: {

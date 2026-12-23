@@ -143,7 +143,7 @@ const makeStyles = ({ colors }: Theme) =>
     back: { fontSize: 30, color: colors.text },
     plus: { fontSize: 28, color: colors.primary },
     title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-    body: { paddingHorizontal: layout.screenPadding, gap: 14, paddingBottom: 32 },
+    body: { paddingHorizontal: layout.screenPadding, gap: 14, paddingBottom: layout.bottomBarClearance },
     section: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
     grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
     card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16 },

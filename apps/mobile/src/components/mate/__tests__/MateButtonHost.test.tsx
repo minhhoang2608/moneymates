@@ -1,15 +1,16 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
-import { AppState } from "react-native";
+import { AppState, StyleSheet } from "react-native";
 
 import { useMate } from "@/stores/mate";
+import { useMateLayout } from "@/stores/mateLayout";
 
 import { MateButtonHost } from "../MateButtonHost";
 
 let mockPath = "/";
 jest.mock("expo-router", () => ({ usePathname: () => mockPath }));
 jest.mock("react-native-safe-area-context", () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  useSafeAreaInsets: () => ({ top: 0, bottom: 34, left: 0, right: 0 }),
 }));
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
 jest.mock("@/lib/motion", () => ({ ...jest.requireActual("@/lib/motion"), useReduceMotion: () => mockReduce }));
@@ -43,6 +44,17 @@ describe("MateButtonHost", () => {
     mockPath = p;
     await render(<MateButtonHost />);
     expect(screen.queryByTestId("mate-button")).toBeNull();
+  });
+
+  // The 84 px bar already covers the home indicator, so the safe area is not added on top of it (#661).
+  it.each([
+    [0, 100],
+    [110, 210],
+  ])("with a %i px page footer its bottom offset is %i px", async (footerOffset, bottom) => {
+    useMateLayout.setState({ footerOffset });
+    await render(<MateButtonHost />);
+    expect(StyleSheet.flatten(screen.getByTestId("mate-button").props.style).bottom).toBe(bottom);
+    useMateLayout.setState({ footerOffset: 0 });
   });
 
   describe("robot animation wiring", () => {

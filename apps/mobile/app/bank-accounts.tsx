@@ -15,6 +15,7 @@ import { bankTint, formatAccountNo } from "@/lib/account/display";
 import { validateAccountForm, type AccountFormErrors } from "@/lib/account/form";
 import { accountQrPayload } from "@/lib/account/qrPayload";
 import { findBankByBin, type Bank } from "@/lib/vietqr/banks";
+import { useMateFooter } from "@/stores/mateLayout";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { brand } from "@/theme/tokens";
@@ -32,6 +33,7 @@ export default function BankAccountsScreen() {
   const [loaded, setLoaded] = useState(false);
   // "new" = add form, id = editing, null = list/empty state
   const [mode, setMode] = useState<"new" | string | null>(null);
+  const onFooterLayout = useMateFooter(mode !== null);
   const [bank, setBank] = useState<Bank | null>(null);
   const [accountNo, setAccountNo] = useState("");
   const [holder, setHolder] = useState("");
@@ -251,7 +253,7 @@ export default function BankAccountsScreen() {
       </ScrollView>
 
       {editing && (
-        <View style={styles.footer}>
+        <View style={styles.footer} onLayout={onFooterLayout}>
           <PressableScale testID="account-save" style={styles.primaryBtn} onPress={save}>
             <Text style={styles.primaryText}>{t.save}</Text>
           </PressableScale>
@@ -294,7 +296,7 @@ const makeStyles = ({ colors }: Theme) =>
     back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
     backGlyph: { fontSize: 30, color: colors.text },
     title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-    body: { paddingHorizontal: layout.screenPadding, gap: 14, paddingBottom: 120 },
+    body: { paddingHorizontal: layout.screenPadding, gap: 14, paddingBottom: 120 + layout.mateClearance },
     caption: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted, lineHeight: 19 },
     card: { backgroundColor: colors.surface, borderRadius: radii.card, overflow: "hidden" },
     accRow: { padding: 14, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 12 },
