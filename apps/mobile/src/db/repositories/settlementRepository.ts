@@ -111,6 +111,18 @@ export function createSettlementRepository(db: AnyDb) {
   return {
     getGroupSummary: summary,
 
+    /** "Còn được nhận": sum of "m trả Tôi" amounts across all live groups (integer VND, not month-scoped). */
+    async totalReceivable(): Promise<number> {
+      const gs = await db.select({ id: groups.id }).from(groups).where(isNull(groups.deleted_at));
+      let total = 0;
+      for (const g of gs) {
+        const { rows, items } = await summary(g.id);
+        const meId = rows.find((r) => r.isMe)?.memberId;
+        for (const i of items) if (i.to === meId) total += i.amount;
+      }
+      return total;
+    },
+
     /** Records that `memberId` paid me (balance < 0) or I paid them (balance > 0). Partial payments are allowed. */
     async markPaid(groupId: string, memberId: string, amount: number): Promise<SettlementPaymentRow> {
       await requireGroup(groupId);

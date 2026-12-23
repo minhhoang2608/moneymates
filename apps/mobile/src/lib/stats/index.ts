@@ -15,3 +15,6 @@ export type { Breakdown, BreakdownItem } from "./breakdown";
 export { monthlyTrend } from "./trend";
 export type { TrendPoint } from "./trend";
 export { loadCategoryBreakdown, loadMonthlyTrend } from "./loadStats";
+export { formatShortAmount } from "./formatShortAmount";
+export { buildMonthSummary, dayBounds, monthChangeBp, monthKeyFor, previousMonthKey } from "./homeCalendar";
+export type { HomeMonthSummary } from "./homeCalendar";
