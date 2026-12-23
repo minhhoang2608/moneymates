@@ -43,7 +43,12 @@ appId: com.moneymates.app
     id: "group-add-expense"
 - tapOn:
     id: "amount-input"
-- inputText: "900000"
+- tapOn:
+    id: "pad-key-9"
+- tapOn:
+    id: "pad-key-0"
+- tapOn:
+    id: "pad-key-0"
 - tapOn:
     id: "amount-continue"
 - tapOn: "Ăn uống"

@@ -9,7 +9,10 @@ appId: com.moneymates.app
     id: "plus-menu-manual"
 - tapOn:
     id: "amount-input"
-- inputText: "50k"
+- tapOn:
+    id: "pad-key-5"
+- tapOn:
+    id: "pad-key-0"
 - tapOn:
     id: "amount-continue"
 - tapOn: "Ăn uống"
@@ -30,9 +33,16 @@ appId: com.moneymates.app
     text: "50.000đ"
 - tapOn:
     id: "amount-input"
-# Prefilled with "50000": clear it before typing.
-- eraseText: 10
-- inputText: "60k"
+# Prefilled with "50000": clear it first.
+- repeat:
+    times: 5
+    commands:
+      - tapOn:
+          id: "pad-key-backspace"
+- tapOn:
+    id: "pad-key-6"
+- tapOn:
+    id: "pad-key-0"
 - assertVisible:
     id: "amount-pad-value"
     text: "60.000đ"

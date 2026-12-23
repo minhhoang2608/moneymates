@@ -49,7 +49,12 @@ appId: com.moneymates.app
 - assertVisible: "Bình"
 - tapOn:
     id: "amount-input"
-- inputText: "1000000"
+- tapOn:
+    id: "pad-key-1"
+- tapOn:
+    id: "pad-key-000"
+- tapOn:
+    id: "pad-key-000"
 - tapOn:
     id: "amount-continue"
 - assertVisible:
