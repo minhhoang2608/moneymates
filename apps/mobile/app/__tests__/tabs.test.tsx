@@ -97,8 +97,8 @@ describe("bottom bar shell", () => {
     await fireEvent.press(screen.getByTestId("bottom-tab-groups"));
     await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
     await fireEvent.press(await screen.findByTestId("plus-menu-voice"));
-    await waitFor(() => expect(screen).toHavePathname("/voice"));
-    expect(screen.getByTestId("bottom-bar")).toBeTruthy();
+    await waitFor(() => expect(screen).toHavePathname("/transaction/new"));
+    expect(screen).toHaveSearchParams({ mode: "voice" });
   });
 
   it("AC5: switching tabs keeps the previous tab mounted", async () => {

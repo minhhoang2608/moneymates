@@ -98,15 +98,11 @@ async function renderOverview() {
 }
 
 describe("Tổng quan screen", () => {
-  it("shows the Nhập tay / Voice / Chụp bill row and opens manual entry", async () => {
+  it("has no Nhập tay / Voice / Chụp bill row under the calendar (#719)", async () => {
     await add(50_000, "2026-11-05T03:00:00Z");
     await renderOverview();
     await screen.findByTestId("overview-recent");
-    for (const id of ["manual", "voice", "bill"]) expect(screen.getByTestId(`overview-entry-${id}`)).toBeTruthy();
-    const style = StyleSheet.flatten(screen.getByTestId("overview-entry-manual").props.style);
-    expect(style.borderColor).toBe(lightColors.border);
-    await fireEvent.press(screen.getByTestId("overview-entry-manual"));
-    await screen.findByTestId("amount-input");
+    expect(screen.queryByTestId("overview-entry-manual")).toBeNull();
   });
 
   it("AC1: shows the monthly expense and no income tile", async () => {
@@ -261,7 +257,7 @@ describe("Tổng quan screen", () => {
     await waitFor(() => expect(screen.getByTestId("amount-input")).toBeTruthy());
   });
 
-  it("the + menu offers Chụp bill, not a dead button, and opens the bill screen", async () => {
+  it("the + menu offers Chụp bill, not a dead button, and opens the sheet in Chụp bill mode", async () => {
     process.env.EXPO_PUBLIC_E2E = "1";
     try {
       await renderOverview();
@@ -269,7 +265,8 @@ describe("Tổng quan screen", () => {
       const bill = await screen.findByTestId("plus-menu-bill");
       expect(bill).not.toBeDisabled();
       await fireEvent.press(bill);
-      await screen.findByTestId("screen-bill");
+      await screen.findByTestId("add-expense-sheet");
+      expect(screen.getByTestId("bill-privacy")).toBeTruthy();
     } finally {
       delete process.env.EXPO_PUBLIC_E2E;
     }

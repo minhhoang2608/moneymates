@@ -12,7 +12,13 @@ describe("plusMenuMotion", () => {
   });
 
   it("lists the four destinations in board order", () => {
-    expect(ARC_ITEMS.map((i) => i.route)).toEqual(["/transaction/new", "/voice", "/bill", "/scan"]);
+    expect(ARC_ITEMS.map((i) => i.route)).toEqual([
+      "/transaction/new",
+      "/transaction/new",
+      "/transaction/new",
+      "/scan",
+    ]);
+    expect(ARC_ITEMS.map((i) => i.mode)).toEqual([undefined, "voice", "bill", undefined]);
   });
 
   it("groupIdFromPath finds the group of a group detail page only", () => {

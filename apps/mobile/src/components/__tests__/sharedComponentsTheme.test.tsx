@@ -6,7 +6,6 @@ import { ManualPane } from "@/components/addExpense/ManualPane";
 import { LockScreen } from "@/components/appLock/LockScreen";
 import { BankPicker } from "@/components/bankAccounts/BankPicker";
 import { CategoryRow } from "@/components/category/CategoryRow";
-import { EntryButtons } from "@/components/EntryButtons";
 import { Avatar } from "@/components/group/Avatar";
 import { PayAppRow } from "@/components/payConfirm/PayAppRow";
 import { DefaultBankSuggestion } from "@/components/settings/DefaultBankSuggestion";
@@ -103,17 +102,6 @@ describe.each<ThemeScheme>(["dark", "light"])("#657 shared components in the %s 
       </RepositoriesProvider>,
     );
   };
-
-  it("EntryButtons", async () => {
-    await renderThemed(<EntryButtons />);
-    expect(styleOf("overview-entry-manual")).toMatchObject({
-      backgroundColor: colors.surface,
-      borderColor: colors.border,
-    });
-    expect(styleOfText("Nhập tay").color).toBe(colors.text);
-    expect(styleOfText("Chụp bill").color).toBe(colors.neutral);
-    expect(styleOf("overview-entry-bill-hint").color).toBe(colors.textMuted);
-  });
 
   it("TargetLine", async () => {
     await renderThemed(

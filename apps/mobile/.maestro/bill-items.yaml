@@ -36,11 +36,9 @@ appId: com.moneymates.app
 - tapOn:
     id: "bottom-bar-plus"
 - tapOn:
-    id: "plus-menu-manual"
+    id: "plus-menu-bill"
 - assertVisible:
-    id: "entry-mode-manual"
-- tapOn:
-    id: "entry-mode-bill"
+    id: "add-expense-sheet"
 - tapOn:
     id: "bill-accept"
 - assertVisible:

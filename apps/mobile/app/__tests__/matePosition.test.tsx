@@ -166,11 +166,6 @@ describe("Mate button position (#661)", () => {
     await layOut("group-save", 95);
     expect(mateBottom()).toBe(layout.tabBarHeight + 95 + 16);
   });
-
-  it("is hidden on the voice screen, where the design has no Mate button", async () => {
-    await open("/voice", "screen-voice");
-    expect(screen.queryByTestId("mate-button")).toBeNull();
-  });
 });
 
 describe("scroll content clears the Mate button (#661)", () => {

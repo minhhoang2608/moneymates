@@ -122,27 +122,4 @@ describe.each<ThemeScheme>(["dark", "light"])("#657 primary buttons in the %s th
     await fireEvent.changeText(screen.getByTestId("pay-amount"), "");
     expectOff("pay-submit");
   });
-
-  it("Chụp bill: the consent button", async () => {
-    await open("/bill", "bill-accept");
-    expect(stops("bill-accept")).toEqual([brand.gradient.from, brand.gradient.to]);
-    expect(styleOf("bill-accept")).toMatchObject({ height: 52, borderRadius: 14, flex: 1 });
-  });
-
-  it("Voice: Dùng kết quả is solid neutral until something is heard", async () => {
-    const heard: SpeechRecognizer = {
-      requestPermission: async () => true,
-      start: (_lang, h) => {
-        h.onText("ăn phở 50k");
-        h.onEnd();
-      },
-      stop: jest.fn(),
-    };
-    setSpeechRecognizer(heard);
-    await open("/voice", "voice-use-result");
-    expectOff("voice-use-result");
-    await fireEvent(screen.getByTestId("voice-mic"), "pressIn");
-    await waitFor(() => expect(screen.getByTestId("voice-use-result").props.accessibilityState.disabled).toBe(false));
-    expectGradient("voice-use-result", "Dùng kết quả", { height: 52, borderRadius: 14 });
-  });
 });

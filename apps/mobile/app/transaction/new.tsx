@@ -19,6 +19,7 @@ type Params = {
   aiError?: string;
   date?: string;
   attachmentUri?: string;
+  mode?: string;
 };
 
 function receiptDate(iso: string | undefined): Date {
@@ -59,6 +60,7 @@ export default function NewTransactionScreen() {
     return (
       <AddExpenseSheet
         groupId={groupId}
+        initialMode={p.mode === "voice" || p.mode === "bill" ? p.mode : undefined}
         initialName={p.note}
         startAt={isLocalDate(p.date) ? localDateToDate(p.date) : undefined}
         onClose={() => router.back()}
@@ -81,16 +83,6 @@ export default function NewTransactionScreen() {
               ...(bill ? { occurredAt: billDateToLocal(p.date, new Date()), photoUri: p.attachmentUri || null } : {}),
               ...(receipt ? { occurredAt: receiptDate(p.date), photoUri: p.attachmentUri || null } : {}),
             }
-          : undefined
-      }
-      onVoice={
-        groupId && !prefilled && !p.transactionId
-          ? () => router.replace({ pathname: "/voice", params: { groupId } })
-          : undefined
-      }
-      onBill={
-        groupId && !prefilled && !p.transactionId
-          ? () => router.replace({ pathname: "/bill", params: { groupId } })
           : undefined
       }
       notice={voice && aiError ? vi.apiErrors[aiError] : undefined}

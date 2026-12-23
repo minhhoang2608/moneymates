@@ -94,17 +94,17 @@ describe("BottomBar", () => {
   });
 
   it.each([
-    ["plus-menu-manual", "/transaction/new"],
-    ["plus-menu-voice", "/voice"],
-    ["plus-menu-bill", "/bill"],
-    ["plus-menu-scan", "/scan"],
-  ])("%s opens %s immediately and closes the menu", async (id, route) => {
+    ["plus-menu-manual", "/transaction/new", {}],
+    ["plus-menu-voice", "/transaction/new", { mode: "voice" }],
+    ["plus-menu-bill", "/transaction/new", { mode: "bill" }],
+    ["plus-menu-scan", "/scan", {}],
+  ])("%s opens %s immediately and closes the menu", async (id, pathname, params) => {
     await renderBar();
     await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
     await act(async () => {
       await fireEvent.press(screen.getByTestId(id));
     });
-    expect(mockPush).toHaveBeenCalledWith(route);
+    expect(mockPush).toHaveBeenCalledWith({ pathname, params });
     expect(mockEnsurePermission).toHaveBeenCalledTimes(id === "plus-menu-scan" ? 1 : 0);
     expect(screen.getByTestId("bottom-bar-plus").props.accessibilityState.expanded).toBe(false);
   });
