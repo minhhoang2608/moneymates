@@ -7,7 +7,9 @@ import { PressableScale } from "@/components/PressableScale";
 import { vi } from "@/i18n/vi";
 import { toAsciiText } from "@/lib/vietqr/message";
 import { BANKS, type Bank } from "@/lib/vietqr/banks";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export function BankPicker({
   visible,
@@ -18,6 +20,8 @@ export function BankPicker({
   onSelect: (bank: Bank) => void;
   onClose: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const [query, setQuery] = useState("");
   const q = toAsciiText(query).toLowerCase();
   const items = BANKS.filter(
@@ -60,21 +64,22 @@ export function BankPicker({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background, paddingTop: 56, paddingHorizontal: 20, gap: 12 },
-  title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  input: {
-    height: 44,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 12,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.text,
-  },
-  row: { height: 48, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: colors.divider },
-  rowText: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.text },
-  close: { height: 54, alignItems: "center", justifyContent: "center" },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background, paddingTop: 56, paddingHorizontal: 20, gap: 12 },
+    title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    input: {
+      height: 44,
+      borderRadius: radii.sm,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 12,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: colors.text,
+    },
+    row: { height: 48, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: colors.divider },
+    rowText: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.text },
+    close: { height: 54, alignItems: "center", justifyContent: "center" },
+  });

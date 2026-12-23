@@ -3,6 +3,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ConfirmPopup } from "@/components/ConfirmPopup";
+import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 import { useExpenseDelete } from "@/components/expense/useExpenseDelete";
 import { SwipeableRow } from "@/components/history/SwipeableRow";
@@ -17,7 +18,6 @@ import { formatVnd } from "@/lib/money";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
-import { brand } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.groupDetail;
@@ -131,14 +131,12 @@ export default function GroupDetailScreen() {
               <Text style={styles.heroTotal} testID="group-total">
                 {formatVnd(data?.total ?? 0)}
               </Text>
-              <PressableScale
+              <GradientButton
                 testID="group-summary"
-                accessibilityRole="button"
+                label={t.summary}
                 style={styles.primaryBtn}
                 onPress={() => router.push({ pathname: "/group/summary", params: { id: groupId } })}
-              >
-                <Text style={styles.primaryText}>{t.summary}</Text>
-              </PressableScale>
+              />
               {/* The recap exists exactly when the group has a live expense (`computeTripRecap` returns null otherwise). */}
               {data && data.expenses.length > 0 ? (
                 <PressableScale
@@ -258,14 +256,7 @@ const makeStyles = ({ colors }: Theme) =>
     hero: { backgroundColor: colors.surface, borderRadius: radii.profileCard, padding: 16, gap: 8 },
     heroLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     heroTotal: { fontFamily: fontFamily.bold, fontSize: 22, color: colors.text, marginBottom: 6 },
-    primaryBtn: {
-      height: 48,
-      borderRadius: radii.button,
-      backgroundColor: brand.gradient.from,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    primaryText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.onPrimary },
+    primaryBtn: { height: 48, borderRadius: radii.input },
     recapLink: { minHeight: 44, alignItems: "center", justifyContent: "center" },
     recapText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
     card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 4 },

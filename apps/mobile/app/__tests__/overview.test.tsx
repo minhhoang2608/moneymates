@@ -15,7 +15,6 @@ import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 import { queryClient } from "@/api/QueryProvider";
-import { colors } from "@/theme";
 import { useThemeStore } from "@/stores/theme";
 import { camera, lightColors, tokensFor } from "@/theme/tokens";
 
@@ -104,7 +103,7 @@ describe("Tổng quan screen", () => {
     await screen.findByTestId("overview-recent");
     for (const id of ["manual", "voice", "bill"]) expect(screen.getByTestId(`overview-entry-${id}`)).toBeTruthy();
     const style = StyleSheet.flatten(screen.getByTestId("overview-entry-manual").props.style);
-    expect(style.borderColor).toBe(colors.border);
+    expect(style.borderColor).toBe(lightColors.border);
     await fireEvent.press(screen.getByTestId("overview-entry-manual"));
     await screen.findByTestId("amount-input");
   });
@@ -313,7 +312,7 @@ describe("Tổng quan screen", () => {
     await renderOverview();
     const greeting = await screen.findByText(/^Xin chào/);
     const g = StyleSheet.flatten(greeting.props.style);
-    expect(g).toMatchObject({ fontSize: 20, color: colors.text });
+    expect(g).toMatchObject({ fontSize: 20, color: lightColors.text });
     expect(g.fontFamily).toMatch(/bold/i);
     expect(screen.getByText("Tháng 11/2026")).toBeTruthy();
   });

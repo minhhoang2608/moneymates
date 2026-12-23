@@ -2,6 +2,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 
 import { useAiAvailable } from "@/api/features";
@@ -179,14 +180,7 @@ export default function BillScreen() {
               >
                 <Text style={styles.ghostText}>{vi.bill.manual}</Text>
               </PressableScale>
-              <PressableScale
-                testID="bill-accept"
-                accessibilityRole="button"
-                onPress={accept}
-                style={[styles.btn, styles.primary]}
-              >
-                <Text style={styles.primaryText}>{vi.bill.accept}</Text>
-              </PressableScale>
+              <GradientButton testID="bill-accept" label={vi.bill.accept} onPress={accept} style={styles.flex} />
             </View>
           </View>
         ) : null}
@@ -210,14 +204,12 @@ export default function BillScreen() {
               >
                 <Text style={styles.ghostText}>{vi.bill.pick}</Text>
               </PressableScale>
-              <PressableScale
+              <GradientButton
                 testID="bill-retake"
-                accessibilityRole="button"
+                label={vi.bill.retake}
                 onPress={() => void upload(false)}
-                style={[styles.btn, styles.primary]}
-              >
-                <Text style={styles.primaryText}>{vi.bill.retake}</Text>
-              </PressableScale>
+                style={styles.flex}
+              />
             </View>
           </View>
         ) : null}
@@ -228,14 +220,7 @@ export default function BillScreen() {
               {message}
             </Text>
             <View style={styles.buttons}>
-              <PressableScale
-                testID="bill-manual"
-                accessibilityRole="button"
-                onPress={manual}
-                style={[styles.btn, styles.primary]}
-              >
-                <Text style={styles.primaryText}>{vi.bill.manual}</Text>
-              </PressableScale>
+              <GradientButton testID="bill-manual" label={vi.bill.manual} onPress={manual} style={styles.flex} />
             </View>
           </View>
         ) : null}
@@ -270,14 +255,7 @@ export default function BillScreen() {
               >
                 <Text style={styles.ghostText}>{vi.bill.retake}</Text>
               </PressableScale>
-              <PressableScale
-                testID="bill-fill-form"
-                accessibilityRole="button"
-                onPress={fill}
-                style={[styles.btn, styles.primary]}
-              >
-                <Text style={styles.primaryText}>{vi.bill.fillForm}</Text>
-              </PressableScale>
+              <GradientButton testID="bill-fill-form" label={vi.bill.fillForm} onPress={fill} style={styles.flex} />
             </View>
           </View>
         ) : null}
@@ -366,6 +344,5 @@ const makeStyles = ({ colors }: Theme) =>
     btn: { flex: 1, height: 52, borderRadius: radii.button, alignItems: "center", justifyContent: "center" },
     ghost: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
     ghostText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
-    primary: { backgroundColor: brand.gradient.from },
-    primaryText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.onPrimary },
+    flex: { flex: 1 },
   });

@@ -4,6 +4,8 @@ import { StyleSheet } from "react-native";
 
 import { EntryButtons } from "../EntryButtons";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush }),

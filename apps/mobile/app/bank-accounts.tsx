@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { ConfirmPopup } from "@/components/ConfirmPopup";
+import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 
 import { AccountQrPreview } from "@/components/bankAccounts/AccountQrPreview";
@@ -177,9 +178,13 @@ export default function BankAccountsScreen() {
         )}
 
         {!editing && loaded && accounts.length === 0 && (
-          <PressableScale testID="account-add" style={styles.primaryBtn} onPress={openNew}>
-            <Text style={styles.primaryText}>{t.add}</Text>
-          </PressableScale>
+          <GradientButton
+            testID="account-add"
+            label={t.add}
+            onPress={openNew}
+            style={styles.primaryBtn}
+            textStyle={styles.primaryText}
+          />
         )}
         {!editing && accounts.length > 0 && (
           <PressableScale testID="account-add" style={styles.outlineBtn} onPress={openNew}>
@@ -254,9 +259,13 @@ export default function BankAccountsScreen() {
 
       {editing && (
         <View style={styles.footer} onLayout={onFooterLayout}>
-          <PressableScale testID="account-save" style={styles.primaryBtn} onPress={save}>
-            <Text style={styles.primaryText}>{t.save}</Text>
-          </PressableScale>
+          <GradientButton
+            testID="account-save"
+            label={t.save}
+            onPress={save}
+            style={styles.primaryBtn}
+            textStyle={styles.primaryText}
+          />
         </View>
       )}
 
@@ -378,12 +387,6 @@ const makeStyles = ({ colors }: Theme) =>
       paddingTop: 12,
       paddingBottom: 28,
     },
-    primaryBtn: {
-      height: 54,
-      borderRadius: radii.button,
-      backgroundColor: brand.gradient.from,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    primaryText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.onPrimary },
+    primaryBtn: { height: 54 },
+    primaryText: { fontSize: 16 },
   });

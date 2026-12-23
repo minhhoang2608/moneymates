@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { ConfirmPopup } from "@/components/ConfirmPopup";
+import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 
 import { Avatar } from "@/components/group/Avatar";
@@ -20,7 +21,6 @@ import { groupIcons, type GroupIconKey } from "@/lib/group/icons";
 import { GroupError } from "@/lib/group/types";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
-import { brand } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.groups;
@@ -371,9 +371,13 @@ export default function GroupEditScreen() {
 
       {!keyboardOpen && (
         <View style={styles.footer}>
-          <PressableScale testID="group-save" style={styles.primaryBtn} onPress={save}>
-            <Text style={styles.primaryText}>{t.save}</Text>
-          </PressableScale>
+          <GradientButton
+            testID="group-save"
+            label={t.save}
+            onPress={save}
+            style={styles.primaryBtn}
+            textStyle={styles.primaryText}
+          />
         </View>
       )}
 
@@ -519,12 +523,6 @@ const makeStyles = ({ colors }: Theme) =>
       paddingTop: 12,
       paddingBottom: 28,
     },
-    primaryBtn: {
-      height: 54,
-      borderRadius: radii.button,
-      backgroundColor: brand.gradient.from,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    primaryText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.onPrimary },
+    primaryBtn: { height: 54 },
+    primaryText: { fontSize: 16 },
   });

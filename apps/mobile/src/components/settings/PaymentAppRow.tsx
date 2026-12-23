@@ -1,18 +1,24 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Switch, Text, View } from "react-native";
 
+import { GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 import { vi } from "@/i18n/vi";
 import { badgeKind, type PayApp } from "@/lib/payConfirm/apps";
-import { colors, fontFamily, fontSize, radii, tileColors } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import type { PastelName } from "@/theme/tokens";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export const ROW_HEIGHT = 56;
 
 const initials = (app: PayApp) => app.short.slice(0, 4).toUpperCase();
-const tileFor = (app: PayApp) => {
+/** Pastel pair of the initials tile, stable per app (PaymentApps design). */
+const TILE_TONES: PastelName[] = ["blue", "violet", "red", "pink", "green", "orange", "sky"];
+const toneFor = (app: PayApp) => {
   let h = 0;
-  for (const c of app.id) h = (h * 31 + c.charCodeAt(0)) % tileColors.length;
-  return tileColors[h];
+  for (const c of app.id) h = (h * 31 + c.charCodeAt(0)) % TILE_TONES.length;
+  return TILE_TONES[h];
 };
 
 type Props = {
@@ -27,7 +33,9 @@ type Props = {
 };
 
 export function PaymentAppRow({ app, on, last, onToggle, handle, control = "switch" }: Props) {
-  const tile = tileFor(app);
+  const styles = useThemedStyles(makeStyles);
+  const { colors, pastels } = useTheme();
+  const tile = pastels[toneFor(app)];
   const auto = badgeKind(app) === "autofill";
   if (control === "check") {
     return (
@@ -43,7 +51,14 @@ export function PaymentAppRow({ app, on, last, onToggle, handle, control = "swit
           <Text style={[styles.tileText, { color: tile.fg }]}>{initials(app)}</Text>
         </View>
         <Text style={[styles.name, !on && styles.nameOff]}>{app.name}</Text>
-        <View style={[styles.box, on && styles.boxOn]}>{on ? <Text style={styles.tick}>✓</Text> : null}</View>
+        <View style={[styles.box, !on && styles.boxOff]}>
+          {on ? (
+            <>
+              <GradientFill id={`app-check-${app.id}`} />
+              <Text style={styles.tick}>✓</Text>
+            </>
+          ) : null}
+        </View>
       </PressableScale>
     );
   }
@@ -63,36 +78,41 @@ export function PaymentAppRow({ app, on, last, onToggle, handle, control = "swit
         testID={`payment-app-switch-${app.id}`}
         accessibilityLabel={app.name}
         value={on}
-        trackColor={{ true: colors.primary, false: colors.switchOff }}
+        trackColor={{ true: colors.primary, false: colors.neutral }}
         onValueChange={onToggle}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  row: { minHeight: ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surface },
-  border: { borderBottomWidth: 1, borderBottomColor: colors.divider },
-  checkRow: { minHeight: 52, paddingHorizontal: 14 },
-  selected: { backgroundColor: colors.selectedRow },
-  nameOff: { fontFamily: fontFamily.medium },
-  box: {
-    width: 24,
-    height: 24,
-    borderRadius: 7,
-    borderWidth: 1.5,
-    borderColor: colors.neutral,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: "auto",
-  },
-  boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  tick: { color: colors.onPrimary, fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 16 },
-  tile: { width: 36, height: 36, borderRadius: radii.sm, alignItems: "center", justifyContent: "center" },
-  tileText: { fontFamily: fontFamily.bold, fontSize: 11 },
-  flex: { flex: 1, gap: 2 },
-  name: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-  badge: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  badgeAuto: { fontFamily: fontFamily.semibold, color: colors.primaryDark },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    row: {
+      minHeight: ROW_HEIGHT,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      backgroundColor: colors.surface,
+    },
+    border: { borderBottomWidth: 1, borderBottomColor: colors.divider },
+    checkRow: { minHeight: 52, paddingHorizontal: 14 },
+    selected: { backgroundColor: colors.background },
+    nameOff: { fontFamily: fontFamily.medium },
+    box: {
+      width: 24,
+      height: 24,
+      borderRadius: 7,
+      overflow: "hidden",
+      alignItems: "center",
+      justifyContent: "center",
+      marginLeft: "auto",
+    },
+    boxOff: { borderWidth: 1.5, borderColor: colors.neutral, backgroundColor: colors.surface },
+    tick: { color: colors.onPrimary, fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 16 },
+    tile: { width: 36, height: 36, borderRadius: radii.sm, alignItems: "center", justifyContent: "center" },
+    tileText: { fontFamily: fontFamily.bold, fontSize: 11 },
+    flex: { flex: 1, gap: 2 },
+    name: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    badge: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    badgeAuto: { fontFamily: fontFamily.semibold, color: colors.primary },
+  });

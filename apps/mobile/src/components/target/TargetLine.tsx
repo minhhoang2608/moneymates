@@ -7,7 +7,9 @@ import type { TargetPickerSheetProps } from "@/components/target/TargetPickerShe
 import { vi } from "@/i18n/vi";
 import { targetName } from "@/lib/target";
 import type { Target } from "@/lib/target";
-import { colors, fontFamily, fontSize } from "@/theme";
+import { fontFamily, fontSize } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export type TargetLineProps = Omit<TargetPickerSheetProps, "visible" | "selected" | "onSelect" | "onClose"> & {
   value: Target;
@@ -19,6 +21,7 @@ export type TargetLineProps = Omit<TargetPickerSheetProps, "visible" | "selected
 
 /** "Ghi vào  <tên> ›" form row; tapping opens the target picker sheet. */
 export function TargetLine({ value, onChange, open: openProp, onOpenChange, ...sheet }: TargetLineProps) {
+  const styles = useThemedStyles(makeStyles);
   const [innerOpen, setInnerOpen] = useState(false);
   const open = openProp ?? innerOpen;
   const setOpen = (o: boolean) => {
@@ -52,15 +55,16 @@ export function TargetLine({ value, onChange, open: openProp, onOpenChange, ...s
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  label: { fontFamily: fontFamily.regular, fontSize: fontSize.row, color: colors.textMuted },
-  value: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    row: {
+      minHeight: 48,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    label: { fontFamily: fontFamily.regular, fontSize: fontSize.row, color: colors.textMuted },
+    value: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
+  });

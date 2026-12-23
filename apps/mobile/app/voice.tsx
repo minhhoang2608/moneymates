@@ -4,6 +4,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { MicIcon } from "@/components/icons";
+import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 import { VoiceRings } from "@/components/VoiceRings";
 
@@ -263,15 +264,13 @@ export default function VoiceScreen() {
           >
             <Text style={styles.btnGhostText}>{vi.voice.retry}</Text>
           </PressableScale>
-          <PressableScale
+          <GradientButton
             testID="voice-use-result"
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !text.trim() || busy }}
+            label={vi.voice.use}
+            disabled={!text.trim() || busy}
             onPress={use}
-            style={[styles.btn, styles.btnPrimary, !text.trim() && styles.btnDisabled]}
-          >
-            <Text style={styles.btnPrimaryText}>{vi.voice.use}</Text>
-          </PressableScale>
+            style={styles.flex}
+          />
         </View>
       </View>
       {status === "done" ? (
@@ -369,7 +368,5 @@ const makeStyles = ({ colors }: Theme) =>
     btn: { flex: 1, height: 52, borderRadius: radii.button, alignItems: "center", justifyContent: "center" },
     btnGhost: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
     btnGhostText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
-    btnPrimary: { backgroundColor: brand.gradient.from },
-    btnDisabled: { backgroundColor: colors.neutral },
-    btnPrimaryText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.onPrimary },
+    flex: { flex: 1 },
   });
