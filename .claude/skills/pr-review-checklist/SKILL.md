@@ -19,6 +19,7 @@ Work through it in order. **Blocking** items mean `changes_requested`. Advisory 
 - [ ] Money is integer VND end to end: no `float`, no `parseFloat` on amounts, no `toFixed` for storage. Split and settlement totals add up exactly (see `money-logic`).
 - [ ] VietQR changes respect TLV lengths and CRC16 (see `vietqr`). Parser handles missing optional tags.
 - [ ] Edge cases from the docs: missing amount in QR, AI failure or quota → manual form with "Khác", member with transactions can't be deleted, "Tôi" can't be deleted, ended groups sort last.
+- [ ] UI changes match the design file of each screen (`docs/design/screens/`): elements, order, strings, tokens in both themes. A missing element or a wrong flow blocks the merge.
 - [ ] Error handling: no swallowed errors; user-visible failures have a Vietnamese message.
 
 ## 3. Data and schema (blocking)

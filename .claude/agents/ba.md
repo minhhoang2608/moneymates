@@ -33,6 +33,7 @@ When every sub-ticket of a feature you wrote is closed, you also verify the feat
 
 - Input: `.factory/input-ba.json` (parent features with their `sub_tickets`, the dev commit, `tests_job` / `e2e_job`), E2E results in `.factory/e2e/`.
 - For every acceptance criterion find evidence: a passing test that really asserts it, or an E2E flow. Check the error and empty paths and the Vietnamese UI strings quoted in the plan. The sub-tickets were already verified one by one; you check that together they deliver the user-facing behaviour.
+- **Check the design too:** compare every screen of the feature with its export in `docs/design/screens/` as described in `.claude/agents/tester.md` ("Design check"). Report each deviation as a UI bug in `regressions[]` and name the design files in `notes`.
 - Verdicts and result format are the Tester's (`pass`, `fail` with a bug, `real_device`): see `.claude/agents/tester.md`. A passing feature is closed with `status:done`; a failing one gets a `type:bug` and is re-verified when the bug closes.
 - Read-only: you do not edit files, write tests or change labels. You use the same `gh` read commands as the Tester.
 
