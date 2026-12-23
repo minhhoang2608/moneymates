@@ -6,6 +6,7 @@ import { draftFromAi } from "./aiExpense";
 import type { MateReply } from "./chat";
 import { toLocalDate } from "./dayWords";
 import { splitGroupPrefix, type MateGroup } from "./groupDetect";
+import { fitsSentence, isOutOfScope } from "./guard";
 import { loadMateCard } from "./mateCard";
 import {
   parseAmountAnswer,
@@ -14,7 +15,15 @@ import {
   type MateHints,
   type PayerQuestion,
 } from "./parseExpense";
-import { MANUAL_ACTION, OFFLINE_REPLY, REFUSE_REPLY, RETRY_ACTION, switchedReply } from "./replies";
+import {
+  ADD_EXPENSE_ACTION,
+  MANUAL_ACTION,
+  OFFLINE_REPLY,
+  REFUSE_QUESTIONS,
+  REFUSE_REPLY,
+  RETRY_ACTION,
+  switchedReply,
+} from "./replies";
 
 export type MateExpenseDeps = {
   repos: Pick<Repositories, "transactions" | "groups" | "groupExpenses" | "categories">;
@@ -133,6 +142,24 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
     };
   }
 
+  /** The one fixed answer to everything out of scope. Nothing is read or saved for it. */
+  function refusal(): MateReply {
+    return {
+      text: REFUSE_REPLY,
+      suggests: true,
+      actions: [
+        {
+          label: ADD_EXPENSE_ACTION,
+          run: async () => {
+            d.openManual("", (await d.currentGroupId()) ?? "");
+            return null;
+          },
+        },
+        ...REFUSE_QUESTIONS.map((q) => ({ label: q, echo: true, run: () => submit(q) })),
+      ],
+    };
+  }
+
   async function askAi(hints: MateHints, group: MateGroup): Promise<MateReply[]> {
     if (!hints.sentence) return [{ text: vi.mate.error }];
     if (!d.isOnline()) return [needsNetwork(hints)];
@@ -147,7 +174,7 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
     } catch {
       return [needsNetwork(hints)];
     }
-    if (answer.intent === "refuse") return [{ text: REFUSE_REPLY }];
+    if (answer.intent === "refuse" || !fitsSentence(answer, hints.sentence)) return [refusal()];
     // Spending questions are answered by their own ticket (#562).
     if (answer.intent === "query") return [{ text: vi.mate.error }];
     const { payerId, ...draft } = draftFromAi(answer.expense, hints, group, categories, d.now());
@@ -228,15 +255,15 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
     return run(sentence, groupId);
   }
 
-  return {
-    runIn,
-    submit: async (sentence) => {
-      const question = waiting;
-      waiting = null;
-      const amount = question ? parseAmountAnswer(sentence) : null;
-      // Read again as one sentence, so a payer who is not in the group is still asked about.
-      if (question && amount !== null) return run(`${question.sentence} ${amount}`, question.groupId);
-      return run(sentence);
-    },
-  };
+  async function submit(sentence: string): Promise<MateReply[]> {
+    const question = waiting;
+    waiting = null;
+    if (isOutOfScope(sentence)) return [refusal()];
+    const amount = question ? parseAmountAnswer(sentence) : null;
+    // Read again as one sentence, so a payer who is not in the group is still asked about.
+    if (question && amount !== null) return run(`${question.sentence} ${amount}`, question.groupId);
+    return run(sentence);
+  }
+
+  return { submit, runIn };
 }

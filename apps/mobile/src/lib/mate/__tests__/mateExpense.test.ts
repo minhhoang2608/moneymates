@@ -339,7 +339,7 @@ describe("AC6, AC8, AC9: the AI answer", () => {
   ])("refuses %s", async (_name, raw) => {
     const w = await trips();
     post.mockResolvedValue(raw);
-    expect(await w.mate.submit("lẩu 200k 300k")).toEqual([{ text: REFUSE }]);
+    expect((await w.mate.submit("lẩu 200k 300k")).map((r) => r.text)).toEqual([REFUSE]);
     expect(await w.rows()).toHaveLength(0);
   });
 });

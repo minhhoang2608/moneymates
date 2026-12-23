@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   },
   offline: { paddingVertical: 8, alignItems: "center" },
   offlineText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary },
-  listContent: { padding: 16, gap: 10, flexGrow: 1 },
+  listContent: { paddingHorizontal: 16, paddingVertical: 14, gap: 12, flexGrow: 1 },
   empty: { alignItems: "center", gap: 12, paddingTop: 16 },
   hero: { width: 120, height: 120, borderRadius: 40, alignItems: "center", justifyContent: "center" },
   hello: { marginTop: 8, fontFamily: fontFamily.bold, fontSize: 20 },

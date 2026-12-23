@@ -113,5 +113,5 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: "82%", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, overflow: "hidden" },
   mine: { alignSelf: "flex-end", borderBottomRightRadius: 4 },
   theirs: { maxWidth: "100%", alignSelf: "flex-start", borderBottomLeftRadius: 4, borderWidth: 1 },
-  text: { fontFamily: fontFamily.regular, fontSize: fontSize.row, lineHeight: 21 },
+  text: { fontFamily: fontFamily.regular, fontSize: fontSize.body, lineHeight: 20 },
 });
