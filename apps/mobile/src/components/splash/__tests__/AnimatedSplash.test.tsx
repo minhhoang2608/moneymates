@@ -2,7 +2,7 @@ import { act, render } from "@testing-library/react-native";
 import { Appearance, Text, View } from "react-native";
 
 import { AnimatedSplash } from "../AnimatedSplash";
-import { FADE_OUT_MS, TOTAL_MS } from "../splashTiming";
+import { COIN_OFFSET, FADE_OUT_MS, TOTAL_MS } from "../splashTiming";
 
 let mockReduce = false;
 jest.mock("@/lib/motion", () => ({ useReduceMotion: () => mockReduce }));
@@ -77,5 +77,8 @@ describe("AnimatedSplash", () => {
       expect(light.includes(String(unsigned)) || light.includes(String(unsigned | 0))).toBe(true);
     }
     expect(light).toContain("MoneyMates");
+    // Coins start apart, at -/+COIN_OFFSET, and meet at 0.
+    expect(light).toContain(`"translateX":-${COIN_OFFSET}`);
+    expect(light).toContain(`"translateX":${COIN_OFFSET}`);
   });
 });

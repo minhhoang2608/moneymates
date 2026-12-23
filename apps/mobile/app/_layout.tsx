@@ -49,7 +49,13 @@ export default function RootLayout() {
     setCurrentPath(pathname);
     setStatusBarStyle(DARK_SCREENS.includes(pathname) ? "light" : "dark");
   }, [pathname]);
-  if (!loaded && !error) return null;
+  const fontsReady = loaded || !!error;
+  // Hide the native splash whenever no animated overlay is (or is still) covering it: E2E mode,
+  // reduce motion and after the overlay finished. Never rely on the overlay's onLayout alone.
+  useEffect(() => {
+    if (fontsReady && splashDone) void SplashScreen.hideAsync().catch(() => {});
+  }, [fontsReady, splashDone]);
+  if (!fontsReady) return null;
 
   return (
     <QueryProvider>
