@@ -36,6 +36,7 @@ async function setup() {
 }
 
 describe("transactions.listHistoryPage (#545)", () => {
+  jest.setTimeout(60_000);
   it("AC1: group + category + diacritic-insensitive-case search returns only matches with my share", async () => {
     const { tx, g, g2, add } = await setup();
     await add(g, 400_000, "2026-12-05T03:00:00.000Z", "Lẩu bò");
@@ -121,4 +122,4 @@ describe("transactions.listHistoryPage (#545)", () => {
     } while (cursor);
     expect(all).toHaveLength(5);
   });
-}, 60_000);
+});
