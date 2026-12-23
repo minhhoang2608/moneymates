@@ -1,4 +1,4 @@
-# Stats flow: add a 50k expense -> open Thống kê from the overview -> total + category row (no Thu/Chi switch) -> previous month is empty.
+# Stats flow: create a group -> add a 60k expense for 3 people, so my part is 20k -> open Thống kê from the overview -> total + category row (no Thu/Chi switch) -> previous month is empty.
 appId: com.moneymates.app
 ---
 - launchApp:
@@ -7,13 +7,14 @@ appId: com.moneymates.app
     visible:
       id: "screen-overview"
     timeout: 30000
+- runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-bar-plus"
 - tapOn:
     id: "plus-menu-manual"
 - tapOn:
     id: "amount-input"
-- inputText: "50k"
+- inputText: "60k"
 - tapOn:
     id: "amount-continue"
 - tapOn: "Ăn uống"
@@ -21,13 +22,13 @@ appId: com.moneymates.app
     id: "save-button"
 - assertVisible:
     id: "overview-expense"
-    text: "50.000đ"
+    text: "20.000đ"
 - tapOn:
     id: "overview-stats-link"
 - assertVisible: "Thống kê"
 - assertVisible:
     id: "stats-total"
-    text: "50.000đ"
+    text: "20.000đ"
 - assertVisible: "Ăn uống"
 - assertNotVisible:
     id: "stats-kind-income"

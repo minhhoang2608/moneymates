@@ -1,4 +1,4 @@
-# Overview flow: empty state -> add a manual expense -> total updates -> open a recent row.
+# Overview flow: empty state -> create a group -> add a manual expense -> total updates -> open a recent row.
 appId: com.moneymates.app
 ---
 - launchApp:
@@ -34,18 +34,20 @@ appId: com.moneymates.app
 - assertVisible: "Chưa có giao dịch nào"
 - assertNotVisible:
     id: "overview-banner"
+- runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-bar-plus"
 - tapOn:
     id: "plus-menu-manual"
 - tapOn:
     id: "amount-input"
-- inputText: "50k"
+- inputText: "60k"
 - tapOn:
     id: "amount-continue"
 - tapOn: "Ăn uống"
 - tapOn:
     id: "save-button"
+# Home counts my part: 60.000 among 3 people is 20.000.
 # The screen is still scrolled down from the empty-state check (#506).
 - scrollUntilVisible:
     element:
@@ -54,7 +56,7 @@ appId: com.moneymates.app
     timeout: 10000
 - assertVisible:
     id: "overview-expense"
-    text: "50.000đ"
+    text: "20.000đ"
 - scrollUntilVisible:
     element:
       id: "overview-open-.*"

@@ -6,8 +6,9 @@ appId: com.moneymates.app
     id: "mate-button"
 - assertVisible:
     id: "mate-popup"
-- assertVisible: "Đang không có mạng"
-  optional: true
+- assertVisible:
+    text: "Đang không có mạng"
+    optional: true
 - tapOn:
     id: "mate-input"
 - inputText: "An trả lẩu 800k"
