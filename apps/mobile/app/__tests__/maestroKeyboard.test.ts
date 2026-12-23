@@ -66,3 +66,22 @@ describe("maestro keyboard dismissal", () => {
     expect(fs.readFileSync(path.join(app, "settings.tsx"), "utf8")).toContain('testID="settings-general-heading"');
   });
 });
+
+// In three E2E runs "Tiếp tục" was never found after `inputText` on the amount, but it was after taps on the pad's keys.
+// Key events most likely open the emulator's keyboard over the bottom of the sheet, and Maestro skips covered views.
+describe("the amount pad is used with its own keys (#679)", () => {
+  const flows = fs.readdirSync(dir).flatMap((f) => (f.endsWith(".yaml") ? [f.replace(/\.yaml$/, "")] : []));
+  const padSteps = (src: string) =>
+    [...src.matchAll(/id: "amount-input"\n([\s\S]*?)id: "amount-continue"/g)].map((m) => m[1]);
+
+  it.each(flows.filter((f) => padSteps(read(f)).length > 0))("%s", (f) => {
+    for (const steps of padSteps(read(f))) {
+      expect(steps).toMatch(/id: "pad-key-/);
+      expect(steps).not.toMatch(/inputText|eraseText/);
+    }
+  });
+
+  it("covers the flows that add an expense", () => {
+    expect(flows.filter((f) => padSteps(read(f)).length > 0).length).toBeGreaterThan(15);
+  });
+});

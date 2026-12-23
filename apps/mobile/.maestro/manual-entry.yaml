@@ -10,7 +10,10 @@ appId: com.moneymates.app
     id: "plus-menu-manual"
 - tapOn:
     id: "amount-input"
-- inputText: "50k"
+- tapOn:
+    id: "pad-key-5"
+- tapOn:
+    id: "pad-key-0"
 - tapOn:
     id: "amount-continue"
 - tapOn: "Ăn uống"

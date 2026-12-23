@@ -68,7 +68,12 @@ appId: com.moneymates.app
     id: "payer-picker"
 - tapOn:
     id: "amount-input"
-- inputText: "300000"
+- tapOn:
+    id: "pad-key-3"
+- tapOn:
+    id: "pad-key-0"
+- tapOn:
+    id: "pad-key-0"
 - tapOn:
     id: "amount-continue"
 - tapOn: "Ăn uống"

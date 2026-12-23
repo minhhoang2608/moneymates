@@ -11,7 +11,12 @@ appId: com.moneymates.app
     id: "group-add-expense"
 - tapOn:
     id: "amount-input"
-- inputText: "900000"
+- tapOn:
+    id: "pad-key-9"
+- tapOn:
+    id: "pad-key-0"
+- tapOn:
+    id: "pad-key-0"
 - tapOn:
     id: "amount-continue"
 - tapOn: "Ăn uống"
@@ -52,8 +57,17 @@ appId: com.moneymates.app
 - assertVisible: "Sửa khoản chi"
 - tapOn:
     id: "amount-input"
-- eraseText: 10
-- inputText: "600000"
+- repeat:
+    times: 6
+    commands:
+      - tapOn:
+          id: "pad-key-backspace"
+- tapOn:
+    id: "pad-key-6"
+- tapOn:
+    id: "pad-key-0"
+- tapOn:
+    id: "pad-key-0"
 - tapOn:
     id: "amount-continue"
 - tapOn:

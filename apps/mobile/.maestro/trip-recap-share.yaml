@@ -40,7 +40,16 @@ appId: com.moneymates.app
     id: "group-add-expense"
 - tapOn:
     id: "amount-input"
-- inputText: "2400000"
+- tapOn:
+    id: "pad-key-2"
+- tapOn:
+    id: "pad-key-4"
+- tapOn:
+    id: "pad-key-0"
+- tapOn:
+    id: "pad-key-0"
+- tapOn:
+    id: "pad-key-000"
 - tapOn:
     id: "amount-continue"
 - tapOn: "Lưu trú"
@@ -53,7 +62,12 @@ appId: com.moneymates.app
     id: "group-add-expense"
 - tapOn:
     id: "amount-input"
-- inputText: "800000"
+- tapOn:
+    id: "pad-key-8"
+- tapOn:
+    id: "pad-key-0"
+- tapOn:
+    id: "pad-key-0"
 - tapOn:
     id: "amount-continue"
 - tapOn: "Ăn uống"
@@ -66,7 +80,12 @@ appId: com.moneymates.app
     id: "group-add-expense"
 - tapOn:
     id: "amount-input"
-- inputText: "120000"
+- tapOn:
+    id: "pad-key-1"
+- tapOn:
+    id: "pad-key-2"
+- tapOn:
+    id: "pad-key-0"
 - tapOn:
     id: "amount-continue"
 - tapOn: "Ăn uống"
