@@ -3,7 +3,9 @@ import { splitByAmount, splitByPercent, splitEqual, type SplitResult } from "../
 import { computeBalances, settlementList, type SettleMember } from "../src/lib/settlement";
 import { alertLevel, monthTotals, type MyShare, type StatTxn } from "../src/lib/stats";
 import { buildTransferMessage, generateVietQr, parseVietQr } from "../src/lib/vietqr";
+import { mateBalance } from "./mateBalance";
 
+/** May return a promise; the runner waits for it. */
 export type GoldenFn = (input: Record<string, unknown>) => unknown;
 
 /**
@@ -12,6 +14,7 @@ export type GoldenFn = (input: Record<string, unknown>) => unknown;
  * Later tickets plug their function in here.
  */
 export const registry: Record<string, GoldenFn | undefined> = {
+  "mate-balance": mateBalance,
   "money-parse": ({ text }) => {
     const r = parseAmount(String(text));
     return { amount: r.ok ? r.vnd : null };

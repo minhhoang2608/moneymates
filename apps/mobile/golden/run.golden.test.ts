@@ -15,7 +15,7 @@ describe.each(domains)("%s", (domain) => {
   for (const f of fixtures.filter((x) => x.domain === domain)) {
     const title = `${domain}/${f.file}: ${f.name}`;
     if (fn) {
-      test(title, () => expect(fn(f.input)).toEqual(f.expected));
+      test(title, async () => expect(await fn(f.input)).toEqual(f.expected));
     } else {
       test.todo(title);
     }
