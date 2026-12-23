@@ -32,9 +32,16 @@ For **every** acceptance criterion, find the evidence:
 
 - General test failures on `dev` are reported automatically as a regression bug. Don't duplicate that; only judge the criteria.
 
-## UI audit against the design
+## Design check (mandatory for every ticket that changes the UI)
 
-When a ticket changes a screen, also compare it with its export in `docs/design/screens/` (map in `docs/design/README.md`). A real deviation (missing element, wrong colour, size, string or state) is a UI bug: report it right away in `regressions[]` of the result (`"title": "UI: <Screen> – <defect>"`, area `area:mobile`), even if the ticket itself passes. The manual `ui-audit.yml` workflow does this for every screen.
+The approved design is the claude.ai canvas linked in `docs/design/README.md`. It needs a login, so compare with its export: `docs/design/screens/<Name>.dc.html` (screen → file map in the README).
+
+1. List every screen the ticket touches and open its design file. Read the implementation and, when E2E ran, look at its screenshots in `.factory/e2e/`.
+2. Compare: elements and their order, Vietnamese strings, colours and tokens in the light **and** the dark theme, font sizes, radii, spacing, icons, the tab bar, the Mate button, and the empty, error and loading states. Ignore sample data.
+3. Every real deviation is a bug: report it in `regressions[]` of the result, even if the ticket itself passes. Title `"UI: <Screen> – <defect>"`, area `area:mobile`. Body: design file, expected (design CSS or text), actual (app file:line or screenshot), acceptance criterion for the fix. Use p1 for a missing or broken element or a wrong flow, p2 for visual differences. Don't repeat a defect that already has an open bug. Group trivial ones on the same screen.
+4. In `notes`, write `Design ✓ <files>` or `Design ✗ <files> – <defects>`. **A UI ticket whose notes don't name the design files it was compared with has not been verified.**
+
+The manual `ui-audit.yml` workflow does this for every screen at once.
 
 ## Allowed GitHub commands
 
