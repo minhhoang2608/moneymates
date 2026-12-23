@@ -38,7 +38,11 @@ describe.each([
   });
 
   it("OnboardingStep follows the theme tokens", async () => {
-    await render(<OnboardingStep step={2} onNext={jest.fn()} onSkip={jest.fn()} testID="shell" />);
+    await render(
+      <OnboardingStep step={2} onNext={jest.fn()} onSkip={jest.fn()} testID="shell">
+        {null}
+      </OnboardingStep>,
+    );
     expect(flat("shell").backgroundColor).toBe(c.background);
     expect(flat("onb-bar-off-3").backgroundColor).toBe(c.border);
     expect(screen.getByTestId("onb-bar-on-2", { includeHiddenElements: true })).toBeTruthy();
