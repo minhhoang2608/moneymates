@@ -4,6 +4,8 @@ import * as Reanimated from "react-native-reanimated";
 
 import { Skeleton, SkeletonCard, SkeletonList } from "../Skeleton";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 describe("Skeleton", () => {
   afterEach(() => jest.restoreAllMocks());
 

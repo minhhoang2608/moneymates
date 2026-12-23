@@ -1,5 +1,7 @@
 import type { Repositories } from "@/db/RepositoriesProvider";
-import type { TransactionRow } from "@/db/repositories";
+import type { HistoryRowData } from "@/db/repositories";
+
+import { vi } from "@/i18n/vi";
 
 import { monthKeyOf } from "./monthKey";
 import type { MyShareSource } from "./myShareSource";
@@ -7,30 +9,53 @@ import { buildOverview, prevMonthKey, type Overview } from "./overview";
 
 export const RECENT_COUNT = 5;
 
+export type OverviewExpense = {
+  id: string;
+  title: string;
+  amount: number;
+  myShare: number;
+  groupName: string;
+  payerName: string;
+  category: { name: string; icon: string; color: string } | null;
+};
+
 export type OverviewData = {
   month: string;
   overview: Overview;
-  recent: TransactionRow[];
-  categoryNames: Record<string, string>;
+  recent: OverviewExpense[];
   hasAny: boolean;
 };
 
-/** Read-only, offline: queries SQLite for this and last month and feeds the pure stats functions. */
+/** Read-only, offline: SQL totals for this and last month feed the pure stats functions, plus the latest expenses. */
 export async function loadOverview(
   repos: Pick<Repositories, "transactions" | "categories" | "groupExpenses">,
   opts: { now?: Date; myShares?: MyShareSource } = {},
 ): Promise<OverviewData> {
   const month = monthKeyOf((opts.now ?? new Date()).toISOString());
   const last = prevMonthKey(month);
-  const myShares = opts.myShares ?? repos.groupExpenses.mySharesInMonth;
-  const [recent, any, exp, shares, lastShares] = await Promise.all([
-    repos.transactions.list({ groupOnly: true, limit: RECENT_COUNT }),
-    repos.transactions.list({ groupOnly: true, limit: 1 }),
+  const myShares = opts.myShares ?? repos.groupExpenses.myCategoryTotalsInMonth;
+  const [page, exp, shares, lastShares] = await Promise.all([
+    // The first Lịch sử page: live groups only, with my share, the group and the payer.
+    repos.transactions.listHistoryPage({}, null, RECENT_COUNT),
     repos.categories.listByKind("expense"),
     myShares(month),
     myShares(last),
   ]);
   const categoryNames = Object.fromEntries(exp.map((c) => [c.id, c.name]));
+  const categories = new Map(exp.map((c) => [c.id, c]));
+  const toExpense = (r: HistoryRowData): OverviewExpense => {
+    const c = categories.get(r.category_id);
+    return {
+      id: r.id,
+      title: r.note || c?.name || "",
+      amount: r.amount,
+      myShare: r.my_share,
+      groupName: r.groupName,
+      // My own member row has no name of its own.
+      payerName: r.payerName || vi.groups.me,
+      category: c ? { name: c.name, icon: c.icon, color: c.color } : null,
+    };
+  };
   return {
     month,
     overview: buildOverview({
@@ -41,8 +66,7 @@ export async function loadOverview(
       categoryNames,
       month,
     }),
-    recent,
-    categoryNames,
-    hasAny: any.length > 0,
+    recent: page.rows.slice(0, RECENT_COUNT).map(toExpense),
+    hasAny: page.rows.length > 0,
   };
 }

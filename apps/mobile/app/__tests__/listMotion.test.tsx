@@ -5,6 +5,7 @@ import { AccessibilityInfo } from "react-native";
 import GroupsScreen from "../(tabs)/groups";
 import HistoryScreen from "../(tabs)/history";
 import OverviewScreen from "../(tabs)/index";
+import { monthKeyOf } from "@/lib/stats/monthKey";
 
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
 
@@ -97,7 +98,7 @@ describe("history", () => {
 
 describe("overview", () => {
   const data = {
-    month: "2026-11",
+    month: monthKeyOf(new Date().toISOString()), // the banner shows for the current month only
     overview: {
       expenseTotal: 200_000,
       incomeTotal: 0,
@@ -107,8 +108,17 @@ describe("overview", () => {
       percent: 100,
       top: [{ category: "Ăn uống", amount: 200_000 }],
     },
-    recent: [txn("a")],
-    categoryNames: { c1: "Ăn uống" },
+    recent: [
+      {
+        id: "a",
+        title: "note-a",
+        amount: 50_000,
+        myShare: 25_000,
+        groupName: "Đà Lạt",
+        payerName: "An",
+        category: { name: "Ăn uống", icon: "ĂU", color: "#0E7C66" },
+      },
+    ],
     hasAny: true,
   };
 

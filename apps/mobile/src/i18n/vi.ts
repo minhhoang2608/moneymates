@@ -505,7 +505,8 @@ export const vi = {
   },
   overview: {
     add: "Thêm giao dịch",
-    recent: "Giao dịch gần đây",
+    recent: "Khoản chi gần đây",
+    recentShare: (amount: string) => `phần bạn ${amount}`,
     empty: "Chưa có giao dịch nào",
     greeting: (name: string) => (name ? `Xin chào, ${name}` : "Xin chào"),
     bannerUpParts: (percent: number) => ({

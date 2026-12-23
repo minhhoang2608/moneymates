@@ -84,9 +84,9 @@ export default function TripRecapScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {state.status === "loading" ? (
           <View testID="trip-recap-skeleton" style={styles.skeleton}>
-            <Skeleton height={150} radius={20} color={colors.divider} />
-            <Skeleton height={180} radius={radii.card} color={colors.divider} />
-            <Skeleton height={90} radius={radii.card} color={colors.divider} />
+            <Skeleton height={150} radius={20} />
+            <Skeleton height={180} radius={radii.card} />
+            <Skeleton height={90} radius={radii.card} />
           </View>
         ) : null}
         {state.status === "ready" ? <TripRecapImage recap={state.recap} /> : null}

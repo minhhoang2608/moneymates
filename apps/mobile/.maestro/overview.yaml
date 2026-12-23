@@ -62,6 +62,8 @@ appId: com.moneymates.app
     direction: DOWN
     timeout: 10000
     centerElement: true
+- assertVisible: "phần bạn .*"
+- takeScreenshot: Main
 - tapOn:
     id: "overview-open-.*"
 - assertVisible:
