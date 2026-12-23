@@ -1,10 +1,11 @@
-# Tổng quan has Nhập tay / Voice / Chụp bill buttons that open the same screens as the "+" menu.
+# Home has Nhập tay / Voice / Chụp bill buttons that open the same screens as the "+" menu.
 appId: com.moneymates.app
 ---
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "Tổng quan"
+    visible:
+      id: "screen-overview"
     timeout: 30000
 - assertVisible:
     id: "overview-entry-manual"

@@ -1,4 +1,4 @@
-# Ghi vào: create group Đà Lạt -> Tổng quan + -> Ghi vào defaults to Đà Lạt and the sheet has no Cá nhân -> pick Đà Lạt -> save -> group total; reopening defaults to Đà Lạt.
+# Ghi vào: create group Đà Lạt -> Home + -> Ghi vào defaults to Đà Lạt and the sheet has no Cá nhân -> pick Đà Lạt -> save -> group total; reopening defaults to Đà Lạt.
 appId: com.moneymates.app
 ---
 - launchApp:
@@ -47,7 +47,12 @@ appId: com.moneymates.app
     id: "bottom-bar-plus"
 - tapOn:
     id: "plus-menu-manual"
-- assertVisible: "Đà Lạt ›"
+- scrollUntilVisible:
+    element:
+      id: "target-line"
+- extendedWaitUntil:
+    visible: "Đà Lạt ›"
+    timeout: 10000
 - tapOn:
     id: "target-line"
 - assertNotVisible: "Cá nhân"

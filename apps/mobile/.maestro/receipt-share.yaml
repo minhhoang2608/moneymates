@@ -3,7 +3,8 @@
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
-- assertVisible: "Tổng quan"
+- assertVisible:
+    id: "screen-overview"
 - runFlow: subflows/create-group.yaml
 - tapOn:
     id: "e2e-share-receipt"

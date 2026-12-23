@@ -83,11 +83,16 @@ appId: com.moneymates.app
 - assertVisible:
     id: "screen-group-summary"
 - assertVisible: "An trả Tôi 300.000đ"
+- scrollUntilVisible:
+    element:
+      id: "settle-item-.*"
 - tapOn:
     text: "QR"
     index: 0
-- assertVisible:
-    id: "qr-popup-code"
+- extendedWaitUntil:
+    visible:
+      id: "qr-popup-code"
+    timeout: 10000
 - assertVisible: "300.000đ"
 - assertVisible: "Nội dung: Da Lat An"
 - tapOn:
