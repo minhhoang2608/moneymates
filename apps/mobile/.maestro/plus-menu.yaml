@@ -1,4 +1,4 @@
-# "+" menu: opens from the bottom bar, each item opens its screen, × closes it.
+# "+" menu: opens from the bottom bar, each item opens its screen, × and Back close it.
 appId: com.moneymates.app
 ---
 - launchApp:
@@ -60,3 +60,10 @@ appId: com.moneymates.app
 - tapOn:
     id: "bottom-bar-plus"
 - assertNotVisible: "Nhập tay"
+- tapOn:
+    id: "bottom-bar-plus"
+- assertVisible: "Nhập tay"
+- back
+- assertNotVisible: "Nhập tay"
+- assertVisible:
+    id: "screen-overview"
