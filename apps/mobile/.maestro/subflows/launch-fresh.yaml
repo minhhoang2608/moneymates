@@ -1,4 +1,4 @@
-# Fresh launch helper: clears state, dismisses a system "isn't responding" dialog and waits for Tổng quan.
+# Fresh launch helper: clears state, dismisses a system "isn't responding" dialog and waits for Home.
 # The launch is retried because the emulator sometimes kills the new process right after a clear-state
 # start and leaves a blank screen (#498).
 appId: com.moneymates.app

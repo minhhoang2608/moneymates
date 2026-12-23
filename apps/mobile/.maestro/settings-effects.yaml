@@ -2,7 +2,8 @@
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
-- assertVisible: "Tổng quan"
+- assertVisible:
+    id: "screen-overview"
 - tapOn:
     id: "bottom-tab-profile"
 - tapOn:

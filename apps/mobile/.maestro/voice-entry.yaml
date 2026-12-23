@@ -1,11 +1,12 @@
-# Voice entry flow (E2E mode, fixture recognizer): create a group, Tổng quan Voice button -> hold mic -> use result -> save into it.
+# Voice entry flow (E2E mode, fixture recognizer): create a group, Home Voice button -> hold mic -> use result -> save into it.
 # The fixture sentence is "ăn phở 50 nghìn" (e2e/fixtures/voice.json); no microphone and no network.
 appId: com.moneymates.app
 ---
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "Tổng quan"
+    visible:
+      id: "screen-overview"
     timeout: 30000
 - runFlow: subflows/create-group.yaml
 - tapOn:

@@ -1,4 +1,4 @@
-# Onboarding: 4 steps from a fresh install, relaunch stays on Tổng quan, then re-run from Hồ sơ.
+# Onboarding: 4 steps from a fresh install, relaunch stays on Home, then re-run from Hồ sơ.
 # E2E builds skip onboarding by default; the launch URL override turns it on (read from the initial URL).
 appId: com.moneymates.app
 ---

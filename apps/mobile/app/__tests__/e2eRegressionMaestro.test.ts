@@ -82,3 +82,35 @@ describe("e2e regression maestro flows (#474)", () => {
     expect(src.indexOf('id: "screen-pay-confirm"')).toBeLessThan(src.indexOf('id: "pay-category-more"'));
   });
 });
+
+describe("e2e regression maestro flows (#611)", () => {
+  it("no flow asserts the removed Tổng quan label", () => {
+    const files: string[] = [];
+    const walk = (d: string) => {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (p.endsWith(".yaml")) files.push(p);
+      }
+    };
+    walk(dir);
+    for (const f of files) {
+      expect(fs.readFileSync(f, "utf8")).not.toMatch(/visible:\s*"Tổng quan"/);
+    }
+  });
+
+  it("target-line scrolls to target-line before the first Đà Lạt › check", () => {
+    const src = read("target-line");
+    const scroll = src.indexOf('id: "target-line"');
+    expect(scroll).toBeGreaterThan(-1);
+    expect(scroll).toBeLessThan(src.indexOf('"Đà Lạt ›"'));
+  });
+
+  it("settlement waits for qr-popup-code after tapping QR", () => {
+    const src = read("settlement");
+    const tap = src.indexOf('text: "QR"');
+    const wait = src.indexOf("extendedWaitUntil", tap);
+    expect(wait).toBeGreaterThan(tap);
+    expect(src.indexOf('id: "qr-popup-code"', wait)).toBeGreaterThan(wait);
+  });
+});

@@ -5,7 +5,8 @@ appId: com.moneymates.app
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "Tổng quan"
+    visible:
+      id: "screen-overview"
     timeout: 30000
 - runFlow: subflows/create-group.yaml
 - tapOn:
