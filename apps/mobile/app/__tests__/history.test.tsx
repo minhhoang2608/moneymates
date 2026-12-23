@@ -9,7 +9,7 @@ import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-li
 import { createGroupExpenseRepository, createGroupRepository, createTransactionRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
-import { catId } from "@/testing/repoTestUtils";
+import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 
 jest.mock("expo-status-bar", () => ({
   ...jest.requireActual("expo-status-bar"),
@@ -114,7 +114,7 @@ describe("Lịch sử screen", () => {
     expect(screen.getByText("Hôm nay, 22/11")).toBeTruthy();
   });
 
-  it("AC2: Tháng 11 + Ăn uống + Chi shows only the match; clearing shows all", async () => {
+  it("AC2: Tháng 11 + Ăn uống shows only the match; clearing shows all", async () => {
     await add(40_000, "2026-11-10T03:00:00Z", { note: "match" });
     await add(70_000, "2026-11-11T03:00:00Z", { note: "other cat", cat: "Di chuyển" });
     await add(5_000_000, "2026-11-12T03:00:00Z", { note: "income", type: "income" });
@@ -125,7 +125,6 @@ describe("Lịch sử screen", () => {
     expect(screen.queryByText("october")).toBeNull();
     await fireEvent.press(screen.getByTestId("history-chip-category"));
     await fireEvent.press(await screen.findByTestId(`history-pick-category-${catId("Ăn uống")}`));
-    await fireEvent.press(screen.getByTestId("history-chip-type")); // → Chi
     await waitFor(() => expect(screen.queryByText("other cat")).toBeNull());
     expect(screen.getByText("match")).toBeTruthy();
     expect(screen.queryByText("income")).toBeNull();
@@ -134,6 +133,30 @@ describe("Lịch sử screen", () => {
     expect(screen.getByText("other cat")).toBeTruthy();
     expect(screen.queryByText("income")).toBeNull();
     expect(screen.queryByTestId("history-clear-filters")).toBeNull();
+  });
+
+  it("AC1: no Nguồn tiền or Chi / Thu chip, no Thu in the day header, income category not listed", async () => {
+    await add(55_000, "2026-11-22T03:00:00Z", { note: "cà phê" });
+    await add(25_000_000, "2026-11-22T04:00:00Z", { type: "income", note: "lương" });
+    await renderHistory();
+    await screen.findByText("−55.000đ");
+    expect(screen.queryByTestId("history-chip-source")).toBeNull();
+    expect(screen.queryByTestId("history-chip-type")).toBeNull();
+    expect(screen.queryByText(/Nguồn tiền/)).toBeNull();
+    expect(screen.queryByText(/Chi \/ Thu/)).toBeNull();
+    expect(screen.queryByText(/Thu /)).toBeNull();
+    await fireEvent.press(screen.getByTestId("history-chip-category"));
+    await screen.findByTestId(`history-pick-category-${catId("Ăn uống")}`);
+    expect(screen.queryByTestId(`history-pick-category-${catId("Lương", "income")}`)).toBeNull();
+  });
+
+  it("AC4: hidden personal, income and money-source rows do not crash the screen and are not deleted", async () => {
+    const db = global.__HISTORY_TEST_DB__ as unknown as AnyDb;
+    await seedHiddenRows(db);
+    const before = await countLiveRows(db);
+    await renderHistory();
+    await screen.findByTestId("history-empty");
+    expect(await countLiveRows(db)).toEqual(before);
   });
 
   it("AC3: search 'phở' (any case) keeps only phở bò", async () => {

@@ -36,11 +36,7 @@ export default function TransactionDetailScreen() {
   useFocusEffect(
     useCallback(() => {
       let alive = true;
-      Promise.all([
-        transactions.getById(String(id)),
-        categories.listByKind("expense"),
-        categories.listByKind("income"),
-      ]).then(async ([txn, exp, inc]) => {
+      Promise.all([transactions.getById(String(id)), categories.listByKind("expense")]).then(async ([txn, exp]) => {
         let split: GroupSplitView | null = null;
         if (txn?.group_id) {
           try {
@@ -51,7 +47,7 @@ export default function TransactionDetailScreen() {
           }
         }
         if (!alive) return;
-        const cat = [...exp, ...inc].find((c) => c.id === txn?.category_id);
+        const cat = exp.find((c) => c.id === txn?.category_id);
         setData({ txn, categoryName: cat?.name ?? "", split });
       });
       return () => {
@@ -78,7 +74,7 @@ export default function TransactionDetailScreen() {
   const split = data?.split ?? null;
   const qr = qrDetails(txn?.qr_data);
   const title = txn ? txn.note || data?.categoryName || "" : "";
-  const sourceLabel = txn ? (vi.history.sources[txn.source] ?? txn.money_source) : "";
+  const sourceLabel = txn ? (vi.history.sources[txn.source] ?? "") : "";
 
   return (
     <View style={styles.root} testID="screen-transaction-detail">
@@ -139,7 +135,6 @@ export default function TransactionDetailScreen() {
             <View style={styles.card}>
               <Row label={vi.detail.category} value={data?.categoryName ?? ""} testID="detail-category" />
               <Row label={vi.detail.time} value={formatDetailDateTime(txn.occurred_at)} testID="detail-time" />
-              <Row label={vi.detail.moneySource} value={txn.money_source} testID="detail-money-source" />
               <Row
                 label={vi.detail.entryMethod}
                 value={qr ? `${sourceLabel} · ${qr.bank}` : sourceLabel}

@@ -7,9 +7,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { PressableScale } from "@/components/PressableScale";
 
 import { DefaultBankSuggestion } from "@/components/settings/DefaultBankSuggestion";
-import { MoneySourceSection } from "@/components/settings/MoneySourceSection";
 import { useRepositories } from "@/db/RepositoriesProvider";
-import type { MoneySourceRow } from "@/db/repositories/moneySourceRepository";
 import { useEnabledPayApps } from "@/hooks/useEnabledPayApps";
 import { vi } from "@/i18n/vi";
 import { getAppLockAuth } from "@/lib/appLock/auth";
@@ -23,9 +21,8 @@ export default function SettingsScreen() {
   const payApps = usePayApps();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { moneySources, preferences, appSettings, bankAccounts, handOffMemory } = useRepositories();
+  const { preferences, appSettings, bankAccounts, handOffMemory } = useRepositories();
   const { enabled, reorder, reload } = useEnabledPayApps();
-  const [sources, setSources] = useState<MoneySourceRow[]>([]);
   const [currency, setCurrency] = useState("VND");
   const [alertOn, setAlertOn] = useState(true);
   const [lockOn, setLockOn] = useState(false);
@@ -76,8 +73,7 @@ export default function SettingsScreen() {
       let alive = true;
       void reload().catch(() => {});
       (async () => {
-        const [s, c, a, l, avail, rec, accounts, dis, mode] = await Promise.all([
-          moneySources.listSources(),
+        const [c, a, l, avail, rec, accounts, dis, mode] = await Promise.all([
           preferences.getDefaultCurrency(),
           preferences.getAlertOverLastMonth(),
           preferences.getAppLockEnabled(),
@@ -90,7 +86,6 @@ export default function SettingsScreen() {
           preferences.getNonAutofillMode(),
         ]);
         if (!alive) return;
-        setSources(s);
         setCurrency(c);
         setAlertOn(a);
         setLockOn(l);
@@ -103,7 +98,7 @@ export default function SettingsScreen() {
       return () => {
         alive = false;
       };
-    }, [reload, moneySources, preferences, appSettings, bankAccounts, handOffMemory]),
+    }, [reload, preferences, appSettings, bankAccounts, handOffMemory]),
   );
 
   const suggestedId = suggestDefaultApp({ order: enabled, recent, accountBins, dismissed });
@@ -169,20 +164,7 @@ export default function SettingsScreen() {
           {vi.settings.general}
         </Text>
         <View style={styles.card}>
-          <View style={styles.divider}>
-            <MoneySourceSection
-              sources={sources}
-              onAdd={async (name, kind) => {
-                await moneySources.addSource(name, kind);
-                setSources(await moneySources.listSources());
-              }}
-              onDelete={async (id) => {
-                await moneySources.deleteSource(id);
-                setSources(await moneySources.listSources());
-              }}
-            />
-          </View>
-          <View style={[styles.row, styles.divider]} testID="settings-currency">
+          <View style={styles.row} testID="settings-currency">
             <Text style={styles.label}>{vi.settings.currency}</Text>
             <Text style={styles.value}>{currency}</Text>
           </View>

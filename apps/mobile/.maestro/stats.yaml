@@ -1,4 +1,4 @@
-# Stats flow: add a 50k expense -> open Thống kê from the overview -> total + category row -> Thu/Chi -> previous month is empty.
+# Stats flow: add a 50k expense -> open Thống kê from the overview -> total + category row (no Thu/Chi switch) -> previous month is empty.
 appId: com.moneymates.app
 ---
 - launchApp:
@@ -29,10 +29,8 @@ appId: com.moneymates.app
     id: "stats-total"
     text: "50.000đ"
 - assertVisible: "Ăn uống"
-- tapOn:
+- assertNotVisible:
     id: "stats-kind-income"
-- tapOn:
-    id: "stats-kind-expense"
 - tapOn:
     id: "stats-month-button"
 - tapOn:

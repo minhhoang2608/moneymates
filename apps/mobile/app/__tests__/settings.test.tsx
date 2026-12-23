@@ -15,7 +15,7 @@ import {
 } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
-import { catId } from "@/testing/repoTestUtils";
+import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
 jest.mock("@/db/DatabaseProvider", () => ({
@@ -78,56 +78,20 @@ describe("Cài đặt screen", () => {
     await waitFor(() => expect(screen.getByText("5 đang bật ›")).toBeTruthy());
   });
 
-  it("AC2: adds a money source with a kind; empty name is rejected", async () => {
+  it("AC3: nothing mentions money sources", async () => {
     await open();
-    await fireEvent.press(screen.getByTestId("settings-sources-row"));
-    await fireEvent.press(await screen.findByTestId("settings-source-add"));
-    expect(await screen.findByTestId("settings-source-error")).toBeTruthy();
-    await fireEvent.changeText(screen.getByTestId("settings-source-name"), "Visa");
-    await fireEvent.press(screen.getByTestId("settings-source-kind-card"));
-    await fireEvent.press(screen.getByTestId("settings-source-add"));
-    expect(await screen.findByText("Visa")).toBeTruthy();
-    const rows = await createMoneySourceRepository(fresh()).listSources();
-    const visa = rows.filter((r) => r.name === "Visa");
-    expect(visa).toHaveLength(1);
-    expect(visa[0].kind).toBe("card");
+    expect(screen.queryByText(/Nguồn tiền/)).toBeNull();
+    expect(screen.queryByTestId("settings-sources-row")).toBeNull();
+    expect(screen.queryByTestId("settings-source-add")).toBeNull();
   });
 
-  it("AC3: deleting a source keeps transactions untouched", async () => {
-    const src = await createMoneySourceRepository(fresh()).addSource("Visa", "card");
-    const tx = await createTransactionRepository(fresh()).create({
-      type: "expense",
-      amount: 50000,
-      category_id: catId("Ăn uống"),
-      occurred_at: "2026-01-02T03:00:00Z",
-      money_source: "Visa",
-    });
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  it("AC4: hidden money-source, income and personal rows do not crash Cài đặt and are not deleted", async () => {
+    const db = fresh();
+    await seedHiddenRows(db);
+    const before = await countLiveRows(db);
     await open();
-    await fireEvent.press(screen.getByTestId("settings-sources-row"));
-    await fireEvent.press(await screen.findByTestId(`settings-source-delete-${src.id}`));
-    expect(alert).toHaveBeenCalledTimes(1);
-    const buttons = alert.mock.calls[0][2]!;
-    expect(screen.getByTestId(`settings-source-${src.id}`)).toBeTruthy();
-    await act(async () => {
-      await buttons.find((b) => b.text === "Xóa")!.onPress!();
-    });
-    await waitFor(() => expect(screen.queryByTestId(`settings-source-${src.id}`)).toBeNull());
-    const after = await createTransactionRepository(fresh()).getById(tx.id);
-    expect(after!.money_source).toBe("Visa");
-    expect(after!.updated_at).toBe(tx.updated_at);
-    alert.mockRestore();
-  });
-
-  it("AC3: cancel keeps the source", async () => {
-    const src = await createMoneySourceRepository(fresh()).addSource("Visa", "card");
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    await open();
-    await fireEvent.press(screen.getByTestId("settings-sources-row"));
-    await fireEvent.press(await screen.findByTestId(`settings-source-delete-${src.id}`));
-    expect(alert.mock.calls[0][2]!.find((b) => b.text === "Hủy")).toBeTruthy();
-    expect(screen.getByTestId(`settings-source-${src.id}`)).toBeTruthy();
-    alert.mockRestore();
+    expect(screen.queryByText(/Nguồn tiền/)).toBeNull();
+    expect(await countLiveRows(fresh())).toEqual(before);
   });
 
   it("AC6: footer shows the app version", async () => {

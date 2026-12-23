@@ -22,7 +22,7 @@ export function HistoryRow({
   hasReceipt?: boolean;
 }) {
   const title = txn.note || categoryName;
-  const source = vi.history.sources[txn.source] ?? txn.money_source;
+  const source = vi.history.sources[txn.source] ?? "";
   return (
     <View style={styles.row} testID={`history-row-${txn.id}`}>
       <View style={styles.badge}>

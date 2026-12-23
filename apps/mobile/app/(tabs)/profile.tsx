@@ -32,17 +32,16 @@ export default function ProfileScreen() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const [p, accs, expense, income] = await Promise.all([
+      const [p, accs, expense] = await Promise.all([
         profile.getProfile(),
         bankAccounts.listAccounts(),
         categories.listByKind("expense"),
-        categories.listByKind("income"),
       ]);
       if (!active) return;
       setName(p.display_name);
       setAvatarUri(p.avatar_uri);
       setAccounts(accs);
-      setCategoryCount(expense.length + income.length);
+      setCategoryCount(expense.length);
     })();
     return () => {
       active = false;
