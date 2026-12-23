@@ -1,0 +1,56 @@
+# Expense edit: add an expense -> Lịch sử swipe -> Sửa -> change the amount -> Lưu lại -> new amount; Sửa -> Xoá -> confirm -> Hoàn tác.
+appId: com.moneymates.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 30000
+- runFlow: subflows/create-group.yaml
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-manual"
+- tapOn:
+    id: "amount-input"
+- inputText: "120k"
+- tapOn:
+    id: "amount-continue"
+- tapOn: "Ăn uống"
+- tapOn:
+    id: "save-button"
+- tapOn:
+    id: "bottom-tab-history"
+- assertVisible:
+    id: "screen-history"
+- swipe:
+    from:
+      id: "history-row-.*"
+    direction: LEFT
+- tapOn:
+    id: "history-edit-.*"
+- assertVisible: "Sửa khoản chi"
+- tapOn:
+    id: "amount-input"
+- eraseText: 10
+- inputText: "150k"
+- tapOn:
+    id: "amount-continue"
+- tapOn:
+    id: "save-button"
+- assertVisible: "−150.000đ"
+- swipe:
+    from:
+      id: "history-row-.*"
+    direction: LEFT
+- tapOn:
+    id: "history-edit-.*"
+- tapOn:
+    id: "delete-button"
+- tapOn:
+    id: "expense-delete-popup-confirm"
+- assertNotVisible: "−150.000đ"
+- tapOn:
+    id: "app-toast-action"
+- assertVisible: "−150.000đ"

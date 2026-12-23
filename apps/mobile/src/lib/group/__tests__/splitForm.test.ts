@@ -1,6 +1,14 @@
 import { formatVnd } from "@/lib/money";
 
-import { EQUAL_SPLIT, percentText, splitProblem, toggleSplitMember, typeSplitValue, viewSplit } from "../splitForm";
+import {
+  EQUAL_SPLIT,
+  percentText,
+  splitFromStored,
+  splitProblem,
+  toggleSplitMember,
+  typeSplitValue,
+  viewSplit,
+} from "../splitForm";
 
 const IDS = ["a", "b", "c"];
 const amounts = (v: ReturnType<typeof viewSplit>) => v.draft.preview.map((s) => s.amount);
@@ -70,6 +78,47 @@ describe("viewSplit: Phần trăm", () => {
     expect(problem("40")).toBe("Còn thiếu 10%");
     expect(problem("52,5")).toBe("Dư 2,5%");
     expect(problem("50")).toBeNull();
+  });
+});
+
+describe("splitFromStored (#556)", () => {
+  it("equal: members without a share stay out and the shares follow a new amount", () => {
+    const form = splitFromStored(
+      "equal",
+      [
+        { memberId: "a", amount: 50, value: null },
+        { memberId: "c", amount: 50, value: null },
+      ],
+      IDS,
+    );
+    expect(form).toEqual({ ...EQUAL_SPLIT, unticked: ["b"] });
+    expect(amounts(viewSplit(form, IDS, 300_001))).toEqual([150_001, 150_000]);
+  });
+
+  it("amount: keeps the stored amounts, so a new total no longer matches", () => {
+    const form = splitFromStored(
+      "amount",
+      [
+        { memberId: "a", amount: 500_000, value: 500_000 },
+        { memberId: "b", amount: 300_000, value: 300_000 },
+      ],
+      IDS,
+    );
+    expect(amounts(viewSplit(form, IDS, 800_000))).toEqual([500_000, 300_000]);
+    expect(splitProblem(viewSplit(form, IDS, 900_000).draft)).toBe("Còn thiếu 100.000đ");
+  });
+
+  it("percent: basis points survive the round trip through the text fields", () => {
+    const form = splitFromStored(
+      "percent",
+      [
+        { memberId: "a", amount: 0, value: 3_334 },
+        { memberId: "b", amount: 0, value: 3_333 },
+        { memberId: "c", amount: 0, value: 3_333 },
+      ],
+      IDS,
+    );
+    expect(viewSplit(form, IDS, 1_000_000).draft.shares.map((s) => s.bp)).toEqual([3_334, 3_333, 3_333]);
   });
 });
 

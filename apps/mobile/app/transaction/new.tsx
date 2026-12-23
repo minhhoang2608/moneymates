@@ -1,7 +1,9 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 
 import { AddExpenseSheet } from "@/components/addExpense/AddExpenseSheet";
 import { TransactionForm } from "@/components/transaction/TransactionForm";
+import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
 import { billDateToLocal } from "@/lib/bill/billResult";
 import { isLocalDate, localDateToDate } from "@/lib/stats/dayPopup";
@@ -24,6 +26,22 @@ function receiptDate(iso: string | undefined): Date {
   return Number.isNaN(d.getTime()) ? new Date() : d;
 }
 
+/** Edit: a group expense opens the shared sheet; a legacy personal row keeps the old form. */
+function EditExpenseRoute({ transactionId, onClose }: { transactionId: string; onClose: () => void }) {
+  const { transactions } = useRepositories();
+  const [kind, setKind] = useState<"loading" | "group" | "legacy">("loading");
+  useEffect(() => {
+    let alive = true;
+    transactions.getById(transactionId).then((row) => alive && setKind(row && row.group_id ? "group" : "legacy"));
+    return () => {
+      alive = false;
+    };
+  }, [transactions, transactionId]);
+  if (kind === "loading") return null;
+  if (kind === "group") return <AddExpenseSheet expenseId={transactionId} onClose={onClose} />;
+  return <TransactionForm transactionId={transactionId} onClose={onClose} source="manual" />;
+}
+
 export default function NewTransactionScreen() {
   const router = useRouter();
   const p = useLocalSearchParams<Params>();
@@ -34,6 +52,9 @@ export default function NewTransactionScreen() {
   const aiError = p.aiError && p.aiError in vi.apiErrors ? (p.aiError as keyof typeof vi.apiErrors) : null;
   const prefilled = voice || bill || receipt;
   const groupId = p.groupId;
+  if (p.transactionId && !prefilled) {
+    return <EditExpenseRoute transactionId={p.transactionId} onClose={() => router.back()} />;
+  }
   if (!prefilled && !p.transactionId) {
     return (
       <AddExpenseSheet

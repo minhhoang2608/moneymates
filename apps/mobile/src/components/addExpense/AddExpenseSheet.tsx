@@ -9,17 +9,19 @@ import { PressableScale } from "@/components/PressableScale";
 import { GroupCardPicker } from "@/components/target/GroupCardPicker";
 import { useTargetDefault } from "@/components/target/useTargetDefault";
 import { DateTimeField } from "@/components/transaction/DateTimeField";
+import { useExpenseDelete } from "@/components/expense/useExpenseDelete";
 import { useRepositories } from "@/db/RepositoriesProvider";
-import type { CategoryRow, GroupMember } from "@/db/repositories";
+import type { CategoryRow, GroupMember, TransactionRow } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import { suggestCategory } from "@/lib/category";
-import { EQUAL_SPLIT, splitProblem, viewSplit } from "@/lib/group/splitForm";
+import { EQUAL_SPLIT, splitFromStored, splitProblem, viewSplit } from "@/lib/group/splitForm";
 import { interpretPadInput } from "@/lib/money";
 import { durations, useReduceMotion } from "@/lib/motion";
 import { haptics } from "@/lib/haptics";
-import type { Clock } from "@/lib/target";
+import { isGroupEnded, systemClock, type Clock, type Target } from "@/lib/target";
 import { buildGroupExpenseInput, validateForm } from "@/lib/transaction/form";
 import { useAddExpenseDraft } from "@/stores/addExpenseDraft";
+import { useExpenseChanges } from "@/stores/expenseChanges";
 import { useToast } from "@/stores/toast";
 import { fontFamily, fontSize, radii } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
@@ -37,6 +39,8 @@ const OFFSCREEN = 700;
 const NO_MEMBERS: GroupMember[] = [];
 
 type Props = {
+  /** Edit mode: opens this group expense prefilled (no mode switcher, Xoá + Lưu lại footer). */
+  expenseId?: string;
   groupId?: string;
   /** Where "Thời gian" starts, for example the day picked on the Home calendar; the current time by default. */
   startAt?: Date;
@@ -46,17 +50,21 @@ type Props = {
   clock?: Clock;
 };
 
-/** "Thêm chi tiêu" bottom sheet: group card, mode switcher and the Nhập tay form. */
-export function AddExpenseSheet({ groupId, startAt, onClose, onVoice, onBill, clock }: Props) {
+/** "Thêm chi tiêu" / "Sửa khoản chi" bottom sheet: group card, mode switcher (add only) and the Nhập tay form. */
+export function AddExpenseSheet({ expenseId, groupId, startAt, onClose, onVoice, onBill, clock }: Props) {
   // Fresh draft every time the sheet opens: reset synchronously, before the first render reads the store.
   useState(() => useAddExpenseDraft.getState().reset());
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
-  const { categories, groups, groupExpenses } = useRepositories();
+  const { categories, groups, groupExpenses, transactions } = useRepositories();
+  const isEdit = !!expenseId;
+  // Edit mode is locked to the expense's group (the repository can't move an expense between groups).
+  const [edit, setEdit] = useState<{ row: TransactionRow; target: Extract<Target, { kind: "group" }> } | null>(null);
+  const [editMissing, setEditMissing] = useState(false);
   const targetState = useTargetDefault({ fromGroupId: groupId, clock });
-  const { target } = targetState;
+  const target: Target = edit?.target ?? targetState.target;
   const targetGroupId = target.kind === "group" ? target.groupId : undefined;
 
   const mode = useAddExpenseDraft((s) => s.mode);
@@ -82,6 +90,43 @@ export function AddExpenseSheet({ groupId, startAt, onClose, onVoice, onBill, cl
   const occurredAt = occurredAtDraft ?? startTime;
 
   useEffect(() => {
+    if (!expenseId) return;
+    let alive = true;
+    (async () => {
+      const row = await transactions.getById(expenseId);
+      if (!row?.group_id) throw new Error("not a group expense");
+      const [group, shares] = await Promise.all([groups.getGroup(row.group_id), groupExpenses.getShares(expenseId)]);
+      if (!alive) return;
+      useAddExpenseDraft.getState().loadForEdit({
+        amountText: String(row.amount),
+        amountVnd: row.amount,
+        name: row.note,
+        categoryId: row.category_id,
+        categoryTouched: true,
+        payerMemberId: row.paid_by_member_id,
+        occurredAt: new Date(row.occurred_at),
+        split: splitFromStored(
+          row.split_mode ?? "equal",
+          shares.map((x) => ({ memberId: x.member_id, amount: x.amount, value: x.value })),
+          group.members.map((m) => m.id),
+        ),
+      });
+      const ended = isGroupEnded(group, (clock ?? systemClock)());
+      setEdit({ row, target: { kind: "group", groupId: group.id, name: group.name, icon: group.icon, ended } });
+    })().catch(() => alive && setEditMissing(true));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expenseId, transactions, groups, groupExpenses]);
+
+  // Deleted meanwhile: nothing to edit.
+  useEffect(() => {
+    if (editMissing) onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editMissing]);
+
+  useEffect(() => {
     let alive = true;
     categories.listByKind("expense").then((rows) => alive && setList(rows));
     return () => {
@@ -104,7 +149,7 @@ export function AddExpenseSheet({ groupId, startAt, onClose, onVoice, onBill, cl
     return hit ? (list.find((c) => c.name === hit.name)?.id ?? null) : null;
   }, [name, list]);
   const fallbackId = useMemo(() => list.find((c) => c.name === "Khác")?.id ?? null, [list]);
-  const effectiveCategoryId = categoryTouched ? categoryId : (suggestedId ?? categoryId ?? fallbackId);
+  const effectiveCategoryId = categoryTouched ? (categoryId ?? fallbackId) : (suggestedId ?? categoryId ?? fallbackId);
 
   const payerId =
     members.find((m) => m.id === payerMemberId)?.id ?? (members.find((m) => m.isMe) ?? members[0])?.id ?? null;
@@ -115,6 +160,8 @@ export function AddExpenseSheet({ groupId, startAt, onClose, onVoice, onBill, cl
   );
   const { draft } = splitView;
   const canSave = !!targetGroupId && !!payerId && draft.ok;
+
+  const { request: requestDelete, popup: deletePopup } = useExpenseDelete({ onDeleted: () => onClose() });
 
   const setAmountText = (t: string) => {
     setField("amountText", t);
@@ -150,6 +197,21 @@ export function AddExpenseSheet({ groupId, startAt, onClose, onVoice, onBill, cl
     haptics.light();
     setError(null);
     try {
+      if (isEdit && expenseId) {
+        await groupExpenses.updateGroupExpense(expenseId, {
+          amount: result.input.amount,
+          categoryId: result.input.category_id,
+          note: result.input.note,
+          occurredAt: result.input.occurred_at,
+          payerMemberId: payerId,
+          splitMode: split.mode,
+          shares: draft.shares,
+        });
+        useExpenseChanges.getState().bump();
+        useToast.getState().show(vi.addExpense.updated);
+        onClose();
+        return;
+      }
       await groupExpenses.createGroupExpense(
         buildGroupExpenseInput(
           { ...result.input, group_id: targetGroupId },
@@ -166,7 +228,7 @@ export function AddExpenseSheet({ groupId, startAt, onClose, onVoice, onBill, cl
     else onClose();
   };
 
-  if (!targetState.loaded) return null;
+  if (!targetState.loaded || (isEdit && !edit)) return null;
 
   return (
     <View style={styles.root} testID="add-expense-sheet">
@@ -178,7 +240,7 @@ export function AddExpenseSheet({ groupId, startAt, onClose, onVoice, onBill, cl
         <View style={[styles.header, { paddingTop: 16 }]}>
           <GradientFill id="add-expense-grad" />
           <View style={styles.titleRow}>
-            <Text style={styles.title}>{vi.addExpense.title}</Text>
+            <Text style={styles.title}>{isEdit ? vi.addExpense.editTitle : vi.addExpense.title}</Text>
             <PressableScale
               testID="close-button"
               accessibilityRole="button"
@@ -189,7 +251,7 @@ export function AddExpenseSheet({ groupId, startAt, onClose, onVoice, onBill, cl
               <CloseIcon color={colors.onPrimary} size={20} />
             </PressableScale>
           </View>
-          <ModeSwitcher mode={mode} onChange={(m) => useAddExpenseDraft.getState().setMode(m)} />
+          {isEdit ? null : <ModeSwitcher mode={mode} onChange={(m) => useAddExpenseDraft.getState().setMode(m)} />}
         </View>
 
         <View style={styles.groupCard}>
@@ -204,6 +266,7 @@ export function AddExpenseSheet({ groupId, startAt, onClose, onVoice, onBill, cl
             lastUsedByGroup={targetState.lastUsedByGroup}
             memberCounts={targetState.memberCounts}
             now={targetState.now}
+            disabled={isEdit}
           />
         </View>
 
@@ -245,15 +308,35 @@ export function AddExpenseSheet({ groupId, startAt, onClose, onVoice, onBill, cl
         ) : null}
         {mode === "manual" && !padOpen ? (
           <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-            <PressableScale
-              testID="save-another-button"
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !canSave }}
-              onPress={() => save(true)}
-              style={[styles.secondary, !canSave && styles.disabled]}
-            >
-              <Text style={styles.secondaryText}>{vi.addExpense.saveAnother}</Text>
-            </PressableScale>
+            {isEdit ? (
+              <PressableScale
+                testID="delete-button"
+                accessibilityRole="button"
+                onPress={() => {
+                  if (!edit) return;
+                  void requestDelete({
+                    id: edit.row.id,
+                    group_id: edit.row.group_id,
+                    title:
+                      name.trim() || list.find((c) => c.id === effectiveCategoryId)?.name || vi.addExpense.editTitle,
+                    amount: edit.row.amount,
+                  });
+                }}
+                style={styles.danger}
+              >
+                <Text style={styles.dangerText}>{vi.addExpense.delete}</Text>
+              </PressableScale>
+            ) : (
+              <PressableScale
+                testID="save-another-button"
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !canSave }}
+                onPress={() => save(true)}
+                style={[styles.secondary, !canSave && styles.disabled]}
+              >
+                <Text style={styles.secondaryText}>{vi.addExpense.saveAnother}</Text>
+              </PressableScale>
+            )}
             <PressableScale
               testID="save-button"
               accessibilityRole="button"
@@ -261,7 +344,9 @@ export function AddExpenseSheet({ groupId, startAt, onClose, onVoice, onBill, cl
               onPress={() => save(false)}
               style={[styles.primary, !canSave && styles.disabled]}
             >
-              <Text style={styles.primaryText}>{targetGroupId ? vi.addExpense.save : vi.txn.pickGroupToContinue}</Text>
+              <Text style={styles.primaryText}>
+                {isEdit ? vi.addExpense.saveEdit : targetGroupId ? vi.addExpense.save : vi.txn.pickGroupToContinue}
+              </Text>
             </PressableScale>
           </View>
         ) : null}
@@ -275,6 +360,7 @@ export function AddExpenseSheet({ groupId, startAt, onClose, onVoice, onBill, cl
         onChange={(next) => setField("split", next)}
         onClose={() => setSplitOpen(false)}
       />
+      {deletePopup}
       {timeOpen ? (
         <DateTimeField
           value={occurredAt}
@@ -329,5 +415,15 @@ const makeStyles = ({ colors }: Theme) =>
       justifyContent: "center",
     },
     secondaryText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.primary },
+    danger: {
+      flex: 1,
+      height: 52,
+      borderRadius: radii.button,
+      borderWidth: 1.5,
+      borderColor: colors.danger,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    dangerText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.danger },
     disabled: { opacity: 0.5 },
   });
