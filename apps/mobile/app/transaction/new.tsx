@@ -38,6 +38,7 @@ export default function NewTransactionScreen() {
     return (
       <AddExpenseSheet
         groupId={groupId}
+        startAt={isLocalDate(p.date) ? localDateToDate(p.date) : undefined}
         onClose={() => router.back()}
         onVoice={(g) => router.replace({ pathname: "/voice", params: g ? { groupId: g } : {} })}
         onBill={(g) => router.replace({ pathname: "/bill", params: g ? { groupId: g } : {} })}
@@ -60,15 +61,7 @@ export default function NewTransactionScreen() {
               ...(bill ? { occurredAt: billDateToLocal(p.date, new Date()), photoUri: p.attachmentUri || null } : {}),
               ...(receipt ? { occurredAt: receiptDate(p.date), photoUri: p.attachmentUri || null } : {}),
             }
-          : !p.transactionId && isLocalDate(p.date)
-            ? {
-                amountVnd: null,
-                note: "",
-                categoryId: null,
-                payerMemberId: null,
-                occurredAt: localDateToDate(p.date),
-              }
-            : undefined
+          : undefined
       }
       onVoice={
         groupId && !prefilled && !p.transactionId
