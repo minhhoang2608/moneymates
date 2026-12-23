@@ -7,9 +7,10 @@ import {
   createGroupExpenseRepository,
   createGroupRepository,
   createProfileRepository,
+  createSettlementRepository,
   createTransactionRepository,
 } from "../repositories";
-import { expenseShares, transactions } from "../schema";
+import { expenseShares, groupMembers, groups, settlementPayments, transactions } from "../schema";
 import type { AnyDb } from "../seed";
 import { openTestDb } from "../testing/testDb";
 
@@ -341,5 +342,73 @@ describe("group expense repository", () => {
     expect(rows.map((r) => r.id)).toEqual([recent.id, old.id]);
     expect(rows.map((r) => r.share_count)).toEqual([2, 3]);
     expect(await s.exp.listGroupExpenses(other.id)).toHaveLength(1);
+  });
+});
+
+describe("softDeleteExpense / restoreExpense", () => {
+  it("excludes the expense while deleted and restores it exactly", async () => {
+    const s = await setup();
+    const t = await s.exp.createGroupExpense({
+      ...base,
+      groupId: s.g.id,
+      amount: 900000,
+      payerMemberId: s.me,
+      splitMode: "equal",
+      shares: [{ memberId: s.me }, { memberId: s.an }, { memberId: s.binh }],
+    });
+    const settle = createSettlementRepository(s.db as unknown as AnyDb);
+    await settle.markPaid(s.g.id, s.an, 100000);
+    const payments = () => (s.db as unknown as AnyDb).select().from(settlementPayments).all();
+    const paymentsBefore = payments();
+    const sharesBefore = await s.exp.getShares(t.id);
+    const summaryBefore = await settle.getGroupSummary(s.g.id);
+
+    await s.exp.softDeleteExpense(t.id);
+    const raw = s.db.select().from(transactions).where(eq(transactions.id, t.id)).all()[0];
+    expect(raw.deleted_at).not.toBeNull();
+    expect(raw.updated_at >= t.updated_at).toBe(true);
+    expect(await s.exp.groupTotal(s.g.id)).toBe(0);
+    expect(await s.exp.myShareByMonth("2026-11")).toBe(0);
+    expect(await s.exp.listGroupExpenses(s.g.id)).toEqual([]);
+    expect(payments()).toEqual(paymentsBefore);
+    expect(await code(s.exp.softDeleteExpense(t.id))).toBe("not_group_expense");
+
+    await s.exp.restoreExpense(t.id);
+    expect(await s.exp.groupTotal(s.g.id)).toBe(900000);
+    expect((await s.exp.listGroupExpenses(s.g.id)).length).toBe(1);
+    expect(await s.exp.getShares(t.id)).toEqual(sharesBefore);
+    expect(await settle.getGroupSummary(s.g.id)).toEqual(summaryBefore);
+    expect(payments()).toEqual(paymentsBefore);
+    expect(await code(s.exp.restoreExpense(t.id))).toBe("not_found");
+  });
+
+  it("soft-deletes groups and members with updated_at bumped", async () => {
+    const s = await setup();
+    const d = s.db;
+    await s.groups.removeMember(s.an);
+    const m = d.select().from(groupMembers).where(eq(groupMembers.id, s.an)).all()[0];
+    expect(m.deleted_at).not.toBeNull();
+    expect(m.updated_at >= m.created_at).toBe(true);
+    await s.groups.deleteGroup(s.g.id);
+    const g = d.select().from(groups).where(eq(groups.id, s.g.id)).all()[0];
+    expect(g.deleted_at).not.toBeNull();
+    expect(await s.groups.listGroups()).toEqual([]);
+  });
+
+  it("getGroupState returns live members, expenses with ids and payments", async () => {
+    const s = await setup();
+    const t = await s.exp.createGroupExpense({
+      ...base,
+      groupId: s.g.id,
+      amount: 900000,
+      payerMemberId: s.me,
+      splitMode: "equal",
+      shares: [{ memberId: s.me }, { memberId: s.an }, { memberId: s.binh }],
+    });
+    const st = await createSettlementRepository(s.db as unknown as AnyDb).getGroupState(s.g.id);
+    expect(st.members[0].isMe).toBe(true);
+    expect(st.members.map((m) => m.name).slice(1)).toEqual(["An", "Bình"]);
+    expect(st.expenses.map((e) => e.id)).toEqual([t.id]);
+    expect(st.payments).toEqual([]);
   });
 });

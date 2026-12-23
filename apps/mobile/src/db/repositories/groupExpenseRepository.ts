@@ -307,6 +307,21 @@ export function createGroupExpenseRepository(db: AnyDb) {
       return rows[0];
     },
 
+    /** Soft-deletes a live group expense. Shares and settlement payments stay untouched, so restore is exact. */
+    async softDeleteExpense(id: string): Promise<void> {
+      await requireGroupExpense(id);
+      const now = nowUtc();
+      await db.update(transactions).set({ deleted_at: now, updated_at: now }).where(eq(transactions.id, id));
+    },
+
+    /** Undo of `softDeleteExpense`. Throws `not_found` when the row is not a deleted group expense. */
+    async restoreExpense(id: string): Promise<void> {
+      const rows = await db.select().from(transactions).where(eq(transactions.id, id));
+      const row = rows[0];
+      if (!row || !row.group_id || !row.split_mode || !row.deleted_at) throw new GroupError("not_found");
+      await db.update(transactions).set({ deleted_at: null, updated_at: nowUtc() }).where(eq(transactions.id, id));
+    },
+
     /** Live shares of an expense, Tôi first then member order. */
     getShares,
 
