@@ -195,6 +195,22 @@ describe("who shares (#712)", () => {
     expect(run("taxi 100k chia cho Bình, Chi và Dũng").kind).toBe("needs_form");
   });
 
+  it("splits between the members named after mỗi", () => {
+    const r = run("An trả lẩu 60k mỗi Bình và Chi");
+    expect(r.kind).toBe("ready");
+    if (r.kind === "ready") expect(r.draft.split.memberIds).toEqual([binh, chi]);
+  });
+
+  it("does not read mỗi người or mới as a share clause", () => {
+    for (const t of ["ăn trưa mỗi người 50k", "taxi mới ra 100k"]) {
+      const r = run(t);
+      expect(r.kind).toBe("ready");
+      if (r.kind !== "ready") continue;
+      expect(r.draft.split.memberIds).toHaveLength(4);
+      expect(r.draft.name).not.toBe("");
+    }
+  });
+
   it("keeps the equal split for everyone when nobody is named", () => {
     for (const t of ["Chi trả cà phê 60k", "phở 50k", "Tôi chỉ ăn phở 50k"]) {
       const r = run(t);

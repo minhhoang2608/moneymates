@@ -238,6 +238,8 @@ function findShareClause(
       if (hits.length === 1) ids.push(hits[0].id);
       else unresolved.push(text);
     }
+    // "mỗi người", "mới": a non-"chia" marker only counts when it names me or a member.
+    if (shadow[at] !== "chia" && ids.length === 0) continue;
     return { start: at, len: end - at, ids, unresolved };
   }
   return null;
