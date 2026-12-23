@@ -3,17 +3,20 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import {
   createGroupExpenseRepository,
+  createCategoryRepository,
   createGroupRepository,
   createMoneySourceRepository,
   createTransactionRepository,
 } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
-import { lightColors } from "@/theme/tokens";
+import { darkColors, lightColors, tokensFor } from "@/theme/tokens";
+import { categoryTileColors } from "@/lib/category/palette";
+import { useThemeStore } from "@/stores/theme";
 import { generateVietQr } from "@/lib/vietqr";
 import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 
@@ -54,7 +57,10 @@ beforeEach(() => {
   file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mm-detail-")), "test.db");
   global.__DETAIL_TEST_DB__ = openTestDb(file).db;
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  useThemeStore.setState({ preference: "auto", hydrated: false });
+});
 
 const repo = () => createTransactionRepository(global.__DETAIL_TEST_DB__ as unknown as AnyDb);
 const reopened = () => createTransactionRepository(openTestDb(file).db as unknown as AnyDb);
@@ -149,8 +155,37 @@ describe("Chi tiết khoản chi screen", () => {
     expect(screen.getByTestId("detail-tile")).toHaveStyle({ width: 56, height: 56, borderRadius: 16 });
     expect(screen.getByTestId("detail-amount")).toHaveStyle({ color: lightColors.text });
     expect(screen.getByTestId("detail-delete")).toHaveStyle({ borderColor: lightColors.dangerBorder });
+    expect(screen.getByText("Xoá khoản chi")).toHaveStyle({ color: lightColors.danger });
     expect(screen.getByTestId("detail-source").props.children).toBe("Nhập tay");
     expect(screen.getByTestId("detail-photo")).toBeTruthy();
+  });
+
+  it("AC1: tile shows the category initials in the category colours", async () => {
+    const t = await add(50_000, "2026-11-21T07:02:00Z", { note: "phở bò" });
+    await open(t.id);
+    const cat = (
+      await createCategoryRepository(global.__DETAIL_TEST_DB__ as unknown as AnyDb).listByKind("expense")
+    ).find((c) => c.name === "Ăn uống")!;
+    const pair = categoryTileColors(cat.color, tokensFor("light"));
+    const tile = screen.getByTestId("detail-tile");
+    expect(tile).toHaveStyle({ backgroundColor: pair.bg });
+    const label = cat.icon || "Ăn uống".slice(0, 2).toLocaleUpperCase("vi");
+    expect(screen.getByText(label)).toHaveStyle({ color: pair.fg });
+  });
+
+  it("AC1: dark theme uses dark text for the amount and the dark delete border and label", async () => {
+    useThemeStore.setState({ preference: "dark", hydrated: true });
+    const t = await add(50_000, "2026-11-21T07:02:00Z", { note: "phở bò" });
+    await open(t.id);
+    expect(screen.getByTestId("detail-amount")).toHaveStyle({ color: darkColors.text });
+    expect(screen.getByTestId("detail-delete")).toHaveStyle({ borderColor: darkColors.dangerBorder });
+    expect(screen.getByText("Xoá khoản chi")).toHaveStyle({ color: darkColors.danger });
+    const cat = (
+      await createCategoryRepository(global.__DETAIL_TEST_DB__ as unknown as AnyDb).listByKind("expense")
+    ).find((c) => c.name === "Ăn uống")!;
+    expect(screen.getByTestId("detail-tile")).toHaveStyle({
+      backgroundColor: categoryTileColors(cat.color, tokensFor("dark")).bg,
+    });
   });
 
   it("AC4: Overview recent row opens the detail", async () => {
@@ -261,6 +296,18 @@ describe("Chi tiết khoản chi screen", () => {
       expect(screen.getByTestId("detail-payer").props.children).toBe("An");
       expect(screen.getByTestId("detail-split-mode").props.children).toBe("Chia đều · 3 người");
       expect(screen.getByText("Chia tiền")).toBeTruthy();
+      expect(screen.queryByText("Ghi chú")).toBeNull();
+      const order = screen.getAllByTestId(/^detail-(title|amount|group-badge)$/).map((n) => n.props.testID);
+      expect(order).toEqual(["detail-title", "detail-amount", "detail-group-badge"]);
+      // Người chi sits in the facts card (with Danh mục), not in the Chia tiền card
+      const facts = (id: string) => within(screen.getByTestId(id));
+      const factsCard = screen.getByTestId("detail-payer").parent!.parent!;
+      expect(within(factsCard).getByTestId("detail-category")).toBeTruthy();
+      expect(within(factsCard).queryByTestId("detail-split")).toBeNull();
+      expect(facts("detail-split").queryByTestId("detail-payer")).toBeNull();
+      // one row per member in the Chia tiền card
+      for (const id of [me, an, binh]) expect(facts("detail-split").getByTestId(`detail-share-${id}`)).toBeTruthy();
+      expect(facts("detail-split").queryAllByTestId(/^detail-share-/)).toHaveLength(3);
       // 1.000.000 / 3: remainder goes to the first share (Tôi)
       expect(screen.getByTestId(`detail-share-${me}`).props.children).toBe("333.334đ");
       expect(screen.getByTestId(`detail-share-${an}`).props.children).toBe("333.333đ");

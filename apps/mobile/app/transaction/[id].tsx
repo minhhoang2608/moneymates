@@ -141,7 +141,7 @@ export default function TransactionDetailScreen() {
               {split ? (
                 <View style={styles.groupBadge}>
                   <Text style={styles.groupBadgeText} testID="detail-group-badge">
-                    {vi.detail.groupBadge(split.groupName)}
+                    {split.groupName}
                   </Text>
                 </View>
               ) : null}
