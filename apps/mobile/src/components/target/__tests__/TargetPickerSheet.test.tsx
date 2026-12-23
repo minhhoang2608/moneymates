@@ -67,6 +67,16 @@ describe("TargetPickerSheet", () => {
   });
 });
 
+describe("TargetPickerSheet v1.1 layout", () => {
+  it("has the new title, hint and the create row above the sections", async () => {
+    await setup();
+    expect(screen.getByText("Ghi vào nhóm nào?")).toBeTruthy();
+    expect(screen.getByText("Tạo nhóm mới")).toBeTruthy();
+    expect(screen.getByText("Mặc định là nhóm ghi gần nhất. Nhóm đã kết thúc không tự được chọn.")).toBeTruthy();
+    expect(screen.getByText("Nhóm · dùng gần nhất trước")).toBeTruthy();
+  });
+});
+
 describe("TargetPickerSheet Tạo nhóm", () => {
   it("shows an empty state and a create button with no groups; the button closes and opens /group/edit", async () => {
     const onClose = jest.fn();

@@ -184,7 +184,7 @@ export function TransactionForm({
   const categoryName = allCategories.find((c) => c.id === effectiveCategoryId)?.name;
 
   const changeTarget = (t: Target) => {
-    targetState.setTarget(t);
+    targetState.choose(t);
     if (t.kind === "group") setCategoryId(null);
   };
 
