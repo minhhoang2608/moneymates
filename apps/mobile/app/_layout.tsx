@@ -17,6 +17,8 @@ import { statusBarStyleFor } from "@/theme/statusBar";
 
 import { AnimatedSplash } from "@/components/splash/AnimatedSplash";
 import { BottomBarHost } from "@/components/BottomBarHost";
+import { MateButtonHost } from "@/components/mate/MateButtonHost";
+import { MatePopup } from "@/components/mate/MatePopup";
 import { Toast } from "@/components/Toast";
 import { AppLockGate } from "@/components/appLock/AppLockGate";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
@@ -29,8 +31,10 @@ import { useQrLeftoverSweep } from "@/lib/qrImage/useQrLeftoverSweep";
 import { setCurrentPath } from "@/lib/receipt/currentPath";
 import { stackScreenOptions, useReduceMotion } from "@/lib/motion";
 import { isE2E } from "@/e2e/isE2E";
+import { registerE2eMateHandler } from "@/e2e/mateHandler";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
+if (isE2E()) registerE2eMateHandler();
 
 function StatusBarSync() {
   const pathname = usePathname();
@@ -108,6 +112,8 @@ export default function RootLayout() {
                 <ThemedStack reduceMotion={reduceMotion} />
               </View>
               <BottomBarHost />
+              <MateButtonHost />
+              <MatePopup />
               <HandOffReturnWatcher />
               <Toast />
               <ReceiptShareHandler />
