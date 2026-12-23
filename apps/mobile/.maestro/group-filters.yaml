@@ -1,0 +1,78 @@
+# Group page filters: two expenses (Tôi pays Ăn uống, An pays Di chuyển) -> search narrows the list -> An chip -> Tất cả.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- runFlow: subflows/create-group.yaml
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "group-card-.*"
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-manual"
+- tapOn:
+    id: "amount-input"
+- tapOn:
+    id: "pad-key-3"
+- tapOn:
+    id: "pad-key-000"
+- tapOn:
+    id: "amount-continue"
+- tapOn: "Ăn uống"
+- tapOn:
+    id: "save-button"
+- assertVisible:
+    id: "screen-group-detail"
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-manual"
+- tapOn:
+    id: "payer-.*"
+    index: 1
+- tapOn:
+    id: "amount-input"
+- tapOn:
+    id: "pad-key-6"
+- tapOn:
+    id: "pad-key-000"
+- tapOn:
+    id: "amount-continue"
+- tapOn: "Di chuyển"
+- tapOn:
+    id: "save-button"
+- assertVisible:
+    id: "screen-group-detail"
+- assertVisible:
+    id: "group-to-collect"
+- assertVisible: "Chạm để xem chi tiết. Vuốt sang trái để sửa hoặc xoá."
+- assertVisible: "Ăn uống"
+- assertVisible: "Di chuyển"
+# Search by the category name of an expense without a note.
+- tapOn:
+    id: "group-search"
+- inputText: "di chuyển"
+- extendedWaitUntil:
+    notVisible: "Ăn uống"
+    timeout: 5000
+- assertVisible: "Di chuyển"
+- eraseText: 20
+- extendedWaitUntil:
+    visible: "Ăn uống"
+    timeout: 5000
+- hideKeyboard
+# One payer chip.
+- tapOn:
+    id: "group-chip-.*"
+    index: 2
+- extendedWaitUntil:
+    notVisible: "Ăn uống"
+    timeout: 5000
+- assertVisible: "Di chuyển"
+- tapOn:
+    id: "group-chip-all"
+- extendedWaitUntil:
+    visible: "Ăn uống"
+    timeout: 5000
+- assertVisible: "Di chuyển"

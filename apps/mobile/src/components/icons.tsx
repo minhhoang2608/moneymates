@@ -187,3 +187,16 @@ export const ChevronDownIcon = (p: IconProps) => (
     <Path d="M6 9l6 6 6-6" />
   </Base>
 );
+
+export const SearchIcon = (p: IconProps) => (
+  <Base {...p}>
+    <Circle cx="11" cy="11" r="7" />
+    <Path d="m20 20-3.5-3.5" />
+  </Base>
+);
+
+export const ChartIcon = (p: IconProps) => (
+  <Base {...p}>
+    <Path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+  </Base>
+);

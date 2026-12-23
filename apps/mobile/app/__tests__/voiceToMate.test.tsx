@@ -50,11 +50,12 @@ beforeEach(() => {
 });
 afterAll(() => setSpeechRecognizer(null));
 
-/** Group screen -> Thêm chi tiêu -> Voice -> the sentence -> Gửi. */
+/** Group screen -> "+" -> Nhập tay -> Voice -> the sentence -> Gửi. */
 async function sendByVoice(sentence: string) {
   const g = await createGroupRepository(db()).createGroup({ name: "Đà Lạt", members: ["An"] });
   await renderRouter("./app", { initialUrl: `/group/${g.id}` });
-  await fireEvent.press(await screen.findByTestId("group-add-expense", {}, { timeout: 5000 }));
+  await fireEvent.press(await screen.findByTestId("bottom-bar-plus", {}, { timeout: 5000 }));
+  await fireEvent.press(screen.getByTestId("plus-menu-manual"));
   await fireEvent.press(await screen.findByTestId("entry-mode-voice"));
   await waitFor(() => expect(handlers).not.toBeNull());
   await act(() => handlers!.onText(sentence));

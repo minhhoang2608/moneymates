@@ -23,3 +23,10 @@ export const ARC_ITEMS: readonly ArcItem[] = [
 export function arcDelay(index: number, reduceMotion: boolean): number {
   return reduceMotion ? 0 : index * PLUS_STAGGER_MS;
 }
+
+/** The group id when the open screen is a group's detail page (`/group/<id>`), else null. */
+export function groupIdFromPath(pathname: string | null | undefined): string | null {
+  const m = /^\/group\/([^/]+)$/.exec(pathname ?? "");
+  if (!m || ["edit", "summary", "recap", "share-summary", "new"].includes(m[1])) return null;
+  return decodeURIComponent(m[1]);
+}

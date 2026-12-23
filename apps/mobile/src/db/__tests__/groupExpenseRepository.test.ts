@@ -412,3 +412,58 @@ describe("softDeleteExpense / restoreExpense", () => {
     expect(st.payments).toEqual([]);
   });
 });
+
+describe("listGroupExpenses filters (#710)", () => {
+  const move = DEFAULT_CATEGORIES.find((c) => c.name === "Di chuyển")!.id;
+  async function seed() {
+    const t = await setup();
+    const add = (amount: number, payer: string, extra: { note?: string; categoryId?: string; at: string }) =>
+      t.exp.createGroupExpense({
+        groupId: t.g.id,
+        amount,
+        payerMemberId: payer,
+        splitMode: "equal",
+        shares: [{ memberId: t.me }, { memberId: t.an }],
+        occurredAt: extra.at,
+        note: extra.note,
+        categoryId: extra.categoryId ?? food,
+      });
+    await add(100000, t.me, { note: "Lẩu Gà", at: "2026-11-20T08:00:00Z" });
+    await add(200000, t.an, { note: "Cà phê", at: "2026-11-21T08:00:00Z" });
+    await add(300000, t.an, { categoryId: move, at: "2026-11-22T08:00:00Z" });
+    return t;
+  }
+
+  it("keeps one payer", async () => {
+    const { exp, g, an } = await seed();
+    expect(amounts(await exp.listGroupExpenses(g.id, undefined, { payerMemberId: an }))).toEqual([300000, 200000]);
+  });
+
+  it("searches the note case-insensitively, with Vietnamese letters", async () => {
+    const { exp, g } = await seed();
+    expect(amounts(await exp.listGroupExpenses(g.id, undefined, { search: "lẩu" }))).toEqual([100000]);
+    expect(amounts(await exp.listGroupExpenses(g.id, undefined, { search: " CÀ PHÊ " }))).toEqual([200000]);
+  });
+
+  it("falls back to the category name when the note is empty", async () => {
+    const { exp, g } = await seed();
+    expect(amounts(await exp.listGroupExpenses(g.id, undefined, { search: "di chuyển" }))).toEqual([300000]);
+  });
+
+  it("returns nothing without a match, and everything for a blank search", async () => {
+    const { exp, g } = await seed();
+    expect(await exp.listGroupExpenses(g.id, undefined, { search: "xyz" })).toEqual([]);
+    expect(await exp.listGroupExpenses(g.id, undefined, { search: "  " })).toHaveLength(3);
+  });
+
+  it("combines payer and search, and pages the filtered list", async () => {
+    const { exp, g, an, me } = await seed();
+    expect(amounts(await exp.listGroupExpenses(g.id, undefined, { payerMemberId: an, search: "cà" }))).toEqual([
+      200000,
+    ]);
+    expect(await exp.listGroupExpenses(g.id, undefined, { payerMemberId: me, search: "lẩu gà cà" })).toEqual([]);
+    expect(amounts(await exp.listGroupExpenses(g.id, { offset: 1, limit: 5 }, { payerMemberId: an }))).toEqual([
+      200000,
+    ]);
+  });
+});

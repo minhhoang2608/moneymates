@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
 import { BackHandler, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from "react-native-reanimated";
@@ -13,7 +13,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 import { PressableScale } from "./PressableScale";
 import { MicIcon, CameraIcon, PencilIcon, QrIcon } from "./icons";
-import { ARC_ITEMS, arcDelay, type ArcItem } from "./plusMenuMotion";
+import { ARC_ITEMS, arcDelay, groupIdFromPath, type ArcItem } from "./plusMenuMotion";
 
 const ICONS = { manual: PencilIcon, voice: MicIcon, bill: CameraIcon, scan: QrIcon } as const;
 const SPRING = { damping: 14, stiffness: 180, mass: 0.8 };
@@ -86,6 +86,7 @@ function ArcButton({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { pastels } = useTheme();
   const busy = useRef(false);
   const p = useSharedValue(0);
@@ -115,7 +116,10 @@ function ArcButton({
       haptics.light();
       onClose();
       if (item.key === "scan") await ensurePermission("camera");
-      router.push(item.route);
+      // Opened on a group's page, the expense lands in that group.
+      const groupId = item.key === "scan" ? null : groupIdFromPath(pathname);
+      if (groupId) router.push({ pathname: item.route, params: { groupId } });
+      else router.push(item.route);
     } finally {
       busy.current = false;
     }

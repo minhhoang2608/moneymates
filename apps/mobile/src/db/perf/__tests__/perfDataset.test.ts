@@ -1,7 +1,7 @@
 import { PERF_DATA_SIZE } from "@/lib/perf/targets";
 import { monthKeyOf } from "@/lib/stats/monthKey";
 
-import { createGroupRepository, createSettlementRepository } from "../../repositories";
+import { createGroupExpenseRepository, createGroupRepository, createSettlementRepository } from "../../repositories";
 import type { AnyDb } from "../../seed";
 import { openTestDb } from "../../testing/testDb";
 import { buildPerfDataset, PERF_END_MONTH } from "../perfDataset";
@@ -74,5 +74,21 @@ describe("seedPerfData", () => {
     expect(items.some((i) => i.fullyPaid)).toBe(true);
     expect(items.some((i) => !i.fullyPaid && i.paidAmount > 0)).toBe(true);
     expect(items.some((i) => i.paidAmount === 0)).toBe(true);
+  });
+
+  it("filters a group's expenses and sums payer chips quickly (#710 AC2, < 300 ms)", async () => {
+    const { db } = await seeded();
+    const groups = await createGroupRepository(db).listGroups();
+    const exp = createGroupExpenseRepository(db);
+    const group = groups.reduce((a, b) => (b.total > a.total ? b : a));
+    const payer = (await exp.spentInGroupBy(group.id, "payer"))[0].key;
+    const started = performance.now();
+    const [page] = await Promise.all([
+      exp.listGroupExpenses(group.id, { offset: 0, limit: 30 }, { payerMemberId: payer, search: "a" }),
+      exp.spentInGroup(group.id),
+      exp.spentInGroupBy(group.id, "payer"),
+    ]);
+    expect(performance.now() - started).toBeLessThan(300);
+    expect(page.every((r) => r.paid_by_member_id === payer)).toBe(true);
   });
 });
