@@ -14,17 +14,8 @@ appId: com.moneymates.app
     id: "amount-input"
 - inputText: "1000000"
 - tapOn:
-    id: "amount-preview"
-- waitForAnimationToEnd
-- scrollUntilVisible:
-    element:
-      id: "category-row"
-- tapOn:
-    id: "category-row"
+    id: "amount-continue"
 - tapOn: "Ăn uống"
-- scrollUntilVisible:
-    element:
-      id: "save-button"
 - tapOn:
     id: "save-button"
 - assertVisible:
@@ -32,7 +23,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "bottom-tab-home"
 - tapOn:
-    text: ".*phần của bạn.*"
+    text: "Ngày .*phần của bạn.*"
 - assertVisible:
     id: "day-sheet"
 - assertVisible:

@@ -7,18 +7,21 @@ appId: com.moneymates.app
     visible:
       id: "screen-overview"
     timeout: 30000
+- runFlow: subflows/create-group.yaml
 - tapOn:
-    id: "overview-add-button"
+    id: "bottom-bar-plus"
 - tapOn:
-    id: "entry-menu-manual"
+    id: "plus-menu-manual"
 - tapOn:
     id: "amount-input"
 - inputText: "50k"
-- hideKeyboard
+- tapOn:
+    id: "amount-continue"
+- tapOn: "Ăn uống"
 - tapOn:
     id: "save-button"
 - tapOn:
-    id: "tab-history"
+    id: "bottom-tab-history"
 - assertVisible:
     id: "screen-history"
 - assertVisible: "−50.000đ"
