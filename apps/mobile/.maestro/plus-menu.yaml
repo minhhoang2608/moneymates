@@ -1,0 +1,61 @@
+# "+" menu: opens from the bottom bar, each item opens its screen, × closes it.
+appId: com.moneymates.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Tổng quan"
+    timeout: 30000
+- tapOn:
+    id: "bottom-bar-plus"
+- assertVisible: "Nhập tay"
+- assertVisible: "Voice"
+- assertVisible: "Chụp bill"
+- assertVisible: "Quét QR"
+- tapOn:
+    id: "plus-menu-manual"
+- assertVisible:
+    id: "amount-input"
+- back
+- extendedWaitUntil:
+    visible:
+      id: "bottom-bar-plus"
+    timeout: 10000
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-voice"
+- assertVisible:
+    id: "screen-voice"
+- back
+- extendedWaitUntil:
+    visible:
+      id: "bottom-bar-plus"
+    timeout: 10000
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-bill"
+- assertVisible:
+    id: "screen-bill"
+- back
+- extendedWaitUntil:
+    visible:
+      id: "bottom-bar-plus"
+    timeout: 10000
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-scan"
+- assertVisible:
+    id: "screen-scan"
+- back
+- extendedWaitUntil:
+    visible:
+      id: "bottom-bar-plus"
+    timeout: 10000
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "bottom-bar-plus"
+- assertNotVisible: "Nhập tay"

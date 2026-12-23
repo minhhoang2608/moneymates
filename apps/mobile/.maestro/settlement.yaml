@@ -3,7 +3,7 @@ appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
 - tapOn:
-    id: "tab-profile"
+    id: "bottom-tab-profile"
 - tapOn:
     id: "row-bank-accounts"
 - tapOn:
@@ -24,9 +24,9 @@ appId: com.moneymates.app
 - tapOn:
     id: "bank-accounts-back"
 - assertVisible:
-    id: "tab-groups"
+    id: "bottom-tab-groups"
 - tapOn:
-    id: "tab-groups"
+    id: "bottom-tab-groups"
 - tapOn:
     id: "group-empty-create"
 - tapOn:

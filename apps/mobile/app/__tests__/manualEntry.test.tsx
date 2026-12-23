@@ -25,8 +25,8 @@ beforeEach(async () => {
 describe("manual entry flow (mirrors .maestro/manual-entry.yaml)", () => {
   it("AC1/AC6: + → Nhập tay → 50k Ăn uống → saved (into a group)", async () => {
     await renderRouter("./app", { initialUrl: "/" });
-    await fireEvent.press(screen.getByTestId("overview-add-button"));
-    await fireEvent.press(await screen.findByTestId("entry-menu-manual"));
+    await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
+    await fireEvent.press(await screen.findByTestId("plus-menu-manual"));
     expect(await screen.findByTestId("transaction-form")).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId("amount-input"), "50k");
     await fireEvent.press(screen.getByTestId("category-row"));
@@ -44,8 +44,8 @@ describe("manual entry flow (mirrors .maestro/manual-entry.yaml)", () => {
     }) as unknown as typeof fetch;
     try {
       await renderRouter("./app", { initialUrl: "/" });
-      await fireEvent.press(screen.getByTestId("overview-add-button"));
-      await fireEvent.press(await screen.findByTestId("entry-menu-manual"));
+      await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
+      await fireEvent.press(await screen.findByTestId("plus-menu-manual"));
       await fireEvent.changeText(await screen.findByTestId("amount-input"), "50k");
       await fireEvent.press(screen.getByTestId("category-row"));
       await fireEvent.press(await screen.findByTestId(`category-item-${catId("Ăn uống")}`));
@@ -66,8 +66,8 @@ describe("manual entry flow (mirrors .maestro/manual-entry.yaml)", () => {
     })) as unknown as typeof fetch;
     try {
       await renderRouter("./app", { initialUrl: "/" });
-      await fireEvent.press(screen.getByTestId("overview-add-button"));
-      await fireEvent.press(await screen.findByTestId("entry-menu-manual"));
+      await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
+      await fireEvent.press(await screen.findByTestId("plus-menu-manual"));
       await fireEvent.changeText(await screen.findByTestId("amount-input"), "50k");
       await fireEvent.press(screen.getByTestId("category-row"));
       await fireEvent.press(await screen.findByTestId(`category-item-${catId("Ăn uống")}`));
@@ -78,11 +78,5 @@ describe("manual entry flow (mirrors .maestro/manual-entry.yaml)", () => {
     } finally {
       global.fetch = original;
     }
-  });
-
-  it("long-pressing the QR tab does not open the entry menu", async () => {
-    await renderRouter("./app", { initialUrl: "/" });
-    await fireEvent(screen.getByTestId("tab-qr"), "longPress");
-    expect(screen.queryByTestId("entry-menu-manual")).toBeNull();
   });
 });

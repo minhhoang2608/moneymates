@@ -7,6 +7,7 @@ import {
   useFonts,
 } from "@expo-google-fonts/inter";
 import { Stack, usePathname } from "expo-router";
+import { View } from "react-native";
 import { setStatusBarStyle } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
@@ -15,6 +16,7 @@ import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 import { statusBarStyleFor } from "@/theme/statusBar";
 
 import { AnimatedSplash } from "@/components/splash/AnimatedSplash";
+import { BottomBarHost } from "@/components/BottomBarHost";
 import { Toast } from "@/components/Toast";
 import { AppLockGate } from "@/components/appLock/AppLockGate";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
@@ -102,7 +104,10 @@ export default function RootLayout() {
             <QrLeftoverSweep />
             <OnboardingGate />
             <AppLockGate>
-              <ThemedStack reduceMotion={reduceMotion} />
+              <View style={{ flex: 1 }}>
+                <ThemedStack reduceMotion={reduceMotion} />
+              </View>
+              <BottomBarHost />
               <HandOffReturnWatcher />
               <Toast />
               <ReceiptShareHandler />

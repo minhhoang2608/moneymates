@@ -7,9 +7,9 @@ appId: com.moneymates.app
     visible: "Tổng quan"
     timeout: 30000
 - tapOn:
-    id: "overview-add-button"
+    id: "bottom-bar-plus"
 - tapOn:
-    id: "entry-menu-manual"
+    id: "plus-menu-manual"
 - tapOn:
     id: "amount-input"
 - inputText: "50k"
@@ -20,7 +20,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "save-button"
 - tapOn:
-    id: "tab-history"
+    id: "bottom-tab-history"
 - assertVisible:
     id: "screen-history"
 - assertVisible: "−50.000đ"

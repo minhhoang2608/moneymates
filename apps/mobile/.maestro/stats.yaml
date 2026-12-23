@@ -7,9 +7,9 @@ appId: com.moneymates.app
     visible: "Tổng quan"
     timeout: 30000
 - tapOn:
-    id: "overview-add-button"
+    id: "bottom-bar-plus"
 - tapOn:
-    id: "entry-menu-manual"
+    id: "plus-menu-manual"
 - tapOn:
     id: "amount-input"
 - inputText: "50k"

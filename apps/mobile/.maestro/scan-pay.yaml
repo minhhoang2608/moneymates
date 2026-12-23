@@ -5,7 +5,9 @@ appId: com.moneymates.app
 - assertVisible: "Tổng quan"
 - runFlow: subflows/create-group.yaml
 - tapOn:
-    id: "tab-qr"
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-scan"
 - tapOn:
     id: "scan-e2e-feed"
 - extendedWaitUntil:
@@ -28,7 +30,7 @@ appId: com.moneymates.app
     timeout: 10000
 - assertNotVisible: "Đã thanh toán xong chưa?"
 - tapOn:
-    id: "tab-history"
+    id: "bottom-tab-history"
 - assertVisible:
     id: "screen-history"
 - assertVisible: "−55.000đ"

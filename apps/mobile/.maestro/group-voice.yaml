@@ -4,7 +4,7 @@ appId: com.moneymates.app
 - launchApp:
     clearState: true
 - tapOn:
-    id: "tab-groups"
+    id: "bottom-tab-groups"
 - tapOn:
     id: "group-empty-create"
 - tapOn:

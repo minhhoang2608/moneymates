@@ -3,7 +3,7 @@ appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
 - tapOn:
-    id: "tab-groups"
+    id: "bottom-tab-groups"
 - tapOn:
     id: "group-empty-create"
 - tapOn:

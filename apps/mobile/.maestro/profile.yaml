@@ -3,7 +3,7 @@ appId: com.moneymates.app
 - launchApp:
     clearState: true
 - tapOn:
-    id: "tab-profile"
+    id: "bottom-tab-profile"
 - assertVisible:
     id: "screen-profile"
 - tapOn:

@@ -2,7 +2,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { AddFab, FAB_CLEARANCE } from "@/components/AddFab";
 import { PressableScale } from "@/components/PressableScale";
 
 import { pickAvatar } from "@/components/AvatarPicker";
@@ -197,7 +196,6 @@ export default function ProfileScreen() {
           ))}
         </View>
       </ScrollView>
-      <AddFab testID="profile-add-button" />
     </View>
   );
 }
@@ -209,7 +207,7 @@ const makeStyles = ({ colors }: Theme) =>
     content: {
       padding: layout.screenPadding,
       gap: 16,
-      paddingBottom: Math.max(layout.tabBarHeight + 24, FAB_CLEARANCE),
+      paddingBottom: layout.bottomBarClearance,
     },
     title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
     card: {

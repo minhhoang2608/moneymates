@@ -3,7 +3,6 @@ import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { AddFab, FAB_CLEARANCE } from "@/components/AddFab";
 import { PressableScale } from "@/components/PressableScale";
 import { SkeletonList } from "@/components/Skeleton";
 import { Avatar } from "@/components/group/Avatar";
@@ -103,7 +102,6 @@ export default function GroupsScreen() {
           );
         })}
       </ScrollView>
-      <AddFab testID="groups-add-button" />
     </View>
   );
 }
@@ -127,7 +125,7 @@ const makeStyles = ({ colors }: Theme) =>
       justifyContent: "center",
     },
     createText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.onPrimary },
-    body: { padding: layout.screenPadding, gap: 16, paddingBottom: Math.max(layout.tabBarHeight + 24, FAB_CLEARANCE) },
+    body: { padding: layout.screenPadding, gap: 16, paddingBottom: layout.bottomBarClearance },
     empty: { alignItems: "center", gap: 16, paddingTop: 48 },
     emptyText: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
     card: { backgroundColor: colors.surface, borderRadius: radii.profileCard, padding: 16, gap: 12 },

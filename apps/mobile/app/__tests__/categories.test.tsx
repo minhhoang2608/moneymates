@@ -135,8 +135,8 @@ describe("Danh mục screen", () => {
   it("AC3b: the transaction form picker lists the custom category", async () => {
     const cf = await repo().create({ name: "Cà phê", kind: "expense", icon: "CF", color: "#6B4423" });
     await renderRouter("./app", { initialUrl: "/" });
-    await fireEvent.press(await screen.findByTestId("overview-add-button"));
-    await fireEvent.press(await screen.findByTestId("entry-menu-manual"));
+    await fireEvent.press(await screen.findByTestId("bottom-bar-plus"));
+    await fireEvent.press(await screen.findByTestId("plus-menu-manual"));
     await fireEvent.press(await screen.findByTestId("category-row"));
     expect(await screen.findByTestId(`category-item-${cf.id}`)).toBeTruthy();
   });
@@ -154,7 +154,7 @@ describe("Danh mục screen", () => {
     alert.mockRestore();
     expect((await txns.list()).find((x) => x.id === t.id)!.category_id).toBe(catId("Khác"));
     await act(async () => router.navigate("/"));
-    await screen.findByTestId("overview-add-button");
+    await screen.findByTestId("screen-overview");
     expect((await screen.findAllByText(/Khác/)).length).toBeGreaterThan(0);
     expect((await repo().listByKind("expense")).map((c) => c.id)).not.toContain(cf.id);
   });
@@ -170,7 +170,7 @@ describe("Danh mục screen", () => {
     expect(await screen.findByText("Cafe")).toBeTruthy();
 
     await act(async () => router.navigate("/"));
-    await screen.findByTestId("overview-add-button");
+    await screen.findByTestId("screen-overview");
     expect((await screen.findAllByText(/Cafe/)).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Cà phê/)).toBeNull();
   });

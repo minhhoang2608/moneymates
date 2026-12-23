@@ -2,7 +2,7 @@ appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
 - tapOn:
-    id: "tab-profile"
+    id: "bottom-tab-profile"
 - tapOn:
     id: "row-settings"
 - assertVisible:
@@ -14,10 +14,10 @@ appId: com.moneymates.app
 - tapOn:
     id: "settings-back"
 - tapOn:
-    id: "tab-groups"
+    id: "bottom-tab-groups"
 - assertVisible: "Chưa có nhóm nào"
 - tapOn:
-    id: "tab-profile"
+    id: "bottom-tab-profile"
 - tapOn:
     id: "row-settings"
 - tapOn: "Sáng"

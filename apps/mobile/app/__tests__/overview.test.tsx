@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { StyleSheet } from "react-native";
-import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import {
   createGroupExpenseRepository,
@@ -242,8 +242,8 @@ describe("Tổng quan screen", () => {
 
   it("the + button opens the menu and manual entry", async () => {
     await renderOverview();
-    await fireEvent.press(screen.getByTestId("overview-add-button"));
-    await fireEvent.press(await screen.findByTestId("entry-menu-manual"));
+    await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
+    await fireEvent.press(await screen.findByTestId("plus-menu-manual"));
     await waitFor(() => expect(screen.getByTestId("amount-input")).toBeTruthy());
   });
 
@@ -251,8 +251,8 @@ describe("Tổng quan screen", () => {
     process.env.EXPO_PUBLIC_E2E = "1";
     try {
       await renderOverview();
-      await fireEvent.press(screen.getByTestId("overview-add-button"));
-      const bill = await screen.findByTestId("entry-menu-bill");
+      await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
+      const bill = await screen.findByTestId("plus-menu-bill");
       expect(bill).not.toBeDisabled();
       await fireEvent.press(bill);
       await screen.findByTestId("screen-bill");
@@ -337,23 +337,6 @@ describe("Tổng quan screen", () => {
     expect(screen.getByText("Tháng 10/2026")).toBeTruthy();
   });
 
-  it("add action is a 52px white floating button outside the header", async () => {
-    await renderOverview();
-    const fab = screen.getByTestId("overview-add-button");
-    expect(StyleSheet.flatten(fab.props.style)).toMatchObject({
-      position: "absolute",
-      right: 20,
-      bottom: 20,
-      width: 52,
-      height: 52,
-      borderRadius: 26,
-      backgroundColor: colors.surface,
-      borderColor: colors.border,
-    });
-    await fireEvent.press(fab);
-    expect(await screen.findByTestId("entry-menu-manual")).toBeTruthy();
-  });
-
   it("design: hero, tiles, cards and spacing match the CSS", async () => {
     await add(1_000_000, "2026-10-05T03:00:00Z");
     await add(1_250_000, "2026-11-05T03:00:00Z");
@@ -434,7 +417,7 @@ describe("Tổng quan month picker sheet", () => {
     await waitFor(() => expect(text("overview-expense")).toBe("50.000đ"));
     await fireEvent.press(screen.getByTestId("overview-month-button"));
     await screen.findByTestId("sheet-picker-layer");
-    await fireEvent.press(screen.getByLabelText("Đóng"));
+    await fireEvent.press(within(screen.getByTestId("sheet-picker-backdrop")).getByLabelText("Đóng"));
     await waitFor(() => expect(screen.queryByTestId("sheet-picker-layer")).toBeNull());
     expect(text("overview-expense")).toBe("50.000đ");
     expect(screen.getByText("Tháng 11/2026")).toBeTruthy();

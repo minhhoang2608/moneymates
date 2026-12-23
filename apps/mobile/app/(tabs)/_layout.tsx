@@ -1,10 +1,9 @@
 import { Tabs } from "expo-router";
 
-import { TabBar } from "@/components/TabBar";
-
+// The bottom bar is rendered once in the root layout (BottomBarHost), so the tab navigator draws none.
 export default function TabsLayout() {
   return (
-    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
+    <Tabs tabBar={() => null} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="history" />
       <Tabs.Screen name="groups" />

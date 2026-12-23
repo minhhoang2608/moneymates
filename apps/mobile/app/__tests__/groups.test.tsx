@@ -220,19 +220,19 @@ describe("Tạo/sửa nhóm", () => {
 
   it("footer hides while the keyboard is open", async () => {
     freshFile();
-    const handlers: Record<string, () => void> = {};
+    const all: Record<string, Array<() => void>> = {};
     const spy = jest.spyOn(Keyboard, "addListener").mockImplementation(((event: string, cb: () => void) => {
-      handlers[event] = cb;
+      (all[event] ??= []).push(cb);
       return { remove: jest.fn() };
     }) as never);
     await renderEdit();
     expect(screen.getByTestId("group-save")).toBeTruthy();
     await act(async () => {
-      handlers.keyboardDidShow();
+      all.keyboardDidShow.forEach((cb) => cb());
     });
     expect(screen.queryByTestId("group-save")).toBeNull();
     await act(async () => {
-      handlers.keyboardDidHide();
+      all.keyboardDidHide.forEach((cb) => cb());
     });
     expect(screen.getByTestId("group-save")).toBeTruthy();
     spy.mockRestore();

@@ -7,7 +7,7 @@ appId: com.moneymates.app
     visible: "Tổng quan"
     timeout: 30000
 - tapOn:
-    id: "tab-profile"
+    id: "bottom-tab-profile"
 - tapOn:
     id: "row-settings"
 - assertVisible:

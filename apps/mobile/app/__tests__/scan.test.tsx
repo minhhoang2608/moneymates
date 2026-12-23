@@ -25,8 +25,9 @@ const picker = ImagePicker.launchImageLibraryAsync as jest.Mock;
 
 async function open() {
   await renderRouter("./app", { initialUrl: "/" });
-  await waitFor(() => expect(screen.getByTestId("tab-qr")).toBeTruthy());
-  await fireEvent.press(screen.getByTestId("tab-qr"));
+  await waitFor(() => expect(screen.getByTestId("bottom-bar-plus")).toBeTruthy());
+  await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
+  await fireEvent.press(await screen.findByTestId("plus-menu-scan"));
   await waitFor(() => expect(screen.getByTestId("screen-scan")).toBeTruthy());
 }
 const scan = (data: string) => act(async () => cam.lastProps.onBarcodeScanned({ data }));
@@ -128,7 +129,7 @@ describe("scan screen", () => {
     expect(spy).toHaveBeenCalled();
   });
 
-  it("undetermined camera: tab-qr requests once, then shows the camera on grant", async () => {
+  it("undetermined camera: the Quét QR menu item requests once, then shows the camera on grant", async () => {
     const request = (camera as any).Camera.requestCameraPermissionsAsync as jest.Mock;
     request.mockClear();
     cam.permission = { status: "undetermined", granted: false, canAskAgain: true };

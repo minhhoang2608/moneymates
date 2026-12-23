@@ -3,7 +3,6 @@ import { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { AddFab, FAB_CLEARANCE } from "@/components/AddFab";
 import { EntryButtons } from "@/components/EntryButtons";
 import { PressableScale } from "@/components/PressableScale";
 import { SkeletonCard } from "@/components/Skeleton";
@@ -207,7 +206,6 @@ export default function OverviewScreen() {
           </>
         )}
       </ScrollView>
-      <AddFab testID="overview-add-button" />
       <SheetPicker
         visible={pickerOpen}
         title={vi.stats.monthPickerTitle}
@@ -230,7 +228,7 @@ export default function OverviewScreen() {
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     root: { flex: 1, paddingTop: 56, backgroundColor: colors.background },
-    scroll: { paddingHorizontal: layout.screenPadding, paddingBottom: FAB_CLEARANCE, gap: 16 },
+    scroll: { paddingHorizontal: layout.screenPadding, paddingBottom: layout.bottomBarClearance, gap: 16 },
     header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     headerText: { gap: 2 },
     greeting: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },

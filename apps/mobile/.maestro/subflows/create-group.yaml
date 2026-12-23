@@ -3,7 +3,7 @@
 appId: com.moneymates.app
 ---
 - tapOn:
-    id: "tab-groups"
+    id: "bottom-tab-groups"
 - assertVisible: "Chưa có nhóm nào"
 - tapOn:
     id: "group-empty-create"
@@ -32,6 +32,6 @@ appId: com.moneymates.app
 - assertVisible: "Đà Lạt"
 - assertVisible: "0đ"
 - tapOn:
-    id: "tab-overview"
+    id: "bottom-tab-home"
 - assertVisible:
     id: "screen-overview"

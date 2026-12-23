@@ -16,7 +16,6 @@ jest.mock("expo-router", () => ({
     require("react").useEffect(cb, [cb]);
   },
 }));
-jest.mock("@/components/EntryMenu", () => ({ EntryMenu: () => null }));
 jest.mock("@/components/EntryButtons", () => ({ EntryButtons: () => null }));
 jest.mock("@/db/RepositoriesProvider", () => ({ useRepositories: () => mockRepos.current }));
 
@@ -120,11 +119,10 @@ describe("overview", () => {
     return d;
   };
 
-  it("AC2: shows a skeleton, keeps the add button, then the data", async () => {
+  it("AC2: shows a skeleton, then the data", async () => {
     const d = setup();
     await render(<OverviewScreen />);
     expect(screen.getByTestId("overview-skeleton")).toBeTruthy();
-    expect(screen.getByTestId("overview-add-button")).toBeTruthy();
     expect(screen.queryByTestId("overview-expense")).toBeNull();
     d.resolve(data);
     await screen.findByTestId("overview-expense");

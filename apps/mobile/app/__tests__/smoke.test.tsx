@@ -31,20 +31,21 @@ describe("app smoke (mirrors .maestro/smoke.yaml)", () => {
     delete process.env.EXPO_PUBLIC_API_URL;
     await renderRouter("./app", { initialUrl: "/" });
     expect(screen.getByTestId("screen-overview")).toBeTruthy();
-    for (const label of [vi.tabs.overview, vi.tabs.history, vi.tabs.groups, vi.tabs.profile]) {
+    for (const label of [vi.bottomBar.home, vi.bottomBar.history, vi.bottomBar.groups, vi.bottomBar.profile]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
-    expect(screen.getByTestId("tab-qr")).toBeTruthy();
+    expect(screen.getByTestId("bottom-bar-plus")).toBeTruthy();
   });
 
   it("each tab and the QR button open their screen", async () => {
     delete process.env.EXPO_PUBLIC_API_URL;
     await renderRouter("./app", { initialUrl: "/" });
     for (const name of ["history", "groups", "profile", "overview"]) {
-      await fireEvent.press(screen.getByTestId(`tab-${name}`));
+      await fireEvent.press(screen.getByTestId(`bottom-tab-${name === "overview" ? "home" : name}`));
       expect(screen.getByTestId(`screen-${name}`)).toBeTruthy();
     }
-    await fireEvent.press(screen.getByTestId("tab-qr"));
+    await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
+    await fireEvent.press(await screen.findByTestId("plus-menu-scan"));
     await waitFor(() => expect(screen.getByTestId("screen-scan")).toBeTruthy());
     expect(screen.getAllByText("Quét mã thanh toán").length).toBeGreaterThan(0);
   });
@@ -57,7 +58,7 @@ describe("app smoke (mirrors .maestro/smoke.yaml)", () => {
     global.fetch = fetchMock as unknown as typeof fetch;
     await renderRouter("./app", { initialUrl: "/" });
     expect(screen.getByTestId("screen-overview")).toBeTruthy();
-    await fireEvent.press(screen.getByTestId("tab-history"));
+    await fireEvent.press(screen.getByTestId("bottom-tab-history"));
     expect(screen.getByTestId("screen-history")).toBeTruthy();
   });
 

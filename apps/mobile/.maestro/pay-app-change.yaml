@@ -7,7 +7,9 @@ appId: com.moneymates.app
     visible: "Tổng quan"
     timeout: 30000
 - tapOn:
-    id: "tab-qr"
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-scan"
 - tapOn:
     id: "scan-e2e-feed"
 - assertVisible:

@@ -14,25 +14,27 @@ appId: com.moneymates.app
 - assertVisible: "Nhóm"
 - assertVisible: "Hồ sơ"
 - assertVisible:
-    id: "tab-qr"
+    id: "bottom-bar-plus"
 - tapOn:
-    id: "tab-history"
+    id: "bottom-tab-history"
 - assertVisible:
     id: "screen-history"
 - tapOn:
-    id: "tab-groups"
+    id: "bottom-tab-groups"
 - assertVisible:
     id: "screen-groups"
 - tapOn:
-    id: "tab-profile"
+    id: "bottom-tab-profile"
 - assertVisible:
     id: "screen-profile"
 - tapOn:
-    id: "tab-overview"
+    id: "bottom-tab-home"
 - assertVisible:
     id: "screen-overview"
 - tapOn:
-    id: "tab-qr"
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-scan"
 - assertVisible:
     id: "screen-scan"
 - assertVisible: "Quét mã thanh toán"

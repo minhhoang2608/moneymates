@@ -16,14 +16,16 @@ appId: com.moneymates.app
     id: "receipt-save"
 - assertNotVisible: "Biên lai chuyển khoản"
 - tapOn:
-    id: "tab-history"
+    id: "bottom-tab-history"
 - extendedWaitUntil:
     visible:
       id: "screen-history"
     timeout: 10000
 - assertVisible: "có biên lai"
 - tapOn:
-    id: "tab-qr"
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-scan"
 - tapOn:
     id: "scan-e2e-feed"
 - extendedWaitUntil:
