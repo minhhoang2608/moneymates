@@ -31,11 +31,9 @@ appId: com.moneymates.app
 - tapOn:
     id: "bottom-bar-plus"
 - tapOn:
-    id: "plus-menu-manual"
+    id: "plus-menu-voice"
 - assertVisible:
-    id: "entry-mode-manual"
-- tapOn:
-    id: "entry-mode-voice"
+    id: "add-expense-sheet"
 - assertVisible:
     id: "voice-transcript"
     text: "ăn phở 50 nghìn"

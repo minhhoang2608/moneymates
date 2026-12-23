@@ -6,9 +6,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "bottom-bar-plus"
 - tapOn:
-    id: "plus-menu-manual"
-- tapOn:
-    id: "entry-mode-voice"
+    id: "plus-menu-voice"
 - assertVisible:
     id: "voice-pane"
 - assertVisible:

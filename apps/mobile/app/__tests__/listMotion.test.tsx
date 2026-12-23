@@ -19,7 +19,6 @@ jest.mock("expo-router", () => ({
     require("react").useEffect(cb, [cb]);
   },
 }));
-jest.mock("@/components/EntryButtons", () => ({ EntryButtons: () => null }));
 jest.mock("@/db/RepositoriesProvider", () => ({ useRepositories: () => mockRepos.current }));
 
 function deferred<T>() {

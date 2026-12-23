@@ -24,7 +24,7 @@ import { haptics } from "@/lib/haptics";
 import { persistAttachment } from "@/lib/photoPicker";
 import { isGroupEnded, systemClock, type Clock, type Target } from "@/lib/target";
 import { buildGroupExpenseInput, validateForm } from "@/lib/transaction/form";
-import { useAddExpenseDraft } from "@/stores/addExpenseDraft";
+import { useAddExpenseDraft, type AddExpenseMode } from "@/stores/addExpenseDraft";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { useToast } from "@/stores/toast";
 import { fontFamily, fontSize, radii } from "@/theme";
@@ -65,16 +65,19 @@ type Props = {
   startAt?: Date;
   /** Fills the name of a new expense, for example the sentence Mate could not read. */
   initialName?: string;
+  /** The mode the sheet opens in (add only); Nhập tay by default. */
+  initialMode?: AddExpenseMode;
   onClose: () => void;
   clock?: Clock;
 };
 
 /** "Thêm chi tiêu" / "Sửa khoản chi" bottom sheet: group card, mode switcher (add only) and the Nhập tay form. */
-export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "", onClose, clock }: Props) {
+export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "", initialMode, onClose, clock }: Props) {
   // Fresh draft every time the sheet opens: reset synchronously, before the first render reads the store.
   useState(() => {
     useAddExpenseDraft.getState().reset();
     useAddExpenseDraft.getState().setField("name", initialName);
+    if (initialMode && !expenseId) useAddExpenseDraft.getState().setMode(initialMode);
   });
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();

@@ -432,7 +432,6 @@ describe("Lịch sử screen", () => {
   it.each([
     ["/", "dark"],
     ["/scan", "light"],
-    ["/bill", "light"],
   ])("status bar content on %s is %s", async (initialUrl, style) => {
     await renderRouter("./app", { initialUrl });
     await waitFor(() => expect(setStatusBarStyle).toHaveBeenLastCalledWith(style));

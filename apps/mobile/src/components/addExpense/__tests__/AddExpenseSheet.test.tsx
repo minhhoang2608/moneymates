@@ -15,11 +15,17 @@ import { setSpeechRecognizer, type SpeechHandlers } from "@/voice/speech";
 import { catId, setup } from "@/testing/repoTestUtils";
 
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
-jest.mock("@/api/features", () => ({ useAiAvailable: () => ({ available: false }) }));
+let mockAi = false;
+jest.mock("@/api/features", () => ({
+  useAiAvailable: () => ({ available: mockAi }),
+  useRefreshFeatures: () => jest.fn(),
+  useCheckingFeatures: () => false,
+}));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.setTimeout(20000);
 
 beforeEach(() => {
+  mockAi = false;
   useAddExpenseDraft.getState().reset();
   setSpeechRecognizer({ requestPermission: async () => true, start: jest.fn(), stop: jest.fn() });
 });
@@ -37,6 +43,34 @@ async function mountSheet(members: string[] = ["An", "Bình"]) {
 }
 
 describe("AddExpenseSheet", () => {
+  describe("initialMode (#719)", () => {
+    async function mountIn(initialMode?: "voice" | "bill") {
+      const s = setup(() => <AddExpenseSheet initialMode={initialMode} onClose={jest.fn()} />);
+      await createGroupRepository(s.db as unknown as AnyDb).createGroup({ name: "Nhóm test", members: ["An", "Bình"] });
+      await s.mount();
+      await screen.findByTestId("add-expense-sheet");
+    }
+
+    it("opens in Voice with the group card", async () => {
+      await mountIn("voice");
+      expect(screen.getByTestId("voice-pane")).toBeTruthy();
+      expect(screen.getByText("Đổi nhóm")).toBeTruthy();
+    });
+
+    it("opens in Chụp bill and asks for the AI consent before the first upload", async () => {
+      mockAi = true;
+      await mountIn("bill");
+      expect(await screen.findByTestId("bill-privacy")).toBeTruthy();
+      expect(screen.queryByTestId("bill-camera")).toBeNull();
+    });
+
+    it("opens in Nhập tay without a mode", async () => {
+      await mountIn();
+      expect(await screen.findByTestId("amount-input")).toBeTruthy();
+      expect(screen.queryByTestId("voice-pane")).toBeNull();
+    });
+  });
+
   it("AC1: the bottom bar is hidden on the sheet route", () => {
     expect(shouldShowBottomBar("/transaction/new", false)).toBe(false);
   });

@@ -118,8 +118,8 @@ function ArcButton({
       if (item.key === "scan") await ensurePermission("camera");
       // Opened on a group's page, the expense lands in that group.
       const groupId = item.key === "scan" ? null : groupIdFromPath(pathname);
-      if (groupId) router.push({ pathname: item.route, params: { groupId } });
-      else router.push(item.route);
+      const params = { ...(item.mode ? { mode: item.mode } : {}), ...(groupId ? { groupId } : {}) };
+      router.push({ pathname: item.route, params });
     } finally {
       busy.current = false;
     }

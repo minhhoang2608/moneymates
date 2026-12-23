@@ -155,7 +155,6 @@ describe("e2e regression maestro flows (#618)", () => {
 describe("small emulator (#680)", () => {
   it.each([
     ["group-bill", "payer-picker"],
-    ["bill-fill-form", "payer-picker"],
     ["backup-restore", "restore-pick"],
     ["backup-restore", "restore-unlock"],
     ["add-expense-sheet", "split-row"],

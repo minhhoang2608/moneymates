@@ -3,7 +3,6 @@ import { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { EntryButtons } from "@/components/EntryButtons";
 import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 import { SkeletonCard, SkeletonListCard } from "@/components/Skeleton";
@@ -167,7 +166,6 @@ export default function OverviewScreen() {
 
         {data === null ? (
           <>
-            <EntryButtons />
             <SkeletonCard testID="overview-skeleton" />
             <SkeletonListCard testID="overview-recent-skeleton" count={3} />
           </>
@@ -185,8 +183,6 @@ export default function OverviewScreen() {
                 </Text>
               </Animated.View>
             ) : null}
-
-            <EntryButtons />
 
             {o ? (
               <Animated.View style={styles.card} testID="overview-top" {...fade}>

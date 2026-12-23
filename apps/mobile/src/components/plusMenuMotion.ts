@@ -5,7 +5,9 @@ export const PLUS_ROTATE_DEG = 135;
 export type ArcKey = "manual" | "voice" | "bill" | "scan";
 export type ArcItem = {
   key: ArcKey;
-  route: "/transaction/new" | "/voice" | "/bill" | "/scan";
+  route: "/transaction/new" | "/scan";
+  /** Opens the shared sheet in this mode (voice and bill only). */
+  mode?: "voice" | "bill";
   /** Horizontal offset from the "+" centre (px, negative = left). */
   x: number;
   /** How far the button sits above the "+" centre (px). */
@@ -15,8 +17,8 @@ export type ArcItem = {
 
 export const ARC_ITEMS: readonly ArcItem[] = [
   { key: "manual", route: "/transaction/new", x: -135, rise: 80, tint: "green" },
-  { key: "voice", route: "/voice", x: -51, rise: 144, tint: "violet" },
-  { key: "bill", route: "/bill", x: 51, rise: 144, tint: "orange" },
+  { key: "voice", route: "/transaction/new", mode: "voice", x: -51, rise: 144, tint: "violet" },
+  { key: "bill", route: "/transaction/new", mode: "bill", x: 51, rise: 144, tint: "orange" },
   { key: "scan", route: "/scan", x: 135, rise: 80, tint: "blue" },
 ];
 

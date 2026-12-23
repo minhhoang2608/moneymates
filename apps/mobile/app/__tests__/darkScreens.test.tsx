@@ -42,10 +42,7 @@ const THEMED: [string, string][] = [
   ["/transaction/missing-id", "screen-transaction-detail"],
 ];
 
-const CAMERA: [string, string][] = [
-  ["/scan", "screen-scan"],
-  ["/bill", "screen-bill"],
-];
+const CAMERA: [string, string][] = [["/scan", "screen-scan"]];
 
 function rootBackground(testID: string) {
   return StyleSheet.flatten(screen.getByTestId(testID).props.style).backgroundColor;

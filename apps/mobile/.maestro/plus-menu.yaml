@@ -22,7 +22,10 @@ appId: com.moneymates.app
 - tapOn:
     id: "plus-menu-voice"
 - assertVisible:
-    id: "screen-voice"
+    id: "add-expense-sheet"
+- assertVisible:
+    id: "entry-mode-voice"
+- assertVisible: "Đổi nhóm"
 - back
 - extendedWaitUntil:
     visible:
@@ -33,7 +36,10 @@ appId: com.moneymates.app
 - tapOn:
     id: "plus-menu-bill"
 - assertVisible:
-    id: "screen-bill"
+    id: "add-expense-sheet"
+- assertVisible:
+    id: "entry-mode-bill"
+- assertVisible: "Đổi nhóm"
 - back
 - extendedWaitUntil:
     visible:
