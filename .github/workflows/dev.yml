@@ -1,4 +1,4 @@
-# Dev agents (FE / BE / Fullstack). One job per role, each with its own concurrency group, so each Dev
+# Dev agents (three full-stack Devs). One job per role, each with its own concurrency group, so each Dev
 # works on one ticket at a time and at most three run in parallel.
 # Triggers:
 #   - workflow_dispatch from factory scripts (assignment, changes requested, CI failed, rebase, resume)

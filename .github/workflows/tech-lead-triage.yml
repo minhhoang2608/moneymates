@@ -60,8 +60,8 @@ jobs:
 
             For each issue in input.json, and only those:
             - BA feature tickets (no `area:*`) are user-facing. Design the technical breakdown and split each one into
-              sub-tickets per Dev area with `gh issue create`: `area:mobile` for Dev FE, `area:api` for Dev BE, `area:infra`
-              for scaffolding and tooling, or one sub-ticket with both areas for Dev Fullstack when a split makes no sense.
+              sub-tickets per area with `gh issue create`: `area:mobile`, `area:api`, `area:infra`
+              for scaffolding and tooling, or one sub-ticket with both areas when a split makes no sense. Every Dev is full stack.
               Each sub-ticket uses the sub-ticket template, has `Parent: #<feature>`, `Depends on #N` lines (schema before
               screens), type + the parent's priority + area labels, and NO status label. Together they must cover every
               feature acceptance criterion. Return `split` with `children`.

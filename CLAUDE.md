@@ -51,7 +51,7 @@ Each issue carries **exactly one** `status:*` label. Workflow scripts (`scripts/
 
 ```text
 BA feature (user-facing, no area) ── status:triage
-        │ Tech Lead triage splits it by Dev area
+        │ Tech Lead triage splits it by area
         ├─► parent feature: type:epic, no status, never assigned
         └─► sub-tickets (area:mobile / area:api / area:infra / both) ── status:ready
                  │ (agent:dev-* assigned)
@@ -63,23 +63,23 @@ BA feature (user-facing, no area) ── status:triage
 All sub-tickets closed → Tester verifies the parent feature end to end → closed (status:done)
 ```
 
-| Label                                                   | Meaning                                                                                                                              |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `status:triage`                                         | New ticket, waiting for Tech Lead                                                                                                    |
-| `status:ready`                                          | Triaged, waiting for assignment                                                                                                      |
-| `status:in-progress`                                    | A Dev is working on it                                                                                                               |
-| `status:review`                                         | PR open, waiting for Tech Lead review                                                                                                |
-| `status:changes-requested`                              | Tech Lead (or CI) asked for changes                                                                                                  |
-| `status:needs-rebase`                                   | PR conflicts with `dev`                                                                                                              |
-| `status:testing`                                        | Merged into `dev`, waiting for Tester                                                                                                |
-| `status:done`                                           | Verified on `dev`, closed                                                                                                            |
-| `agent:dev-fe` / `agent:dev-be` / `agent:dev-fullstack` | Which Dev owns the ticket                                                                                                            |
-| `needs-human`                                           | Stuck: every agent skips it until a human removes the label                                                                          |
-| `test:real-device`                                      | Needs a check on a physical phone (paired with `needs-human`)                                                                        |
-| `type:feature` / `type:bug` / `type:chore`              | Ticket type                                                                                                                          |
-| `type:epic`                                             | Parent feature split into sub-tickets by the Tech Lead. Never assigned; verified end to end when all sub-tickets are closed          |
-| `priority:p0`…`priority:p3`                             | p0 is highest                                                                                                                        |
-| `area:mobile` / `area:api` / `area:infra`               | Code area, set by the **Tech Lead** (BA features have none). FE takes mobile, BE takes api, Fullstack takes both, infra and overflow |
+| Label                                                   | Meaning                                                                                                                     |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `status:triage`                                         | New ticket, waiting for Tech Lead                                                                                           |
+| `status:ready`                                          | Triaged, waiting for assignment                                                                                             |
+| `status:in-progress`                                    | A Dev is working on it                                                                                                      |
+| `status:review`                                         | PR open, waiting for Tech Lead review                                                                                       |
+| `status:changes-requested`                              | Tech Lead (or CI) asked for changes                                                                                         |
+| `status:needs-rebase`                                   | PR conflicts with `dev`                                                                                                     |
+| `status:testing`                                        | Merged into `dev`, waiting for Tester                                                                                       |
+| `status:done`                                           | Verified on `dev`, closed                                                                                                   |
+| `agent:dev-fe` / `agent:dev-be` / `agent:dev-fullstack` | Which Dev owns the ticket (all three are full stack)                                                                        |
+| `needs-human`                                           | Stuck: every agent skips it until a human removes the label                                                                 |
+| `test:real-device`                                      | Needs a check on a physical phone (paired with `needs-human`)                                                               |
+| `type:feature` / `type:bug` / `type:chore`              | Ticket type                                                                                                                 |
+| `type:epic`                                             | Parent feature split into sub-tickets by the Tech Lead. Never assigned; verified end to end when all sub-tickets are closed |
+| `priority:p0`…`priority:p3`                             | p0 is highest                                                                                                               |
+| `area:mobile` / `area:api` / `area:infra`               | Code area, set by the **Tech Lead** (BA features have none). Every Dev is full stack and takes any area                     |
 
 ## Engineering rules
 

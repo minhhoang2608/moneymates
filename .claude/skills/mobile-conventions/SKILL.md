@@ -49,7 +49,7 @@ apps/mobile/
 
 ## Mock-first API
 
-Dev FE does not wait for the backend. Every API call goes through an interface in `src/api/` with two adapters per endpoint: `mock` (in `src/api/mock/`, backed by fixtures in `e2e/fixtures/`) and `live` (`fetch` + TanStack Query). The ticket's contract (path, request and response JSON, error codes) is the single source of truth: the mock must return exactly that shape, including the error cases (timeout, 429 `rate_limited`, 503 `ai_unavailable`). A registry (for example `apiAdapters`) maps each endpoint to `mock` or `live`; new endpoints start as `mock` until the **integration ticket** switches them to `live` and adds the contract check that validates the fixtures against the real response. Business logic and screens only see the interface.
+The mobile ticket does not wait for the backend. Every API call goes through an interface in `src/api/` with two adapters per endpoint: `mock` (in `src/api/mock/`, backed by fixtures in `e2e/fixtures/`) and `live` (`fetch` + TanStack Query). The ticket's contract (path, request and response JSON, error codes) is the single source of truth: the mock must return exactly that shape, including the error cases (timeout, 429 `rate_limited`, 503 `ai_unavailable`). A registry (for example `apiAdapters`) maps each endpoint to `mock` or `live`; new endpoints start as `mock` until the **integration ticket** switches them to `live` and adds the contract check that validates the fixtures against the real response. Business logic and screens only see the interface.
 
 ## E2E mode
 
