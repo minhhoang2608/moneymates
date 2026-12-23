@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
 
 import { DEFAULT_CATEGORIES } from "../../lib/category/defaults";
+import type { RecapExpense } from "../../lib/group/tripRecap";
 import { GroupError } from "../../lib/group/types";
 import { monthBounds } from "../../lib/history/filter";
 import {
@@ -351,6 +352,25 @@ export function createGroupExpenseRepository(db: AnyDb) {
         .where(and(eq(transactions.group_id, groupId), liveTxn, eq(transactions.type, "expense")))
         .orderBy(desc(transactions.occurred_at), desc(sql`transactions.rowid`));
       return rows.map((r) => ({ ...r.txn, share_count: Number(r.share_count) }));
+    },
+
+    /**
+     * Live expenses of one group with only the fields the trip recap needs, oldest first.
+     * Served by the `transactions_group_id_deleted_at_idx` index.
+     */
+    async listRecapExpenses(groupId: string): Promise<RecapExpense[]> {
+      return db
+        .select({
+          id: transactions.id,
+          amount: transactions.amount,
+          occurred_at: transactions.occurred_at,
+          category_id: transactions.category_id,
+          paid_by_member_id: transactions.paid_by_member_id,
+          note: transactions.note,
+        })
+        .from(transactions)
+        .where(and(eq(transactions.group_id, groupId), liveTxn, eq(transactions.type, "expense")))
+        .orderBy(asc(transactions.occurred_at), asc(transactions.id));
     },
 
     /** My (is_me) share of live group expenses in a VN local month `YYYY-MM`, integer VND. */
