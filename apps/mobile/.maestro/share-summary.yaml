@@ -91,9 +91,8 @@ appId: com.moneymates.app
 - assertVisible: "3 người · mỗi người 300.000đ"
 - assertVisible: "TPBank"
 - takeScreenshot: ShareSummary
-- scrollUntilVisible:
-    element:
-      id: "share-summary-with-qr"
+# Go to the end of the page, where no row lies behind the footer or the Mate button (#680).
+- scroll
 - tapOn:
     id: "share-summary-with-qr"
 - assertNotVisible:

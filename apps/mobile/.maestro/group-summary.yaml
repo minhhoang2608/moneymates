@@ -1,4 +1,4 @@
-# Group summary: create group with An and Bình -> add 900.000 expense -> Tổng kết -> mark An paid.
+# Group summary: create group with An and Bình -> add 900.000 expense -> Tổng kết -> An pays in full, Bình still owes.
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -62,13 +62,28 @@ appId: com.moneymates.app
     id: "screen-group-summary"
 - assertVisible: "+600.000đ"
 - assertVisible: "An trả Tôi 300.000đ"
+# Go to the end of the page, where no row lies behind the footer or the Mate button (#680).
+- scroll
 - assertVisible: "Bình trả Tôi 300.000đ"
-- scrollUntilVisible:
-    element:
-      id: "summary-remaining"
 - assertVisible: "Còn phải thu"
+- assertVisible:
+    id: "summary-remaining"
+    text: "600.000đ"
 - tapOn:
-    text: "Đã trả"
+    id: "mark-paid-.*"
     index: 0
-- assertNotVisible: "An trả Tôi 300.000đ"
+- extendedWaitUntil:
+    visible:
+      id: "partial-pay-sheet"
+    timeout: 10000
+- assertVisible: "An đã trả bao nhiêu?"
+- tapOn:
+    id: "partial-pay-save"
+- extendedWaitUntil:
+    visible:
+      id: "undo-paid-.*"
+    timeout: 10000
+- assertVisible:
+    id: "summary-remaining"
+    text: "300.000đ"
 - assertVisible: "Bình trả Tôi 300.000đ"

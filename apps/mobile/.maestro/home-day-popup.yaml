@@ -47,6 +47,11 @@ appId: com.moneymates.app
     id: "screen-group-detail"
 - tapOn:
     id: "bottom-tab-home"
+# On a 640 px high screen the fourth week lies behind the "+" button, so move the calendar up first (#680).
+- swipe:
+    start: "50%,70%"
+    end: "50%,40%"
+    duration: 1000
 - tapOn:
     text: "Ngày .*phần của bạn.*"
 - assertVisible:

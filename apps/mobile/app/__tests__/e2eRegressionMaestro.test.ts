@@ -158,9 +158,43 @@ describe("small emulator (#680)", () => {
     ["backup-restore", "restore-pick"],
     ["backup-restore", "restore-unlock"],
     ["add-expense-sheet", "split-row"],
+    ["group-expense", "split-summary"],
+    ["group-expense", "group-recap"],
+    ["stats", "overview-stats-link"],
   ])("%s scrolls to %s before using it", (f, id) => {
     const src = read(f);
     expect(src.slice(0, src.indexOf(`id: "${id}"`))).toMatch(/scrollUntilVisible:\s*\n\s*element:\s*\n\s*$/);
+  });
+
+  // `scrollUntilVisible` is no help here: a row behind the footer or the Mate button counts as visible.
+  it.each([
+    ["settlement", "group-summary", "qr-[0-9a-f-]+"],
+    ["group-summary", "group-summary", "mark-paid-.*"],
+    ["expense-edit-paid", "group-summary", "mark-paid-.*"],
+    ["share-summary", "summary-send", "share-summary-with-qr"],
+  ])("%s: after %s it goes to the end of the page before it taps %s", (f, open, id) => {
+    const src = read(f);
+    const start = src.indexOf(`- tapOn:\n    id: "${open}"`);
+    const tap = src.indexOf(`- tapOn:\n    id: "${id}"`);
+    expect(start).toBeGreaterThan(-1);
+    expect(tap).toBeGreaterThan(start);
+    expect(src.slice(start, tap)).toMatch(/\n- scroll\n/);
+  });
+
+  it("home-day-popup moves the calendar clear of the + button before it taps the day", () => {
+    const src = read("home-day-popup");
+    expect(src).toMatch(
+      /- swipe:\n {4}start: "50%,70%"\n {4}end: "50%,40%"\n {4}duration: \d+\n- tapOn:\n {4}text: "Ngày /,
+    );
+  });
+
+  it("group-summary records An's payment in the sheet and keeps Bình's row", () => {
+    const src = read("group-summary");
+    const at = ['id: "mark-paid-.*"', 'id: "partial-pay-save"', 'id: "undo-paid-.*"', 'text: "300.000đ"'].map((x) =>
+      src.indexOf(x),
+    );
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((x, y) => x - y));
   });
 
   it("payment-apps toggles VNPay from the search result, without scrolling (#746)", () => {
