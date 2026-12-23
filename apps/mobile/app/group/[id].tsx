@@ -139,6 +139,17 @@ export default function GroupDetailScreen() {
               >
                 <Text style={styles.primaryText}>{t.summary}</Text>
               </PressableScale>
+              {/* The recap exists exactly when the group has a live expense (`computeTripRecap` returns null otherwise). */}
+              {data && data.expenses.length > 0 ? (
+                <PressableScale
+                  testID="group-recap"
+                  accessibilityRole="button"
+                  style={styles.recapLink}
+                  onPress={() => router.push({ pathname: "/group/recap", params: { id: groupId } })}
+                >
+                  <Text style={styles.recapText}>{t.recap}</Text>
+                </PressableScale>
+              ) : null}
             </View>
 
             <View style={styles.card}>
@@ -255,6 +266,8 @@ const makeStyles = ({ colors }: Theme) =>
       justifyContent: "center",
     },
     primaryText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.onPrimary },
+    recapLink: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+    recapText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
     card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 4 },
     cardTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text, paddingVertical: 12 },
     empty: {
