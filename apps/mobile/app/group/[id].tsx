@@ -201,7 +201,7 @@ export default function GroupDetailScreen() {
       {group ? (
         <>
           <FlatList
-            testID="group-expense-list"
+            testID="group-expenses"
             contentContainerStyle={styles.content}
             data={items}
             keyExtractor={keyOf}

@@ -59,21 +59,21 @@ describe("paged lists on the seed (#582 AC1)", () => {
     const all = data.transactions.filter((t) => t.group_id === groupId && t.deleted_at == null).length;
     expect(all).toBeGreaterThan(3 * GROUP_PAGE_SIZE);
     await renderRouter("./app", { initialUrl: `/group/${groupId}` });
-    await screen.findByTestId("group-expense-list");
-    const loaded = () => loadedRows("group-expense-list", "expense");
+    await screen.findByTestId("group-expenses");
+    const loaded = () => loadedRows("group-expenses", "expense");
     expect(loaded()).toBe(GROUP_PAGE_SIZE);
     const mounted = () => screen.getAllByTestId(/^group-expense-edit-/).length;
     expect(mounted()).toBeLessThanOrEqual(GROUP_INITIAL_ITEMS);
 
-    await act(async () => list("group-expense-list").onEndReached());
+    await act(async () => list("group-expenses").onEndReached());
     await waitFor(() => expect(loaded()).toBe(2 * GROUP_PAGE_SIZE));
     expect(mounted()).toBeLessThan(loaded());
 
     for (let i = 0; i < Math.ceil(all / GROUP_PAGE_SIZE); i++) {
-      await act(async () => list("group-expense-list").onEndReached());
+      await act(async () => list("group-expenses").onEndReached());
     }
     await waitFor(() => expect(loaded()).toBe(all));
-    const ids = list("group-expense-list").data.flatMap((i) => ("row" in i ? [(i.row as { id: string }).id] : []));
+    const ids = list("group-expenses").data.flatMap((i) => ("row" in i ? [(i.row as { id: string }).id] : []));
     expect(new Set(ids).size).toBe(all);
   });
 });
