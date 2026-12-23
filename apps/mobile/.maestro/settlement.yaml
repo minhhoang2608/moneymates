@@ -68,13 +68,7 @@ appId: com.moneymates.app
     id: "amount-input"
 - inputText: "900000"
 - tapOn:
-    id: "amount-preview"
-- waitForAnimationToEnd
-- scrollUntilVisible:
-    element:
-      id: "category-row"
-- tapOn:
-    id: "category-row"
+    id: "amount-continue"
 - tapOn: "Ăn uống"
 - tapOn:
     id: "save-button"

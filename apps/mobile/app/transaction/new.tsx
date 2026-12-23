@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 
+import { AddExpenseSheet } from "@/components/addExpense/AddExpenseSheet";
 import { TransactionForm } from "@/components/transaction/TransactionForm";
 import { vi } from "@/i18n/vi";
 import { billDateToLocal } from "@/lib/bill/billResult";
@@ -32,6 +33,16 @@ export default function NewTransactionScreen() {
   const aiError = p.aiError && p.aiError in vi.apiErrors ? (p.aiError as keyof typeof vi.apiErrors) : null;
   const prefilled = voice || bill || receipt;
   const groupId = p.groupId;
+  if (!prefilled && !p.transactionId) {
+    return (
+      <AddExpenseSheet
+        groupId={groupId}
+        onClose={() => router.back()}
+        onVoice={(g) => router.replace({ pathname: "/voice", params: g ? { groupId: g } : {} })}
+        onBill={(g) => router.replace({ pathname: "/bill", params: g ? { groupId: g } : {} })}
+      />
+    );
+  }
   return (
     <TransactionForm
       transactionId={p.transactionId}

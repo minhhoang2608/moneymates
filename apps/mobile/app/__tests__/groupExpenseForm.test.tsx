@@ -39,7 +39,23 @@ async function setup() {
   return { g, me, an, binh };
 }
 
+/** The full TransactionForm (custom splits). New manual entries use the sheet; the form still serves voice, bill and receipt prefills. */
+async function setupForm() {
+  await createProfileRepository(d()).setDisplayName("Hoàng");
+  const g = await createGroupRepository(d()).createGroup({ name: "Đà Lạt", members: ["An", "Bình"] });
+  const [me, an, binh] = g.members.map((m) => m.id);
+  await renderRouter("./app", {
+    initialUrl: `/transaction/new?groupId=${g.id}&source=bill&amount=1000&note=x&categoryId=${catId("Ăn uống")}`,
+  });
+  await screen.findByTestId("payer-picker");
+  return { g, me, an, binh };
+}
+
 async function pickCategory() {
+  await fireEvent.press(await screen.findByTestId(`category-chip-${catId("Ăn uống")}`));
+}
+
+async function pickFormCategory() {
   await fireEvent.press(screen.getByTestId("category-row"));
   await fireEvent.press(await screen.findByTestId(`category-item-${catId("Ăn uống")}`));
 }
@@ -72,6 +88,7 @@ describe("group expense form", () => {
   it("entry switch: Voice opens /voice for the same group", async () => {
     await setup();
     await fireEvent.press(screen.getByTestId("entry-mode-voice"));
+    await fireEvent.press(screen.getByTestId("mode-open-voice"));
     expect(await screen.findByTestId("screen-voice")).toBeTruthy();
     expect(screen.getByText(/Đà Lạt/)).toBeTruthy();
   });
@@ -95,11 +112,11 @@ describe("group expense form", () => {
   });
 
   it("AC2: unticked member excluded and chosen payer saved", async () => {
-    const { g, an, binh } = await setup();
+    const { g, an, binh } = await setupForm();
     await fireEvent.press(screen.getByTestId(`payer-${an}`));
     await fireEvent.press(screen.getByTestId(`member-tick-${binh}`));
     await fireEvent.changeText(screen.getByTestId("amount-input"), "300000");
-    await pickCategory();
+    await pickFormCategory();
     await fireEvent.press(screen.getByTestId("save-button"));
     await until(async () => (await repo().groupTotal(g.id)) === 300_000);
     const { row, shares } = await sharesOf(g.id);
@@ -108,9 +125,9 @@ describe("group expense form", () => {
   });
 
   it("AC3: by amount shows short/over and blocks save until it matches", async () => {
-    const { g, me, an, binh } = await setup();
+    const { g, me, an, binh } = await setupForm();
     await fireEvent.changeText(screen.getByTestId("amount-input"), "500000");
-    await pickCategory();
+    await pickFormCategory();
     await fireEvent.press(screen.getByTestId(`member-tick-${binh}`));
     await fireEvent.press(screen.getByTestId("split-mode-amount"));
     await fireEvent.changeText(screen.getByTestId(`split-amount-${me}`), "200k");
@@ -129,9 +146,9 @@ describe("group expense form", () => {
   });
 
   it("AC4: by percent saves 50/30/20 and blocks 50/30/10", async () => {
-    const { g, me, an, binh } = await setup();
+    const { g, me, an, binh } = await setupForm();
     await fireEvent.changeText(screen.getByTestId("amount-input"), "100000");
-    await pickCategory();
+    await pickFormCategory();
     await fireEvent.press(screen.getByTestId("split-mode-percent"));
     await fireEvent.changeText(screen.getByTestId(`split-percent-${me}`), "50");
     await fireEvent.changeText(screen.getByTestId(`split-percent-${an}`), "30");
@@ -154,11 +171,11 @@ describe("group expense form", () => {
   });
 
   it("flow path: payer chips for all members and the equal-split summary", async () => {
-    const { g, me, an, binh } = await setup();
+    const { g, me, an, binh } = await setupForm();
     for (const id of [me, an, binh]) expect(screen.getByTestId(`payer-${id}`)).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId("amount-input"), "1000000");
     expect(screen.getByTestId("split-summary").props.children).toBe("Chia đều · 3 người · 333.334đ mỗi người");
-    await pickCategory();
+    await pickFormCategory();
     await fireEvent.press(screen.getByTestId("save-button"));
     await until(async () => (await repo().groupTotal(g.id)) === 1_000_000);
     const { shares } = await sharesOf(g.id);
@@ -172,7 +189,6 @@ describe("group expense form", () => {
     await renderRouter("./app", { initialUrl: `/transaction/new?groupId=${g.id}` });
     await screen.findByTestId("payer-picker");
     expect(within(screen.getByTestId(`payer-${me.id}`)).getByText("Tôi")).toBeTruthy();
-    expect(within(screen.getByTestId(`member-tick-${me.id}`)).getByText("Tôi")).toBeTruthy();
     expect(screen.getAllByText("An").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Minh").length).toBeGreaterThan(0);
   });

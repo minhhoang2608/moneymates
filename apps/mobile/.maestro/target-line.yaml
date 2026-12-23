@@ -50,14 +50,14 @@ appId: com.moneymates.app
     id: "plus-menu-manual"
 - scrollUntilVisible:
     element:
-      id: "target-line"
+      id: "group-card"
 - extendedWaitUntil:
     visible:
-      id: "target-line"
-      text: ".*Đà Lạt ›.*"
+      id: "group-card-name"
+      text: "Đà Lạt"
     timeout: 10000
 - tapOn:
-    id: "target-line"
+    id: "group-card"
 - assertNotVisible: "Cá nhân"
 - scrollUntilVisible:
     element:
@@ -70,13 +70,7 @@ appId: com.moneymates.app
     id: "amount-input"
 - inputText: "300000"
 - tapOn:
-    id: "amount-preview"
-- waitForAnimationToEnd
-- scrollUntilVisible:
-    element:
-      id: "category-row"
-- tapOn:
-    id: "category-row"
+    id: "amount-continue"
 - tapOn: "Ăn uống"
 - tapOn:
     id: "save-button"
@@ -86,8 +80,10 @@ appId: com.moneymates.app
     id: "plus-menu-manual"
 - scrollUntilVisible:
     element:
-      id: "target-line"
-- assertVisible: "Đà Lạt ›"
+      id: "group-card"
+- assertVisible:
+    id: "group-card-name"
+    text: "Đà Lạt"
 - tapOn:
     id: "close-button"
 - tapOn:
