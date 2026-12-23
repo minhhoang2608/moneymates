@@ -27,13 +27,13 @@ export function ConfirmPopup({
 }: {
   visible: boolean;
   title: string;
-  itemName: string;
+  itemName?: string;
   itemCaption?: string;
   /** Formatted amount shown bold on the right of the item box. */
   amount?: string;
   /** Consequence note (warning colours), e.g. a settled payment that flips direction. */
   warning?: string[];
-  message: string;
+  message?: string;
   confirmLabel?: string;
   cancelLabel?: string;
   /** "danger" (red) for deletes, "primary" (gradient) for a confirmation that removes nothing. */
@@ -62,25 +62,27 @@ export function ConfirmPopup({
     <AnimatedSheet visible={visible} onClose={onCancel} variant="popup" testID={testID}>
       <View accessibilityRole="alert" accessibilityLabel={title} style={styles.card}>
         <Text style={styles.title}>{title}</Text>
-        <View style={styles.item}>
-          <View style={styles.itemText}>
-            <Text style={styles.itemName} numberOfLines={2}>
-              {itemName}
-            </Text>
-            {itemCaption ? <Text style={styles.itemCaption}>{itemCaption}</Text> : null}
+        {itemName ? (
+          <View style={styles.item}>
+            <View style={styles.itemText}>
+              <Text style={styles.itemName} numberOfLines={2}>
+                {itemName}
+              </Text>
+              {itemCaption ? <Text style={styles.itemCaption}>{itemCaption}</Text> : null}
+            </View>
+            {amount ? (
+              <Text style={styles.itemAmount} testID={`${testID}-amount`}>
+                {amount}
+              </Text>
+            ) : null}
           </View>
-          {amount ? (
-            <Text style={styles.itemAmount} testID={`${testID}-amount`}>
-              {amount}
-            </Text>
-          ) : null}
-        </View>
+        ) : null}
         {warning?.map((w) => (
           <View key={w} accessibilityRole="text" style={styles.warning} testID={`${testID}-warning`}>
             <Text style={styles.warningText}>{w}</Text>
           </View>
         ))}
-        <Text style={styles.message}>{message}</Text>
+        {message ? <Text style={styles.message}>{message}</Text> : null}
         <View style={styles.row}>
           <PressableScale
             testID={`${testID}-cancel`}

@@ -102,15 +102,14 @@ function MateChat() {
       pickGroup: (sentence) => new Promise((done) => setPicking({ sentence, done })),
       createGroup,
       openManual: (sentence, groupId) => {
-        useMate.getState().closePopup();
-        router.push({ pathname: EDIT_ROUTE, params: { groupId, note: sentence } });
+        leaveFor({ route: EDIT_ROUTE, arrived: false }, { groupId, note: sentence });
       },
       onSaved: () => useExpenseChanges.getState().bump(),
     });
     mate.current = handler;
     setSubmitHandler(handler.submit);
     return () => setSubmitHandler(null);
-  }, [repos, router, createGroup]);
+  }, [repos, createGroup, leaveFor]);
 
   // Back from the edit form or "Tạo nhóm": show the chat again, and run the sentence that waited for the group.
   useEffect(() => {

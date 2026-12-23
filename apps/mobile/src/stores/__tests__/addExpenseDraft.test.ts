@@ -1,5 +1,5 @@
 import { EQUAL_SPLIT } from "@/lib/group/splitForm";
-import { useAddExpenseDraft } from "../addExpenseDraft";
+import { draftChanged, draftSnapshot, useAddExpenseDraft } from "../addExpenseDraft";
 
 beforeEach(() => useAddExpenseDraft.getState().reset());
 
@@ -44,5 +44,26 @@ describe("addExpenseDraft", () => {
       "m1",
     ]);
     expect(d.split.unticked).toEqual(["m2"]);
+  });
+});
+
+describe("draftChanged (#722)", () => {
+  const base = draftSnapshot({ ...useAddExpenseDraft.getState() });
+  it("is false for equal values, also for a date with the same time", () => {
+    expect(draftChanged(base, draftSnapshot(base))).toBe(false);
+    const a = { ...base, occurredAt: new Date(1000) };
+    expect(draftChanged(a, { ...a, occurredAt: new Date(1000) })).toBe(false);
+  });
+  it.each([
+    ["amountText", "5"],
+    ["name", "x"],
+    ["categoryTouched", true],
+    ["categoryId", "c"],
+    ["payerMemberId", "m"],
+    ["occurredAt", new Date(2000)],
+    ["photoUri", "file://a"],
+    ["voiceText", "ăn"],
+  ])("is true when %s differs", (key, value) => {
+    expect(draftChanged(base, { ...base, [key]: value })).toBe(true);
   });
 });

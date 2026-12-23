@@ -24,7 +24,14 @@ import { haptics } from "@/lib/haptics";
 import { persistAttachment } from "@/lib/photoPicker";
 import { isGroupEnded, systemClock, type Clock, type Target } from "@/lib/target";
 import { buildGroupExpenseInput, validateForm } from "@/lib/transaction/form";
-import { useAddExpenseDraft, type AddExpenseMode } from "@/stores/addExpenseDraft";
+import { useDiscardGuard } from "@/hooks/useDiscardGuard";
+import {
+  draftChanged,
+  draftSnapshot,
+  useAddExpenseDraft,
+  type AddExpenseMode,
+  type DraftSnapshot,
+} from "@/stores/addExpenseDraft";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { useToast } from "@/stores/toast";
 import { fontFamily, fontSize, radii } from "@/theme";
@@ -72,13 +79,23 @@ type Props = {
 };
 
 /** "Thêm chi tiêu" / "Sửa khoản chi" bottom sheet: group card, mode switcher (add only) and the Nhập tay form. */
-export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "", initialMode, onClose, clock }: Props) {
+export function AddExpenseSheet({
+  expenseId,
+  groupId,
+  startAt,
+  initialName = "",
+  initialMode,
+  onClose: closeSheet,
+  clock,
+}: Props) {
   // Fresh draft every time the sheet opens: reset synchronously, before the first render reads the store.
   useState(() => {
     useAddExpenseDraft.getState().reset();
     useAddExpenseDraft.getState().setField("name", initialName);
     if (initialMode && !expenseId) useAddExpenseDraft.getState().setMode(initialMode);
   });
+  // What the form looked like when it opened (or was loaded or cleared): leaving asks only when it differs.
+  const [baseline, setBaseline] = useState<DraftSnapshot>(() => draftSnapshot(useAddExpenseDraft.getState()));
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const footerPadding = useFooterPadding(12);
@@ -131,6 +148,28 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
   const [error, setError] = useState<"amount" | "category" | "save" | null>(null);
   const [startTime] = useState(() => startAt ?? new Date());
   const occurredAt = occurredAtDraft ?? startTime;
+  const voiceText = useAddExpenseDraft((s) => s.voiceText);
+  const dirty = draftChanged(
+    baseline,
+    draftSnapshot({
+      amountText,
+      name,
+      categoryTouched,
+      categoryId,
+      payerMemberId,
+      occurredAt: occurredAtDraft,
+      split,
+      photoUri,
+      itemBill,
+      voiceText,
+    }),
+  );
+  const guard = useDiscardGuard(dirty);
+  // Saving, deleting or sending are intentional: they leave without asking.
+  const onClose = () => {
+    guard.release();
+    closeSheet();
+  };
 
   useEffect(() => {
     if (!expenseId) return;
@@ -160,6 +199,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
         items: bill && itemsFromStored(bill),
         itemBill: bill,
       });
+      setBaseline(draftSnapshot(useAddExpenseDraft.getState()));
       const ended = isGroupEnded(group, (clock ?? systemClock)());
       setEdit({
         row,
@@ -299,8 +339,10 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
       return;
     }
     useToast.getState().show(vi.addExpense.saved);
-    if (another) useAddExpenseDraft.getState().resetKeepGroup();
-    else onClose();
+    if (another) {
+      useAddExpenseDraft.getState().resetKeepGroup();
+      setBaseline(draftSnapshot(useAddExpenseDraft.getState()));
+    } else onClose();
   };
 
   const openItems = () => {
@@ -345,7 +387,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
     <View style={styles.fill}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: sheetScrim }, backdropStyle]}>
         {/* bare-pressable-ok: modal backdrop, not a visual button */}
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID="add-expense-backdrop" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} testID="add-expense-backdrop" />
       </Animated.View>
       {/* The amount pad is a keyboard of its own, so it never makes room for the soft one. */}
       <KeyboardInsetView
@@ -370,7 +412,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
                 testID="close-button"
                 accessibilityRole="button"
                 accessibilityLabel={vi.txn.close}
-                onPress={onClose}
+                onPress={closeSheet}
                 style={styles.close}
               >
                 <CloseIcon color={colors.onPrimary} size={20} />
@@ -524,6 +566,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
         onClose={() => setSplitOpen(false)}
       />
       {deletePopup}
+      {guard.popup}
       {editPopup}
       <BillItemsSheet
         visible={itemsOpen}

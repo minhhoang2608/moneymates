@@ -113,3 +113,49 @@ export const useAddExpenseDraft = create<State>((set) => ({
   loadForEdit: (fields) => set({ ...empty, ...fields, mode: "manual" }),
   reset: () => set({ ...empty, mode: "manual" }),
 }));
+
+/** The fields the user fills in, to tell whether a form was changed. The group card alone does not count. */
+export type DraftSnapshot = Pick<
+  AddExpenseFields,
+  | "amountText"
+  | "name"
+  | "categoryTouched"
+  | "categoryId"
+  | "payerMemberId"
+  | "occurredAt"
+  | "split"
+  | "photoUri"
+  | "itemBill"
+  | "voiceText"
+>;
+
+export function draftSnapshot(f: DraftSnapshot): DraftSnapshot {
+  return {
+    amountText: f.amountText,
+    name: f.name,
+    categoryTouched: f.categoryTouched,
+    categoryId: f.categoryId,
+    payerMemberId: f.payerMemberId,
+    occurredAt: f.occurredAt,
+    split: f.split,
+    photoUri: f.photoUri,
+    itemBill: f.itemBill,
+    voiceText: f.voiceText,
+  };
+}
+
+/** True when `now` differs from `base`. Dates compare by time, the rest by value or identity. */
+export function draftChanged(base: DraftSnapshot, now: DraftSnapshot): boolean {
+  return (
+    base.amountText !== now.amountText ||
+    base.name !== now.name ||
+    base.categoryTouched !== now.categoryTouched ||
+    base.categoryId !== now.categoryId ||
+    base.payerMemberId !== now.payerMemberId ||
+    (base.occurredAt?.getTime() ?? null) !== (now.occurredAt?.getTime() ?? null) ||
+    base.split !== now.split ||
+    base.photoUri !== now.photoUri ||
+    base.itemBill !== now.itemBill ||
+    base.voiceText !== now.voiceText
+  );
+}

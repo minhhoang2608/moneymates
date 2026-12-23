@@ -1,0 +1,39 @@
+# #722: three members are added without tapping the field again, and leaving a changed form asks first.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "group-empty-create"
+- tapOn:
+    id: "member-add-input"
+- inputText: "An"
+- pressKey: Enter
+- inputText: "Bình"
+- pressKey: Enter
+- inputText: "Chi"
+- pressKey: Enter
+- assertVisible:
+    id: "member-name-1"
+    text: "An"
+- assertVisible:
+    id: "member-name-2"
+    text: "Bình"
+- assertVisible:
+    id: "member-name-3"
+    text: "Chi"
+- assertVisible:
+    id: "member-count"
+    text: ".*\\(4\\)"
+- hideKeyboard
+- tapOn:
+    id: "group-close"
+- assertVisible: "Bỏ thay đổi?"
+- tapOn: "Ở lại"
+- assertVisible:
+    id: "screen-group-edit"
+- tapOn:
+    id: "group-close"
+- tapOn: "Bỏ"
+- assertVisible: "Tạo nhóm đầu tiên"

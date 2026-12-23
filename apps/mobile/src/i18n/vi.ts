@@ -34,6 +34,7 @@ export const vi = {
     settingsRow: "Sao lưu và khôi phục",
   },
   confirmPopup: { confirm: "Xoá", cancel: "Huỷ" },
+  discardChanges: { title: "Bỏ thay đổi?", stay: "Ở lại", discard: "Bỏ" },
   appName: "MoneyMates",
   placeholder: "MoneyMates đang được xây dựng",
   common: {

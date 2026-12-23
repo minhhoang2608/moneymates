@@ -110,6 +110,75 @@ it("AC5: Nhập tay opens the add sheet with the sentence", async () => {
   expect(screen.getByTestId("group-card-name")).toHaveTextContent("Đà Lạt 12/2026");
 });
 
+it("AC3 (#722): closing the form opened by Nhập tay returns to the chat, which still has its messages", async () => {
+  await daLat();
+  await openMate();
+  await say("ăn tối 200k 300k");
+  await fireEvent.press(await screen.findByTestId("mate-action-1"));
+  await screen.findByTestId("add-expense-sheet");
+  expect(useMate.getState().open).toBe(false);
+  // Mate's own sentence prefilled in the form is not a change the user made.
+  await fireEvent.press(screen.getByTestId("close-button"));
+  await waitFor(() => expect(useMate.getState().open).toBe(true));
+  expect(screen.queryByText("Bỏ thay đổi?")).toBeNull();
+  expect(await screen.findByText("ăn tối 200k 300k")).toBeTruthy();
+});
+
+it("AC2 (#722): a changed Thêm chi tiêu asks before closing; Ở lại keeps it, Bỏ closes", async () => {
+  await daLat();
+  await openMate();
+  await say("ăn tối 200k 300k");
+  await fireEvent.press(await screen.findByTestId("mate-action-1"));
+  await screen.findByTestId("add-expense-sheet");
+  await fireEvent.changeText(screen.getByTestId("note-input"), "ăn tối với cả nhóm");
+  await fireEvent.press(screen.getByTestId("close-button"));
+  expect(await screen.findByText("Bỏ thay đổi?")).toBeTruthy();
+  await fireEvent.press(screen.getByTestId("discard-popup-cancel"));
+  expect(screen.getByTestId("note-input").props.value).toBe("ăn tối với cả nhóm");
+  await fireEvent.press(screen.getByTestId("close-button"));
+  await fireEvent.press(await screen.findByTestId("discard-popup-confirm"));
+  await waitFor(() => expect(useMate.getState().open).toBe(true));
+});
+
+async function openManualFromMate() {
+  await daLat();
+  await openMate();
+  await say("ăn tối 200k 300k");
+  await fireEvent.press(await screen.findByTestId("mate-action-1"));
+  await screen.findByTestId("add-expense-sheet");
+}
+
+it("AC2 (#722): saving a Thêm chi tiêu closes without the discard popup", async () => {
+  await openManualFromMate();
+  await fireEvent.changeText(screen.getByTestId("amount-input"), "200000");
+  await fireEvent.press(await screen.findByTestId("save-button"));
+  await waitFor(() => expect(useMate.getState().open).toBe(true));
+  expect(screen.queryByText("Bỏ thay đổi?")).toBeNull();
+  expect(await rows()).toHaveLength(1);
+});
+
+it("AC2 (#722): opening an expense to edit and pressing ✕ without changes closes at once", async () => {
+  await daLat();
+  await openMate();
+  await say("An trả lẩu 800k");
+  await fireEvent.press(await screen.findByTestId("mate-card-fix"));
+  await screen.findByTestId("delete-button");
+  await fireEvent.press(screen.getByTestId("close-button"));
+  await waitFor(() => expect(useMate.getState().open).toBe(true));
+  expect(screen.queryByText("Bỏ thay đổi?")).toBeNull();
+});
+
+it("AC2 (#722): after Lưu, thêm tiếp the cleared form closes without asking", async () => {
+  await openManualFromMate();
+  await fireEvent.changeText(screen.getByTestId("amount-input"), "200000");
+  await fireEvent.press(await screen.findByTestId("save-another-button"));
+  await waitFor(async () => expect(await rows()).toHaveLength(1));
+  await waitFor(() => expect(screen.getByTestId("amount-input").props.value).toBe(""));
+  await fireEvent.press(screen.getByTestId("close-button"));
+  await waitFor(() => expect(useMate.getState().open).toBe(true));
+  expect(screen.queryByText("Bỏ thay đổi?")).toBeNull();
+});
+
 it("a voice expense saved in Thêm chi tiêu opens Mate with its card", async () => {
   const { id } = await daLat();
   const { members } = await createGroupRepository(db()).getGroup(id);

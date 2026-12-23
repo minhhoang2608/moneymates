@@ -1,4 +1,5 @@
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
+import { useDiscardGuard } from "@/hooks/useDiscardGuard";
 import { useGroupsVersion } from "@/stores/groupsVersion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { haptics } from "@/lib/haptics";
@@ -64,10 +65,25 @@ export default function GroupEditScreen() {
   const [removed, setRemoved] = useState<string[]>([]);
   const [newName, setNewName] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const onFooterLayout = useMateFooter(!keyboardOpen);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const addInputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  // The form as it was once loaded: leaving asks only when something differs from it.
+  const [baseline, setBaseline] = useState<string | null>(null);
+  const snapshot = JSON.stringify({
+    name,
+    icon,
+    start,
+    end,
+    accountId,
+    items: items.map((m) => [m.id ?? null, m.name]),
+    removed,
+  });
+  const guard = useDiscardGuard(baseline !== null && (snapshot !== baseline || newName.trim() !== ""));
+  const loaded = useRef(false);
 
   useEffect(() => {
     const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardOpen(true));
@@ -109,11 +125,13 @@ export default function GroupEditScreen() {
             hasTransactions: m.hasTransactions,
           })),
         );
+        setReady(true);
       } else {
         const me = (await profile.getProfile()).display_name;
         if (!alive) return;
         setAccountId(accs.find((a) => a.is_default)?.id ?? null);
         setItems([{ key: nextKey(), name: me, isMe: true, hasTransactions: false }]);
+        setReady(true);
       }
     })();
     return () => {
@@ -121,11 +139,21 @@ export default function GroupEditScreen() {
     };
   }, [id, groups, bankAccounts, profile]);
 
+  useEffect(() => {
+    // The first snapshot after the async load is the baseline.
+    if (!loaded.current && ready) {
+      loaded.current = true;
+      setBaseline(snapshot);
+    }
+  });
+
   function addMember(text?: string) {
     const n = (text ?? newName).trim();
     if (!n) return;
     setItems((cur) => [...cur, { key: nextKey(), name: n, isMe: false, hasTransactions: false }]);
     setNewName("");
+    // The keyboard stays open for the next name.
+    addInputRef.current?.focus();
     scrollToAddRow();
   }
 
@@ -175,6 +203,7 @@ export default function GroupEditScreen() {
         });
         useGroupsVersion.getState().bump();
       }
+      guard.release();
       router.back();
     } catch (e) {
       fail(e instanceof GroupError ? groupErrorMessage(e.code) : t.errors.unknown);
@@ -349,6 +378,7 @@ export default function GroupEditScreen() {
           <View style={styles.addRow}>
             <TextInput
               testID="member-add-input"
+              ref={addInputRef}
               style={[styles.input, styles.inputText, styles.addInput]}
               placeholder={t.memberPlaceholder}
               placeholderTextColor={colors.textMuted}
@@ -357,7 +387,7 @@ export default function GroupEditScreen() {
               onSubmitEditing={(e) => addMember(e?.nativeEvent?.text)}
               onFocus={scrollToAddRow}
               returnKeyType="done"
-              submitBehavior="blurAndSubmit"
+              submitBehavior="submit"
             />
             <PressableScale testID="member-add" style={styles.addBtn} onPress={() => addMember()}>
               <Text style={styles.addBtnText}>{t.add}</Text>
@@ -407,6 +437,7 @@ export default function GroupEditScreen() {
         }}
         onClose={() => setAccountSheet(false)}
       />
+      {guard.popup}
       <ConfirmPopup
         visible={confirmItem !== null}
         testID="member-remove-popup"
