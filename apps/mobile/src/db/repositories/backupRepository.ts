@@ -40,11 +40,14 @@ export function createBackupRepository(db: AnyDb) {
   const settings = createAppSettingRepository(db);
 
   return {
-    /** Every table as raw rows, including soft-deleted rows and hidden personal transactions. */
+    /**
+     * Every table as raw rows, including soft-deleted rows and hidden personal transactions. Rows are in insertion
+     * order: members, shares and payments are listed by `rowid`, and a restore inserts them in this order.
+     */
     async exportSnapshot(): Promise<BackupSnapshot> {
       const tables: Record<string, BackupRow[]> = {};
       for (const name of BACKUP_TABLES) {
-        tables[name] = (await (db as any).all(sql.raw(`select * from ${q(name)} order by id`))) as BackupRow[];
+        tables[name] = (await (db as any).all(sql.raw(`select * from ${q(name)} order by rowid`))) as BackupRow[];
       }
       return { schemaVersion: currentSchemaVersion(), tables };
     },
