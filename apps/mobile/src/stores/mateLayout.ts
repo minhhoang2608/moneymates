@@ -8,6 +8,9 @@ type State = {
   footerOffset: number;
   /** Which page set the offset, so a blurring page never clears the offset of the page that just took focus. */
   owner: symbol | null;
+  /** The "+" menu is open: it dims the whole page, so the Mate button is not shown over it. */
+  plusMenuOpen: boolean;
+  setPlusMenuOpen: (open: boolean) => void;
   claim: (owner: symbol, n: number) => void;
   release: (owner: symbol) => void;
 };
@@ -15,6 +18,8 @@ type State = {
 export const useMateLayout = create<State>((set, get) => ({
   footerOffset: 0,
   owner: null,
+  plusMenuOpen: false,
+  setPlusMenuOpen: (plusMenuOpen) => set({ plusMenuOpen }),
   claim: (owner, footerOffset) => set({ owner, footerOffset }),
   release: (owner) => {
     if (get().owner === owner) set({ owner: null, footerOffset: 0 });
