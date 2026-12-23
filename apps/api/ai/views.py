@@ -120,6 +120,65 @@ def _date(value):
         return None
 
 
+BILL_MAX_ITEMS = 100
+BILL_UNCERTAIN_FIELDS = (
+    "amount",
+    "shop",
+    "date",
+    "category",
+    "items",
+    "service_fee",
+    "tax",
+    "discount",
+)
+_DIGITS = re.compile(r"^\d+$")
+
+
+def _strict_amount(value):
+    """A non-negative integer VND from the model, or None. Fractions and negatives are rejected."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int):
+        return value if value >= 0 else None
+    if isinstance(value, float):
+        if not math.isfinite(value) or not value.is_integer() or value < 0:
+            return None
+        return int(value)
+    if isinstance(value, str):
+        text = value.replace(",", "").replace(" ", "").strip()
+        return int(text) if _DIGITS.match(text) else None
+    return None
+
+
+def _items(value):
+    """Valid line items only: a short name and a non-negative integer amount; at most 100."""
+    if not isinstance(value, list):
+        return []
+    items = []
+    for raw in value:
+        if len(items) >= BILL_MAX_ITEMS:
+            break
+        if not isinstance(raw, dict):
+            continue
+        name = _shop(raw.get("name"))
+        amount = _strict_amount(raw.get("amount"))
+        if name is None or amount is None:
+            continue
+        items.append({"name": name, "amount": amount})
+    return items
+
+
+def _uncertain(value):
+    """Names of response fields the model was unsure about; anything else is dropped."""
+    if not isinstance(value, list):
+        return []
+    seen = []
+    for name in value:
+        if isinstance(name, str) and name in BILL_UNCERTAIN_FIELDS and name not in seen:
+            seen.append(name)
+    return seen
+
+
 class ParseBillView(_AIView):
     parser_classes = [MultiPartParser]
 
@@ -150,6 +209,11 @@ class ParseBillView(_AIView):
                 "shop": _shop(raw.get("shop")),
                 "date": _date(raw.get("date")),
                 "category": _pick(raw.get("category"), categories),
+                "items": _items(raw.get("items")),
+                "service_fee": _strict_amount(raw.get("service_fee")),
+                "tax": _strict_amount(raw.get("tax")),
+                "discount": _strict_amount(raw.get("discount")),
+                "uncertain": _uncertain(raw.get("uncertain")),
             }
         )
 
