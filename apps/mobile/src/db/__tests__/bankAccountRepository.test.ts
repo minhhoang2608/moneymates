@@ -77,6 +77,7 @@ describe("bank account repository", () => {
     expect((await repo.getDefaultAccount())?.id).toBe(b.id);
     const raw = db.select().from(bankAccount).where(eq(bankAccount.id, a.id)).all()[0];
     expect(raw.deleted_at).not.toBeNull();
+    expect(raw.updated_at > a.updated_at).toBe(true);
     await repo.deleteAccount(b.id);
     expect(await repo.getDefaultAccount()).toBeNull();
     expect(await repo.listAccounts()).toEqual([]);

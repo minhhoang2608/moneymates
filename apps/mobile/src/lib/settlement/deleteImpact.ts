@@ -10,6 +10,10 @@ export type MemberImpact = {
   memberId: string;
   /** Sum of this member's payments already marked paid (pay_to_me + pay_from_me). */
   paidByMember: number;
+  /** Payments this member already made to me (pay_to_me). */
+  paidToMe: number;
+  /** Payments I already made to this member (pay_from_me). */
+  paidByMe: number;
   oldBalance: number;
   newBalance: number;
   /** The debt direction changed (a settled member who ends up owed or owing counts). */
@@ -32,11 +36,13 @@ function impactOf(expenseId: string, state: GroupState, replacement: GroupExpens
   });
   const oldOf = new Map(before.map((b) => [b.memberId, b.balance]));
   const newOf = new Map(after.map((b) => [b.memberId, b.balance]));
-  const paid = new Map<string, number>();
+  const toMe = new Map<string, number>();
+  const byMe = new Map<string, number>();
   for (const p of state.payments) {
     if (!p.paidAt) continue;
-    const other = me && p.from === me.id ? p.to : p.from;
-    paid.set(other, (paid.get(other) ?? 0) + p.amount);
+    const fromMe = me && p.from === me.id;
+    const [map, other] = fromMe ? [byMe, p.to] : [toMe, p.from];
+    map.set(other, (map.get(other) ?? 0) + p.amount);
   }
   const impacts = state.members
     .filter((m) => !m.isMe)
@@ -45,7 +51,9 @@ function impactOf(expenseId: string, state: GroupState, replacement: GroupExpens
       const newBalance = newOf.get(m.id) ?? 0;
       return {
         memberId: m.id,
-        paidByMember: paid.get(m.id) ?? 0,
+        paidByMember: (toMe.get(m.id) ?? 0) + (byMe.get(m.id) ?? 0),
+        paidToMe: toMe.get(m.id) ?? 0,
+        paidByMe: byMe.get(m.id) ?? 0,
         oldBalance,
         newBalance,
         directionChanged: Math.sign(oldBalance) !== Math.sign(newBalance) && newBalance !== 0,
