@@ -691,6 +691,9 @@ export const vi = {
     biggestDay: "Ngày chi nhiều nhất",
     largestExpense: "Khoản lớn nhất",
     mostExpensiveMeal: "Bữa đắt nhất",
+    shareImage: "Chia sẻ ảnh",
+    shareUnavailable: "Máy này không hỗ trợ chia sẻ.",
+    shareError: "Không tạo được ảnh. Thử lại nhé.",
   },
   groups: {
     create: "Tạo nhóm",

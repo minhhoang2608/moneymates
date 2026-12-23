@@ -2,8 +2,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { StyleSheet } from "react-native";
-import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import * as Sharing from "expo-sharing";
+import { Alert, StyleSheet } from "react-native";
+import { captureRef } from "react-native-view-shot";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import {
   createBankAccountRepository,
@@ -217,5 +219,88 @@ describe("#584 Nhìn lại chuyến đi", () => {
     await screen.unmount();
     await renderRouter("./app", { initialUrl: "/group/recap?id=missing" });
     await waitFor(() => expect(screen.getByText("Không tìm thấy nhóm")).toBeTruthy());
+  });
+
+  describe("#585 Chia sẻ ảnh", () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+      (Sharing.isAvailableAsync as jest.Mock).mockResolvedValue(true);
+      (Sharing.shareAsync as jest.Mock).mockResolvedValue(undefined);
+      jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it("AC1: captures the recap image and opens the share sheet with the PNG", async () => {
+      const g = await seedTrip(DA_LAT);
+      await openRecap(g.id);
+      expect(screen.getByText("Chia sẻ ảnh")).toBeTruthy();
+      await fireEvent.press(screen.getByTestId("trip-recap-share"));
+      await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+      expect(captureRef).toHaveBeenCalledTimes(1);
+      expect((captureRef as jest.Mock).mock.calls[0][1]).toMatchObject({ format: "png", result: "tmpfile" });
+      expect(Sharing.shareAsync).toHaveBeenCalledWith(
+        "file:///cache/capture.png",
+        expect.objectContaining({ mimeType: "image/png" }),
+      );
+      expect(textOf("trip-recap-total")).toBe("3.320.000đ");
+    });
+
+    it("AC2: the captured picture holds no account number, bank or debt text", async () => {
+      const g = await seedTrip(DA_LAT);
+      await openRecap(g.id);
+      const text = textOf("trip-recap-image");
+      expect(text).toContain("3.320.000đ");
+      expect(text).not.toContain(ACCOUNT_NO);
+      expect(text).not.toMatch(/TPBank|LE HOANG|STK|nợ|phải chịu|cần trả|trả lại|còn phải thu/i);
+    });
+
+    it("AC4: an error alerts, keeps the recap and lets the user retry", async () => {
+      (Sharing.shareAsync as jest.Mock).mockRejectedValueOnce(new Error("boom"));
+      const g = await seedTrip(DA_LAT);
+      await openRecap(g.id);
+      await fireEvent.press(screen.getByTestId("trip-recap-share"));
+      await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith("Không tạo được ảnh. Thử lại nhé."));
+      expect(screen.getByTestId("trip-recap-image")).toBeTruthy();
+      await fireEvent.press(screen.getByTestId("trip-recap-share"));
+      await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(2));
+      expect(Alert.alert).toHaveBeenCalledTimes(1);
+    });
+
+    it("AC4: unavailable sharing alerts and stays usable", async () => {
+      (Sharing.isAvailableAsync as jest.Mock).mockResolvedValue(false);
+      const g = await seedTrip(DA_LAT);
+      await openRecap(g.id);
+      await fireEvent.press(screen.getByTestId("trip-recap-share"));
+      await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith("Máy này không hỗ trợ chia sẻ."));
+      expect(Sharing.shareAsync).not.toHaveBeenCalled();
+      expect(screen.getByTestId("trip-recap-image")).toBeTruthy();
+    });
+
+    it("AC4: cancelling the sheet shows no alert", async () => {
+      const g = await seedTrip(DA_LAT);
+      await openRecap(g.id);
+      await fireEvent.press(screen.getByTestId("trip-recap-share"));
+      await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalled());
+      expect(Alert.alert).not.toHaveBeenCalled();
+    });
+
+    it("a double tap shares once", async () => {
+      const g = await seedTrip(DA_LAT);
+      await openRecap(g.id);
+      const button = screen.getByTestId("trip-recap-share");
+      await act(async () => {
+        void fireEvent.press(button);
+        void fireEvent.press(button);
+      });
+      await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+      expect(captureRef).toHaveBeenCalledTimes(1);
+    });
+
+    it("has no share button without a recap", async () => {
+      const g = await seedTrip([]);
+      await renderRouter("./app", { initialUrl: `/group/recap?id=${g.id}` });
+      await waitFor(() => expect(screen.getByText("Chưa có chi tiêu nào")).toBeTruthy());
+      expect(screen.queryByTestId("trip-recap-share")).toBeNull();
+    });
   });
 });

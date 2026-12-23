@@ -1,0 +1,39 @@
+# Nhìn lại chuyến đi: group with one expense -> recap -> Chia sẻ ảnh.
+# In E2E mode the share sheet is replaced by a toast (src/e2e/shareSheet.ts).
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- runFlow: subflows/create-group.yaml
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    text: "Đà Lạt"
+- tapOn:
+    id: "group-add-expense"
+- assertVisible:
+    id: "payer-picker"
+- tapOn:
+    id: "amount-input"
+- inputText: "1000000"
+- tapOn:
+    id: "amount-continue"
+- tapOn: "Ăn uống"
+- tapOn:
+    id: "save-button"
+- assertVisible:
+    id: "group-total"
+    text: "1.000.000đ"
+- tapOn:
+    id: "group-recap"
+- extendedWaitUntil:
+    visible:
+      id: "trip-recap-image"
+    timeout: 10000
+- assertVisible: "1.000.000đ"
+- tapOn:
+    id: "trip-recap-share"
+- extendedWaitUntil:
+    visible: "Đã mở bảng chia sẻ \\(E2E\\)"
+    timeout: 10000
+- assertVisible:
+    id: "screen-trip-recap"
