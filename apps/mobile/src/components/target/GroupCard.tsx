@@ -14,10 +14,12 @@ export type GroupCardProps = {
   hasGroups: boolean;
   onPress: () => void;
   onCreateGroup: () => void;
+  /** Edit mode: the group can't be changed, so the card is not tappable. */
+  disabled?: boolean;
 };
 
 /** "Đang ghi vào nhóm <tên> · Đổi nhóm" card; the whole card opens the picker. */
-export function GroupCard({ value, hasGroups, onPress, onCreateGroup }: GroupCardProps) {
+export function GroupCard({ value, hasGroups, onPress, onCreateGroup, disabled }: GroupCardProps) {
   const styles = useThemedStyles(makeStyles);
   if (!hasGroups) {
     return (
@@ -43,7 +45,8 @@ export function GroupCard({ value, hasGroups, onPress, onCreateGroup }: GroupCar
       testID="group-card"
       accessibilityRole="button"
       accessibilityLabel={`${vi.target.cardLabel} ${name}. ${vi.target.change}`}
-      onPress={onPress}
+      accessibilityState={{ disabled: !!disabled }}
+      onPress={disabled ? () => {} : onPress}
       style={styles.card}
     >
       <View style={[styles.tile, { backgroundColor: icon?.bg ?? styles.tileEmpty.backgroundColor }]}>
@@ -55,9 +58,11 @@ export function GroupCard({ value, hasGroups, onPress, onCreateGroup }: GroupCar
           {name}
         </Text>
       </View>
-      <View style={styles.pill}>
-        <Text style={styles.pillText}>{vi.target.change}</Text>
-      </View>
+      {disabled ? null : (
+        <View style={styles.pill}>
+          <Text style={styles.pillText}>{vi.target.change}</Text>
+        </View>
+      )}
     </PressableScale>
   );
 }

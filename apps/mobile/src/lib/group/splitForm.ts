@@ -33,6 +33,23 @@ export function percentText(bp: number): string {
   return frac === 0 ? String(whole) : `${whole},${String(frac).padStart(2, "0").replace(/0$/, "")}`;
 }
 
+/** The form of a saved split. Members without a share (also those added later) stay unticked. */
+export function splitFromStored(
+  mode: DraftMode,
+  shares: { memberId: string; amount: number; value: number | null }[],
+  memberIds: string[],
+): SplitForm {
+  const joined = new Set(shares.map((s) => s.memberId));
+  const inputs = (toText: (s: (typeof shares)[number]) => string): Inputs =>
+    Object.fromEntries(shares.map((s) => [s.memberId, toText(s)]));
+  return {
+    mode,
+    unticked: memberIds.filter((id) => !joined.has(id)),
+    amountInputs: mode === "amount" ? inputs((s) => String(s.amount)) : null,
+    percentInputs: mode === "percent" ? inputs((s) => percentText(s.value ?? 0)) : null,
+  };
+}
+
 function equalInputs(total: number, ids: string[], toText: (n: number) => string): Inputs {
   if (ids.length === 0) return {};
   const r = splitEqual(total, ids);

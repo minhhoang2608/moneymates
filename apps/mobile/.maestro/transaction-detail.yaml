@@ -1,4 +1,4 @@
-# Detail flow: add via manual entry -> Lịch sử -> open row -> edit amount -> delete.
+# Detail flow: add via manual entry -> Lịch sử -> open row -> edit the amount in the shared sheet -> delete.
 appId: com.moneymates.app
 ---
 - launchApp:
@@ -7,6 +7,7 @@ appId: com.moneymates.app
     visible:
       id: "screen-overview"
     timeout: 30000
+- runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-bar-plus"
 - tapOn:
@@ -28,13 +29,24 @@ appId: com.moneymates.app
 - assertVisible: "−50.000đ"
 - tapOn:
     id: "detail-edit"
+- assertVisible: "Sửa khoản chi"
+- assertVisible:
+    id: "amount-preview"
+    text: "50.000đ"
 - tapOn:
     id: "amount-input"
+# Prefilled with "50000": clear it before typing.
 - eraseText: 10
 - inputText: "60k"
-- hideKeyboard
+- assertVisible:
+    id: "amount-pad-value"
+    text: "60.000đ"
+- tapOn:
+    id: "amount-continue"
 - tapOn:
     id: "save-button"
+- assertVisible:
+    id: "screen-transaction-detail"
 - assertVisible: "−60.000đ"
 - tapOn:
     id: "detail-back"

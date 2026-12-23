@@ -2,6 +2,8 @@ import { StyleSheet } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 import { renderRouter, screen } from "expo-router/testing-library";
 
+import { createGroupExpenseRepository, createGroupRepository } from "@/db/repositories";
+import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { useThemeStore } from "@/stores/theme";
 import { camera, darkColors, lightColors } from "@/theme/tokens";
@@ -80,5 +82,33 @@ describe("Thêm chi tiêu sheet renders with theme tokens in both themes (#552 A
     await fireEvent(screen.getByTestId("amount-input"), "focus");
     await screen.findByTestId("amount-pad");
     expect(screen.getByTestId("amount-pad")).toBeTruthy();
+  });
+});
+
+describe("Sửa khoản chi sheet renders with theme tokens in both themes (#556 AC4)", () => {
+  it.each([
+    ["dark", darkColors],
+    ["light", lightColors],
+  ] as const)("%s: panel, footer, danger outline on Xoá and Lưu lại", async (pref, colors) => {
+    useThemeStore.setState({ preference: pref, hydrated: true });
+    const db = global.__DARK_TEST_DB__ as unknown as AnyDb;
+    const { id } = await createGroupRepository(db).createGroup({ name: "Đà Lạt", members: ["An"] });
+    const { members } = await createGroupRepository(db).getGroup(id);
+    const row = await createGroupExpenseRepository(db).createGroupExpense({
+      groupId: id,
+      amount: 100_000,
+      payerMemberId: members[0].id,
+      splitMode: "equal",
+      shares: members.map((m) => ({ memberId: m.id })),
+      occurredAt: "2026-11-05T03:00:00Z",
+    });
+    await renderRouter("./app", { initialUrl: `/transaction/new?transactionId=${row.id}` });
+    await screen.findByTestId("delete-button", {}, { timeout: 5000 });
+    const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
+    expect(screen.getByText("Sửa khoản chi")).toBeTruthy();
+    expect(styleOf("add-expense-panel").backgroundColor).toBe(colors.background);
+    expect(styleOf("delete-button").borderColor).toBe(colors.danger);
+    expect(StyleSheet.flatten(screen.getByText("Xoá").props.style).color).toBe(colors.danger);
+    expect(styleOf("save-button").backgroundColor).toBe(colors.primary);
   });
 });

@@ -23,6 +23,8 @@ type State = AddExpenseFields & {
   setField: <K extends keyof AddExpenseFields>(key: K, value: AddExpenseFields[K]) => void;
   /** After "Lưu, thêm tiếp": clears the entry. The group card lives in useTargetDefault, so it stays. */
   resetKeepGroup: () => void;
+  /** Edit mode: seeds every field in one update. */
+  loadForEdit: (fields: AddExpenseFields) => void;
   reset: () => void;
 };
 
@@ -43,5 +45,6 @@ export const useAddExpenseDraft = create<State>((set) => ({
   setMode: (mode) => set({ mode }),
   setField: (key, value) => set({ [key]: value } as Partial<State>),
   resetKeepGroup: () => set({ ...empty, mode: "manual" }),
+  loadForEdit: (fields) => set({ ...fields, mode: "manual" }),
   reset: () => set({ ...empty, mode: "manual" }),
 }));
