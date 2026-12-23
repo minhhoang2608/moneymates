@@ -45,6 +45,8 @@ type Props = {
 
 /** "Thêm chi tiêu" bottom sheet: group card, mode switcher and the Nhập tay form (equal split). */
 export function AddExpenseSheet({ groupId, onClose, onVoice, onBill, clock }: Props) {
+  // Fresh draft every time the sheet opens: reset synchronously, before the first render reads the store.
+  useState(() => useAddExpenseDraft.getState().reset());
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -73,11 +75,6 @@ export function AddExpenseSheet({ groupId, onClose, onVoice, onBill, clock }: Pr
   const [error, setError] = useState<"amount" | "category" | "save" | null>(null);
   const [now] = useState(() => new Date());
   const occurredAt = occurredAtDraft ?? now;
-
-  // Fresh draft every time the sheet opens.
-  useEffect(() => {
-    useAddExpenseDraft.getState().reset();
-  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -174,7 +171,7 @@ export function AddExpenseSheet({ groupId, onClose, onVoice, onBill, clock }: Pr
         {/* bare-pressable-ok: modal backdrop, not a visual button */}
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID="add-expense-backdrop" />
       </Animated.View>
-      <Animated.View style={[styles.sheet, sheetStyle]}>
+      <Animated.View style={[styles.sheet, sheetStyle]} testID="add-expense-panel">
         <View style={[styles.header, { paddingTop: 16 }]}>
           <GradientFill id="add-expense-grad" />
           <View style={styles.titleRow}>

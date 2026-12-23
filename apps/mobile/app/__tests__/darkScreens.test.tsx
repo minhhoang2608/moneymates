@@ -1,4 +1,5 @@
 import { StyleSheet } from "react-native";
+import { fireEvent } from "@testing-library/react-native";
 import { renderRouter, screen } from "expo-router/testing-library";
 
 import { openTestDb } from "@/db/testing/testDb";
@@ -61,5 +62,22 @@ describe("screens render with dark tokens", () => {
     await renderRouter("./app", { initialUrl: url });
     await screen.findByTestId(testID, {}, { timeout: 5000 });
     expect(rootBackground(testID)).toBe(camera.bg);
+  });
+});
+
+describe("Thêm chi tiêu sheet renders with theme tokens in both themes (#552 AC6)", () => {
+  it.each([
+    ["dark", darkColors],
+    ["light", lightColors],
+  ] as const)("%s: Nhập tay pane and the open amount pad", async (pref, colors) => {
+    useThemeStore.setState({ preference: pref, hydrated: true });
+    await renderRouter("./app", { initialUrl: "/transaction/new" });
+    await screen.findByTestId("add-expense-panel", {}, { timeout: 5000 });
+    expect(StyleSheet.flatten(screen.getByTestId("add-expense-panel").props.style).backgroundColor).toBe(
+      colors.background,
+    );
+    await fireEvent(screen.getByTestId("amount-input"), "focus");
+    await screen.findByTestId("amount-pad");
+    expect(screen.getByTestId("amount-pad")).toBeTruthy();
   });
 });

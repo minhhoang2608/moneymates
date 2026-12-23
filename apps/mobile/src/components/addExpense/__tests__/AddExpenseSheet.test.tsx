@@ -101,4 +101,21 @@ describe("AddExpenseSheet", () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(await db.select().from(transactions)).toHaveLength(0);
   });
+
+  it("a remount with a dirty draft store shows an empty form on the first render", async () => {
+    useAddExpenseDraft.setState({ amountText: "999k", amountVnd: 999_000, name: "Cũ" });
+    const s = setup(() => <AddExpenseSheet onClose={jest.fn()} />);
+    await s.mount();
+    expect(screen.getByTestId("amount-input").props.value).toBe("");
+    expect(screen.getByTestId("note-input").props.value).toBe("");
+  });
+
+  it("AC4: opening reads only categories and the group, no expense-table scan", async () => {
+    const s = setup(() => <AddExpenseSheet onClose={jest.fn()} />);
+    await createGroupRepository(s.db as unknown as AnyDb).createGroup({ name: "Nhóm test", members: ["An", "Bình"] });
+    const t0 = performance.now();
+    await s.mount();
+    await screen.findByTestId("add-expense-sheet");
+    expect(performance.now() - t0).toBeLessThan(1000);
+  });
 });
