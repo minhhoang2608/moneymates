@@ -29,7 +29,8 @@ collect() {
   done
   idle="${idle# }"
 
-  local eligible='[]' row n body dep ok
+  # Tickets labelled claude-duet are kept for Claude Duet: Devs get them only when the others run out.
+  local eligible='[]' reserved='[]' row n body dep ok
   local -A dep_ok=() # many tickets share a dependency: look each one up once
   while IFS= read -r row; do
     [[ -z "$row" ]] && continue
@@ -44,11 +45,19 @@ collect() {
     done
     # Shorten the body only here: "Depends on" is near the end of a ticket, so the check above needs all of it.
     if [[ "$ok" == true ]]; then
-      eligible="$(jq -c --argjson r "$row" '. + [$r | .body = (.body // "")[0:1500]]' <<<"$eligible")"
+      if jq -e '.labels | index("claude-duet")' <<<"$row" >/dev/null; then
+        reserved="$(jq -c --argjson r "$row" '. + [$r | .body = (.body // "")[0:1500]]' <<<"$reserved")"
+      else
+        eligible="$(jq -c --argjson r "$row" '. + [$r | .body = (.body // "")[0:1500]]' <<<"$eligible")"
+      fi
     fi
   done < <(gh issue list --state open --label status:ready --limit 100 --json number,title,body,labels \
     --jq '.[] | select([.labels[].name] | (index("needs-human") or index("type:epic")) | not)
               | {number, title, body, labels: [.labels[].name]} | @json')
+
+  if (($(jq length <<<"$eligible") < $(wc -w <<<"$idle"))); then
+    eligible="$(jq -c --argjson r "$reserved" '. + $r' <<<"$eligible")"
+  fi
 
   local inflight
   inflight="$(gh issue list --state open --limit 100 --json number,title,body,labels \
