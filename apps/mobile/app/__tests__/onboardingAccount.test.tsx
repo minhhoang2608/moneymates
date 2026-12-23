@@ -9,6 +9,7 @@ import { createBankAccountRepository, createProfileRepository } from "@/db/repos
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { resetOnboardingOverrideForTests, setLaunchUrlReader } from "@/e2e/onboardingOverride";
+import { useOnboardingDraft } from "@/stores/onboardingDraft";
 
 jest.unmock("@/components/onboarding/OnboardingGate");
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
@@ -45,6 +46,7 @@ async function pickBank(code = "TPB") {
 }
 
 beforeEach(() => {
+  useOnboardingDraft.getState().reset();
   queryClient.clear();
   setLaunchUrlReader(async () => null);
   resetOnboardingOverrideForTests();

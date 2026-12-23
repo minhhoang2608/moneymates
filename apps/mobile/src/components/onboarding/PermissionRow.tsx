@@ -28,7 +28,9 @@ export function PermissionRow({ id, icon, iconBg, label, description, state, las
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={[styles.row, !last && styles.divider]} testID={`perm-row-${id}`}>
-      <View style={[styles.icon, { backgroundColor: iconBg ?? colors.primarySoft }]}>{icon}</View>
+      <View testID={`perm-icon-${id}`} style={[styles.icon, { backgroundColor: iconBg ?? colors.primarySoft }]}>
+        {icon}
+      </View>
       <View style={styles.text}>
         <Text style={styles.label}>{label}</Text>
         <Text style={styles.desc}>{description}</Text>

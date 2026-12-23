@@ -11,6 +11,7 @@ import { openTestDb } from "@/db/testing/testDb";
 import { queryClient } from "@/api/QueryProvider";
 import { resetOnboardingOverrideForTests, setLaunchUrlReader } from "@/e2e/onboardingOverride";
 import { setPermissionAdapter } from "@/lib/permissions";
+import { useOnboardingDraft } from "@/stores/onboardingDraft";
 
 // The gate is mocked away globally in jest.setup.js: these tests exercise the real one.
 jest.unmock("@/components/onboarding/OnboardingGate");
@@ -47,6 +48,7 @@ beforeEach(() => {
   pick.mockReset();
   queryClient.clear();
   mockLaunchUrl = null;
+  useOnboardingDraft.getState().reset();
   setLaunchUrlReader(async () => mockLaunchUrl);
   resetOnboardingOverrideForTests();
   setPermissionAdapter({
@@ -173,6 +175,76 @@ describe("skipping steps", () => {
     await renderRouter("./app", { initialUrl: "/" });
     expect(await screen.findByTestId("screen-overview")).toBeTruthy();
     expect(screen.queryByText("Bước 1/4")).toBeNull();
+  });
+});
+
+describe("Quay lại", () => {
+  const checked = (id: string) => screen.getByTestId(`payment-app-check-${id}`).props.accessibilityState.checked;
+
+  it("step 1 has none", async () => {
+    await freshFile();
+    await renderRouter("./app", { initialUrl: "/onboarding" });
+    await screen.findByText("Bước 1/4");
+    expect(screen.queryByLabelText("Quay lại")).toBeNull();
+  });
+
+  it("walks 4 → 3 → 2 → 1 and keeps what was entered on every step", async () => {
+    await freshFile();
+    await renderRouter("./app", { initialUrl: "/onboarding" });
+    await fireEvent.changeText(await screen.findByTestId("onb-name-input"), "Hoàng");
+    await fireEvent.press(screen.getByTestId("onb-next"));
+    await screen.findByText("Bước 2/4");
+    // The mocked phone has MB installed, so it starts ticked: untick it and tick BIDV.
+    await waitFor(() => expect(checked("mb")).toBe(true));
+    await fireEvent.press(screen.getByTestId("payment-app-check-mb"));
+    await fireEvent.press(screen.getByTestId("payment-app-check-bidv"));
+    await fireEvent.press(screen.getByTestId("onb-next"));
+    await screen.findByText("Bước 3/4");
+    await fireEvent.press(screen.getByTestId("perm-next"));
+    await screen.findByText("Bước 4/4");
+    await fireEvent.press(screen.getByTestId("onb-account-bank"));
+    await fireEvent.press(await screen.findByTestId("bank-option-TPB"));
+    await fireEvent.changeText(screen.getByTestId("onb-account-no"), "0123456789");
+    await fireEvent.changeText(screen.getByTestId("onb-account-holder"), "HOANG");
+
+    await fireEvent.press(screen.getByLabelText("Quay lại"));
+    expect(await screen.findByText("Bước 3/4")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Quay lại"));
+    expect(await screen.findByText("Bước 2/4")).toBeTruthy();
+    expect([checked("mb"), checked("bidv")]).toEqual([false, true]);
+    await fireEvent.press(screen.getByLabelText("Quay lại"));
+    expect(await screen.findByText("Bước 1/4")).toBeTruthy();
+    expect(screen.getByTestId("onb-name-input").props.value).toBe("Hoàng");
+
+    // Forward again: steps 2 and 4 were unmounted and still have their input.
+    await fireEvent.press(screen.getByTestId("onb-next"));
+    await screen.findByText("Bước 2/4");
+    expect([checked("mb"), checked("bidv")]).toEqual([false, true]);
+    await fireEvent.press(screen.getByTestId("onb-next"));
+    await fireEvent.press(await screen.findByTestId("perm-next"));
+    await screen.findByText("Bước 4/4");
+    expect(screen.getByText("TPBank")).toBeTruthy();
+    expect(screen.getByTestId("onb-account-no").props.value).toBe("0123456789");
+    expect(screen.getByTestId("onb-account-holder").props.value).toBe("HOANG");
+  });
+
+  it.each([
+    ["/onboarding/apps", "Bước 1/4"],
+    ["/onboarding/permissions", "Bước 2/4"],
+    ["/onboarding/account", "Bước 3/4"],
+  ])("%s opened directly goes back to %s", async (initialUrl, previous) => {
+    await freshFile();
+    await renderRouter("./app", { initialUrl });
+    await fireEvent.press(await screen.findByLabelText("Quay lại"));
+    expect(await screen.findByText(previous)).toBeTruthy();
+  });
+
+  it("a new run starts without the previous run's input", async () => {
+    await freshFile({ completed: true, name: "Hoàng" });
+    useOnboardingDraft.setState({ apps: ["mb"], account: { bank: null, accountNo: "1", holder: "A" } });
+    await renderRouter("./app", { initialUrl: "/onboarding" });
+    await screen.findByText("Bước 1/4");
+    expect(useOnboardingDraft.getState()).toMatchObject({ apps: null, account: null });
   });
 });
 

@@ -2,33 +2,61 @@ import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ChevronLeftIcon } from "@/components/icons";
 import { PressableScale } from "@/components/PressableScale";
 import { vi } from "@/i18n/vi";
 import { GradientFill } from "@/components/GradientButton";
 import { fontFamily, fontSize, radii } from "@/theme";
-import type { Theme } from "@/theme/ThemeProvider";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 type Props = {
   step: 1 | 2 | 3 | 4;
   onNext: () => void;
   onSkip: () => void;
+  /** "Quay lại" at the left of the header (steps 2 to 4). Without it the slot stays empty. */
+  onBack?: () => void;
   children: ReactNode;
   testID?: string;
+  /** Prefix of the testIDs of the back, skip and next buttons. */
+  idPrefix?: string;
   nextLabel?: string;
   nextDisabled?: boolean;
 };
 
-/** Shared shell of onboarding steps: "Bước N/4", "Để sau", progress bar, content, "Tiếp tục". */
-export function OnboardingStep({ step, onNext, onSkip, children, testID, nextLabel, nextDisabled }: Props) {
+/** Shared shell of onboarding steps: "Quay lại", "Bước N/4", "Để sau", progress bar, content, "Tiếp tục". */
+export function OnboardingStep({
+  step,
+  onNext,
+  onSkip,
+  onBack,
+  children,
+  testID,
+  idPrefix = "onb",
+  nextLabel,
+  nextDisabled,
+}: Props) {
   const t = vi.onboarding;
+  const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
     <SafeAreaView style={styles.screen} testID={testID}>
       <View style={styles.header}>
-        <View style={styles.side} />
+        {onBack ? (
+          <PressableScale
+            testID={`${idPrefix}-back`}
+            accessibilityRole="button"
+            accessibilityLabel={t.back}
+            style={styles.side}
+            onPress={onBack}
+          >
+            <ChevronLeftIcon color={colors.text} size={22} />
+          </PressableScale>
+        ) : (
+          <View style={styles.side} />
+        )}
         <Text style={styles.step}>{t.step(step)}</Text>
-        <PressableScale testID="onb-skip" accessibilityRole="button" style={styles.skip} onPress={onSkip}>
+        <PressableScale testID={`${idPrefix}-skip`} accessibilityRole="button" style={styles.skip} onPress={onSkip}>
           <Text style={styles.skipText}>{t.skip}</Text>
         </PressableScale>
       </View>
@@ -44,7 +72,7 @@ export function OnboardingStep({ step, onNext, onSkip, children, testID, nextLab
       </ScrollView>
       <View style={styles.footer}>
         <PressableScale
-          testID="onb-next"
+          testID={`${idPrefix}-next`}
           accessibilityRole="button"
           accessibilityState={{ disabled: !!nextDisabled }}
           style={[styles.cta, nextDisabled && styles.ctaDisabled]}
@@ -77,7 +105,7 @@ const makeStyles = ({ colors }: Theme) =>
       alignItems: "center",
       justifyContent: "space-between",
     },
-    side: { width: 44, height: 44 },
+    side: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
     step: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.textMuted },
     skip: { minWidth: 44, height: 44, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
     skipText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },

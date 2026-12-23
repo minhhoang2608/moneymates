@@ -7,12 +7,16 @@ import { OnboardingStep, useOnboardingTextStyles } from "@/components/onboarding
 import { PressableScale } from "@/components/PressableScale";
 import { PaymentAppRow } from "@/components/settings/PaymentAppRow";
 import { useEnabledPayApps } from "@/hooks/useEnabledPayApps";
+import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { vi } from "@/i18n/vi";
 import { FEATURED_APP_IDS, searchApps, type PayApp } from "@/lib/payConfirm/apps";
 import { getInstalledPayApps } from "@/lib/payConfirm/getInstalledPayApps";
+import { useOnboardingDraft } from "@/stores/onboardingDraft";
 import { fontFamily, fontSize, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
+
+const NONE: string[] = [];
 
 /** Onboarding step 2/4: pick the payment apps. Nothing is written until "Tiếp tục". */
 export default function OnboardingAppsScreen() {
@@ -23,23 +27,27 @@ export default function OnboardingAppsScreen() {
   const router = useRouter();
   const { reorder } = useEnabledPayApps();
   const t = vi.onboarding.apps;
-  const [selected, setSelected] = useState<string[]>([]);
+  const back = useOnboardingBack("/onboarding");
+  const selected = useOnboardingDraft((s) => s.apps) ?? NONE;
+  const setSelected = useOnboardingDraft((s) => s.updateApps);
   const [installed, setInstalled] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     let alive = true;
+    // Back on this step after "Quay lại": keep the selection, also the detected apps that were unticked.
+    const restored = useOnboardingDraft.getState().apps !== null;
     getInstalledPayApps().then((ids) => {
       if (!alive) return;
       setInstalled(ids);
       // Keep anything the user already tapped before detection finished.
-      setSelected((cur) => [...ids.filter((id) => !cur.includes(id)), ...cur]);
+      if (!restored) setSelected((cur) => [...ids.filter((id) => !cur.includes(id)), ...cur]);
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [setSelected]);
 
   const visible = useMemo(() => {
     const found = searchApps(payApps, query);
@@ -81,6 +89,7 @@ export default function OnboardingAppsScreen() {
       step={2}
       onNext={next}
       onSkip={skip}
+      onBack={back}
       testID="onboarding-apps"
       nextLabel={selected.length > 0 ? t.next(selected.length) : undefined}
     >

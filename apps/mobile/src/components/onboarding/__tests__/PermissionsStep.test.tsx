@@ -24,10 +24,10 @@ afterEach(() => {
   setOS("ios");
 });
 
-async function renderStep(onNext = jest.fn(), onSkip = jest.fn()) {
-  await render(<PermissionsStep onNext={onNext} onSkip={onSkip} />);
+async function renderStep(onNext = jest.fn(), onSkip = jest.fn(), onBack = jest.fn()) {
+  await render(<PermissionsStep onNext={onNext} onSkip={onSkip} onBack={onBack} />);
   await waitFor(() => expect(screen.queryByTestId("perm-ask-camera")).toBeTruthy());
-  return { onNext, onSkip };
+  return { onNext, onSkip, onBack };
 }
 
 describe("PermissionsStep rows", () => {
@@ -113,9 +113,11 @@ describe("PermissionsStep", () => {
     expect(adapter.request).not.toHaveBeenCalled();
   });
 
-  it("Để sau and Tiếp tục only navigate", async () => {
+  it("Quay lại, Để sau and Tiếp tục only navigate", async () => {
     const adapter = fakeAdapter({});
-    const { onNext, onSkip } = await renderStep();
+    const { onNext, onSkip, onBack } = await renderStep();
+    await fireEvent.press(screen.getByLabelText("Quay lại"));
+    expect(onBack).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByTestId("perm-skip"));
     await fireEvent.press(screen.getByTestId("perm-next"));
     expect(onSkip).toHaveBeenCalledTimes(1);

@@ -8,6 +8,7 @@ import { createPaymentAppPrefsRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { getInstalledPayApps } from "@/lib/payConfirm/getInstalledPayApps";
+import { useOnboardingDraft } from "@/stores/onboardingDraft";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
 jest.mock("@/db/DatabaseProvider", () => ({
@@ -28,6 +29,7 @@ let file: string;
 const repo = () => createPaymentAppPrefsRepository(openTestDb(file).db as unknown as AnyDb);
 
 beforeEach(() => {
+  useOnboardingDraft.getState().reset();
   installed.mockReset().mockResolvedValue([]);
   file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mm-onbapps-")), "test.db");
   global.__ONBAPPS_TEST_DB__ = openTestDb(file).db;

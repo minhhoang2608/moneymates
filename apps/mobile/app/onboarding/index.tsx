@@ -9,6 +9,7 @@ import { CameraIcon } from "@/components/icons";
 import { OnboardingStep, useOnboardingTextStyles } from "@/components/onboarding/OnboardingStep";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
+import { useOnboardingDraft } from "@/stores/onboardingDraft";
 import { initials, validateDisplayName } from "@/lib/profile/displayName";
 import { fontFamily, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -27,6 +28,9 @@ export default function OnboardingProfileScreen() {
   const [pickedNew, setPickedNew] = useState(false);
   const [error, setError] = useState(false);
   const [focused, setFocused] = useState(false);
+
+  // Step 1 stays mounted under the later steps: opening it starts a new run.
+  useEffect(() => useOnboardingDraft.getState().reset(), []);
 
   useEffect(() => {
     let alive = true;
