@@ -48,6 +48,7 @@ export type {
   GroupSettlementRow,
   GroupSettlementSummary,
   MemberExpense,
+  OpenBalance,
   SettlementPaymentRow,
   SettlementRepository,
 } from "./settlementRepository";

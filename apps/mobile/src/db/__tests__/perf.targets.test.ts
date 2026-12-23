@@ -1,4 +1,5 @@
 import { emptyFilters, toTransactionFilter, type HistoryFilters } from "@/lib/history/filter";
+import { buildGroupsPage } from "@/lib/group/groupsPage";
 import { parseMateExpense, type MateGroup } from "@/lib/mate";
 import { formatTiming, measure } from "@/lib/perf/measure";
 import { PERF_TARGET_MS } from "@/lib/perf/targets";
@@ -12,6 +13,7 @@ import {
   createCategoryRepository,
   createGroupExpenseRepository,
   createGroupRepository,
+  createSettlementRepository,
   createTransactionRepository,
 } from "../repositories";
 import type { AnyDb } from "../seed";
@@ -33,6 +35,7 @@ describe("performance targets on the seeded data set (#580)", () => {
     groupExpenses: createGroupExpenseRepository(a),
     categories: createCategoryRepository(a),
     groups: createGroupRepository(a),
+    settlements: createSettlementRepository(a),
   };
   const lines: string[] = [];
 
@@ -70,6 +73,15 @@ describe("performance targets on the seeded data set (#580)", () => {
     await check("Month change with Còn được nhận", PERF_TARGET_MS.monthChange, () =>
       loadHomeMonth(repos, 2026, next()),
     );
+  });
+
+  it("the Nhóm page stays within the tab target", async () => {
+    const load = async () =>
+      buildGroupsPage(await repos.groups.listGroups(), await repos.settlements.listOpenBalances(), NOW);
+    const all = await load();
+    expect(all.active.length + all.ended.length).toBe(data.groups.length);
+    expect(all.receivable).toBe(await repos.settlements.totalReceivable());
+    await check("Nhóm page", PERF_TARGET_MS.tapResponse, load);
   });
 
   it("the day popup query stays within its target", async () => {

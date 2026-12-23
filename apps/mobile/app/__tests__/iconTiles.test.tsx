@@ -33,7 +33,7 @@ beforeEach(() => {
 afterEach(() => useThemeStore.setState({ preference: "auto", hydrated: false }));
 
 describe.each<ThemeScheme>(["light", "dark"])("#670 icon tiles on screens in the %s theme", (scheme) => {
-  const { pastels } = tokensFor(scheme);
+  const { colors, pastels } = tokensFor(scheme);
   async function open(url: string, id: string) {
     useThemeStore.setState({ preference: scheme, hydrated: true });
     await renderRouter("./app", { initialUrl: url });
@@ -41,10 +41,11 @@ describe.each<ThemeScheme>(["light", "dark"])("#670 icon tiles on screens in the
   }
   const bg = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style).backgroundColor;
 
-  it("Nhóm: the group icon", async () => {
+  it("Nhóm: the group icon on a surface tile, on a card in its pair", async () => {
     const g = await createGroupRepository(db()).createGroup({ name: "Biển", members: ["An"], icon: "sea" });
     const tile = await open("/groups", `group-tile-${g.id}`);
-    expect(bg(`group-tile-${g.id}`)).toBe(pastels.blue.bg);
+    expect(bg(`group-tile-${g.id}`)).toBe(colors.surface);
+    expect(bg(`group-card-${g.id}`)).toBe(pastels.blue.bg);
     expect(within(tile).getByTestId("glyph").props.color).toBe(pastels.blue.fg);
   });
 

@@ -6,7 +6,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { act } from "react";
 import { Keyboard } from "react-native";
-import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import {
   createBankAccountRepository,
@@ -65,15 +65,15 @@ describe("Nhóm list", () => {
     const g = await groupsRepo().createGroup({
       name: "Đà Lạt",
       icon: "mountain",
-      start_date: "2026-12-01",
-      end_date: "2026-12-04",
+      start_date: "2099-12-01",
+      end_date: "2099-12-04",
       members: ["An", "Bình"],
     });
     await renderList();
     const card = await screen.findByTestId(`group-card-${g.id}`);
     expect(card.props.accessibilityLabel).toBe("Đà Lạt, Hoàng (Tôi), An, Bình");
     expect(screen.getByText("Đà Lạt")).toBeTruthy();
-    expect(screen.getByText("0đ")).toBeTruthy();
+    expect(within(card).getByText("0đ")).toBeTruthy();
     expect(screen.getByText("3 thành viên · 01–04/12")).toBeTruthy();
   });
 
