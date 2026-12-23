@@ -1,0 +1,15 @@
+import { useEffect, useState } from "react";
+import { AppState } from "react-native";
+
+/**
+ * False while the app is in the background (or inactive on iOS). Every component with a looping animation uses it to
+ * stop the loop, because Reanimated keeps repeating an animation nobody can see.
+ */
+export function useAppActive(): boolean {
+  const [active, setActive] = useState(AppState.currentState !== "background" && AppState.currentState !== "inactive");
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => setActive(s === "active"));
+    return () => sub.remove();
+  }, []);
+  return active;
+}

@@ -1,13 +1,10 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
-import Animated from "react-native-reanimated";
 
-import { PressableScale } from "@/components/PressableScale";
 import { SkeletonList } from "@/components/Skeleton";
 import { FilterChips, type Chip } from "@/components/history/FilterChips";
-import { HistoryRow } from "@/components/history/HistoryRow";
-import { SwipeableRow } from "@/components/history/SwipeableRow";
+import { HistoryListRow } from "@/components/history/HistoryListRow";
 import { useExpenseDelete, type DeletableExpense } from "@/components/expense/useExpenseDelete";
 import { SheetPicker, type SheetOption } from "@/components/transaction/SheetPicker";
 import { useRepositories } from "@/db/RepositoriesProvider";
@@ -26,7 +23,7 @@ import {
   type HistoryFilters,
 } from "@/lib/history";
 import { formatVnd } from "@/lib/money";
-import { motionProps, useReduceMotion } from "@/lib/motion";
+import { useReduceMotion } from "@/lib/motion";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -36,10 +33,15 @@ export const historyLayout = { headerGap: 12, listTop: 12, dayGap: 14 } as const
 
 const ALL = "__all__";
 type Picker = "month" | "group" | "category" | null;
-const PAGE_SIZE = 30;
+/** Expenses read per page. A page is extended to the end of its last day. */
+export const HISTORY_PAGE_SIZE = 30;
+/** Items (rows and day headers) mounted at first, about one and a half screens. */
+export const HISTORY_INITIAL_ITEMS = 15;
 const SEARCH_DEBOUNCE_MS = 150;
 
 type Item = { kind: "header"; group: DayGroup<HistoryRowData> } | { kind: "row"; txn: HistoryRowData };
+
+const keyOf = (it: Item) => (it.kind === "header" ? `h-${it.group.dayKey}` : it.txn.id);
 
 function flatten(rows: HistoryRowData[]): Item[] {
   const items: Item[] = [];
@@ -92,7 +94,7 @@ export default function HistoryScreen() {
       const mine = ++token.current;
       void version; // reload after delete / undo
       Promise.all([
-        transactions.listHistoryPage(toTransactionFilter(effective), null, PAGE_SIZE),
+        transactions.listHistoryPage(toTransactionFilter(effective), null, HISTORY_PAGE_SIZE),
         categories.listByKind("expense"),
         groupRepo.listGroups(),
       ]).then(([page, cats, gs]) => {
@@ -115,7 +117,7 @@ export default function HistoryScreen() {
     loadingMore.current = true;
     const mine = token.current;
     transactions
-      .listHistoryPage(toTransactionFilter(effective), cursor, PAGE_SIZE)
+      .listHistoryPage(toTransactionFilter(effective), cursor, HISTORY_PAGE_SIZE)
       .then((page) => {
         if (mine !== token.current) return;
         setRows((r) => [...r, ...page.rows]);
@@ -147,6 +149,38 @@ export default function HistoryScreen() {
   const edit = useCallback(
     (id: string) => router.push({ pathname: "/transaction/new", params: { transactionId: id } }),
     [router],
+  );
+
+  const open = useCallback((id: string) => router.push(`/transaction/${id}`), [router]);
+  const renderItem = useCallback(
+    ({ item, index }: { item: Item; index: number }) => {
+      if (item.kind === "header") {
+        const g = item.group;
+        return (
+          <View
+            testID={`history-day-${g.dayKey}`}
+            style={[styles.dayHeader, index === 0 ? undefined : styles.dayGroupSpaced]}
+          >
+            <Text style={styles.dayLabel}>{g.label}</Text>
+            <Text style={styles.dayTotal}>
+              {g.expenseTotal > 0 ? vi.history.myShareDay(formatVnd(g.expenseTotal)) : ""}
+            </Text>
+          </View>
+        );
+      }
+      return (
+        <HistoryListRow
+          txn={item.txn}
+          categoryName={names[item.txn.category_id] ?? ""}
+          categoryTile={categoryById.get(item.txn.category_id)}
+          reduceMotion={reduceMotion}
+          onOpen={open}
+          onEdit={edit}
+          onDelete={askDelete}
+        />
+      );
+    },
+    [styles, names, categoryById, reduceMotion, open, edit, askDelete],
   );
 
   const now = new Date();
@@ -247,50 +281,17 @@ export default function HistoryScreen() {
           contentContainerStyle={styles.list}
           testID="history-list"
           data={items}
-          keyExtractor={(it) => (it.kind === "header" ? `h-${it.group.dayKey}` : it.txn.id)}
+          keyExtractor={keyOf}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
-          initialNumToRender={15}
-          windowSize={7}
+          initialNumToRender={HISTORY_INITIAL_ITEMS}
+          windowSize={5}
           ListEmptyComponent={
             <Text style={styles.empty} testID="history-empty">
               {customized ? vi.history.noMatch : vi.history.empty}
             </Text>
           }
-          renderItem={({ item, index }) => {
-            if (item.kind === "header") {
-              const g = item.group;
-              return (
-                <View
-                  testID={`history-day-${g.dayKey}`}
-                  style={[styles.dayHeader, index === 0 ? undefined : styles.dayGroupSpaced]}
-                >
-                  <Text style={styles.dayLabel}>{g.label}</Text>
-                  <Text style={styles.dayTotal}>
-                    {g.expenseTotal > 0 ? vi.history.myShareDay(formatVnd(g.expenseTotal)) : ""}
-                  </Text>
-                </View>
-              );
-            }
-            const t = item.txn;
-            return (
-              <Animated.View testID={`history-row-anim-${t.id}`} {...motionProps(reduceMotion)}>
-                <SwipeableRow id={t.id} onEdit={() => edit(t.id)} onDelete={() => askDelete(t)}>
-                  <PressableScale testID={`history-open-${t.id}`} onPress={() => router.push(`/transaction/${t.id}`)}>
-                    <HistoryRow
-                      txn={t}
-                      categoryName={names[t.category_id] ?? ""}
-                      categoryTile={categoryById.get(t.category_id)}
-                      hasReceipt={t.hasReceipt}
-                      groupName={t.group_id ? groupNames[t.group_id] : undefined}
-                      payerLabel={t.payerName ? vi.history.paidBy(t.payerName) : undefined}
-                      myShare={t.my_share}
-                    />
-                  </PressableScale>
-                </SwipeableRow>
-              </Animated.View>
-            );
-          }}
+          renderItem={renderItem}
         />
       )}
       {deletePopup}

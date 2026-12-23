@@ -45,10 +45,10 @@ describe("persistAttachment", () => {
     delete process.env.EXPO_PUBLIC_E2E;
   });
 
-  it("copies the file into attachments/", () => {
+  it("copies the file and its thumbnail into attachments/", () => {
     const copy = jest.spyOn(FileSystem.File.prototype, "copy");
     expect(persistAttachment("file:///cache/bill.jpg")).toMatch(/^file:\/\/\/doc\/attachments\/[0-9a-f-]{36}\.jpg$/);
-    expect(copy).toHaveBeenCalledTimes(1);
+    expect(copy).toHaveBeenCalledTimes(2);
   });
 
   it("returns the uri unchanged in E2E mode", () => {

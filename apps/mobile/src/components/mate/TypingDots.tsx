@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { useAppActive } from "@/lib/motion";
 import { useTheme } from "@/theme/ThemeProvider";
 
 function Dot({ index, animate, color }: { index: number; animate: boolean; color: string }) {
@@ -29,13 +30,14 @@ function Dot({ index, animate, color }: { index: number; animate: boolean; color
   return <Animated.View style={[styles.dot, { backgroundColor: color }, style]} />;
 }
 
-/** Three dots shown while Mate is processing. They stay still with reduce motion. */
+/** Three dots shown while Mate is processing. They stay still with reduce motion and in the background. */
 export function TypingDots({ reduceMotion }: { reduceMotion: boolean }) {
   const { colors } = useTheme();
+  const appActive = useAppActive();
   return (
     <View testID="mate-typing" style={styles.row}>
       {[0, 1, 2].map((i) => (
-        <Dot key={i} index={i} animate={!reduceMotion} color={colors.textMuted} />
+        <Dot key={i} index={i} animate={!reduceMotion && appActive} color={colors.textMuted} />
       ))}
     </View>
   );

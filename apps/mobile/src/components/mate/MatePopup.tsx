@@ -1,15 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  AppState,
-  FlatList,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { FlatList, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
@@ -18,7 +8,7 @@ import { GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "../PressableScale";
 import { vi } from "@/i18n/vi";
 import { useIsOnline } from "@/lib/network/useIsOnline";
-import { useReduceMotion } from "@/lib/motion";
+import { useAppActive, useReduceMotion } from "@/lib/motion";
 import { useMate } from "@/stores/mate";
 import { fontFamily, fontSize } from "@/theme";
 import { headerButton } from "@/theme/tokens";
@@ -37,15 +27,6 @@ type Props = {
   /** "Mở Tổng kết" on an answer card. */
   onOpenSummary?: (groupId: string) => void;
 };
-
-function useAppActive(): boolean {
-  const [active, setActive] = useState(AppState.currentState !== "background" && AppState.currentState !== "inactive");
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (s) => setActive(s === "active"));
-    return () => sub.remove();
-  }, []);
-  return active;
-}
 
 /** The popup shell. It is mounted lazily on first open and reads nothing from the database. */
 export function MatePopup({ groupCardSlot, onFix, onOpenSummary }: Props) {

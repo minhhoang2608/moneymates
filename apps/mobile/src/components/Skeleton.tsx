@@ -10,21 +10,22 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { vi } from "@/i18n/vi";
-import { durations, useReduceMotion } from "@/lib/motion";
+import { durations, useAppActive, useReduceMotion } from "@/lib/motion";
 import { radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 type Props = { width?: DimensionValue; height?: number; radius?: number; testID?: string };
 
-/** A neutral placeholder block with a subtle opacity pulse (static with reduce motion). */
+/** A neutral placeholder block with a subtle opacity pulse (static with reduce motion and in the background). */
 export function Skeleton({ width = "100%", height = 16, radius = 8, testID }: Props) {
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
+  const pulsing = useAppActive() && !reduceMotion;
   const opacity = useSharedValue(1);
 
   useEffect(() => {
-    if (reduceMotion) {
+    if (!pulsing) {
       cancelAnimation(opacity);
       opacity.set(1);
       return;
@@ -36,7 +37,7 @@ export function Skeleton({ width = "100%", height = 16, radius = 8, testID }: Pr
       ),
     );
     return () => cancelAnimation(opacity);
-  }, [reduceMotion, opacity]);
+  }, [pulsing, opacity]);
 
   const animated = useAnimatedStyle(() => ({ opacity: opacity.value }));
 

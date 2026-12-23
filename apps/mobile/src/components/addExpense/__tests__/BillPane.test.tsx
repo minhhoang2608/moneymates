@@ -117,7 +117,7 @@ describe("Chụp bill", () => {
     expect(screen.getByTestId("datetime-row")).toHaveTextContent(/22\/11\/2025/);
     expect(chipOn("Ăn uống")).toBe(true);
     // The shot is compressed before the upload.
-    expect(screen.getByTestId("bill-photo").props.source.uri).toBe("file:///shot.jpg#compressed");
+    expect(screen.getByTestId("bill-photo").props.source.uri).toBe("file:///shot.jpg#compressed-thumb.jpg");
 
     await fireEvent.press(screen.getByTestId("save-button"));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
@@ -136,6 +136,9 @@ describe("Chụp bill", () => {
     await fireEvent.press(screen.getByTestId("bill-pick"));
     await screen.findByTestId("bill-photo-card");
     expect(screen.getByTestId("amount-input").props.value).toBe("99000");
+    expect(screen.getByTestId("bill-photo").props.source.uri).toBe("file:///pick-thumb.jpg");
+    // No thumbnail on disk: the card falls back to the photo.
+    await fireEvent(screen.getByTestId("bill-photo"), "error");
     expect(screen.getByTestId("bill-photo").props.source.uri).toBe("file:///pick.jpg");
     expect(screen.queryByTestId(/^check-/)).toBeNull();
   });

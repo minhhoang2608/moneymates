@@ -3,6 +3,7 @@ import * as ImagePicker from "expo-image-picker";
 
 import { newId } from "@/db/ids";
 import { isE2E } from "@/e2e/isE2E";
+import { copyThumbnail } from "@/lib/bill/thumbnail";
 
 export interface PhotoPicker {
   /** Resolves to a durable copy of the picked image, or null on cancel or denied permission. */
@@ -23,9 +24,12 @@ function persist(sourceUri: string): string {
   return target.uri;
 }
 
-/** Durable copy of a captured image; in E2E mode the fake uri is returned unchanged. */
+/** Durable copy of a captured image and its thumbnail; in E2E mode the fake uri is returned unchanged. */
 export function persistAttachment(sourceUri: string): string {
-  return isE2E() ? sourceUri : persist(sourceUri);
+  if (isE2E()) return sourceUri;
+  const uri = persist(sourceUri);
+  copyThumbnail(sourceUri, uri);
+  return uri;
 }
 
 export const photoPicker: PhotoPicker = {

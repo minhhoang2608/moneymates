@@ -1,12 +1,11 @@
 import { usePathname } from "expo-router";
-import { AppState, StyleSheet, View } from "react-native";
-import { useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PressableScale } from "../PressableScale";
 import { vi } from "@/i18n/vi";
 import { useKeyboardVisible } from "@/lib/useKeyboardVisible";
-import { useReduceMotion } from "@/lib/motion";
+import { useAppActive, useReduceMotion } from "@/lib/motion";
 import { useMate } from "@/stores/mate";
 import { useMateLayout } from "@/stores/mateLayout";
 import { layout } from "@/theme";
@@ -29,13 +28,7 @@ export function MateButtonHost() {
   const openPopup = useMate((s) => s.openPopup);
   const footer = useMateLayout((s) => s.footerOffset);
   const plusMenuOpen = useMateLayout((s) => s.plusMenuOpen);
-  const [appActive, setAppActive] = useState(
-    AppState.currentState !== "background" && AppState.currentState !== "inactive",
-  );
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (s) => setAppActive(s === "active"));
-    return () => sub.remove();
-  }, []);
+  const appActive = useAppActive();
 
   if (plusMenuOpen || !shouldShowMateButton(pathname, keyboardOpen)) return null;
   // The bar is in the layout flow with a fixed height, so a page footer ends where the bar starts: the heights add up.

@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { PressableScale } from "@/components/PressableScale";
 
@@ -11,6 +11,9 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.groupSummary;
+
+/** Rows mounted at first; the sheet shows about ten. */
+export const MEMBER_INITIAL_ITEMS = 12;
 
 export function MemberExpensesSheet({
   visible,
@@ -36,13 +39,18 @@ export function MemberExpensesSheet({
     >
       <View style={styles.sheet} testID="member-expenses-sheet">
         <Text style={styles.title}>{t.memberExpenses(name)}</Text>
-        <ScrollView>
-          {expenses.length === 0 ? <Text style={styles.empty}>{t.empty}</Text> : null}
-          {expenses.map((e) => {
+        <FlatList
+          testID="member-expenses-list"
+          data={expenses}
+          keyExtractor={(e) => e.transaction.id}
+          initialNumToRender={MEMBER_INITIAL_ITEMS}
+          windowSize={5}
+          ListEmptyComponent={<Text style={styles.empty}>{t.empty}</Text>}
+          renderItem={({ item: e }) => {
             const x = e.transaction;
             const title = x.note || categoryNames.get(x.category_id) || "";
             return (
-              <View key={x.id} style={styles.item} testID={`member-expense-${x.id}`}>
+              <View style={styles.item} testID={`member-expense-${x.id}`}>
                 <View style={styles.text}>
                   <Text style={styles.itemTitle}>{title}</Text>
                   <Text style={styles.meta}>
@@ -54,8 +62,8 @@ export function MemberExpensesSheet({
                 <Text style={styles.amount}>{formatVnd(Number(x.amount))}</Text>
               </View>
             );
-          })}
-        </ScrollView>
+          }}
+        />
         <PressableScale
           testID="member-expenses-close"
           accessibilityRole="button"
