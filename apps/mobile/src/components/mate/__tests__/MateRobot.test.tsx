@@ -1,31 +1,42 @@
-import { render } from "@testing-library/react-native";
+import { act, render } from "@testing-library/react-native";
+
+import { MATE_IDLE_MS } from "@/lib/motion";
 
 import { MateRobot } from "../MateRobot";
 
-const mockRepeat = jest.fn((a: unknown) => a);
+const mockSequence = jest.fn((...a: unknown[]) => a);
 const mockCancel = jest.fn();
 jest.mock("react-native-reanimated", () => ({
   ...require("../../../../jest.reanimated-mock"),
-  withRepeat: (a: unknown) => mockRepeat(a),
+  withSequence: (...a: unknown[]) => mockSequence(...a),
   cancelAnimation: (v: unknown) => mockCancel(v),
 }));
 
 beforeEach(() => {
-  mockRepeat.mockClear();
+  jest.useFakeTimers();
+  mockSequence.mockClear();
   mockCancel.mockClear();
 });
+afterEach(() => jest.useRealTimers());
 
 describe("MateRobot", () => {
-  it("starts the loops when active", async () => {
+  it("animates nothing until the first burst, then one bob and one blink per burst", async () => {
     await render(<MateRobot size={40} active />);
-    expect(mockRepeat).toHaveBeenCalledTimes(2);
+    expect(mockSequence).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTime(MATE_IDLE_MS));
+    expect(mockSequence).toHaveBeenCalledTimes(2);
+    await act(async () => jest.advanceTimersByTime(MATE_IDLE_MS));
+    expect(mockSequence).toHaveBeenCalledTimes(4);
   });
-  it("starts nothing when inactive and cancels when it turns inactive", async () => {
+  it("schedules nothing when inactive and stops the bursts when it turns inactive or unmounts", async () => {
     const view = await render(<MateRobot size={40} active />);
-    mockCancel.mockClear();
-    mockRepeat.mockClear();
     await view.rerender(<MateRobot size={40} active={false} />);
     expect(mockCancel).toHaveBeenCalled();
-    expect(mockRepeat).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTime(MATE_IDLE_MS * 2));
+    expect(mockSequence).not.toHaveBeenCalled();
+    await view.rerender(<MateRobot size={40} active />);
+    await view.unmount();
+    await act(async () => jest.advanceTimersByTime(MATE_IDLE_MS * 2));
+    expect(mockSequence).not.toHaveBeenCalled();
   });
 });

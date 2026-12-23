@@ -10,7 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { vi } from "@/i18n/vi";
-import { durations, useAppActive, useReduceMotion } from "@/lib/motion";
+import { durations, useLoopsAllowed, useReduceMotion } from "@/lib/motion";
 import { radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -21,7 +21,7 @@ type Props = { width?: DimensionValue; height?: number; radius?: number; testID?
 export function Skeleton({ width = "100%", height = 16, radius = 8, testID }: Props) {
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
-  const pulsing = useAppActive() && !reduceMotion;
+  const pulsing = useLoopsAllowed() && !reduceMotion;
   const opacity = useSharedValue(1);
 
   useEffect(() => {

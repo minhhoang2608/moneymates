@@ -5,14 +5,12 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
-  withRepeat,
   withSequence,
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
-import { useAppActive } from "@/lib/motion";
+import { MATE_IDLE_MS, useLoopsAllowed } from "@/lib/motion";
 import { brand } from "@/theme/tokens";
 
 type Props = {
@@ -20,8 +18,8 @@ type Props = {
   /** Body fill: the brand gradient (default) or white on the gradient header. */
   variant?: "gradient" | "white";
   /**
-   * Blink and bob only while true, and only while the app is in the foreground. Otherwise the loops are cancelled and
-   * the robot rests.
+   * Blink and bob (one short burst every few seconds) only while true, in the foreground, on a focused screen.
+   * Otherwise the timer is cleared and the robot rests.
    */
   active: boolean;
   testID?: string;
@@ -29,36 +27,29 @@ type Props = {
 
 /** The Mate robot from the logo (32x32 viewBox). Eyes blink and the body bobs on the UI thread. */
 export function MateRobot({ size, variant = "gradient", active, testID }: Props) {
-  const appActive = useAppActive();
-  const running = active && appActive;
+  const loopsAllowed = useLoopsAllowed();
+  const running = active && loopsAllowed;
   const bob = useSharedValue(0);
   const blink = useSharedValue(1);
   useEffect(() => {
-    if (running) {
+    if (!running) return;
+    // One short bob and one blink every MATE_IDLE_MS. Between bursts nothing animates, so nothing is drawn.
+    const burst = () => {
       bob.set(
-        withRepeat(
-          withSequence(
-            withTiming(-4, { duration: 1500, easing: Easing.inOut(Easing.linear) }),
-            withTiming(0, { duration: 1500, easing: Easing.inOut(Easing.linear) }),
-          ),
-          -1,
+        withSequence(
+          withTiming(-3, { duration: 450, easing: Easing.inOut(Easing.linear) }),
+          withTiming(0, { duration: 450, easing: Easing.inOut(Easing.linear) }),
         ),
       );
-      blink.set(
-        withRepeat(
-          withSequence(withDelay(3600, withTiming(0.1, { duration: 80 })), withTiming(1, { duration: 120 })),
-          -1,
-        ),
-      );
-    } else {
+      blink.set(withSequence(withTiming(0.1, { duration: 80 }), withTiming(1, { duration: 120 })));
+    };
+    const id = setInterval(burst, MATE_IDLE_MS);
+    return () => {
+      clearInterval(id);
       cancelAnimation(bob);
       cancelAnimation(blink);
       bob.set(0);
       blink.set(1);
-    }
-    return () => {
-      cancelAnimation(bob);
-      cancelAnimation(blink);
     };
   }, [running, bob, blink]);
 

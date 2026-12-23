@@ -9,7 +9,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { durations, useAppActive } from "@/lib/motion";
+import { durations, useLoopsAllowed } from "@/lib/motion";
 import type { Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
@@ -27,7 +27,7 @@ type Props = {
 export function VoiceRings({ active, reduceMotion, level }: Props) {
   const styles = useThemedStyles(makeStyles);
   const scale = useSharedValue(1);
-  const animate = useAppActive() && active && !reduceMotion;
+  const animate = useLoopsAllowed() && active && !reduceMotion;
   const metered = level !== null;
 
   useEffect(() => {
