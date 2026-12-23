@@ -1,0 +1,217 @@
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { AnimatedSheet } from "@/components/AnimatedSheet";
+import { PressableScale } from "@/components/PressableScale";
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "@/components/icons";
+import type { TransactionWithReceiptFlag } from "@/db/repositories/transactionRepository";
+import { vi } from "@/i18n/vi";
+import { formatVnd } from "@/lib/money/formatVnd";
+import { daySummary, formatDayTitle, shiftLocalDate } from "@/lib/stats/dayPopup";
+import { fontFamily, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
+
+/** Bottom sheet with the group expenses of one day (my share), prev/next day, and links to History / add. */
+export function DaySheet({
+  date,
+  rows,
+  loaded,
+  groupNames,
+  categoryNames,
+  onChangeDate,
+  onClose,
+  onOpenExpense,
+  onOpenHistory,
+  onAdd,
+}: {
+  date: string | null;
+  rows: TransactionWithReceiptFlag[];
+  loaded: boolean;
+  groupNames: Record<string, string>;
+  categoryNames: Record<string, string>;
+  onChangeDate: (date: string) => void;
+  onClose: () => void;
+  onOpenExpense: (id: string) => void;
+  onOpenHistory: (date: string) => void;
+  onAdd: (date: string) => void;
+}) {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
+  // Keep the last date while the exit animation runs.
+  const shown = date ?? "1970-01-01";
+  const title = formatDayTitle(shown);
+  const { myShare, count } = daySummary(rows);
+  const empty = loaded && count === 0;
+
+  return (
+    <AnimatedSheet
+      visible={date !== null}
+      onClose={onClose}
+      variant="sheet"
+      testID="day-sheet"
+      backdropLabel={vi.daySheet.close}
+    >
+      <View style={styles.sheet} accessibilityViewIsModal accessibilityLabel={vi.daySheet.dialog(title)}>
+        <View style={styles.head}>
+          <View style={styles.titleBox}>
+            <Text style={styles.title} accessibilityRole="header" testID="day-sheet-title">
+              {title}
+            </Text>
+            {!empty && count > 0 ? (
+              <Text style={styles.summary} testID="day-sheet-summary">
+                {vi.daySheet.summary(formatVnd(myShare), count)}
+              </Text>
+            ) : null}
+          </View>
+          <PressableScale
+            testID="day-sheet-prev"
+            accessibilityRole="button"
+            accessibilityLabel={vi.daySheet.previousDay}
+            onPress={() => onChangeDate(shiftLocalDate(shown, -1))}
+            style={styles.round}
+          >
+            <ChevronLeftIcon color={colors.text} size={20} />
+          </PressableScale>
+          <PressableScale
+            testID="day-sheet-next"
+            accessibilityRole="button"
+            accessibilityLabel={vi.daySheet.nextDay}
+            onPress={() => onChangeDate(shiftLocalDate(shown, 1))}
+            style={styles.round}
+          >
+            <ChevronRightIcon color={colors.text} size={20} />
+          </PressableScale>
+          <PressableScale
+            testID="day-sheet-close"
+            accessibilityRole="button"
+            accessibilityLabel={vi.daySheet.close}
+            onPress={onClose}
+            style={styles.round}
+          >
+            <CloseIcon color={colors.text} size={18} />
+          </PressableScale>
+        </View>
+
+        {empty ? (
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyText} testID="day-sheet-empty">
+              {vi.daySheet.empty}
+            </Text>
+            <PressableScale
+              testID="day-sheet-add"
+              accessibilityRole="button"
+              onPress={() => onAdd(shown)}
+              style={styles.outline}
+            >
+              <Text style={styles.outlineText}>{vi.daySheet.add}</Text>
+            </PressableScale>
+          </View>
+        ) : (
+          <>
+            <ScrollView style={styles.list}>
+              {rows.map((r) => {
+                const category = categoryNames[r.category_id] ?? "";
+                const group = r.group_id ? groupNames[r.group_id] : undefined;
+                return (
+                  <PressableScale
+                    key={r.id}
+                    testID={`day-sheet-row-${r.id}`}
+                    accessibilityRole="button"
+                    onPress={() => onOpenExpense(r.id)}
+                    style={styles.row}
+                  >
+                    <View style={styles.tile}>
+                      <Text style={styles.tileText}>{category.slice(0, 1).toLocaleUpperCase("vi")}</Text>
+                    </View>
+                    <View style={styles.rowMain}>
+                      <Text style={styles.rowTitle} numberOfLines={1}>
+                        {r.note || category}
+                      </Text>
+                      {group ? (
+                        <Text style={styles.rowSub} numberOfLines={1}>
+                          {group}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <View style={styles.rowAmounts}>
+                      <Text style={styles.rowAmount}>{formatVnd(r.amount)}</Text>
+                      <Text style={styles.rowSub}>{vi.daySheet.rowShare(formatVnd(r.my_share))}</Text>
+                    </View>
+                  </PressableScale>
+                );
+              })}
+            </ScrollView>
+            <PressableScale
+              testID="day-sheet-history"
+              accessibilityRole="button"
+              onPress={() => onOpenHistory(shown)}
+              style={styles.outline}
+            >
+              <Text style={styles.outlineText}>{vi.daySheet.openHistory}</Text>
+            </PressableScale>
+          </>
+        )}
+      </View>
+    </AnimatedSheet>
+  );
+}
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    sheet: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: radii.sheet,
+      borderTopRightRadius: radii.sheet,
+      paddingTop: 18,
+      paddingHorizontal: 20,
+      paddingBottom: 28,
+      gap: 12,
+      maxHeight: "80%",
+    },
+    head: { flexDirection: "row", alignItems: "center", gap: 8 },
+    titleBox: { flex: 1, gap: 2 },
+    title: { fontFamily: fontFamily.bold, fontSize: 17, color: colors.text },
+    summary: { fontFamily: fontFamily.regular, fontSize: 13, color: colors.textMuted },
+    round: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.segmentBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    list: { flexGrow: 0 },
+    row: {
+      minHeight: 62,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
+    tile: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      backgroundColor: colors.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    tileText: { fontFamily: fontFamily.bold, fontSize: 16, color: colors.primary },
+    rowMain: { flex: 1, gap: 2 },
+    rowTitle: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
+    rowSub: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },
+    rowAmounts: { alignItems: "flex-end", gap: 2 },
+    rowAmount: { fontFamily: fontFamily.bold, fontSize: 15, color: colors.text },
+    outline: {
+      height: 48,
+      borderRadius: 14,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    outlineText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.primary },
+    emptyBox: { gap: 14, paddingVertical: 8 },
+    emptyText: { fontFamily: fontFamily.regular, fontSize: 15, color: colors.textMuted, textAlign: "center" },
+  });

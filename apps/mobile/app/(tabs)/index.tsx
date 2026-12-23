@@ -8,10 +8,12 @@ import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 import { SkeletonCard } from "@/components/Skeleton";
 import { HomeCalendar } from "@/components/home/HomeCalendar";
+import { DaySheet } from "@/components/home/DaySheet";
 import { MonthYearPicker } from "@/components/home/MonthYearPicker";
 import { WarningIcon } from "@/components/icons";
 import { TransactionListItem } from "@/components/transaction/TransactionListItem";
 import { useRepositories } from "@/db/RepositoriesProvider";
+import { useDayExpenses } from "@/hooks/useDayExpenses";
 import { useHomeMonth } from "@/hooks/useHomeMonth";
 import { vi } from "@/i18n/vi";
 import { fadeInProps, useReduceMotion } from "@/lib/motion";
@@ -82,8 +84,31 @@ export default function OverviewScreen() {
   const onPrevious = useCallback(() => goTo(-1), [goTo]);
   const onNext = useCallback(() => goTo(1), [goTo]);
   const onOpenPicker = useCallback(() => setPickerOpen(true), []);
-  // The day popup is a separate ticket; the grid already reports taps.
-  const onDayPress = useCallback((_date: string) => undefined, []);
+  const [dayOpen, setDayOpen] = useState<string | null>(null);
+  const day = useDayExpenses(dayOpen);
+  const onDayPress = useCallback((date: string) => setDayOpen(date), []);
+  const closeDay = useCallback(() => setDayOpen(null), []);
+  const openExpense = useCallback(
+    (id: string) => {
+      setDayOpen(null);
+      router.push(`/transaction/${id}`);
+    },
+    [router],
+  );
+  const openHistory = useCallback(
+    (date: string) => {
+      setDayOpen(null);
+      router.push({ pathname: "/history", params: { date } });
+    },
+    [router],
+  );
+  const addForDay = useCallback(
+    (date: string) => {
+      setDayOpen(null);
+      router.push({ pathname: "/transaction/new", params: { date } });
+    },
+    [router],
+  );
 
   const showToday = isCurrentMonth ? today.day : null;
   const mutedAfter = isCurrentMonth
@@ -229,6 +254,18 @@ export default function OverviewScreen() {
           </>
         )}
       </ScrollView>
+      <DaySheet
+        date={dayOpen}
+        rows={day.rows}
+        loaded={day.loaded}
+        groupNames={day.groupNames}
+        categoryNames={day.categoryNames}
+        onChangeDate={setDayOpen}
+        onClose={closeDay}
+        onOpenExpense={openExpense}
+        onOpenHistory={openHistory}
+        onAdd={addForDay}
+      />
       <MonthYearPicker
         visible={pickerOpen}
         year={selected.year}
