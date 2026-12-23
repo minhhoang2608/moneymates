@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { BankPicker } from "@/components/bankAccounts/BankPicker";
-import { OnboardingStep, onboardingTextStyles } from "@/components/onboarding/OnboardingStep";
+import { OnboardingStep, useOnboardingTextStyles } from "@/components/onboarding/OnboardingStep";
 import { PressableScale } from "@/components/PressableScale";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { useFinishOnboarding } from "@/hooks/useFinishOnboarding";
@@ -22,6 +22,7 @@ const t = vi.onboarding.account;
 
 /** Onboarding step 4/4: receiving bank account, then finish. */
 export default function OnboardingAccountScreen() {
+  const textStyles = useOnboardingTextStyles();
   const styles = useThemedStyles(makeStyles);
   const finish = useFinishOnboarding();
   const { bankAccounts } = useRepositories();
@@ -83,8 +84,8 @@ export default function OnboardingAccountScreen() {
       nextDisabled={!valid}
       testID="onboarding-account"
     >
-      <Text style={onboardingTextStyles.title}>{t.title}</Text>
-      <Text style={onboardingTextStyles.subtitle}>{t.subtitle}</Text>
+      <Text style={textStyles.title}>{t.title}</Text>
+      <Text style={textStyles.subtitle}>{t.subtitle}</Text>
       <View style={styles.form}>
         <View style={styles.field}>
           <Text style={styles.label}>{t.bank}</Text>

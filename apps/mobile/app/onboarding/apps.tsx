@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
-import { OnboardingStep, onboardingTextStyles } from "@/components/onboarding/OnboardingStep";
+import { OnboardingStep, useOnboardingTextStyles } from "@/components/onboarding/OnboardingStep";
 import { PressableScale } from "@/components/PressableScale";
 import { PaymentAppRow } from "@/components/settings/PaymentAppRow";
 import { useEnabledPayApps } from "@/hooks/useEnabledPayApps";
@@ -16,6 +16,7 @@ import { useThemedStyles } from "@/theme/useThemedStyles";
 
 /** Onboarding step 2/4: pick the payment apps. Nothing is written until "Tiếp tục". */
 export default function OnboardingAppsScreen() {
+  const textStyles = useOnboardingTextStyles();
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const payApps = usePayApps();
@@ -83,8 +84,8 @@ export default function OnboardingAppsScreen() {
       testID="onboarding-apps"
       nextLabel={selected.length > 0 ? t.next(selected.length) : undefined}
     >
-      <Text style={onboardingTextStyles.title}>{vi.onboarding.apps.title}</Text>
-      <Text style={onboardingTextStyles.subtitle}>{t.subtitle}</Text>
+      <Text style={textStyles.title}>{vi.onboarding.apps.title}</Text>
+      <Text style={textStyles.subtitle}>{t.subtitle}</Text>
       <View style={styles.body}>
         <TextInput
           testID="onb-apps-search"
