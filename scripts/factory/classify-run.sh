@@ -3,7 +3,7 @@
 #   ok     - Claude finished and wrote a valid JSON result file
 #   paused - Claude hit the subscription usage limit / rate limit / overload.
 #            Not a failure: labels stay as they are, no counters, no needs-human.
-#            The resume sweep (tech-lead-assign.yml) re-dispatches after the reset.
+#            wake-up.yml starts the resume sweep (tech-lead-assign.yml) after the reset.
 #   failed - anything else (crash, max turns, missing/invalid result file)
 #
 # Env: STEP_OUTCOME (steps.<claude>.outcome), EXECUTION_FILE, RESULT_FILE (default .factory/result.json)
@@ -44,7 +44,7 @@ fi
 case "$outcome" in
   ok) echo "Agent finished with a valid result." ;;
   paused)
-    echo "::warning::Claude usage limit reached - run paused. Labels unchanged; the resume sweep will continue after the reset."
+    echo "::warning::Claude usage limit reached - run paused. Labels unchanged; the factory continues after the reset (wake-up.yml)."
     # The limit message normally says when it resets: keep it visible in the log and the run summary.
     reset_msg="$(grep -iE 'reset|limit' <<<"$errors" | head -n 3 || true)"
     if [[ -n "$reset_msg" ]]; then
@@ -52,6 +52,8 @@ case "$outcome" in
       if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then printf '> %s
 ' "$reset_msg" >>"$GITHUB_STEP_SUMMARY"; fi
     fi
+    "$(dirname "$0")/wake-up.sh" request <<<"$errors" ||
+      echo "::warning::Could not schedule the wake-up. Run tech-lead-assign.yml by hand after the reset."
     ;;
   failed)
     echo "::error::Agent run failed (step outcome: $step_outcome)."

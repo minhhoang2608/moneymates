@@ -53,7 +53,7 @@ Counters are hidden comment markers on the issue (`<!-- factory:counter <name> -
 
 ## Usage-limit pause
 
-If the Claude Pro usage limit is hit, the run is classified **paused**. No labels change, no counter goes up, and nothing gets `needs-human`. Every 30 minutes the resume sweep in `tech-lead-assign.yml` re-dispatches tickets that are mid-flow and have no active run. Because of that:
+If the Claude Pro usage limit is hit, the run is classified **paused**. No labels change, no counter goes up, and nothing gets `needs-human`. The paused run dispatches `wake-up.yml`, which waits until the reset time in the limit message and then starts the resume sweep in `tech-lead-assign.yml`. The sweep re-dispatches tickets that are mid-flow and have no active run. Because of that:
 
 - **Push early (Dev):** commit and push your branch regularly, so a resumed run can continue from `origin`.
 - Make every step idempotent. A resumed run must check what already exists (branch, PR, plan comment, child tickets) before creating it again.
