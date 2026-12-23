@@ -23,6 +23,7 @@ import { RepositoriesProvider } from "@/db/RepositoriesProvider";
 import { useQrLeftoverSweep } from "@/lib/qrImage/useQrLeftoverSweep";
 import { setCurrentPath } from "@/lib/receipt/currentPath";
 import { stackScreenOptions, useReduceMotion } from "@/lib/motion";
+import { isE2E } from "@/e2e/isE2E";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
