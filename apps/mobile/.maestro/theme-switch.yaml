@@ -15,7 +15,7 @@ appId: com.moneymates.app
     id: "settings-back"
 - tapOn:
     id: "bottom-tab-groups"
-- assertVisible: "Chưa có nhóm nào"
+- assertVisible: "Tạo nhóm đầu tiên"
 - tapOn:
     id: "bottom-tab-profile"
 - tapOn:

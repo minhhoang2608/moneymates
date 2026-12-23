@@ -1,6 +1,6 @@
 import { act } from "react";
 import { StyleSheet } from "react-native";
-import { renderRouter, screen, within } from "expo-router/testing-library";
+import { fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
 
 import {
   createGroupExpenseRepository,
@@ -167,8 +167,49 @@ describe("Nhóm page (#688)", () => {
 
   it("AC7: no group shows the empty state without totals", async () => {
     await renderRouter("./app", { initialUrl: "/groups" });
-    expect(await screen.findByText(vi.groups.empty)).toBeTruthy();
+    expect(await screen.findByTestId("groups-empty")).toBeTruthy();
     expect(screen.queryByTestId("groups-receivable")).toBeNull();
     expect(screen.queryByTestId("groups-active")).toBeNull();
+  });
+});
+
+describe("Nhóm page without a group (#696)", () => {
+  async function openEmpty(scheme: ThemeScheme = "light") {
+    useThemeStore.setState({ preference: scheme, hydrated: true });
+    await renderRouter("./app", { initialUrl: "/groups" });
+    return screen.findByTestId("groups-empty", {}, { timeout: 5000 });
+  }
+
+  it("AC1, AC2: explains groups and opens Tạo nhóm", async () => {
+    const card = await openEmpty();
+    expect(within(card).getByText("Tạo nhóm đầu tiên")).toBeTruthy();
+    expect(within(card).getByTestId("groups-empty-hint")).toHaveTextContent(
+      "Đi chơi, ăn trưa, ở trọ chung… Ghi ai đã chi, app tự chia và tạo QR để thu tiền về cho bạn.",
+    );
+    await fireEvent.press(screen.getByTestId("group-empty-create"));
+    await screen.findByTestId("screen-group-edit");
+  });
+
+  it("AC3: the header button follows whether a group exists", async () => {
+    await openEmpty();
+    expect(screen.queryByTestId("group-create")).toBeNull();
+    const reload = () => act(async () => useExpenseChanges.getState().bump());
+    const g = await create({ name: "Đà Lạt", members: ["An"] });
+    await reload();
+    expect(await screen.findByTestId("group-create")).toBeTruthy();
+    expect(screen.queryByTestId("groups-empty")).toBeNull();
+    await createGroupRepository(db()).deleteGroup(g.id);
+    await reload();
+    expect(await screen.findByTestId("groups-empty")).toBeTruthy();
+    expect(screen.queryByTestId("group-create")).toBeNull();
+  });
+
+  it.each<ThemeScheme>(["light", "dark"])("AC4: uses the theme tokens in the %s theme", async (scheme) => {
+    const { colors } = tokensFor(scheme);
+    await openEmpty(scheme);
+    expect(style("groups-empty").backgroundColor).toBe(colors.surface);
+    expect(style("groups-empty-icon").backgroundColor).toBe(colors.primarySoft);
+    expect(style("groups-empty-title").color).toBe(colors.text);
+    expect(style("groups-empty-hint").color).toBe(colors.textMuted);
   });
 });

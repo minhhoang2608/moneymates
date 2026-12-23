@@ -4,7 +4,7 @@ appId: com.moneymates.app
 - runFlow: subflows/launch-fresh.yaml
 - tapOn:
     id: "bottom-tab-groups"
-- assertVisible: "Chưa có nhóm nào"
+- assertVisible: "Tạo nhóm đầu tiên"
 - tapOn:
     id: "group-empty-create"
 - tapOn:
@@ -53,4 +53,4 @@ appId: com.moneymates.app
 - assertVisible: "Xoá nhóm?"
 - tapOn:
     id: "group-delete-popup-confirm"
-- assertVisible: "Chưa có nhóm nào"
+- assertVisible: "Tạo nhóm đầu tiên"
