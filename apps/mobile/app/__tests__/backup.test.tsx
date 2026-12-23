@@ -18,6 +18,10 @@ import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import * as fileIo from "@/lib/backup/fileIo";
 import { buildBackup, FORMAT_VERSION } from "@/lib/backup";
+import { useAppLock } from "@/stores/appLock";
+import { useThemeStore } from "@/stores/theme";
+import { darkColors, lightColors } from "@/theme/tokens";
+import { StyleSheet } from "react-native";
 import { kdfOverride } from "@/lib/backup/useBackupActions";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
@@ -74,6 +78,8 @@ beforeEach(() => {
   global.__SET_TEST_DB__ = t.db;
   kdfOverride.iterations = 1000;
   queryClient.clear();
+  useThemeStore.setState({ preference: "auto", hydrated: false });
+  useAppLock.setState({ enabled: false, status: "unlocked" });
 });
 afterEach(() => {
   jest.restoreAllMocks();
@@ -220,6 +226,59 @@ describe("Sao lưu và khôi phục", () => {
     expect(count("transactions")).toBe(3);
     expect(count("groups")).toBe(2);
     expect(reset).not.toHaveBeenCalled();
+  });
+
+  it("AC5: a restore reloads the settings-backed stores (theme, app lock)", async () => {
+    const settings = createAppSettingRepository(fresh());
+    await settings.set("theme_preference", "dark");
+    await settings.set("app_lock_enabled", true);
+    const bytes = await makeFile();
+    await settings.set("theme_preference", "light");
+    await settings.set("app_lock_enabled", false);
+    useThemeStore.setState({ preference: "light", hydrated: true });
+    useAppLock.setState({ enabled: false, status: "unlocked" });
+    await open();
+    await pickAndUnlock(bytes);
+    await fireEvent.press(await screen.findByTestId("restore-confirm-confirm"));
+    await waitFor(() => expect(useThemeStore.getState().preference).toBe("dark"));
+    expect(useAppLock.getState().enabled).toBe(true);
+    // The current session stays unlocked.
+    expect(useAppLock.getState().status).toBe("unlocked");
+  });
+});
+
+describe("dark theme", () => {
+  const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+  beforeEach(() => {
+    useThemeStore.setState({ preference: "dark", hydrated: true });
+  });
+  it("AC6: the page uses dark tokens", async () => {
+    await open();
+    expect(flat("screen-backup").backgroundColor).toBe(darkColors.background);
+    expect(flat("screen-backup").backgroundColor).not.toBe(lightColors.background);
+    expect(flat("backup-warning").color).toBe(darkColors.warningText);
+    expect(flat("backup-photo-note").color).toBe(darkColors.textMuted);
+    expect(flat("backup-last").color).toBe(darkColors.textMuted);
+    await type("backup-password", PW);
+    await type("backup-password-confirm", PW);
+    const create = StyleSheet.flatten(screen.getByTestId("backup-create").props.style);
+    expect(create.backgroundColor).not.toBe(lightColors.surface);
+    expect(screen.getByText("Tạo file sao lưu")).toBeTruthy();
+  });
+
+  it("AC6: the restore confirmation uses dark tokens", async () => {
+    await seedData(fresh(), 2);
+    const bytes = await makeFile();
+    await open();
+    await pickAndUnlock(bytes);
+    await screen.findByText("Khôi phục từ file này?");
+    const card = StyleSheet.flatten(screen.getByLabelText("Khôi phục từ file này?").props.style);
+    expect(card.backgroundColor).toBe(darkColors.surface);
+    expect(card.backgroundColor).not.toBe(lightColors.surface);
+    expect(StyleSheet.flatten(screen.getByText("Khôi phục từ file này?").props.style).color).toBe(darkColors.text);
+    expect(flat("restore-confirm-counts").color).toBe(darkColors.textMuted);
+    const cancel = StyleSheet.flatten(screen.getByTestId("restore-confirm-cancel").props.style);
+    expect(JSON.stringify(cancel)).toContain(darkColors.primary);
   });
 });
 

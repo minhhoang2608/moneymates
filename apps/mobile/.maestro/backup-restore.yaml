@@ -2,6 +2,7 @@ appId: com.moneymates.app
 ---
 - launchApp:
     clearState: true
+- runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-tab-profile"
 - tapOn:
@@ -23,6 +24,32 @@ appId: com.moneymates.app
     id: "backup-create"
 - assertVisible: "Đã tạo file sao lưu"
 - assertVisible: ".*Lần gần nhất.*"
+# Data created after the backup must be gone after the restore.
+- tapOn:
+    id: "backup-back"
+- tapOn:
+    id: "settings-back"
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "group-create"
+- tapOn:
+    id: "group-name"
+- inputText: "Nhóm thêm sau"
+- pressKey: Enter
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "group-save"
+- tapOn:
+    id: "group-save"
+- assertVisible: "Nhóm thêm sau"
+- tapOn:
+    id: "bottom-tab-profile"
+- tapOn:
+    id: "row-settings"
+- tapOn:
+    id: "settings-backup-row"
 - tapOn:
     id: "restore-pick"
 - tapOn:
@@ -37,3 +64,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "restore-confirm-confirm"
 - assertVisible: "Đã khôi phục dữ liệu"
+- tapOn:
+    id: "bottom-tab-groups"
+- assertVisible: "Đà Lạt"
+- assertNotVisible: "Nhóm thêm sau"

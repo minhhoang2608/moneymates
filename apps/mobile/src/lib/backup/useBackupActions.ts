@@ -4,8 +4,10 @@ import { useCallback } from "react";
 
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { LAST_BACKUP_AT_KEY } from "@/hooks/useLastBackupAt";
+import { useAppLock } from "@/stores/appLock";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { useGroupsVersion } from "@/stores/groupsVersion";
+import { useThemeStore } from "@/stores/theme";
 
 import { buildBackup, readBackup, type BackupSnapshot, type BuildOptions, type ReadBackupResult } from "./index";
 import { shareBackupFile } from "./fileIo";
@@ -15,7 +17,7 @@ export const kdfOverride: { iterations?: number } = {};
 
 /** The password is only ever a function argument here: it is never passed to a repository or store. */
 export function useBackupActions() {
-  const { backup } = useRepositories();
+  const { backup, preferences } = useRepositories();
   const queryClient = useQueryClient();
 
   const createBackup = useCallback(
@@ -40,9 +42,17 @@ export function useBackupActions() {
       await backup.restoreSnapshot(snapshot, formatVersion);
       useGroupsVersion.getState().bump();
       useExpenseChanges.getState().bump();
+      // A restore replaces app_setting, so the stores that cache settings are reloaded from it.
+      // Enabling app lock does not lock the current session; disabling unlocks.
+      const [theme, lockEnabled] = await Promise.all([
+        preferences.getThemePreference().catch(() => null),
+        preferences.getAppLockEnabled().catch(() => null),
+      ]);
+      if (theme) useThemeStore.getState().hydrate(theme);
+      if (lockEnabled !== null) useAppLock.getState().setEnabled(lockEnabled);
       await queryClient.resetQueries();
     },
-    [backup, queryClient],
+    [backup, preferences, queryClient],
   );
 
   return { createBackup, inspect, restore };
