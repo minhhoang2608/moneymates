@@ -1,10 +1,10 @@
-import { and, desc, eq, gte, isNotNull, isNull, lt, max, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, isNull, lt, max, or, sql } from "drizzle-orm";
 
 import { TransactionError } from "../../lib/transaction/types";
 import { nowUtc } from "../columns";
 import { newId } from "../ids";
 import type { LastUsed } from "../../lib/target/types";
-import { category, groups, TRANSACTION_SOURCES, transactions } from "../schema";
+import { category, groupMembers, groups, TRANSACTION_SOURCES, transactions } from "../schema";
 import type { AnyDb } from "../seed";
 
 export type TransactionRow = typeof transactions.$inferSelect;
@@ -43,6 +43,8 @@ export type TransactionFilter = {
   personalOnly?: boolean;
   /** Only live group expenses (`group_id IS NOT NULL AND type = 'expense'`). */
   groupOnly?: boolean;
+  /** Only expenses of this group. */
+  groupId?: string;
   /** Max rows returned (applied in SQL unless `search` is set). */
   limit?: number;
 };
@@ -51,6 +53,12 @@ const TYPES = ["expense", "income"];
 const SOURCES: readonly string[] = TRANSACTION_SOURCES;
 
 const live = isNull(transactions.deleted_at);
+
+export type HistoryCursor = { occurred_at: string; created_at: string; id: string };
+export type HistoryRowData = TransactionRow & { hasReceipt: boolean; my_share: number; payerName: string | null };
+export type HistoryPage = { rows: HistoryRowData[]; cursor: HistoryCursor | null };
+
+const SCAN_CHUNK = 200;
 
 export type TransactionWithReceiptFlag = TransactionRow & { hasReceipt: boolean; my_share: number };
 
@@ -70,6 +78,7 @@ function listConditions(filter: TransactionFilter) {
   if (filter.type !== undefined) conds.push(eq(transactions.type, filter.type));
   if (filter.moneySource !== undefined) conds.push(eq(transactions.money_source, filter.moneySource));
   if (filter.personalOnly) conds.push(isNull(transactions.group_id));
+  if (filter.groupId !== undefined) conds.push(eq(transactions.group_id, filter.groupId));
   if (filter.groupOnly) conds.push(isNotNull(transactions.group_id), eq(transactions.type, "expense"));
   return conds;
 }
@@ -244,6 +253,69 @@ export function createTransactionRepository(db: AnyDb) {
           hasReceipt: hasReceipt(r.t, r.handOffReceipt ? "x" : null),
           my_share: Number(r.myShare),
         }));
+    },
+    /**
+     * One page of group expenses for Lịch sử (keyset paging, newest first). Rows of deleted groups are hidden.
+     * The page is extended to the end of the last day it touches, so a day total is never split across pages.
+     * Search runs in JS (SQLite can't fold Vietnamese), scanning SQL chunks until the page is full.
+     */
+    async listHistoryPage(
+      filter: TransactionFilter = {},
+      cursor: HistoryCursor | null = null,
+      pageSize = 30,
+    ): Promise<HistoryPage> {
+      const handOffReceipt = sql<number>`exists (select 1 from hand_offs h where h.transaction_id = transactions.id and h.receipt_uri is not null and h.deleted_at is null)`;
+      const myShare = sql<number>`coalesce((select sum(s.amount) from expense_shares s inner join group_members m on m.id = s.member_id where s.transaction_id = transactions.id and s.deleted_at is null and m.is_me = 1), 0)`;
+      const q = filter.search?.trim().toLocaleLowerCase("vi");
+      const dayOf = (iso: string) => new Date(Date.parse(iso) + 7 * 3_600_000).toISOString().slice(0, 10);
+      const out: HistoryRowData[] = [];
+      let pos = cursor;
+      let exhausted = false;
+      let lastDay: string | null = null;
+      while (!exhausted) {
+        const conds = [...listConditions({ ...filter, groupOnly: true }), isNull(groups.deleted_at)];
+        if (pos) {
+          conds.push(
+            or(
+              lt(transactions.occurred_at, pos.occurred_at),
+              and(eq(transactions.occurred_at, pos.occurred_at), lt(transactions.created_at, pos.created_at)),
+              and(
+                eq(transactions.occurred_at, pos.occurred_at),
+                eq(transactions.created_at, pos.created_at),
+                lt(transactions.id, pos.id),
+              ),
+            )!,
+          );
+        }
+        const rows = await db
+          .select({ t: transactions, handOffReceipt, myShare, payerName: groupMembers.name })
+          .from(transactions)
+          .innerJoin(groups, eq(groups.id, transactions.group_id))
+          .leftJoin(groupMembers, eq(groupMembers.id, transactions.paid_by_member_id))
+          .where(and(...conds))
+          .orderBy(desc(transactions.occurred_at), desc(transactions.created_at), desc(transactions.id))
+          .limit(SCAN_CHUNK);
+        if (rows.length < SCAN_CHUNK) exhausted = true;
+        let stopped = false;
+        for (const r of rows) {
+          const day = dayOf(r.t.occurred_at);
+          if (out.length >= pageSize && day !== lastDay) {
+            stopped = true;
+            break;
+          }
+          pos = { occurred_at: r.t.occurred_at, created_at: r.t.created_at, id: r.t.id };
+          if (!matchesSearch(r.t.note, q)) continue;
+          out.push({
+            ...r.t,
+            hasReceipt: hasReceipt(r.t, r.handOffReceipt ? "x" : null),
+            my_share: Number(r.myShare),
+            payerName: r.payerName ?? null,
+          });
+          lastDay = day;
+        }
+        if (stopped) return { rows: out, cursor: pos };
+      }
+      return { rows: out, cursor: null };
     },
   };
 }

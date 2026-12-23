@@ -6,6 +6,7 @@ export {
   isFiltered,
   monthBounds,
   monthNumber,
+  parseHistoryParams,
   recentMonths,
   toTransactionFilter,
 } from "./filter";

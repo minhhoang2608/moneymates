@@ -14,6 +14,9 @@ export type {
   TransactionSource,
   TransactionType,
   TransactionWithReceiptFlag,
+  HistoryCursor,
+  HistoryPage,
+  HistoryRowData,
 } from "./transactionRepository";
 export { createGroupRepository } from "./groupRepository";
 export type {

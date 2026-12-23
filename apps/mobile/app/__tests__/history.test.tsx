@@ -169,6 +169,39 @@ describe("Lịch sử screen", () => {
     expect(screen.getByText("phở bò")).toBeTruthy();
   });
 
+  it("#545 AC1: group chip + search narrow the list; the day header shows my share", async () => {
+    await add(200_000, "2026-11-22T03:00:00Z", { note: "lẩu nấm" });
+    await add(60_000, "2026-11-22T02:00:00Z", { note: "cà phê" });
+    await renderHistory();
+    await screen.findByText("cà phê");
+    expect(screen.getByText("Phần bạn 130.000đ")).toBeTruthy();
+    expect(screen.getByText("phần bạn 100.000đ")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("history-chip-group"));
+    await fireEvent.press(await screen.findByTestId(`history-pick-group-${groupMemo!.id}`));
+    await fireEvent.changeText(screen.getByTestId("history-search"), "LẨU");
+    await waitFor(() => expect(screen.queryByText("cà phê")).toBeNull());
+    expect(screen.getByText("lẩu nấm")).toBeTruthy();
+    expect(screen.getByText("Nhóm ▾")).toBeTruthy();
+  });
+
+  it("#545 AC2: ?date= opens a day chip and shows only that day; the chip clears back to the month", async () => {
+    await add(10_000, "2026-11-05T03:00:00Z", { note: "ngày năm" });
+    await add(20_000, "2026-11-06T03:00:00Z", { note: "ngày sáu" });
+    await renderRouter("./app", { initialUrl: "/history?date=2026-11-05" });
+    await screen.findByText("ngày năm");
+    expect(screen.queryByText("ngày sáu")).toBeNull();
+    await fireEvent.press(screen.getByTestId("history-chip-day"));
+    await screen.findByText("ngày sáu");
+    expect(screen.queryByTestId("history-chip-day")).toBeNull();
+  });
+
+  it("#545 AC2: a bad ?date= is ignored", async () => {
+    await add(10_000, "2026-11-05T03:00:00Z", { note: "ngày năm" });
+    await renderRouter("./app", { initialUrl: "/history?date=nope" });
+    await screen.findByText("ngày năm");
+    expect(screen.queryByTestId("history-chip-day")).toBeNull();
+  });
+
   it("AC4: delete shows undo, undo restores the same row", async () => {
     const t = await add(55_000, "2026-11-22T03:00:00Z", { note: "phở bò" });
     await renderHistory();
@@ -283,5 +316,98 @@ describe("Lịch sử picker sheets", () => {
     await screen.findByText("october");
     expect(screen.queryByText("november")).toBeNull();
     await waitFor(() => expect(screen.queryByTestId("sheet-picker-layer")).toBeNull());
+  });
+});
+
+describe("Lịch sử paging", () => {
+  /** 2 expenses a day on 1..20/11 (40 rows, more than one page of 30), newest day first. */
+  async function seedPages() {
+    for (let d = 1; d <= 20; d++) {
+      const day = String(d).padStart(2, "0");
+      await add(10_000, `2026-11-${day}T03:00:00Z`, { note: `a-${day}` });
+      await add(20_000, `2026-11-${day}T04:00:00Z`, { note: `b-${day}` });
+    }
+  }
+  // FlatList only mounts a window of rows, so read the loaded rows from its data.
+  type ListItem = { kind: "header" | "row"; txn?: { note: string }; group?: { dayKey: string } };
+  const listData = () => screen.getByTestId("history-list").props.data as ListItem[];
+  const rowNotes = () => listData().flatMap((i) => (i.kind === "row" ? [i.txn!.note] : []));
+  const dayKeys = () => listData().flatMap((i) => (i.kind === "header" ? [i.group!.dayKey] : []));
+  const slow = { timeout: 8000 };
+
+  it("shows the skeleton before the first load finishes", async () => {
+    await add(55_000, "2026-11-22T03:00:00Z", { note: "cà phê" });
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const real = jest.requireActual("@/db/repositories/transactionRepository");
+    const original = real.createTransactionRepository;
+    const spy = jest.spyOn(real, "createTransactionRepository").mockImplementation(((db: AnyDb) => {
+      const r = original(db);
+      return new Proxy(r, {
+        get: (t, k) =>
+          k === "listHistoryPage"
+            ? async (...args: unknown[]) => {
+                await gate;
+                return t.listHistoryPage(...args);
+              }
+            : t[k],
+      });
+    }) as never);
+    try {
+      await renderHistory();
+      expect(screen.getByTestId("history-skeleton")).toBeTruthy();
+      expect(screen.queryByTestId("history-list")).toBeNull();
+      release();
+      await screen.findByText("cà phê");
+      expect(screen.queryByTestId("history-skeleton")).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("page 1 stops at whole days; onEndReached appends page 2 without duplicates", async () => {
+    await seedPages();
+    await renderHistory();
+    await screen.findByText("b-20", {}, slow);
+    const first = rowNotes();
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.length).toBeLessThan(40);
+    expect(first.length % 2).toBe(0); // whole days only
+    expect(first).not.toContain("a-01");
+
+    await fireEvent(screen.getByTestId("history-list"), "endReached");
+    await waitFor(() => expect(rowNotes()).toContain("a-01"), slow);
+    const all = rowNotes();
+    expect(all).toHaveLength(40);
+    expect(new Set(all).size).toBe(40);
+    expect(dayKeys()).toHaveLength(20);
+    expect(new Set(dayKeys()).size).toBe(20);
+    // the first page's rows are unchanged and in front
+    expect(all.slice(0, first.length)).toEqual(first);
+    // day headers (my share = half of 30.000đ) are intact
+    expect(screen.getAllByText("Phần bạn 15.000đ").length).toBeGreaterThan(0);
+  });
+
+  it("changing the search resets the list to page 1", async () => {
+    await seedPages();
+    await renderHistory();
+    await screen.findByText("b-20", {}, slow);
+    await fireEvent(screen.getByTestId("history-list"), "endReached");
+    await waitFor(() => expect(rowNotes()).toContain("a-01"), slow);
+    await fireEvent.changeText(screen.getByTestId("history-search"), "b-2");
+    await waitFor(() => expect(rowNotes()).toEqual(["b-20"]), slow);
+  });
+
+  it("changing a filter resets the list to page 1", async () => {
+    await seedPages();
+    await renderHistory();
+    await screen.findByText("b-20", {}, slow);
+    await fireEvent(screen.getByTestId("history-list"), "endReached");
+    await waitFor(() => expect(rowNotes()).toContain("a-01"), slow);
+    await fireEvent.press(screen.getByTestId("history-chip-group"));
+    await fireEvent.press(await screen.findByTestId(`history-pick-group-${groupMemo!.id}`));
+    await waitFor(() => expect(rowNotes()).not.toContain("a-01"), slow);
+    expect(rowNotes()[0]).toBe("b-20");
+    expect(rowNotes().length).toBeLessThan(40);
   });
 });

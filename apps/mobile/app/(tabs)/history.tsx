@@ -1,6 +1,6 @@
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { PressableScale } from "@/components/PressableScale";
@@ -11,13 +11,16 @@ import { SwipeableRow } from "@/components/history/SwipeableRow";
 import { UndoSnackbar } from "@/components/history/UndoSnackbar";
 import { SheetPicker, type SheetOption } from "@/components/transaction/SheetPicker";
 import { useRepositories } from "@/db/RepositoriesProvider";
-import type { TransactionWithReceiptFlag } from "@/db/repositories";
+import type { HistoryCursor, HistoryRowData } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import {
   defaultFilters,
+  emptyFilters,
   groupByDay,
+  type DayGroup,
   isFiltered,
   monthNumber,
+  parseHistoryParams,
   recentMonths,
   toTransactionFilter,
   type HistoryFilters,
@@ -31,7 +34,20 @@ import { useThemedStyles } from "@/theme/useThemedStyles";
 export const historyLayout = { headerGap: 12, listTop: 12, dayGap: 14 } as const;
 
 const ALL = "__all__";
-type Picker = "month" | "category" | null;
+type Picker = "month" | "group" | "category" | null;
+const PAGE_SIZE = 30;
+const SEARCH_DEBOUNCE_MS = 150;
+
+type Item = { kind: "header"; group: DayGroup<HistoryRowData> } | { kind: "row"; txn: HistoryRowData };
+
+function flatten(rows: HistoryRowData[]): Item[] {
+  const items: Item[] = [];
+  for (const g of groupByDay(rows)) {
+    items.push({ kind: "header", group: g });
+    for (const txn of g.rows) items.push({ kind: "row", txn });
+  }
+  return items;
+}
 
 export default function HistoryScreen() {
   const styles = useThemedStyles(makeStyles);
@@ -39,8 +55,14 @@ export default function HistoryScreen() {
   const router = useRouter();
   const reduceMotion = useReduceMotion();
   const { transactions, categories, groups: groupRepo } = useRepositories();
-  const [filters, setFilters] = useState<HistoryFilters>(() => defaultFilters());
-  const [rows, setRows] = useState<TransactionWithReceiptFlag[]>([]);
+  const params = useLocalSearchParams<{ date?: string }>();
+  const [filters, setFilters] = useState<HistoryFilters>(() => {
+    const p = parseHistoryParams(params);
+    return p ? { ...emptyFilters, day: p.day } : defaultFilters();
+  });
+  const [debouncedSearch, setDebouncedSearch] = useState(filters.search);
+  const [rows, setRows] = useState<HistoryRowData[]>([]);
+  const [cursor, setCursor] = useState<HistoryCursor | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [names, setNames] = useState<Record<string, string>>({});
   const [groupNames, setGroupNames] = useState<Record<string, string>>({});
@@ -48,30 +70,56 @@ export default function HistoryScreen() {
   const [picker, setPicker] = useState<Picker>(null);
   const [deleted, setDeleted] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const token = useRef(0);
+  const loadingMore = useRef(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(filters.search), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [filters.search]);
+
+  const effective = useMemo(() => ({ ...filters, search: debouncedSearch }), [filters, debouncedSearch]);
 
   useFocusEffect(
     useCallback(() => {
-      let alive = true;
+      const mine = ++token.current;
       void version; // reload after delete / undo
       Promise.all([
-        transactions.listWithReceiptFlag(toTransactionFilter(filters)),
+        transactions.listHistoryPage(toTransactionFilter(effective), null, PAGE_SIZE),
         categories.listByKind("expense"),
         groupRepo.listGroups(),
-      ]).then(([list, cats, gs]) => {
-        if (!alive) return;
-        setRows(list);
+      ]).then(([page, cats, gs]) => {
+        if (mine !== token.current) return; // a newer request replaced this one
+        setRows(page.rows);
+        setCursor(page.cursor);
         setGroupNames(Object.fromEntries(gs.map((g) => [g.id, g.name])));
         setAllCategories(cats);
         setNames(Object.fromEntries(cats.map((c) => [c.id, c.name])));
         setLoaded(true);
       });
       return () => {
-        alive = false;
+        token.current++;
       };
-    }, [transactions, categories, groupRepo, filters, version]),
+    }, [transactions, categories, groupRepo, effective, version]),
   );
 
-  const groups = useMemo(() => groupByDay(rows), [rows]);
+  const loadMore = useCallback(() => {
+    if (!cursor || loadingMore.current) return;
+    loadingMore.current = true;
+    const mine = token.current;
+    transactions
+      .listHistoryPage(toTransactionFilter(effective), cursor, PAGE_SIZE)
+      .then((page) => {
+        if (mine !== token.current) return;
+        setRows((r) => [...r, ...page.rows]);
+        setCursor(page.cursor);
+      })
+      .finally(() => {
+        loadingMore.current = false;
+      });
+  }, [cursor, transactions, effective]);
+
+  const items = useMemo(() => flatten(rows), [rows]);
   const patch = (p: Partial<HistoryFilters>) => setFilters((f) => ({ ...f, ...p }));
   const hideSnackbar = useCallback(() => setDeleted(null), []);
 
@@ -89,13 +137,30 @@ export default function HistoryScreen() {
 
   const now = new Date();
   const customized = JSON.stringify(filters) !== JSON.stringify(defaultFilters(now));
+  const dayChipLabel = filters.day ? vi.history.dayChip(`${filters.day.slice(8)}/${filters.day.slice(5, 7)}`) : null;
   const months = recentMonths(now);
   const chips: Chip[] = [
+    ...(filters.day
+      ? [
+          {
+            key: "day",
+            label: `${dayChipLabel} ✕`,
+            active: true,
+            onPress: () => patch({ day: null, month: defaultFilters(now).month }),
+          },
+        ]
+      : []),
     {
       key: "month",
       label: `${filters.month ? vi.history.month(monthNumber(filters.month)) : vi.history.allMonths} ▾`,
       active: filters.month !== null,
       onPress: () => setPicker("month"),
+    },
+    {
+      key: "group",
+      label: `${filters.groupId ? (groupNames[filters.groupId] ?? vi.history.groupTitle) : vi.history.allGroups} ▾`,
+      active: filters.groupId !== null,
+      onPress: () => setPicker("group"),
     },
     {
       key: "category",
@@ -118,7 +183,20 @@ export default function HistoryScreen() {
         })),
       ],
       selected: filters.month,
-      apply: (k: string) => patch({ month: k === ALL ? null : k }),
+      apply: (k: string) => patch({ month: k === ALL ? null : k, day: null }),
+    },
+    group: {
+      title: vi.history.groupTitle,
+      options: [
+        { key: ALL, label: vi.history.allGroups, testID: "history-pick-all" },
+        ...Object.entries(groupNames).map(([id, name]) => ({
+          key: id,
+          label: name,
+          testID: `history-pick-group-${id}`,
+        })),
+      ],
+      selected: filters.groupId,
+      apply: (k: string) => patch({ groupId: k === ALL ? null : k }),
     },
     category: {
       title: vi.history.category,
@@ -144,28 +222,45 @@ export default function HistoryScreen() {
         onChangeText={(search) => patch({ search })}
         autoCorrect={false}
       />
-      <FilterChips
-        chips={chips}
-        showClear={isFiltered(filters)}
-        onClear={() => setFilters({ month: null, categoryId: null, search: "" })}
-      />
-      <ScrollView style={styles.listScroll} contentContainerStyle={styles.list} testID="history-list">
-        {!loaded ? <SkeletonList testID="history-skeleton" count={5} /> : null}
-        {loaded && groups.length === 0 ? (
-          <Text style={styles.empty} testID="history-empty">
-            {customized ? vi.history.noMatch : vi.history.empty}
-          </Text>
-        ) : null}
-        {groups.map((g, i) => (
-          <View key={g.dayKey} testID={`history-day-${g.dayKey}`} style={i === 0 ? undefined : styles.dayGroupSpaced}>
-            <View style={styles.dayHeader}>
-              <Text style={styles.dayLabel}>{g.label}</Text>
-              <Text style={styles.dayTotal}>
-                {g.expenseTotal > 0 ? `${vi.history.expense} ${formatVnd(g.expenseTotal)}` : ""}
-              </Text>
-            </View>
-            {g.rows.map((t) => (
-              <Animated.View key={t.id} testID={`history-row-anim-${t.id}`} {...motionProps(reduceMotion)}>
+      <FilterChips chips={chips} showClear={isFiltered(filters)} onClear={() => setFilters(emptyFilters)} />
+      {!loaded ? (
+        <View style={styles.list}>
+          <SkeletonList testID="history-skeleton" count={5} />
+        </View>
+      ) : (
+        <FlatList
+          style={styles.listScroll}
+          contentContainerStyle={styles.list}
+          testID="history-list"
+          data={items}
+          keyExtractor={(it) => (it.kind === "header" ? `h-${it.group.dayKey}` : it.txn.id)}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5}
+          initialNumToRender={15}
+          windowSize={7}
+          ListEmptyComponent={
+            <Text style={styles.empty} testID="history-empty">
+              {customized ? vi.history.noMatch : vi.history.empty}
+            </Text>
+          }
+          renderItem={({ item, index }) => {
+            if (item.kind === "header") {
+              const g = item.group;
+              return (
+                <View
+                  testID={`history-day-${g.dayKey}`}
+                  style={[styles.dayHeader, index === 0 ? undefined : styles.dayGroupSpaced]}
+                >
+                  <Text style={styles.dayLabel}>{g.label}</Text>
+                  <Text style={styles.dayTotal}>
+                    {g.expenseTotal > 0 ? vi.history.myShareDay(formatVnd(g.expenseTotal)) : ""}
+                  </Text>
+                </View>
+              );
+            }
+            const t = item.txn;
+            return (
+              <Animated.View testID={`history-row-anim-${t.id}`} {...motionProps(reduceMotion)}>
                 <SwipeableRow id={t.id} onDelete={() => void remove(t.id)}>
                   <PressableScale testID={`history-open-${t.id}`} onPress={() => router.push(`/transaction/${t.id}`)}>
                     <HistoryRow
@@ -173,14 +268,16 @@ export default function HistoryScreen() {
                       categoryName={names[t.category_id] ?? ""}
                       hasReceipt={t.hasReceipt}
                       groupName={t.group_id ? groupNames[t.group_id] : undefined}
+                      payerLabel={t.payerName ? vi.history.paidBy(t.payerName) : undefined}
+                      myShare={t.my_share}
                     />
                   </PressableScale>
                 </SwipeableRow>
               </Animated.View>
-            ))}
-          </View>
-        ))}
-      </ScrollView>
+            );
+          }}
+        />
+      )}
       {deleted ? <UndoSnackbar token={deleted} onUndo={() => void undo()} onHide={hideSnackbar} /> : null}
       <SheetPicker
         visible={active !== null}

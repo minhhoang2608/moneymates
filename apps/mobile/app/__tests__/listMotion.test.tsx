@@ -11,6 +11,7 @@ jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tok
 const mockRepos: { current: Record<string, unknown> } = { current: {} };
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn() }),
+  useLocalSearchParams: () => ({}),
   useFocusEffect: (cb: () => void | (() => void)) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     require("react").useEffect(cb, [cb]);
@@ -49,7 +50,10 @@ describe("history", () => {
     const list = deferred<unknown[]>();
     const softDelete = jest.fn(async () => {});
     mockRepos.current = {
-      transactions: { listWithReceiptFlag: () => list.promise, softDelete },
+      transactions: {
+        listHistoryPage: async () => ({ rows: await list.promise, cursor: null }),
+        softDelete,
+      },
       categories: { listByKind: async () => [{ id: "c1", name: "Ăn uống" }] },
       groups: { listGroups: async () => [] },
     };
