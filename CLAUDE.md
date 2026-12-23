@@ -25,7 +25,7 @@ This link needs a claude.ai login, so agents in CI can't open it. **Use the expo
 
 ```text
 apps/mobile/     Expo (React Native, TypeScript, expo-router, expo-sqlite + Drizzle, Zustand, TanStack Query)
-apps/api/        Django + DRF (Python 3.12), endpoints /ai/parse-text, /ai/parse-bill, /me/features
+apps/api/        Django + DRF (Python 3.12), endpoints /ai/parse-text, /ai/parse-bill, /ai/mate, /me/features
 tests/golden/    Golden fixtures for money logic – READ-ONLY for agents
 docs/            Human-owned requirements – READ-ONLY for agents
 .claude/         Agent definitions, skills, hooks, settings
