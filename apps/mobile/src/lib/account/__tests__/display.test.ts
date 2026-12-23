@@ -1,5 +1,5 @@
 import { pastels, tokensFor } from "../../../theme/tokens";
-import { bankTileColors, bankTint, formatAccountNo } from "../display";
+import { bankTileColors, formatAccountNo } from "../display";
 
 describe("formatAccountNo", () => {
   it("groups digits by 4", () => {
@@ -13,18 +13,10 @@ describe("formatAccountNo", () => {
   });
 });
 
-describe("bankTint", () => {
-  it("falls back to neutral", () => {
-    expect(bankTint("XYZ").fg).toBeDefined();
-    expect(bankTint("TPB")).not.toEqual(bankTint("TCB"));
-  });
-});
-
 describe("bankTileColors", () => {
-  it("uses the design tint in light and its pastel pair in dark", () => {
-    expect(bankTileColors("TPB", tokensFor("light"))).toEqual({ bg: "#F3E8FF", fg: "#6B2FB3" });
-    expect(bankTileColors("TPB", tokensFor("dark"))).toEqual(pastels.dark.violet);
-    expect(bankTileColors("TCB", tokensFor("dark"))).toEqual(pastels.dark.red);
+  it.each(["light", "dark"] as const)("uses the pastel pair of the bank in %s", (scheme) => {
+    expect(bankTileColors("TPB", tokensFor(scheme))).toEqual(pastels[scheme].violet);
+    expect(bankTileColors("TCB", tokensFor(scheme))).toEqual(pastels[scheme].red);
   });
 
   it.each(["light", "dark"] as const)("other banks use the neutral tokens in %s", (scheme) => {

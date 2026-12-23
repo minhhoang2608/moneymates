@@ -12,7 +12,7 @@ import { BankPicker } from "@/components/bankAccounts/BankPicker";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { BankAccountRow } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
-import { bankTint, formatAccountNo } from "@/lib/account/display";
+import { bankTileColors, formatAccountNo } from "@/lib/account/display";
 import { validateAccountForm, type AccountFormErrors } from "@/lib/account/form";
 import { accountQrPayload } from "@/lib/account/qrPayload";
 import { findBankByBin, type Bank } from "@/lib/vietqr/banks";
@@ -26,7 +26,8 @@ const t = vi.bankAccounts;
 
 export default function BankAccountsScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
+  const theme = useTheme();
+  const { colors } = theme;
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { bankAccounts } = useRepositories();
@@ -141,7 +142,7 @@ export default function BankAccountsScreen() {
           <View style={styles.card}>
             {accounts.map((a, i) => {
               const code = findBankByBin(a.bank_bin)?.code ?? "";
-              const tint = bankTint(code);
+              const tint = bankTileColors(code, theme);
               return (
                 <PressableScale
                   key={a.id}
@@ -149,7 +150,7 @@ export default function BankAccountsScreen() {
                   onPress={() => openEdit(a)}
                   style={[styles.accRow, i < accounts.length - 1 && styles.accRowBorder]}
                 >
-                  <View style={[styles.tile, { backgroundColor: tint.bg }]}>
+                  <View testID={`account-tile-${a.id}`} style={[styles.tile, { backgroundColor: tint.bg }]}>
                     <Text style={[styles.tileText, { color: tint.fg }]}>{code.slice(0, 4)}</Text>
                   </View>
                   <View style={styles.accInfo}>

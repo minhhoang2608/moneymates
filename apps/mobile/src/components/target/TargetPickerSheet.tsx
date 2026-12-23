@@ -57,7 +57,7 @@ export function TargetPickerSheet({
   onCreateGroup = () => router.push("/group/edit"),
 }: TargetPickerSheetProps) {
   const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
+  const { colors, pastels } = useTheme();
   const [query, setQuery] = useState("");
   const { height } = useWindowDimensions();
   const select = (t: Target) => {
@@ -84,6 +84,7 @@ export function TargetPickerSheet({
 
   const groupRow = (t: GroupTarget) => {
     const icon = groupIconFor(t.icon);
+    const pair = pastels[icon.tone];
     const count = memberCounts?.get(t.groupId);
     const last = lastUsedByGroup.get(t.groupId);
     const endDate = endDateOf(t.groupId);
@@ -101,8 +102,8 @@ export function TargetPickerSheet({
         checked={isSelected(t)}
         onPress={() => select(t)}
         tile={
-          <View style={[styles.tile, { backgroundColor: icon.bg }]}>
-            <GroupGlyph path={icon.path} color={icon.fg} size={20} />
+          <View testID={`target-tile-${t.groupId}`} style={[styles.tile, { backgroundColor: pair.bg }]}>
+            <GroupGlyph path={icon.path} color={pair.fg} size={20} />
           </View>
         }
       />

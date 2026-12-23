@@ -125,7 +125,7 @@ describe.each([
     expect(screen.queryByTestId("onb-account-bank-tile")).toBeNull();
     await fireEvent.press(screen.getByTestId("onb-account-bank"));
     await fireEvent.press(await screen.findByTestId("bank-option-TPB"));
-    const tile = scheme === "dark" ? pastels.dark.violet : { bg: "#F3E8FF", fg: "#6B2FB3" };
+    const tile = pastels[scheme].violet;
     expect(flat("onb-account-bank-tile")).toEqual(
       expect.objectContaining({ width: 28, height: 28, borderRadius: 10, backgroundColor: tile.bg }),
     );

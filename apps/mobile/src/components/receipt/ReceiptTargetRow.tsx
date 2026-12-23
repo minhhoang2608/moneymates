@@ -9,7 +9,7 @@ import { vi } from "@/i18n/vi";
 import { groupIconFor } from "@/lib/group/icons";
 import { targetName } from "@/lib/target";
 import { fontFamily, fontSize, radii } from "@/theme";
-import type { Theme } from "@/theme/ThemeProvider";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 type Props = {
@@ -21,6 +21,7 @@ type Props = {
 /** Group row of the receipt sheet: "Ghi vào · <category> · chia đều <n>" over the group name; tapping opens the picker. */
 export function ReceiptTargetRow({ target: state, categoryName }: Props) {
   const styles = useThemedStyles(makeStyles);
+  const { pastels } = useTheme();
   const [open, setOpen] = useState(false);
   const { target } = state;
   const group = target.kind === "group" ? target : null;
@@ -40,8 +41,8 @@ export function ReceiptTargetRow({ target: state, categoryName }: Props) {
         style={styles.card}
       >
         {icon ? (
-          <View style={[styles.tile, { backgroundColor: icon.bg }]}>
-            <GroupGlyph path={icon.path} color={icon.fg} size={20} />
+          <View testID="receipt-target-tile" style={[styles.tile, { backgroundColor: pastels[icon.tone].bg }]}>
+            <GroupGlyph path={icon.path} color={pastels[icon.tone].fg} size={20} />
           </View>
         ) : null}
         <View style={styles.text}>

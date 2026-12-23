@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { vi } from "@/i18n/vi";
-import { categoryTone } from "@/lib/category/palette";
+import { categoryTileColors } from "@/lib/category/palette";
 import { formatVnd } from "@/lib/money";
 import type { OverviewExpense } from "@/lib/stats/loadOverview";
 import { fontFamily, fontSize } from "@/theme";
@@ -11,10 +11,8 @@ import { useThemedStyles } from "@/theme/useThemedStyles";
 /** One row of "Khoản chi gần đây": the full amount, with my share under it. */
 export function RecentExpenseRow({ expense }: { expense: OverviewExpense }) {
   const styles = useThemedStyles(makeStyles);
-  const { colors, pastels } = useTheme();
   const { id, title, amount, myShare, groupName, payerName, category } = expense;
-  const tone = categoryTone(category?.color);
-  const tile = tone ? pastels[tone] : { bg: colors.segmentBg, fg: colors.textMuted };
+  const tile = categoryTileColors(category?.color, useTheme());
   return (
     <View style={styles.row} testID={`recent-expense-${id}`}>
       <View style={[styles.tile, { backgroundColor: tile.bg }]} testID={`recent-tile-${id}`}>

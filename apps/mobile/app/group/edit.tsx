@@ -44,7 +44,7 @@ function accountLabel(a: BankAccountRow | undefined): string {
 
 export default function GroupEditScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
+  const { colors, pastels } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id, name: suggestedName } = useLocalSearchParams<{ id?: string; name?: string }>();
@@ -237,7 +237,7 @@ export default function GroupEditScreen() {
                   ]}
                   onPress={() => setIcon(i.key)}
                 >
-                  <GroupGlyph path={i.path} color={i.fg} size={22} />
+                  <GroupGlyph path={i.path} color={pastels[i.tone].fg} size={22} />
                 </PressableScale>
               ))}
             </View>

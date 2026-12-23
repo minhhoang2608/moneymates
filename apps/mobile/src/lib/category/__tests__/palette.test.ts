@@ -1,12 +1,16 @@
-import { CATEGORY_COLORS, tintFor } from "../palette";
+import { tokensFor } from "../../../theme/tokens";
+import { CATEGORY_COLORS, categoryTileColors } from "../palette";
 
-describe("tintFor", () => {
-  it("maps a stored foreground colour to its tint", () => {
-    expect(tintFor("#0E7C66")).toBe("#E7F4F0");
-    expect(tintFor("#6b4423")).toBe("#F5EDE4");
+describe("categoryTileColors", () => {
+  it.each(["light", "dark"] as const)("maps a stored v1 colour to its pastel pair (%s)", (scheme) => {
+    const theme = tokensFor(scheme);
+    expect(categoryTileColors("#0E7C66", theme)).toEqual(theme.pastels.green);
+    expect(categoryTileColors("#6b4423", theme)).toEqual(theme.pastels.sand);
   });
-  it("falls back to the neutral tint", () => {
-    expect(tintFor("#123456")).toBe("#EEF0F3");
+  it.each(["light", "dark"] as const)("is neutral for Khác, unknown and missing colours (%s)", (scheme) => {
+    const theme = tokensFor(scheme);
+    const neutral = { bg: theme.colors.segmentBg, fg: theme.colors.textMuted };
+    for (const c of ["#4B5563", "#123456", undefined]) expect(categoryTileColors(c, theme)).toEqual(neutral);
   });
   it("offers 11 colours", () => {
     expect(CATEGORY_COLORS).toHaveLength(11);
