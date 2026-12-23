@@ -89,7 +89,7 @@ describe("Nhóm list", () => {
   it("AC6: no groups shows empty state; create navigates to /group/edit", async () => {
     freshFile();
     await renderList();
-    expect(await screen.findByText(vi.groups.empty)).toBeTruthy();
+    expect(await screen.findByText(vi.groups.emptyTitle)).toBeTruthy();
     await fireEvent.press(screen.getByTestId("group-empty-create"));
     await screen.findByTestId("screen-group-edit");
     expect(screen).toHavePathname("/group/edit");

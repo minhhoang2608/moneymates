@@ -84,10 +84,15 @@ describe.each<ThemeScheme>(["dark", "light"])("#657 primary buttons in the %s th
     expect(screen.getByTestId(id).props.accessibilityState.disabled).toBe(true);
   }
 
-  it("Nhóm: Tạo nhóm in the header and in the empty state", async () => {
+  it("Nhóm: Tạo nhóm in the empty state", async () => {
     await open("/groups", "group-empty-create");
-    expectGradient("group-create", "Tạo nhóm", { height: 44, borderRadius: 12 });
     expectGradient("group-empty-create", "Tạo nhóm", { height: 52, borderRadius: 14 });
+  });
+
+  it("Nhóm: Tạo nhóm in the header", async () => {
+    await seedGroup(db());
+    await open("/groups", "group-create");
+    expectGradient("group-create", "Tạo nhóm", { height: 44, borderRadius: 12 });
   });
 
   it("Tạo nhóm: Lưu nhóm", async () => {

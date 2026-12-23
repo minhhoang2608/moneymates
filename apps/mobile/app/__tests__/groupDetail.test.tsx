@@ -185,6 +185,6 @@ describe("Chi tiết nhóm", () => {
     await fireEvent.press(await screen.findByTestId("group-delete-popup-confirm"));
     await screen.findByTestId("screen-groups");
     expect(await groupsRepo().listGroups()).toHaveLength(0);
-    expect(await screen.findByText(vi.groups.empty)).toBeTruthy();
+    expect(await screen.findByText(vi.groups.emptyTitle)).toBeTruthy();
   });
 });
