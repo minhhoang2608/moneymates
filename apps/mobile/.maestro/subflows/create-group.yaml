@@ -1,0 +1,37 @@
+# Creates the group "Đà Lạt" (members An, Bình) from the empty Nhóm tab and ends on the group list.
+# Run it right after launchApp: every add flow saves into a group, so each flow needs one first.
+appId: com.moneymates.app
+---
+- tapOn:
+    id: "tab-groups"
+- assertVisible: "Chưa có nhóm nào"
+- tapOn:
+    id: "group-empty-create"
+- tapOn:
+    id: "group-name"
+- inputText: "Đà Lạt"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "member-add-input"
+- inputText: "An"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "member-add-input"
+- inputText: "Bình"
+- pressKey: Enter
+- waitForAnimationToEnd
+- assertVisible:
+    id: "screen-group-edit"
+- scrollUntilVisible:
+    element:
+      id: "group-save"
+- tapOn:
+    id: "group-save"
+- assertVisible: "Đà Lạt"
+- assertVisible: "0đ"
+- tapOn:
+    id: "tab-overview"
+- assertVisible:
+    id: "screen-overview"

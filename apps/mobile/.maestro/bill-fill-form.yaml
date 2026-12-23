@@ -1,4 +1,4 @@
-# Bill -> form flow (E2E mode, fake image source + fixture AI): scan a bill, fill the form, save, see it in history.
+# Bill -> form flow (E2E mode, fake image source + fixture AI): create a group, scan a bill, fill the form, save into the group.
 appId: com.moneymates.app
 ---
 - launchApp:
@@ -6,6 +6,7 @@ appId: com.moneymates.app
 - extendedWaitUntil:
     visible: "Tổng quan"
     timeout: 30000
+- runFlow: subflows/create-group.yaml
 - tapOn:
     id: "overview-entry-bill"
 - tapOn:
@@ -28,23 +29,14 @@ appId: com.moneymates.app
 - assertVisible:
     id: "photo-thumbnail"
 - assertVisible: "Bánh căn Nhà Chung"
+- assertVisible:
+    id: "payer-picker"
 - tapOn:
     id: "save-button"
 - tapOn:
-    id: "tab-history"
-- extendedWaitUntil:
-    visible:
-      id: "screen-history"
-    timeout: 10000
-# The fixture bill is dated 22/11/2026 but History defaults to the current month,
-# so pick "Tất cả" in the month filter to keep this flow independent of today's date.
-# (The "Xoá lọc" button sits after the chips and is off-screen on a 320 dp emulator.)
+    id: "tab-groups"
 - tapOn:
-    id: "history-chip-month"
-- tapOn:
-    id: "history-pick-all"
-- extendedWaitUntil:
-    visible: "Bánh căn Nhà Chung"
-    timeout: 10000
-- assertVisible: "Bánh căn Nhà Chung"
-- assertVisible: "−345.000đ"
+    text: "Đà Lạt"
+- assertVisible:
+    id: "group-total"
+    text: "345.000đ"

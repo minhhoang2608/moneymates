@@ -1,9 +1,10 @@
-# Shared bank receipt (E2E mode, fake share + fake OCR): (a) no pending payment -> sheet -> Ghi giao dịch -> "có biên lai" in Lịch sử;
+# Shared bank receipt (E2E mode, fake share + fake OCR): (a) no pending payment -> sheet -> Ghi vào nhóm -> "có biên lai" in Lịch sử;
 # (b) hand off a payment, share the receipt -> toast with the recipient -> Hoàn tác.
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
 - assertVisible: "Tổng quan"
+- runFlow: subflows/create-group.yaml
 - tapOn:
     id: "e2e-share-receipt"
 - extendedWaitUntil:
