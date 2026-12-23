@@ -19,7 +19,14 @@ describe("VoicePane dark theme", () => {
     const { db } = openTestDb();
     await render(
       <RepositoriesProvider db={db}>
-        <VoicePane groupId={undefined} groupName={null} members={[]} categories={[]} onSaved={jest.fn()} />
+        <VoicePane
+          groupId={undefined}
+          groupName={null}
+          members={[]}
+          categories={[]}
+          available={580}
+          onSaved={jest.fn()}
+        />
       </RepositoriesProvider>,
     );
     const hint = StyleSheet.flatten(screen.getByText("“An trả lẩu 800k”").props.style);
@@ -34,7 +41,7 @@ describe("VoicePane dark theme", () => {
     const { db } = openTestDb();
     await render(
       <RepositoriesProvider db={db}>
-        <VoicePane groupId="g" groupName="Đà Lạt" members={[]} categories={[]} onSaved={jest.fn()} />
+        <VoicePane groupId="g" groupName="Đà Lạt" members={[]} categories={[]} available={580} onSaved={jest.fn()} />
       </RepositoriesProvider>,
     );
     const input = StyleSheet.flatten(screen.getByTestId("voice-text-input").props.style);

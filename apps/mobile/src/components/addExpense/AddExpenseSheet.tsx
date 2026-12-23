@@ -116,7 +116,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
   const windowHeight = useWindowDimensions().height;
   const [rootHeight, setRootHeight] = useState<number | null>(null);
   const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
-  const padHeight = Math.floor((rootHeight ?? windowHeight) * SHEET_SHARE - headerHeight);
+  const paneHeight = Math.floor((rootHeight ?? windowHeight) * SHEET_SHARE - headerHeight);
   const [splitOpen, setSplitOpen] = useState(false);
   const [itemsOpen, setItemsOpen] = useState(false);
   // The items as they were when the sheet opened: closing without using them undoes the edits of a split in use.
@@ -394,6 +394,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
               members={members}
               categories={list}
               occurredAt={occurredAtDraft ?? startAt}
+              available={paneHeight}
               onSaved={onClose}
             />
           )}
@@ -404,7 +405,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
             text={amountText}
             onChange={setAmountText}
             onDone={() => setPadOpen(false)}
-            available={padHeight}
+            available={paneHeight}
           />
         ) : null}
         {mode === "manual" && !padOpen ? (

@@ -30,7 +30,7 @@ const recognizer = {
   stop: jest.fn(() => handlers?.onEnd()),
 };
 
-async function mount({ occurredAt }: { occurredAt?: Date } = {}) {
+async function mount({ occurredAt, available = 580 }: { occurredAt?: Date; available?: number } = {}) {
   const { db } = openTestDb();
   const groups = createGroupRepository(db as unknown as AnyDb);
   const g = await groups.createGroup({ name: "Đà Lạt", members: ["An", "Bình"] });
@@ -45,6 +45,7 @@ async function mount({ occurredAt }: { occurredAt?: Date } = {}) {
         members={full.members as GroupMember[]}
         categories={cats as CategoryRow[]}
         occurredAt={occurredAt}
+        available={available}
         onSaved={onSaved}
       />
     </RepositoriesProvider>,
@@ -90,6 +91,24 @@ describe("VoicePane", () => {
     await act(() => handlers?.onEnd());
     expect(screen.getByTestId("voice-text-input").props.value).toBe("phở 50k");
     expect(screen.getByTestId("voice-preview-amount")).toHaveTextContent("50.000đ");
+  });
+
+  it("#684: on a small phone the examples go and only the transcript can shrink", async () => {
+    await mount({ available: 392 - 48 });
+    await say("phở 50k");
+    expect(screen.queryByTestId("voice-hints")).toBeNull();
+    expect(screen.getByTestId("voice-pane")).toHaveStyle({ maxHeight: 344 });
+    expect(screen.getByTestId("voice-listening")).toHaveStyle({ flexShrink: 1 });
+    expect(screen.getByTestId("voice-transcript-scroll")).toHaveStyle({ flexShrink: 1 });
+    expect(screen.getByTestId("voice-stop")).toBeTruthy();
+    expect(screen.getByText("Chạm để dừng. Chưa ghi gì cho đến khi bạn bấm Gửi.")).toBeTruthy();
+  });
+
+  it("#684: with room it keeps the design: both examples and its spacing", async () => {
+    await mount({ available: 900 }); // the test window has a text scale of 2
+    expect(screen.getByText("“An trả lẩu 800k”")).toBeTruthy();
+    expect(screen.getByText("“Trip Long An, mình trả cà phê 120k”")).toBeTruthy();
+    expect(screen.getByTestId("voice-listening")).toHaveStyle({ paddingTop: 22, gap: 14 });
   });
 
   it("AC1: editing the sentence re-previews", async () => {
