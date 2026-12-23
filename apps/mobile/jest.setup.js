@@ -1,6 +1,9 @@
 /* global jest */
-// expo-crypto has no native module under Jest: back randomUUID with Node's crypto.
-jest.mock("expo-crypto", () => ({ randomUUID: () => require("node:crypto").randomUUID() }));
+// expo-crypto has no native module under Jest: back randomUUID and getRandomBytes with Node's crypto.
+jest.mock("expo-crypto", () => ({
+  randomUUID: () => require("node:crypto").randomUUID(),
+  getRandomBytes: (n) => new Uint8Array(require("node:crypto").randomBytes(n)),
+}));
 
 // expo-camera has no native module under Jest. Tests control permission and decoding through globals.
 jest.mock("expo-camera", () => {
