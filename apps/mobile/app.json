@@ -5,7 +5,7 @@
     "version": "0.1.2",
     "scheme": "moneymates",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.moneymates.app",

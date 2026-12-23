@@ -17,10 +17,18 @@ import { suggestDefaultApp } from "@/lib/payConfirm/defaultSuggestion";
 import { SheetPicker } from "@/components/transaction/SheetPicker";
 import { DEFAULT_NON_AUTOFILL_MODE, PREF_KEYS, type NonAutofillMode } from "@/lib/preferences/defaults";
 import { useAppLock } from "@/stores/appLock";
+import { useTheme } from "@/theme/ThemeProvider";
+import { THEME_PREFERENCES, type ThemePreference } from "@/theme/preference";
 import { colors, fontFamily, fontSize, layout, radii } from "@/theme";
 
 export default function SettingsScreen() {
   const payApps = usePayApps();
+  const theme = useTheme();
+  const themeLabel: Record<ThemePreference, string> = {
+    light: vi.settings.themeLight,
+    dark: vi.settings.themeDark,
+    auto: vi.settings.themeAuto,
+  };
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { moneySources, preferences, appSettings, bankAccounts, handOffMemory } = useRepositories();
@@ -126,7 +134,38 @@ export default function SettingsScreen() {
         <Text style={styles.title}>{vi.settings.title}</Text>
       </View>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Text style={styles.section}>{vi.settings.paymentHeading}</Text>
+        <Text style={[styles.section, { color: theme.colors.textMuted }]}>{vi.settings.appearance}</Text>
+        <View style={[styles.card, styles.themeCard, { backgroundColor: theme.colors.surface }]}>
+          <View
+            accessibilityRole="radiogroup"
+            style={[styles.segment, { backgroundColor: theme.colors.segmentBg }]}
+            testID="settings-theme"
+          >
+            {THEME_PREFERENCES.map((p) => {
+              const checked = theme.preference === p;
+              return (
+                <PressableScale
+                  key={p}
+                  testID={`settings-theme-${p}`}
+                  accessibilityRole="radio"
+                  accessibilityLabel={themeLabel[p]}
+                  accessibilityState={{ checked }}
+                  onPress={() => theme.setPreference(p)}
+                  style={[styles.segmentItem, checked && { backgroundColor: theme.colors.surface }]}
+                >
+                  <Text
+                    style={[styles.segmentText, { color: checked ? theme.colors.primary : theme.colors.textMuted }]}
+                  >
+                    {themeLabel[p]}
+                  </Text>
+                </PressableScale>
+              );
+            })}
+          </View>
+          <Text style={[styles.hint, { color: theme.colors.textMuted }]}>{vi.settings.themeAutoHint}</Text>
+        </View>
+
+        <Text style={[styles.section, styles.sectionGap]}>{vi.settings.paymentHeading}</Text>
         {suggested ? (
           <DefaultBankSuggestion
             appName={suggested.name}
@@ -257,6 +296,10 @@ const styles = StyleSheet.create({
   section: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
   sectionGap: { marginTop: 8 },
   card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16 },
+  themeCard: { paddingVertical: 12, gap: 8 },
+  segment: { flexDirection: "row", borderRadius: 12, padding: 3 },
+  segmentItem: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  segmentText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body },
   divider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
   row: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   flex: { flex: 1 },

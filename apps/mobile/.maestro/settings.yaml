@@ -54,3 +54,21 @@ appId: com.moneymates.app
     element:
       id: "settings-footer"
 - assertVisible: "Dữ liệu chỉ lưu trên máy này.*"
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: "settings-theme"
+- assertVisible: "Sáng"
+- assertVisible: "Tối"
+- assertVisible: "Tự động"
+- tapOn: "Tối"
+- assertVisible:
+    id: "settings-theme-dark"
+    checked: true
+- tapOn:
+    id: "settings-back"
+- tapOn:
+    id: "row-settings"
+- assertVisible:
+    id: "settings-theme-dark"
+    checked: true

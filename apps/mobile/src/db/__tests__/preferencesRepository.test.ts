@@ -95,3 +95,17 @@ describe("preferencesRepository QR auto-delete", () => {
     expect(await repo.getQrAutoDelete()).toBe(false);
   });
 });
+
+describe("preferencesRepository theme preference", () => {
+  it("defaults to auto, round-trips, and rejects invalid values", async () => {
+    const { db } = openTestDb();
+    const repo = createPreferencesRepository(db as unknown as AnyDb);
+    expect(await repo.getThemePreference()).toBe("auto");
+    await repo.setThemePreference("dark");
+    expect(await repo.getThemePreference()).toBe("dark");
+    await repo.setThemePreference("light");
+    expect(await repo.getThemePreference()).toBe("light");
+    await expect(repo.setThemePreference("blue" as never)).rejects.toMatchObject({ code: "invalid_mode" });
+    expect(await repo.getThemePreference()).toBe("light");
+  });
+});

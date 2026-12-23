@@ -185,6 +185,11 @@ export const vi = {
   },
   settings: {
     title: "Cài đặt",
+    appearance: "Giao diện",
+    themeLight: "Sáng",
+    themeDark: "Tối",
+    themeAuto: "Tự động",
+    themeAutoHint: "Tự động: theo chế độ sáng hoặc tối của điện thoại.",
     back: "Quay lại",
     suggestDefault: (name: string) =>
       `Đặt ${name} làm app thanh toán mặc định? App này tự điền sẵn thông tin chuyển khoản.`,
