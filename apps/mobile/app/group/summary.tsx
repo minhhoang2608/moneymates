@@ -101,6 +101,7 @@ export default function GroupSummaryScreen() {
       Alert.alert(t.errorTitle, t.markPaidError);
     }
     setData(await load());
+    useExpenseChanges.getState().bump(); // Home's "Còn được nhận" and the lists read payments
   };
 
   const undoPayment = async (paymentId: string) => {
@@ -112,6 +113,7 @@ export default function GroupSummaryScreen() {
       Alert.alert(t.errorTitle, t.undoError);
     }
     setData(await load());
+    useExpenseChanges.getState().bump(); // Home's "Còn được nhận" and the lists read payments
   };
 
   const openMember = async (memberId: string, name: string) => {
