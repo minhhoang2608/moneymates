@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { shiftMonth, type YearMonth } from "@/lib/stats/calendarGrid";
@@ -31,6 +31,12 @@ export function useHomeMonth({ year, month }: YearMonth) {
       ),
     [repos, queryClient],
   );
+
+  // The receivable must never outlive a mount: payments change it. This runs before the first month fetch (effects
+  // would start that fetch first and reuse the old amount), and only marks the entry stale without refetching.
+  useState(() => {
+    void queryClient.invalidateQueries({ queryKey: [KEY, "receivable"], refetchType: "none" });
+  });
 
   const query = useQuery({
     queryKey: [KEY, year, month],

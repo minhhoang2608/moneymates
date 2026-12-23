@@ -1,3 +1,4 @@
+import { useExpenseChanges } from "@/stores/expenseChanges";
 import * as safeArea from "react-native-safe-area-context";
 import fs from "node:fs";
 import os from "node:os";
@@ -330,6 +331,17 @@ describe("Tổng kết nhóm", () => {
       expect(text("summary-remaining")).toBe("950.000đ");
       await fireEvent.press(screen.getByTestId(`undo-paid-${binh}`));
       expect(await screen.findByText("Bình trả Tôi 250.000đ")).toBeTruthy();
+    });
+
+    it("#713: recording and undoing a payment bumps expenseChanges so Home refreshes", async () => {
+      const { binh } = await daLat();
+      const before = useExpenseChanges.getState().version;
+      await pay(binh, "300000");
+      await screen.findByText("Bình trả Tôi 250.000đ");
+      await waitFor(() => expect(useExpenseChanges.getState().version).toBeGreaterThan(before));
+      const afterPay = useExpenseChanges.getState().version;
+      await fireEvent.press(screen.getByTestId(`undo-paid-${binh}`));
+      await waitFor(() => expect(useExpenseChanges.getState().version).toBeGreaterThan(afterPay));
     });
 
     it("AC5: Tôi trả An 100.000đ with 40.000đ recorded leaves 60.000đ and no transfer button", async () => {

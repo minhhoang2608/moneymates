@@ -22,7 +22,10 @@ const mockRepos = {
   },
 };
 jest.mock("@/db/RepositoriesProvider", () => ({ useRepositories: () => mockRepos }));
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined }));
+jest.mock("expo-router", () => ({
+  // Runs the focus callback on mount, like a screen that gets the focus.
+  useFocusEffect: (cb: () => void) => jest.requireActual("react").useEffect(cb, [cb]),
+}));
 
 let client: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -71,5 +74,29 @@ describe("useHomeMonth (#581)", () => {
     await waitFor(() => expect(result.current.data?.summary.receivable).toBe(80_000));
     expect(mockReceivable).toHaveBeenCalledTimes(2);
     await unmount();
+  });
+
+  it("payment > Home and undo > Home show the new receivable after a bump (#713)", async () => {
+    mockReceivable.mockResolvedValue(50_000);
+    const { result, unmount } = await mount(6);
+    await waitFor(() => expect(result.current.data?.summary.receivable).toBe(50_000));
+    mockReceivable.mockResolvedValue(30_000);
+    await act(async () => useExpenseChanges.getState().bump());
+    await waitFor(() => expect(result.current.data?.summary.receivable).toBe(30_000));
+    mockReceivable.mockResolvedValue(50_000);
+    await act(async () => useExpenseChanges.getState().bump());
+    await waitFor(() => expect(result.current.data?.summary.receivable).toBe(50_000));
+    await unmount();
+  });
+
+  it("a remounted Home does not reuse a receivable that changed meanwhile (#713)", async () => {
+    mockReceivable.mockResolvedValue(50_000);
+    const first = await mount(6);
+    await waitFor(() => expect(first.result.current.data?.summary.receivable).toBe(50_000));
+    await first.unmount();
+    mockReceivable.mockResolvedValue(30_000);
+    const second = await mount(6);
+    await waitFor(() => expect(second.result.current.data?.summary.receivable).toBe(30_000));
+    await second.unmount();
   });
 });
