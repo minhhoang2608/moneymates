@@ -1,3 +1,5 @@
+import type { NewGroupExpense, ShareInput, SplitMode } from "../../db/repositories/groupExpenseRepository";
+import type { TransactionSource } from "../../db/repositories/transactionRepository";
 import { formatVnd, parseAmount } from "../money";
 
 export type FormType = "expense" | "income";
@@ -8,8 +10,11 @@ export type FormState = {
   categoryId: string | null;
   note: string;
   occurredAt: Date;
-  moneySource: string;
   photoUri: string | null;
+  /** Target group of a new expense. Null while "Chưa chọn nhóm". */
+  groupId: string | null;
+  /** Editing a legacy personal row: no group needed. Defaults to true (new entries). */
+  requireGroup?: boolean;
 };
 
 export type FormInput = {
@@ -18,11 +23,11 @@ export type FormInput = {
   category_id: string;
   note: string;
   occurred_at: string;
-  money_source: string;
   photo_uri: string | null;
+  group_id: string | null;
 };
 
-export type FormErrors = { amount?: true; category?: true };
+export type FormErrors = { amount?: true; category?: true; group?: true };
 
 export type ValidateResult = { ok: true; input: FormInput } | { ok: false; errors: FormErrors };
 
@@ -31,7 +36,8 @@ export function validateForm(s: FormState): ValidateResult {
   const errors: FormErrors = {};
   if (!parsed.ok) errors.amount = true;
   if (!s.categoryId) errors.category = true;
-  if (!parsed.ok || !s.categoryId) return { ok: false, errors };
+  if ((s.requireGroup ?? true) && !s.groupId) errors.group = true;
+  if (!parsed.ok || !s.categoryId || errors.group) return { ok: false, errors };
   return {
     ok: true,
     input: {
@@ -40,9 +46,28 @@ export function validateForm(s: FormState): ValidateResult {
       category_id: s.categoryId,
       note: s.note.trim(),
       occurred_at: s.occurredAt.toISOString(),
-      money_source: s.moneySource,
       photo_uri: s.photoUri,
+      group_id: s.groupId,
     },
+  };
+}
+
+/** Arguments for `groupExpenses.createGroupExpense`: always a group expense, never a personal row. */
+export function buildGroupExpenseInput(
+  input: FormInput & { group_id: string },
+  split: { payerMemberId: string; splitMode: SplitMode; shares: ShareInput[] },
+  source: TransactionSource,
+): NewGroupExpense {
+  return {
+    groupId: input.group_id,
+    amount: input.amount,
+    payerMemberId: split.payerMemberId,
+    splitMode: split.splitMode,
+    shares: split.shares,
+    occurredAt: input.occurred_at,
+    categoryId: input.category_id,
+    note: input.note,
+    source,
   };
 }
 

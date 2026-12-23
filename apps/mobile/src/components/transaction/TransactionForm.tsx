@@ -11,7 +11,7 @@ import { suggestCategory } from "@/lib/category";
 import { evaluateSplitDraft, type DraftMode } from "@/lib/group/splitDraft";
 import { GroupError } from "@/lib/group/types";
 import { formatVnd, parseAmount } from "@/lib/money";
-import { formatTxnDateLabel, validateForm, type FormErrors, type FormType } from "@/lib/transaction/form";
+import { buildGroupExpenseInput, formatTxnDateLabel, validateForm, type FormErrors, type FormType } from "@/lib/transaction/form";
 import { photoPicker as defaultPhotoPicker, type PhotoPicker } from "@/lib/photoPicker";
 import { colors, fontFamily, fontSize, radii } from "@/theme";
 
@@ -23,7 +23,6 @@ import { CategoryPicker } from "./CategoryPicker";
 import { DateTimeField } from "./DateTimeField";
 import { EntryModeSwitch } from "./EntryModeSwitch";
 import { GroupSplitSection } from "./GroupSplitSection";
-import { MoneySourcePicker } from "./MoneySourcePicker";
 
 type Props = {
   /** Edit mode when set; otherwise creates a new transaction. */
@@ -68,7 +67,7 @@ export function TransactionForm({
   onVoice,
   onBill,
 }: Props) {
-  const { transactions, categories, groups, groupExpenses, moneySources } = useRepositories();
+  const { transactions, categories, groups, groupExpenses } = useRepositories();
   const targetState = useTargetDefault({ fromGroupId: groupId, clock, enabled: !transactionId });
   const { target } = targetState;
   const targetGroupId = target.kind === "group" ? target.groupId : undefined;
@@ -79,8 +78,8 @@ export function TransactionForm({
   const [categoryId, setCategoryId] = useState<string | null>(initial?.categoryId ?? null);
   const [note, setNote] = useState(initial?.note ?? "");
   const [occurredAt, setOccurredAt] = useState(() => initial?.occurredAt ?? new Date());
-  const [moneySource, setMoneySource] = useState<string>(vi.moneySources[0]);
-  const [sourceNames, setSourceNames] = useState<string[]>([...vi.moneySources]);
+  // Only set when editing a legacy personal row: kept as stored, never offered for new entries.
+  const [legacyMoneySource, setLegacyMoneySource] = useState<string | undefined>(undefined);
   const [photoUri, setPhotoUri] = useState<string | null>(initial?.photoUri ?? null);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saveFailed, setSaveFailed] = useState(false);
@@ -88,7 +87,7 @@ export function TransactionForm({
   const [splitError, setSplitError] = useState(false);
   const [list, setList] = useState<CategoryRow[]>([]);
   const [allCategories, setAllCategories] = useState<CategoryRow[]>([]);
-  const [sheet, setSheet] = useState<null | "category" | "source" | "time">(null);
+  const [sheet, setSheet] = useState<null | "category" | "time">(null);
   const [loaded, setLoaded] = useState(!transactionId);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [payerId, setPayerId] = useState<string | null>(null);
@@ -135,21 +134,6 @@ export function TransactionForm({
   }, [categories]);
 
   useEffect(() => {
-    let alive = true;
-    moneySources.listSources().then((rows) => {
-      if (!alive) return;
-      const names = rows.map((r) => r.name);
-      if (names.length > 0) {
-        setSourceNames(names);
-        if (!transactionId) setMoneySource((cur) => (names.includes(cur) ? cur : names[0]));
-      }
-    });
-    return () => {
-      alive = false;
-    };
-  }, [moneySources, transactionId]);
-
-  useEffect(() => {
     if (!transactionId) return;
     let alive = true;
     transactions.getById(transactionId).then((t) => {
@@ -160,7 +144,7 @@ export function TransactionForm({
         setCategoryId(t.category_id);
         setNote(t.note);
         setOccurredAt(new Date(t.occurred_at));
-        setMoneySource(t.money_source);
+        setLegacyMoneySource(t.money_source);
         setPhotoUri(t.photo_uri);
         setIsGroupExpense(Boolean(t.group_id));
       }
@@ -180,7 +164,8 @@ export function TransactionForm({
     amountInputs,
     percentInputs,
   });
-  const saveDisabled = isGroup && (!draft.ok || !payerId);
+  const needsGroup = !transactionId && !targetGroupId;
+  const saveDisabled = needsGroup || (isGroup && (!draft.ok || !payerId));
   // Opened from voice, bill or a receipt with a note but no category: suggest one from that note (keyword rules).
   // Derived, not stored: a category passed in or picked by the user always wins.
   const initialNote = initial?.note ?? "";
@@ -194,17 +179,7 @@ export function TransactionForm({
 
   const changeTarget = (t: Target) => {
     targetState.setTarget(t);
-    if (t.kind === "group") {
-      setType("expense");
-      setCategoryId(null);
-    }
-  };
-
-  const changeType = (next: FormType) => {
-    if (next === type || isGroupExpense) return;
-    setType(next);
-    setCategoryId(null);
-    setErrors((e) => ({ ...e, category: undefined }));
+    if (t.kind === "group") setCategoryId(null);
   };
 
   const save = async () => {
@@ -215,8 +190,9 @@ export function TransactionForm({
       categoryId: effectiveCategoryId,
       note,
       occurredAt,
-      moneySource,
       photoUri,
+      groupId: targetGroupId ?? null,
+      requireGroup: !transactionId,
     });
     if (!result.ok) {
       haptics.error();
@@ -229,17 +205,13 @@ export function TransactionForm({
     setSplitError(false);
     try {
       if (isGroup && targetGroupId && payerId) {
-        await groupExpenses.createGroupExpense({
-          groupId: targetGroupId,
-          amount: result.input.amount,
-          payerMemberId: payerId,
-          splitMode,
-          shares: draft.shares,
-          occurredAt: result.input.occurred_at,
-          categoryId: result.input.category_id,
-          note: result.input.note,
-          source,
-        });
+        await groupExpenses.createGroupExpense(
+          buildGroupExpenseInput(
+            { ...result.input, group_id: targetGroupId },
+            { payerMemberId: payerId, splitMode, shares: draft.shares },
+            source,
+          ),
+        );
       } else if (transactionId && isGroupExpense) {
         // Shares are recomputed from the stored split by the repository.
         await groupExpenses.updateGroupExpense(transactionId, {
@@ -248,8 +220,11 @@ export function TransactionForm({
           note: result.input.note,
           occurredAt: result.input.occurred_at,
         });
-      } else if (transactionId) await transactions.update(transactionId, result.input);
-      else await transactions.create({ ...result.input, source });
+      } else if (transactionId) {
+        // Legacy personal row: edited as stored (type and money source untouched).
+        const { group_id: _g, ...patch } = result.input;
+        await transactions.update(transactionId, { ...patch, money_source: legacyMoneySource });
+      }
       onSaved?.();
       onClose();
     } catch (e) {
@@ -289,36 +264,6 @@ export function TransactionForm({
             {notice}
           </Text>
         ) : null}
-        {isGroup ? null : (
-          <View accessibilityRole="radiogroup" accessibilityLabel={vi.txn.typeLabel} style={styles.segment}>
-            {(["expense", "income"] as const).map((t) => {
-              const active = type === t;
-              return (
-                <PressableScale
-                  key={t}
-                  testID={`type-${t}`}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
-                  onPress={() => changeType(t)}
-                  style={[styles.segmentItem, active && styles.segmentActive]}
-                >
-                  <Text
-                    style={[
-                      styles.segmentText,
-                      active && {
-                        fontFamily: fontFamily.semibold,
-                        color: t === "expense" ? colors.expense : colors.primary,
-                      },
-                    ]}
-                  >
-                    {t === "expense" ? vi.txn.expense : vi.txn.income}
-                  </Text>
-                </PressableScale>
-              );
-            })}
-          </View>
-        )}
-
         <View style={styles.card}>
           <Text style={styles.label}>{vi.txn.amount}</Text>
           <TextInput
@@ -403,17 +348,6 @@ export function TransactionForm({
             <Text style={styles.rowLabel}>{vi.txn.time}</Text>
             <Text style={styles.rowValue}>{`${formatTxnDateLabel(occurredAt, new Date())} ›`}</Text>
           </PressableScale>
-          {isGroup ? null : (
-            <PressableScale
-              testID="money-source-row"
-              accessibilityRole="button"
-              onPress={() => setSheet("source")}
-              style={styles.row}
-            >
-              <Text style={styles.rowLabel}>{vi.txn.moneySource}</Text>
-              <Text style={styles.rowValue}>{`${moneySource} ›`}</Text>
-            </PressableScale>
-          )}
           <View style={[styles.row, styles.lastRow]}>
             <PressableScale testID="photo-row" accessibilityRole="button" onPress={pickPhoto} style={styles.photoMain}>
               <Text style={styles.rowLabel}>{vi.txn.photo}</Text>
@@ -451,7 +385,7 @@ export function TransactionForm({
           onPress={save}
           style={[styles.save, saveDisabled && styles.saveDisabled]}
         >
-          <Text style={styles.saveText}>{vi.txn.save}</Text>
+          <Text style={styles.saveText}>{needsGroup ? vi.txn.pickGroupToContinue : vi.txn.save}</Text>
         </PressableScale>
       </View>
 
@@ -462,16 +396,6 @@ export function TransactionForm({
         onSelect={(id) => {
           setCategoryId(id);
           setErrors((e) => ({ ...e, category: undefined }));
-          setSheet(null);
-        }}
-        onClose={() => setSheet(null)}
-      />
-      <MoneySourcePicker
-        visible={sheet === "source"}
-        options={sourceNames.includes(moneySource) ? sourceNames : [...sourceNames, moneySource]}
-        selected={moneySource}
-        onSelect={(s) => {
-          setMoneySource(s);
           setSheet(null);
         }}
         onClose={() => setSheet(null)}
@@ -490,10 +414,6 @@ const styles = StyleSheet.create({
   closeText: { fontSize: 20, color: colors.text },
   headerTitle: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
   body: { paddingHorizontal: 20, paddingBottom: 24, gap: 14 },
-  segment: { flexDirection: "row", gap: 4, backgroundColor: colors.segmentBg, borderRadius: 12, padding: 4 },
-  segmentItem: { flex: 1, height: 38, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  segmentActive: { backgroundColor: colors.surface },
-  segmentText: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.card,

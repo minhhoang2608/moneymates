@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { GroupSummary } from "@/db/repositories";
@@ -12,32 +13,52 @@ export function useTargetDefault(opts: { fromGroupId?: string; clock?: Clock; en
   const [loaded, setLoaded] = useState(!enabled);
   const [groups, setGroups] = useState<GroupSummary[]>([]);
   const [lastUsedByGroup, setLastUsedByGroup] = useState<Map<string, string>>(new Map());
-  const [target, setTargetState] = useState<Target>({ kind: "personal" });
+  const [target, setTargetState] = useState<Target>({ kind: "none" });
   const [now, setNow] = useState(() => clock());
   const chosen = useRef(false);
 
+  const alive = useRef(true);
   useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  const load = useCallback(() => {
     Promise.all([groupRepo.listGroups(), transactions.lastUsedTarget(), transactions.lastRecordedAtByGroup()]).then(
       ([gs, lastUsed, byGroup]) => {
-        if (!alive) return;
+        if (!alive.current) return;
         const at = clock();
         setNow(at);
         setGroups(gs);
         setLastUsedByGroup(byGroup);
+        // A manual choice is kept; an unresolved ("none") target picks up a group created meanwhile.
         if (!chosen.current) setTargetState(resolveDefaultTarget({ lastUsed, groups: gs, now: at, fromGroupId }));
         setLoaded(true);
       },
     );
-    return () => {
-      alive = false;
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupRepo, transactions, enabled, fromGroupId]);
+  }, [groupRepo, transactions, fromGroupId]);
+
+  useEffect(() => {
+    if (enabled) load();
+  }, [enabled, load]);
+
+  // Coming back from "Tạo nhóm": reload so the new group is listed and auto-selected.
+  const first = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      if (enabled) load();
+    }, [enabled, load]),
+  );
 
   const setTarget = (t: Target) => {
-    chosen.current = true;
+    chosen.current = t.kind !== "none";
     setTargetState(t);
   };
   const memberCounts = new Map(groups.map((g) => [g.id, g.members.length]));

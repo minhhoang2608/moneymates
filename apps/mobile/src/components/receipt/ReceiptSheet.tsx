@@ -3,6 +3,8 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { PressableScale } from "@/components/PressableScale";
+import { TargetLine } from "@/components/target/TargetLine";
+import { useTargetDefault } from "@/components/target/useTargetDefault";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
 import { formatVnd, parseAmount } from "@/lib/money";
@@ -50,7 +52,9 @@ export function ReceiptSheet({ onEdit }: { onEdit?: (draft: ReceiptDraft) => voi
 function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onEdit?: (draft: ReceiptDraft) => void }) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
-  const { transactions, categories } = useRepositories();
+  const { groups, groupExpenses, categories } = useRepositories();
+  const targetState = useTargetDefault();
+  const { target } = targetState;
   const { draft, parsed } = current;
   const [amountText, setAmountText] = useState(draft.amount === null ? "" : String(draft.amount));
   const [recipient, setRecipient] = useState(draft.recipient);
@@ -89,7 +93,11 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
 
   const save = async () => {
     try {
-      await saveReceiptTransaction({ transactions } as unknown as ReceiptDeps, edited());
+      await saveReceiptTransaction(
+        { groups, groupExpenses } as unknown as ReceiptDeps,
+        edited(),
+        target.kind === "group" ? target.groupId : null,
+      );
       close();
     } catch {
       setError(true);
@@ -171,6 +179,14 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
           )}
         </Row>
       </View>
+      <TargetLine
+        value={target}
+        onChange={targetState.setTarget}
+        groups={targetState.groups}
+        lastUsedByGroup={targetState.lastUsedByGroup}
+        memberCounts={targetState.memberCounts}
+        now={targetState.now}
+      />
       <View style={styles.notice} accessibilityRole="summary">
         <Text style={styles.noticeText} testID="receipt-no-match">
           {vi.receipt.noMatch}
@@ -194,10 +210,12 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
         <PressableScale
           testID="receipt-save"
           accessibilityRole="button"
-          style={[styles.btn, styles.primary]}
+          accessibilityState={{ disabled: target.kind !== "group" }}
+          disabled={target.kind !== "group"}
+          style={[styles.btn, styles.primary, target.kind !== "group" && styles.primaryOff]}
           onPress={() => void save()}
         >
-          <Text style={styles.primaryText}>{vi.receipt.save}</Text>
+          <Text style={styles.primaryText}>{target.kind === "group" ? vi.receipt.save : vi.txn.pickGroupToContinue}</Text>
         </PressableScale>
       </View>
       <PressableScale testID="receipt-skip" accessibilityRole="button" style={styles.skip} onPress={close}>
@@ -252,6 +270,7 @@ const makeStyles = ({ colors }: Theme) =>
     btn: { flex: 1, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center" },
     ghost: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
     primary: { backgroundColor: colors.primary },
+    primaryOff: { backgroundColor: colors.neutral },
     ghostText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
     primaryText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.onPrimary },
     skip: { height: 44, alignItems: "center", justifyContent: "center" },

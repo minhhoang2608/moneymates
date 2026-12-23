@@ -10,6 +10,7 @@ import { VoiceRings } from "@/components/VoiceRings";
 import { useAiAvailable } from "@/api/features";
 import { parseText } from "@/api/parseText";
 import { useTargetDefault } from "@/components/target/useTargetDefault";
+import { targetName } from "@/lib/target";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { CategoryRow, GroupMember } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
@@ -179,7 +180,7 @@ export default function VoiceScreen() {
       </View>
 
       <View style={styles.content}>
-        <Text style={styles.chip}>{vi.voice.writeTo(target.kind === "group" ? target.name : vi.target.personal)}</Text>
+        <Text style={styles.chip}>{vi.voice.writeTo(targetName(target))}</Text>
         <Text testID="voice-transcript" style={[styles.transcript, !text && styles.placeholder]}>
           {text ? `“${text}”` : vi.voice.placeholder}
         </Text>

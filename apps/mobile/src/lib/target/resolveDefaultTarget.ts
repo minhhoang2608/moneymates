@@ -1,7 +1,6 @@
 import { isGroupEnded } from "./clock";
+import { listTargets } from "./listTargets";
 import type { LastUsed, Target, TargetGroup } from "./types";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function toGroupTarget(g: TargetGroup, now: Date): Target {
   return { kind: "group", groupId: g.id, name: g.name, icon: g.icon, ended: isGroupEnded(g, now) };
@@ -15,7 +14,7 @@ export type ResolveInput = {
   fromGroupId?: string;
 };
 
-/** Default "Ghi vào" target: the group opened from, else the last-used group within 24h and not ended, else Cá nhân. */
+/** Default "Ghi vào" target: the group opened from, else the last-used group if not ended, else the newest active group, else none. */
 export function resolveDefaultTarget({ lastUsed, groups, now, fromGroupId }: ResolveInput): Target {
   if (fromGroupId) {
     const from = groups.find((g) => g.id === fromGroupId);
@@ -24,10 +23,8 @@ export function resolveDefaultTarget({ lastUsed, groups, now, fromGroupId }: Res
   if (lastUsed && lastUsed.target !== "personal") {
     const { groupId } = lastUsed.target;
     const group = groups.find((g) => g.id === groupId);
-    const at = Date.parse(lastUsed.at);
-    if (group && !isGroupEnded(group, now) && !Number.isNaN(at) && now.getTime() - at <= DAY_MS) {
-      return toGroupTarget(group, now);
-    }
+    if (group && !isGroupEnded(group, now)) return toGroupTarget(group, now);
   }
-  return { kind: "personal" };
+  const newest = listTargets({ groups, lastUsedByGroup: new Map(), now }).find((t) => t.kind === "group");
+  return newest ?? { kind: "none" };
 }
