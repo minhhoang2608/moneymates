@@ -3,8 +3,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { Alert } from "react-native";
-
 import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 
 import { createGroupExpenseRepository, createGroupRepository, createProfileRepository } from "@/db/repositories";
@@ -113,24 +111,32 @@ describe("Chi tiết nhóm", () => {
     expect(screen.queryByText(vi.groupDetail.empty)).toBeNull();
   });
 
-  it("AC3: delete asks to confirm; cancel keeps the group", async () => {
+  it("AC1: delete opens a popup naming the group", async () => {
     const { g } = await setup();
-    const spy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     await open(g.id);
     await fireEvent.press(await screen.findByTestId("group-delete"));
-    expect(spy).toHaveBeenCalledWith(vi.groupDetail.deleteTitle, vi.groupDetail.deleteMessage, expect.any(Array));
+    expect(await screen.findByText(vi.groupDetail.deleteTitle)).toBeTruthy();
+    expect(screen.getAllByText(g.name).length).toBeGreaterThan(0);
+    expect(screen.getByText(vi.groupDetail.deleteMessage)).toBeTruthy();
+  });
+
+  it("AC2: cancel keeps the group", async () => {
+    const { g } = await setup();
+    await open(g.id);
+    await fireEvent.press(await screen.findByTestId("group-delete"));
+    await fireEvent.press(await screen.findByTestId("group-delete-popup-cancel"));
     expect(await groupsRepo().listGroups()).toHaveLength(1);
+    expect(await groupsRepo().getGroup(g.id)).not.toBeNull();
+    expect(screen.getByTestId("screen-group-detail")).toBeTruthy();
   });
 
   it("AC3: confirming soft-deletes the group and returns to the list", async () => {
     const { g } = await setup();
-    jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => {
-      buttons?.find((b) => b.style === "destructive")?.onPress?.();
-    });
     await renderRouter("./app", { initialUrl: "/groups" });
     await fireEvent.press(await screen.findByTestId(`group-card-${g.id}`));
     await screen.findByTestId("screen-group-detail");
     await fireEvent.press(await screen.findByTestId("group-delete"));
+    await fireEvent.press(await screen.findByTestId("group-delete-popup-confirm"));
     await screen.findByTestId("screen-groups");
     expect(await groupsRepo().listGroups()).toHaveLength(0);
     expect(await screen.findByText(vi.groups.empty)).toBeTruthy();

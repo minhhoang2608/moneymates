@@ -1,7 +1,8 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { PressableScale } from "@/components/PressableScale";
 
 import { useRepositories } from "@/db/RepositoriesProvider";
@@ -59,18 +60,12 @@ export default function GroupDetailScreen() {
     }, [groups, groupExpenses, categories, groupId]),
   );
 
-  const confirmDelete = () => {
-    Alert.alert(t.deleteTitle, t.deleteMessage, [
-      { text: t.cancel, style: "cancel" },
-      {
-        text: t.confirmDelete,
-        style: "destructive",
-        onPress: async () => {
-          await groups.deleteGroup(groupId);
-          router.back();
-        },
-      },
-    ]);
+  const [confirming, setConfirming] = useState(false);
+  const confirmDelete = () => setConfirming(true);
+  const doDelete = async () => {
+    await groups.deleteGroup(groupId);
+    setConfirming(false);
+    router.back();
   };
 
   const group = data?.group ?? null;
@@ -187,6 +182,17 @@ export default function GroupDetailScreen() {
           </View>
         </>
       ) : null}
+      <ConfirmPopup
+        visible={confirming}
+        testID="group-delete-popup"
+        title={t.deleteTitle}
+        itemName={group?.name ?? ""}
+        message={t.deleteMessage}
+        confirmLabel={t.confirmDelete}
+        cancelLabel={t.cancel}
+        onConfirm={doDelete}
+        onCancel={() => setConfirming(false)}
+      />
     </View>
   );
 }

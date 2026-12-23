@@ -1,0 +1,101 @@
+import { useRef, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+
+import { AnimatedSheet } from "@/components/AnimatedSheet";
+import { PressableScale } from "@/components/PressableScale";
+import { vi } from "@/i18n/vi";
+import { fontFamily, fontSize } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
+
+/** Shared "are you sure?" popup for deletes (design: DeleteConfirm.dc.html). */
+export function ConfirmPopup({
+  visible,
+  title,
+  itemName,
+  itemCaption,
+  message,
+  confirmLabel = vi.confirmPopup.confirm,
+  cancelLabel = vi.confirmPopup.cancel,
+  onConfirm,
+  onCancel,
+  testID = "confirm-popup",
+}: {
+  visible: boolean;
+  title: string;
+  itemName: string;
+  itemCaption?: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  onConfirm: () => void | Promise<void>;
+  onCancel: () => void;
+  testID?: string;
+}) {
+  const styles = useThemedStyles(makeStyles);
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+
+  const confirm = async () => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      await onConfirm();
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AnimatedSheet visible={visible} onClose={onCancel} variant="popup" testID={testID}>
+      <View accessibilityRole="alert" accessibilityLabel={title} style={styles.card}>
+        <Text style={styles.title}>{title}</Text>
+        <View style={styles.item}>
+          <Text style={styles.itemName} numberOfLines={2}>
+            {itemName}
+          </Text>
+          {itemCaption ? <Text style={styles.itemCaption}>{itemCaption}</Text> : null}
+        </View>
+        <Text style={styles.message}>{message}</Text>
+        <View style={styles.row}>
+          <PressableScale
+            testID={`${testID}-cancel`}
+            accessibilityRole="button"
+            style={[styles.btn, styles.cancel]}
+            onPress={onCancel}
+          >
+            <Text style={styles.cancelText}>{cancelLabel}</Text>
+          </PressableScale>
+          <PressableScale
+            testID={`${testID}-confirm`}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            style={[styles.btn, styles.confirm]}
+            onPress={confirm}
+          >
+            <Text style={styles.confirmText}>{confirmLabel}</Text>
+          </PressableScale>
+        </View>
+      </View>
+    </AnimatedSheet>
+  );
+}
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    card: { backgroundColor: colors.surface, borderRadius: 20, padding: 20, gap: 8 },
+    title: { fontFamily: fontFamily.semibold, fontSize: 17, color: colors.text },
+    item: { backgroundColor: colors.background, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14, gap: 2 },
+    itemName: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
+    itemCaption: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    message: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted },
+    row: { flexDirection: "row", gap: 10, marginTop: 10 },
+    btn: { flex: 1, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+    cancel: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+    cancelText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
+    confirm: { backgroundColor: colors.dangerFill },
+    confirmText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.onPrimary },
+  });

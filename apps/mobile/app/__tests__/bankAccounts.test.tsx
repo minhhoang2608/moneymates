@@ -125,13 +125,26 @@ describe("Tài khoản nhận tiền screen", () => {
     await renderScreen();
     await fireEvent.press(await screen.findByTestId(`account-row-${first.id}`));
     await fireEvent.press(screen.getByTestId("account-delete"));
+    expect(await screen.findByText(vi.bankAccounts.deleteTitle)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("account-delete-popup-confirm"));
     await screen.findByTestId(`account-default-${second.id}`);
     expect((await repo().getDefaultAccount())?.id).toBe(second.id);
     await fireEvent.press(screen.getByTestId(`account-row-${second.id}`));
     await fireEvent.press(screen.getByTestId("account-delete"));
+    await fireEvent.press(await screen.findByTestId("account-delete-popup-confirm"));
     await waitFor(() => expect(screen.queryByTestId(`account-row-${second.id}`)).toBeNull());
     expect(screen.getByTestId("account-add")).toBeTruthy();
     expect(await repo().listAccounts()).toHaveLength(0);
+  });
+
+  it("AC2: cancelling the delete popup keeps the account", async () => {
+    freshFile();
+    const [first] = await seed(1);
+    await renderScreen();
+    await fireEvent.press(await screen.findByTestId(`account-row-${first.id}`));
+    await fireEvent.press(screen.getByTestId("account-delete"));
+    await fireEvent.press(await screen.findByTestId("account-delete-popup-cancel"));
+    expect(await repo().listAccounts()).toHaveLength(1);
   });
 
   it("AC5: missing bank or account number blocks saving", async () => {

@@ -1,7 +1,8 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { PressableScale } from "@/components/PressableScale";
 
 import { CategoryEditSheet, type CategoryDraft } from "@/components/category/CategoryEditSheet";
@@ -50,19 +51,19 @@ export default function CategoriesScreen() {
     await reload();
   }
 
+  const [pendingDelete, setPendingDelete] = useState<Row | null>(null);
+
   function confirmDelete(item: Row) {
-    Alert.alert(vi.categories.deleteTitle, vi.categories.deleteMessage, [
-      { text: vi.categories.cancel, style: "cancel" },
-      {
-        text: vi.categories.delete,
-        style: "destructive",
-        onPress: async () => {
-          await categories.deleteCategory(item.id);
-          setSheet(null);
-          await reload();
-        },
-      },
-    ]);
+    // Close the edit sheet first so two modals are never stacked.
+    setSheet(null);
+    setPendingDelete(item);
+  }
+
+  async function doDelete() {
+    if (!pendingDelete) return;
+    await categories.deleteCategory(pendingDelete.id);
+    setPendingDelete(null);
+    await reload();
   }
 
   return (
@@ -119,6 +120,17 @@ export default function CategoriesScreen() {
           onClose={() => setSheet(null)}
         />
       ) : null}
+      <ConfirmPopup
+        visible={pendingDelete !== null}
+        testID="category-delete-popup"
+        title={vi.categories.deleteTitle}
+        itemName={pendingDelete?.name ?? ""}
+        message={vi.categories.deleteMessage}
+        confirmLabel={vi.categories.delete}
+        cancelLabel={vi.categories.cancel}
+        onConfirm={doDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </View>
   );
 }

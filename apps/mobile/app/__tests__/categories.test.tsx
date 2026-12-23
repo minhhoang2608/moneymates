@@ -1,4 +1,5 @@
-import { Alert, Keyboard } from "react-native";
+import { vi } from "@/i18n/vi";
+import { Keyboard } from "react-native";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import { router } from "expo-router";
 import * as safeArea from "react-native-safe-area-context";
@@ -141,22 +142,41 @@ describe("Danh mục screen", () => {
     expect(await screen.findByTestId(`category-item-${cf.id}`)).toBeTruthy();
   });
 
-  it("AC4: deleting moves transactions to Khác and removes the category", async () => {
+  it("AC4: the row delete opens a popup; cancel keeps the category", async () => {
+    const cf = await repo().create({ name: "Cà phê", kind: "expense", icon: "CF", color: "#6B4423" });
+    await open();
+    await fireEvent.press(await screen.findByTestId(`category-delete-${cf.id}`));
+    expect(await screen.findByText(vi.categories.deleteTitle)).toBeTruthy();
+    expect(screen.getAllByText("Cà phê").length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByTestId("category-delete-popup-cancel"));
+    expect((await repo().listByKind("expense")).map((c) => c.id)).toContain(cf.id);
+    expect(screen.getByTestId(`category-row-${cf.id}`)).toBeTruthy();
+  });
+
+  it("AC4: confirming moves transactions to Khác and removes the category", async () => {
     const cf = await repo().create({ name: "Cà phê", kind: "expense", icon: "CF", color: "#6B4423" });
     const txns = createTransactionRepository(db);
     const t = await addGroupExpense(cf.id);
     await open();
-    const alert = jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => {
-      buttons?.find((b) => b.style === "destructive")?.onPress?.();
-    });
     await fireEvent.press(await screen.findByTestId(`category-delete-${cf.id}`));
+    await fireEvent.press(await screen.findByTestId("category-delete-popup-confirm"));
     await waitFor(() => expect(screen.queryByTestId(`category-row-${cf.id}`)).toBeNull());
-    alert.mockRestore();
     expect((await txns.list()).find((x) => x.id === t.id)!.category_id).toBe(catId("Khác"));
     await act(async () => router.navigate("/"));
     await screen.findByTestId("overview-add-button");
     expect((await screen.findAllByText(/Khác/)).length).toBeGreaterThan(0);
     expect((await repo().listByKind("expense")).map((c) => c.id)).not.toContain(cf.id);
+  });
+
+  it("AC4: deleting from the edit sheet closes the sheet and asks first", async () => {
+    const cf = await repo().create({ name: "Cà phê", kind: "expense", icon: "CF", color: "#6B4423" });
+    await open();
+    await fireEvent.press(await screen.findByTestId(`category-edit-${cf.id}`));
+    await fireEvent.press(await screen.findByTestId("category-delete"));
+    expect(await screen.findByTestId("category-delete-popup-confirm")).toBeTruthy();
+    expect(screen.queryByTestId("category-sheet")).toBeNull();
+    await fireEvent.press(screen.getByTestId("category-delete-popup-confirm"));
+    await waitFor(() => expect(screen.queryByTestId(`category-row-${cf.id}`)).toBeNull());
   });
 
   it("AC5: renaming shows the new name where categories are resolved by id", async () => {
