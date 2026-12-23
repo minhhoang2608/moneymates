@@ -1,5 +1,5 @@
-# Dev agents (three full-stack Devs). One job per role, each with its own concurrency group, so each Dev
-# works on one ticket at a time and at most three run in parallel.
+# Dev agents (five full-stack Devs). One job per role, each with its own concurrency group, so each Dev
+# works on one ticket at a time and at most five run in parallel.
 # Triggers:
 #   - workflow_dispatch from factory scripts (assignment, changes requested, CI failed, rebase, resume)
 #   - issues:labeled when a HUMAN adds agent:dev-*, status:changes-requested or status:needs-rebase
@@ -17,7 +17,7 @@ on:
         required: true
         type: string
       role:
-        description: "Dev role: dev-fe, dev-be or dev-fullstack (empty = from the issue's agent:* label)"
+        description: "Dev role: dev-fe, dev-be, dev-fullstack, dev-4 or dev-5 (empty = from the issue's agent:* label)"
         required: false
         type: string
       reason:
@@ -121,6 +121,46 @@ jobs:
     with:
       issue: ${{ needs.route.outputs.issue }}
       role: dev-fullstack
+      reason: ${{ needs.route.outputs.reason }}
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+  dev-4:
+    needs: route
+    if: needs.route.outputs.run == 'true' && needs.route.outputs.role == 'dev-4'
+    concurrency:
+      group: dev-4
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+      id-token: write
+    uses: ./.github/workflows/_dev-agent.yml
+    with:
+      issue: ${{ needs.route.outputs.issue }}
+      role: dev-4
+      reason: ${{ needs.route.outputs.reason }}
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+  dev-5:
+    needs: route
+    if: needs.route.outputs.run == 'true' && needs.route.outputs.role == 'dev-5'
+    concurrency:
+      group: dev-5
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+      id-token: write
+    uses: ./.github/workflows/_dev-agent.yml
+    with:
+      issue: ${{ needs.route.outputs.issue }}
+      role: dev-5
       reason: ${{ needs.route.outputs.reason }}
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

@@ -1,9 +1,9 @@
 ---
 name: dev-workflow
-description: The shared workflow of the three full-stack Dev agents (dev-fe, dev-be, dev-fullstack) – planning run, implementation run per reason (assigned, changes-requested, ci-failed, rebase), allowed gh/git commands, label transitions, limits and result format.
+description: The shared workflow of the five full-stack Dev agents (dev-fe, dev-be, dev-fullstack, dev-4, dev-5) – planning run, implementation run per reason (assigned, changes-requested, ci-failed, rebase), allowed gh/git commands, label transitions, limits and result format.
 ---
 
-# Dev workflow (all three Devs are full stack)
+# Dev workflow (all five Devs are full stack)
 
 ## Inputs
 
