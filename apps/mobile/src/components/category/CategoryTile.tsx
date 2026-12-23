@@ -2,16 +2,17 @@ import { StyleSheet, Text, View } from "react-native";
 import { PressableScale } from "@/components/PressableScale";
 
 import type { CategoryRow } from "@/db/repositories";
-import { tintFor } from "@/lib/category/palette";
+import { categoryTileColors } from "@/lib/category/palette";
 import { fontFamily, fontSize } from "@/theme";
-import type { Theme } from "@/theme/ThemeProvider";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export function CategoryBadge({ icon, color }: { icon: string; color: string }) {
   const styles = useThemedStyles(makeStyles);
+  const tile = categoryTileColors(color, useTheme());
   return (
-    <View style={[styles.badge, { backgroundColor: tintFor(color) }]}>
-      <Text style={[styles.badgeText, { color }]}>{icon}</Text>
+    <View testID="category-badge" style={[styles.badge, { backgroundColor: tile.bg }]}>
+      <Text style={[styles.badgeText, { color: tile.fg }]}>{icon}</Text>
     </View>
   );
 }

@@ -25,7 +25,7 @@ const t = vi.groups;
 
 export default function GroupsScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
+  const { colors, pastels } = useTheme();
   const router = useRouter();
   const reduceMotion = useReduceMotion();
   const { groups } = useRepositories();
@@ -73,6 +73,7 @@ export default function GroupsScreen() {
         )}
         {rows.map((g) => {
           const icon = groupIconFor(g.icon);
+          const pair = pastels[icon.tone];
           return (
             <Animated.View key={g.id} {...fadeInProps(reduceMotion)}>
               <PressableScale
@@ -83,8 +84,8 @@ export default function GroupsScreen() {
                 style={styles.card}
               >
                 <View style={styles.top}>
-                  <View style={[styles.tile, { backgroundColor: icon.bg }]}>
-                    <GroupGlyph path={icon.path} color={icon.fg} />
+                  <View testID={`group-tile-${g.id}`} style={[styles.tile, { backgroundColor: pair.bg }]}>
+                    <GroupGlyph path={icon.path} color={pair.fg} />
                   </View>
                   <View style={styles.info}>
                     <Text style={styles.name}>{g.name}</Text>

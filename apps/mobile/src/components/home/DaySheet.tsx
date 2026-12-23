@@ -5,7 +5,7 @@ import { PressableScale } from "@/components/PressableScale";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "@/components/icons";
 import type { TransactionWithReceiptFlag } from "@/db/repositories/transactionRepository";
 import { vi } from "@/i18n/vi";
-import { tintFor } from "@/lib/category/palette";
+import { categoryTileColors } from "@/lib/category/palette";
 import { formatVnd } from "@/lib/money/formatVnd";
 import { daySummary, formatDayTitle, shiftLocalDate } from "@/lib/stats/dayPopup";
 import { fontFamily, radii } from "@/theme";
@@ -42,7 +42,8 @@ export function DaySheet({
   onAdd: (date: string) => void;
 }) {
   const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
+  const theme = useTheme();
+  const { colors } = theme;
   // Keep the last date while the exit animation runs.
   const shown = date ?? "1970-01-01";
   const title = formatDayTitle(shown);
@@ -121,7 +122,7 @@ export function DaySheet({
                 const payer = r.paid_by_member_id ? payers[r.paid_by_member_id] : undefined;
                 const sub = group && payer ? `${group} · ${vi.history.paidBy(payer)}` : group;
                 const tile = categoryTiles[r.category_id];
-                const fg = tile?.color ?? colors.primary;
+                const pair = categoryTileColors(tile?.color, theme);
                 return (
                   <PressableScale
                     key={r.id}
@@ -130,11 +131,8 @@ export function DaySheet({
                     onPress={() => onOpenExpense(r.id)}
                     style={styles.row}
                   >
-                    <View
-                      style={[styles.tile, { backgroundColor: tile ? tintFor(tile.color) : colors.primarySoft }]}
-                      testID={`day-sheet-tile-${r.id}`}
-                    >
-                      <Text style={[styles.tileText, { color: fg }]}>
+                    <View style={[styles.tile, { backgroundColor: pair.bg }]} testID={`day-sheet-tile-${r.id}`}>
+                      <Text style={[styles.tileText, { color: pair.fg }]}>
                         {tile?.icon || category.slice(0, 2).toLocaleUpperCase("vi")}
                       </Text>
                     </View>
@@ -208,11 +206,10 @@ const makeStyles = ({ colors }: Theme) =>
       width: 40,
       height: 40,
       borderRadius: 12,
-      backgroundColor: colors.primarySoft,
       alignItems: "center",
       justifyContent: "center",
     },
-    tileText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.primary },
+    tileText: { fontFamily: fontFamily.bold, fontSize: 13 },
     rowMain: { flex: 1, gap: 2 },
     rowTitle: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
     rowSub: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },

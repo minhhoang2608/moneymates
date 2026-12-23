@@ -25,10 +25,6 @@ export const colors = {
   receiptInk: "#2B2F36",
   receiptLine: "#D5D9DF",
   shadow: "#0E7C66",
-  bankTcbBg: "#FDE8E8",
-  bankTcbFg: "#A3161A",
-  bankTpbBg: "#F3E8FF",
-  bankTpbFg: "#6B2FB3",
   switchOff: "#D5D9DF",
   selectedRow: "#F2FAF7",
 } as const;
@@ -89,29 +85,6 @@ export const layout = {
   mateClearance: 60 + 16,
   /** Bottom padding for scroll content: the "+" rises 26 above the bar, a 24 gap, and the Mate button (76). */
   bottomBarClearance: 26 + 24 + 76,
-} as const;
-
-/** Category tile pairs from the Danh mục design: `fg` is stored on the category, `bg` is its tint. */
-export const categoryTiles = [
-  { fg: "#0E7C66", bg: "#E7F4F0" },
-  { fg: "#A0561A", bg: "#FDF0E3" },
-  { fg: "#5E3FA8", bg: "#EFEAFB" },
-  { fg: "#245E94", bg: "#E8F1FA" },
-  { fg: "#9D174D", bg: "#FCE7F3" },
-  { fg: "#7A4300", bg: "#FEF3E2" },
-  { fg: "#075985", bg: "#E0F2FE" },
-  { fg: "#A3161A", bg: "#FDE8E8" },
-  { fg: "#4B5563", bg: "#EEF0F3" },
-  { fg: "#6B4423", bg: "#F5EDE4" },
-  { fg: "#3F6212", bg: "#ECFCCB" },
-] as const;
-
-/** Group icon tile pairs from the Nhóm designs. */
-export const groupIconTiles = {
-  mountain: { fg: "#0E7C66", bg: "#E7F4F0" },
-  sea: { fg: "#245E94", bg: "#E8F1FA" },
-  food: { fg: "#A0561A", bg: "#FDF0E3" },
-  home: { fg: "#5E3FA8", bg: "#EFEAFB" },
 } as const;
 
 /** Member avatar colours: the first is always "Tôi". */

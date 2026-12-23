@@ -11,7 +11,7 @@ import { SwipeableRow } from "@/components/history/SwipeableRow";
 import { useExpenseDelete, type DeletableExpense } from "@/components/expense/useExpenseDelete";
 import { SheetPicker, type SheetOption } from "@/components/transaction/SheetPicker";
 import { useRepositories } from "@/db/RepositoriesProvider";
-import type { HistoryCursor, HistoryRowData } from "@/db/repositories";
+import type { CategoryRow, HistoryCursor, HistoryRowData } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import {
   defaultFilters,
@@ -74,7 +74,7 @@ export default function HistoryScreen() {
   const [loaded, setLoaded] = useState(false);
   const [names, setNames] = useState<Record<string, string>>({});
   const [groupNames, setGroupNames] = useState<Record<string, string>>({});
-  const [allCategories, setAllCategories] = useState<{ id: string; name: string }[]>([]);
+  const [allCategories, setAllCategories] = useState<CategoryRow[]>([]);
   const [picker, setPicker] = useState<Picker>(null);
   const version = useExpenseChanges((s) => s.version); // reload after delete / undo
   const token = useRef(0);
@@ -127,6 +127,7 @@ export default function HistoryScreen() {
   }, [cursor, transactions, effective]);
 
   const items = useMemo(() => flatten(rows), [rows]);
+  const categoryById = useMemo(() => new Map(allCategories.map((c) => [c.id, c])), [allCategories]);
   const patch = (p: Partial<HistoryFilters>) => setFilters((f) => ({ ...f, ...p }));
   const { request: requestDelete, popup: deletePopup } = useExpenseDelete({
     onDeleted: (row) => setRows((r) => r.filter((x) => x.id !== row.id)), // optimistic: gone at once
@@ -279,6 +280,7 @@ export default function HistoryScreen() {
                     <HistoryRow
                       txn={t}
                       categoryName={names[t.category_id] ?? ""}
+                      categoryTile={categoryById.get(t.category_id)}
                       hasReceipt={t.hasReceipt}
                       groupName={t.group_id ? groupNames[t.group_id] : undefined}
                       payerLabel={t.payerName ? vi.history.paidBy(t.payerName) : undefined}

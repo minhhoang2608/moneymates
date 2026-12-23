@@ -6,7 +6,7 @@ import { vi } from "@/i18n/vi";
 import { groupIconFor } from "@/lib/group/icons";
 import type { Target } from "@/lib/target";
 import { fontFamily, radii } from "@/theme";
-import type { Theme } from "@/theme/ThemeProvider";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export type GroupCardProps = {
@@ -21,6 +21,7 @@ export type GroupCardProps = {
 /** "Đang ghi vào nhóm <tên> · Đổi nhóm" card; the whole card opens the picker. */
 export function GroupCard({ value, hasGroups, onPress, onCreateGroup, disabled }: GroupCardProps) {
   const styles = useThemedStyles(makeStyles);
+  const { pastels } = useTheme();
   if (!hasGroups) {
     return (
       <View style={styles.card} testID="group-card-empty">
@@ -49,8 +50,11 @@ export function GroupCard({ value, hasGroups, onPress, onCreateGroup, disabled }
       onPress={disabled ? () => {} : onPress}
       style={styles.card}
     >
-      <View style={[styles.tile, { backgroundColor: icon?.bg ?? styles.tileEmpty.backgroundColor }]}>
-        {icon && <GroupGlyph path={icon.path} color={icon.fg} size={22} />}
+      <View
+        testID="group-card-tile"
+        style={[styles.tile, icon ? { backgroundColor: pastels[icon.tone].bg } : styles.tileEmpty]}
+      >
+        {icon && <GroupGlyph path={icon.path} color={pastels[icon.tone].fg} size={22} />}
       </View>
       <View style={styles.flex}>
         <Text style={styles.label}>{vi.target.cardLabel}</Text>

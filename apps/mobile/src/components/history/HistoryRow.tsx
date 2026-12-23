@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import type { TransactionRow } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
+import { categoryTileColors } from "@/lib/category/palette";
 import { timeOf } from "@/lib/history";
 import { signedAmountLabel } from "@/lib/transaction/form";
 import { formatVnd } from "@/lib/money";
@@ -9,13 +10,10 @@ import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
-function initials(s: string): string {
-  return s.trim().slice(0, 1).toLocaleUpperCase("vi") || "?";
-}
-
 export function HistoryRow({
   txn,
   categoryName,
+  categoryTile,
   groupName,
   hasReceipt,
   payerLabel,
@@ -23,6 +21,8 @@ export function HistoryRow({
 }: {
   txn: TransactionRow;
   categoryName: string;
+  /** Stored initials and colour of the category. */
+  categoryTile?: { icon: string; color: string };
   groupName?: string;
   hasReceipt?: boolean;
   /** Group mode: "An trả" / "Tôi trả". */
@@ -31,13 +31,17 @@ export function HistoryRow({
   myShare?: number;
 }) {
   const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
+  const theme = useTheme();
+  const { colors } = theme;
+  const pair = categoryTileColors(categoryTile?.color, theme);
   const title = txn.note || categoryName;
   const source = vi.history.sources[txn.source] ?? "";
   return (
     <View style={styles.row} testID={`history-row-${txn.id}`}>
-      <View style={styles.badge}>
-        <Text style={styles.badgeText}>{initials(title)}</Text>
+      <View style={[styles.badge, { backgroundColor: pair.bg }]} testID={`history-tile-${txn.id}`}>
+        <Text style={[styles.badgeText, { color: pair.fg }]}>
+          {categoryTile?.icon || categoryName.slice(0, 2).toLocaleUpperCase("vi") || "?"}
+        </Text>
       </View>
       <View style={styles.main}>
         <Text style={styles.title} numberOfLines={1}>
@@ -85,12 +89,11 @@ const makeStyles = ({ colors }: Theme) =>
     badge: {
       width: 40,
       height: 40,
-      borderRadius: 20,
-      backgroundColor: colors.primarySoft,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
     },
-    badgeText: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.primary },
+    badgeText: { fontFamily: fontFamily.bold, fontSize: fontSize.secondary },
     main: { flex: 1, paddingHorizontal: 12 },
     title: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
     sub: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
