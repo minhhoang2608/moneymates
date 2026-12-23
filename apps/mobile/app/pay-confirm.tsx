@@ -1,5 +1,5 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
+import { KeyboardLift } from "@/components/keyboard/KeyboardLift";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { haptics } from "@/lib/haptics";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -245,7 +245,7 @@ export default function PayConfirmScreen() {
   };
 
   return (
-    <KeyboardInsetView style={styles.root} testID="screen-pay-confirm">
+    <View style={styles.root} testID="screen-pay-confirm">
       <View testID="screen-header" style={[styles.header, { paddingTop: insets.top, height: 64 + insets.top }]}>
         <PressableScale
           testID="pay-back"
@@ -259,7 +259,7 @@ export default function PayConfirmScreen() {
         <Text style={styles.title}>{vi.payConfirm.title}</Text>
       </View>
 
-      <KeyboardScrollView contentContainerStyle={styles.body}>
+      <KeyboardScrollView page contentContainerStyle={styles.body}>
         <View style={styles.card}>
           {model.kind === "vietqr" ? (
             <View style={styles.recipient}>
@@ -350,7 +350,7 @@ export default function PayConfirmScreen() {
         ) : null}
       </KeyboardScrollView>
 
-      <View style={styles.footer} onLayout={onFooterLayout}>
+      <KeyboardLift style={styles.footer} onLayout={onFooterLayout}>
         <GradientButton
           testID="pay-submit"
           label={
@@ -384,7 +384,7 @@ export default function PayConfirmScreen() {
           </PressableScale>
         ) : null}
         <Text style={styles.footNote}>{vi.payConfirm.saveNote}</Text>
-      </View>
+      </KeyboardLift>
 
       <HandOffQr model={model} amount={confirmedAmount} note={note} getRef={(r) => (qrRef.current = r)} />
 
@@ -418,7 +418,7 @@ export default function PayConfirmScreen() {
         }}
         onClose={() => setPicker(false)}
       />
-    </KeyboardInsetView>
+    </View>
   );
 }
 

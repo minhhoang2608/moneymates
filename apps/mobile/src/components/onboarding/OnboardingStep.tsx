@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useKeyboardVisible } from "@/lib/useKeyboardVisible";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
-import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
+import { KeyboardLift } from "@/components/keyboard/KeyboardLift";
 import { ChevronLeftIcon } from "@/components/icons";
 import { PressableScale } from "@/components/PressableScale";
 import { vi } from "@/i18n/vi";
@@ -27,9 +26,6 @@ type Props = {
   nextDisabled?: boolean;
 };
 
-/** The keyboard covers the bottom safe area. */
-const TOP_AND_SIDES = ["top", "left", "right"] as const;
-
 /** Shared shell of onboarding steps: "Quay lại", "Bước N/4", "Để sau", progress bar, content, "Tiếp tục". */
 export function OnboardingStep({
   step,
@@ -45,50 +41,50 @@ export function OnboardingStep({
   const t = vi.onboarding;
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const keyboardOpen = useKeyboardVisible();
+  const { bottom } = useSafeAreaInsets();
   return (
-    <SafeAreaView style={styles.screen} edges={keyboardOpen ? TOP_AND_SIDES : undefined} testID={testID}>
-      <KeyboardInsetView style={styles.fill}>
-        <View style={styles.header}>
-          {onBack ? (
-            <PressableScale
-              testID={`${idPrefix}-back`}
-              accessibilityRole="button"
-              accessibilityLabel={t.back}
-              style={styles.side}
-              onPress={onBack}
-            >
-              <ChevronLeftIcon color={colors.text} size={22} />
-            </PressableScale>
-          ) : (
-            <View style={styles.side} />
-          )}
-          <Text style={styles.step}>{t.step(step)}</Text>
-          <PressableScale testID={`${idPrefix}-skip`} accessibilityRole="button" style={styles.skip} onPress={onSkip}>
-            <Text style={styles.skipText}>{t.skip}</Text>
-          </PressableScale>
-        </View>
-        <View style={styles.progress} accessibilityElementsHidden>
-          {[1, 2, 3, 4].map((i) => (
-            <View key={i} style={styles.bar} testID={i <= step ? `onb-bar-on-${i}` : `onb-bar-off-${i}`}>
-              {i <= step ? <GradientFill id={`onb-bar-${i}`} /> : null}
-            </View>
-          ))}
-        </View>
-        <KeyboardScrollView contentContainerStyle={styles.content}>{children}</KeyboardScrollView>
-        <View style={styles.footer}>
+    <SafeAreaView style={styles.screen} testID={testID}>
+      <View style={styles.header}>
+        {onBack ? (
           <PressableScale
-            testID={`${idPrefix}-next`}
+            testID={`${idPrefix}-back`}
             accessibilityRole="button"
-            accessibilityState={{ disabled: !!nextDisabled }}
-            style={[styles.cta, nextDisabled && styles.ctaDisabled]}
-            onPress={nextDisabled ? () => undefined : onNext}
+            accessibilityLabel={t.back}
+            style={styles.side}
+            onPress={onBack}
           >
-            <GradientFill id="onb-cta" />
-            <Text style={styles.ctaText}>{nextLabel ?? t.next}</Text>
+            <ChevronLeftIcon color={colors.text} size={22} />
           </PressableScale>
-        </View>
-      </KeyboardInsetView>
+        ) : (
+          <View style={styles.side} />
+        )}
+        <Text style={styles.step}>{t.step(step)}</Text>
+        <PressableScale testID={`${idPrefix}-skip`} accessibilityRole="button" style={styles.skip} onPress={onSkip}>
+          <Text style={styles.skipText}>{t.skip}</Text>
+        </PressableScale>
+      </View>
+      <View style={styles.progress} accessibilityElementsHidden>
+        {[1, 2, 3, 4].map((i) => (
+          <View key={i} style={styles.bar} testID={i <= step ? `onb-bar-on-${i}` : `onb-bar-off-${i}`}>
+            {i <= step ? <GradientFill id={`onb-bar-${i}`} /> : null}
+          </View>
+        ))}
+      </View>
+      <KeyboardScrollView page contentContainerStyle={styles.content}>
+        {children}
+      </KeyboardScrollView>
+      <KeyboardLift below={bottom} style={styles.footer}>
+        <PressableScale
+          testID={`${idPrefix}-next`}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !!nextDisabled }}
+          style={[styles.cta, nextDisabled && styles.ctaDisabled]}
+          onPress={nextDisabled ? () => undefined : onNext}
+        >
+          <GradientFill id="onb-cta" />
+          <Text style={styles.ctaText}>{nextLabel ?? t.next}</Text>
+        </PressableScale>
+      </KeyboardLift>
     </SafeAreaView>
   );
 }
@@ -105,7 +101,6 @@ export function useOnboardingTextStyles() {
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
-    fill: { flex: 1 },
     header: {
       height: 64,
       paddingHorizontal: 12,

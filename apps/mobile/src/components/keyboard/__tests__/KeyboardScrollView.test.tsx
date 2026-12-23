@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { mockKeyboard } from "@/testing/keyboard";
 
 import { KeyboardInsetView } from "../KeyboardInsetView";
+import { KeyboardLift } from "../KeyboardLift";
 import { KeyboardScrollView } from "../KeyboardScrollView";
 
 const SCROLL_TOP = 100;
@@ -54,6 +55,18 @@ describe("KeyboardInsetView", () => {
   });
 });
 
+describe("KeyboardLift", () => {
+  it("is drawn above the keyboard without changing its layout, and comes back", async () => {
+    const keyboard = mockKeyboard("android");
+    await render(<KeyboardLift below={36} testID="bar" style={{ height: 68 }} />);
+    const style = () => StyleSheet.flatten(screen.getByTestId("bar").props.style);
+    await keyboard.show(300);
+    expect(style()).toEqual({ height: 68, transform: [{ translateY: -264 }] });
+    await keyboard.hide();
+    expect(style()).toEqual({ height: 68 });
+  });
+});
+
 describe("KeyboardScrollView", () => {
   it("iOS: scrolls a covered field into view, counting what is already scrolled", async () => {
     const keyboard = mockKeyboard("ios");
@@ -91,7 +104,7 @@ describe("KeyboardScrollView", () => {
   });
 
   describe.each(["android", "ios"] as const)("page on %s", (os) => {
-    // The jest window is 1334 high; a page this tall reaches its bottom.
+    // The page ends at 1334, the bottom of the window.
     const page = (
       <KeyboardScrollView page testID="scroll">
         <TextInput testID="field" />
@@ -110,6 +123,19 @@ describe("KeyboardScrollView", () => {
       const { scrollTo } = await openWith(1100);
       // The keyboard starts at 1034; the field ends at 1140 and needs 12 of room.
       expect(scrollTo).toHaveBeenLastCalledWith({ y: 118, animated: true });
+    });
+
+    it("keeps the field above a bar that is lifted over the view too", async () => {
+      const keyboard = mockKeyboard(os);
+      const scrollTo = layOut(1100, 1234);
+      await render(
+        <KeyboardScrollView page footer={90} testID="scroll">
+          <TextInput testID="field" />
+        </KeyboardScrollView>,
+      );
+      await keyboard.show(300);
+      await nextFrame(160);
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 118 + 90, animated: true });
     });
 
     it("leaves a visible field where it is, and has no space left after the keyboard closes", async () => {
