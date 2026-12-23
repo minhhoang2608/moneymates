@@ -63,6 +63,7 @@ function groupValue(g: Group): number | null {
 /**
  * Parses a spoken Vietnamese amount ("hai mươi lăm nghìn", "một triệu rưỡi") from the start of `tokens`.
  * The phrase must end in a money unit (nghìn/ngàn/k/triệu/củ/tỷ); a bare "hai trăm" is unsure, so null.
+ * Short forms are read too: "năm chục" 50 000, "trăm rưỡi" 150 000, "triệu hai" 1 200 000, "hai triệu ba" 2 300 000.
  * Returns the integer VND value and how many tokens were consumed. Diacritics and case are ignored.
  */
 export function parseNumberWords(tokens: readonly string[]): NumberWordsResult | null {
@@ -72,6 +73,12 @@ export function parseNumberWords(tokens: readonly string[]): NumberWordsResult |
   let lastUnitValue = 0;
   let good: NumberWordsResult | null = null;
   let afterUnit = false;
+  let pendingAt = -1;
+  /** A phrase with no unit that ends on "chục" or "trăm rưỡi" is read in thousands ("năm chục" = 50 000). */
+  let implicit: NumberWordsResult | null = null;
+  const isGroupEmpty = () =>
+    group.hundreds === null && group.tens === null && group.ones === null && group.pending === null;
+  const isDigit = (t: string | undefined) => t !== undefined && DIGITS[normalizeToken(t)] !== undefined;
 
   const finishGood = (consumed: number) => {
     if (Number.isSafeInteger(total) && total > 0) good = { vnd: total, consumed };
@@ -84,8 +91,12 @@ export function parseNumberWords(tokens: readonly string[]): NumberWordsResult |
     if (digit !== undefined) {
       if (group.pending !== null) break;
       group.pending = digit;
+      pendingAt = i;
       afterUnit = false;
     } else if (w === "tram") {
+      if (group.pending === null && isGroupEmpty() && total === 0 && normalizeToken(tokens[i + 1] ?? "") === "ruoi") {
+        group.pending = 1; // "trăm rưỡi" = một trăm rưỡi
+      }
       if (group.pending === null || group.hundreds !== null || group.tens !== null || group.ones !== null) break;
       group.hundreds = group.pending;
       group.pending = null;
@@ -100,6 +111,13 @@ export function parseNumberWords(tokens: readonly string[]): NumberWordsResult |
         group.tens = 10; // mười
       }
       afterUnit = false;
+    } else if (w === "chuc") {
+      if (group.pending === null || group.pending < 1 || group.tens !== null || group.ones !== null) break;
+      group.tens = group.pending * 10;
+      group.pending = null;
+      afterUnit = false;
+      const v = groupValue(group);
+      if (total === 0 && v !== null) implicit = { vnd: v * 1000, consumed: i + 1 };
     } else if (w === "linh" || w === "le") {
       if (group.hundreds === null || group.tens !== null || group.pending !== null) break;
       group.tens = 0;
@@ -113,9 +131,21 @@ export function parseNumberWords(tokens: readonly string[]): NumberWordsResult |
       }
       if (group.hundreds !== null && group.tens === null && group.ones === null && group.pending === null) {
         group.tens = 50; // "hai trăm rưỡi nghìn"
+        const v = groupValue(group);
+        if (total === 0 && v !== null) implicit = { vnd: v * 1000, consumed: i + 1 };
       } else break;
     } else if (unit !== undefined) {
-      const v = groupValue(group);
+      let v = groupValue(group);
+      const next = tokens[i + 1];
+      if (
+        v === null &&
+        total === 0 &&
+        isGroupEmpty() &&
+        (w === "trieu" || w === "ty" || w === "ti") &&
+        (isDigit(next) || normalizeToken(next ?? "") === "ruoi")
+      ) {
+        v = 1; // "triệu hai" = một triệu hai
+      }
       if (v === null || unit >= lastUnit) break;
       total += v * unit;
       lastUnit = unit;
@@ -127,5 +157,20 @@ export function parseNumberWords(tokens: readonly string[]): NumberWordsResult |
       break;
     }
   }
-  return good;
+  // "hai triệu ba" = 2 300 000: a lone trailing digit after millions or billions is tenths of that unit.
+  const tail = group as Group;
+  if (
+    tail.pending !== null &&
+    tail.pending > 0 &&
+    tail.hundreds === null &&
+    tail.tens === null &&
+    tail.ones === null &&
+    lastUnit >= 1_000_000 &&
+    lastUnit !== Infinity &&
+    total > 0
+  ) {
+    const vnd = total + tail.pending * (lastUnit / 10);
+    if (Number.isSafeInteger(vnd)) return { vnd, consumed: pendingAt + 1 };
+  }
+  return good ?? implicit;
 }

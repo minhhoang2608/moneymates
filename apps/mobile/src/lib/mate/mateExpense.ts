@@ -9,6 +9,8 @@ import { splitGroupPrefix, type MateGroup } from "./groupDetect";
 import { fitsSentence, isOutOfScope } from "./guard";
 import { loadMateCard } from "./mateCard";
 import {
+  hasAmount,
+  hasSpendVerb,
   parseAmountAnswer,
   parseMateExpense,
   type MateCtx,
@@ -182,6 +184,8 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
     }
     if (answer.intent === "refuse" || !fitsSentence(answer, hints.sentence)) return [refusal()];
     if (answer.intent === "query") {
+      // An amount with a spending verb is an expense, never a summary: ask to rephrase instead.
+      if (!question && hasAmount(hints.sentence) && hasSpendVerb(hints.sentence)) return [{ text: vi.mate.error }];
       return [await reply(queryOfType(answer.type, hints.sentence, group, ctx), group, ctx, true)];
     }
     if (question) return [{ text: vi.mate.error }];

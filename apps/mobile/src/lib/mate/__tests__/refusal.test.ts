@@ -316,3 +316,8 @@ describe("the buttons under the refusal", () => {
     expect(post).not.toHaveBeenCalled();
   });
 });
+
+it("#731: an expense sentence with the amount in words is in scope", () => {
+  expect(isOutOfScope("hom bua an sang o quan goc duong ton hai tram ba chuc ngan minh ung truoc")).toBe(false);
+  expect(isOutOfScope("hôm bữa ăn sáng ở quán góc đường tốn hai trăm ba chục ngàn mình ứng trước")).toBe(false);
+});

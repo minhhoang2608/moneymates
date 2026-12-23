@@ -113,6 +113,26 @@ export function hasAmount(text: string): boolean {
   return findAmounts(tokens, tokens.map(normalizeToken)).length > 0;
 }
 
+const SPEND_VERBS = new Set(["ton", "tra", "ung", "mua", "het"]);
+
+/** True when a word of the sentence says money was spent (tốn, trả, ứng, mua, hết), with or without accents. */
+export function hasSpendVerb(text: string): boolean {
+  return text
+    .normalize("NFC")
+    .split(/\s+/)
+    .some((t) => SPEND_VERBS.has(normalizeToken(t)));
+}
+
+/** Length of a trailing "mình ứng trước" / "tôi trả" clause (the payer is me), or 0. */
+function selfPayerTail(shadow: string[]): number {
+  const n = shadow.length;
+  const end = shadow[n - 1] === "truoc" ? n - 1 : n;
+  if (end - 2 >= 0 && SELF_WORDS.has(shadow[end - 2]) && (shadow[end - 1] === "ung" || shadow[end - 1] === "tra")) {
+    return n - (end - 2);
+  }
+  return 0;
+}
+
 type Payer = { clauseLen: number; self: boolean; name: string; hits: MateMember[] };
 
 /** "<X> trả|chi|bao" at the start: X is me, one member, no member or several members. */
@@ -220,6 +240,18 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
   const drop = new Set<number>();
   for (let i = 0; i < (payer?.clauseLen ?? 0); i++) drop.add(i);
   for (const a of amounts) for (let i = 0; i < a.len; i++) drop.add(a.start + i);
+  const tail = selfPayerTail(shadow);
+  if (
+    tail > 0 &&
+    (amounts.length === 0 ||
+      amounts[amounts.length - 1].start + amounts[amounts.length - 1].len <= shadow.length - tail)
+  ) {
+    for (let i = shadow.length - tail; i < shadow.length; i++) drop.add(i);
+  }
+  const first = amounts[0];
+  if (first && first.start > 0 && (shadow[first.start - 1] === "ton" || shadow[first.start - 1] === "het")) {
+    drop.add(first.start - 1);
+  }
   const name = cleanName(tokens.filter((_, i) => !drop.has(i)).join(" "));
   const me = group.members.find((m) => m.isMe) ?? null;
   const payerQuestion: PayerQuestion | null =

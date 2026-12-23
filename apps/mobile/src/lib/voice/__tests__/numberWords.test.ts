@@ -30,3 +30,25 @@ describe("parseNumberWords", () => {
     expect(run("năm mươi nghìn với ba")).toEqual({ vnd: 50_000, consumed: 3 });
   });
 });
+
+describe("parseNumberWords short forms (#731)", () => {
+  it.each([
+    ["hai trăm ba chục ngàn", 230_000, 5],
+    ["hai tram ba chuc ngan", 230_000, 5],
+    ["hai trăm ba chục", 230_000, 4],
+    ["trăm rưỡi", 150_000, 2],
+    ["tram ruoi", 150_000, 2],
+    ["triệu hai", 1_200_000, 2],
+    ["trieu hai", 1_200_000, 2],
+    ["hai triệu ba", 2_300_000, 3],
+    ["triệu rưỡi", 1_500_000, 2],
+    ["năm chục", 50_000, 2],
+    ["nam chuc", 50_000, 2],
+  ])("%s → %d", (s, vnd, consumed) => {
+    expect(run(s)).toEqual({ vnd, consumed });
+  });
+
+  it.each([["hai trăm"], ["hai tram ba"], ["chục"], ["triệu"], ["trăm hai"], ["củ hai"]])("%j → null", (s) => {
+    expect(run(s)).toBeNull();
+  });
+});

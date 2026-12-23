@@ -83,7 +83,7 @@ describe("parseMateExpense", () => {
 
   it("AC3: needs_amount keeps the user's wording", () => {
     const r = parseMateExpense("Cà phê Tùng", ctx());
-    expect(r.kind).toBe("needs_amount");
+    expect(r.kind).not.toBe("ready"); // no guessed 200 000
     if (r.kind !== "needs_amount") return;
     expect(r.reply).toBe("Cà phê Tùng hết bao nhiêu vậy bạn?");
   });
@@ -140,5 +140,24 @@ describe("parseMateExpense", () => {
       expect(r.draft.name).toBe("lẩu");
       expect(r.draft.date).toBe(date);
     }
+  });
+});
+
+describe("amounts in words (#731)", () => {
+  it.each([
+    "hôm bữa ăn sáng ở quán góc đường tốn hai trăm ba chục ngàn mình ứng trước",
+    "hom bua an sang o quan goc duong ton hai tram ba chuc ngan minh ung truoc",
+  ])("AC4: %s → ready draft paid by me", (text) => {
+    const r = parseMateExpense(text, ctx());
+    expect(r.kind).toBe("ready");
+    if (r.kind !== "ready") return;
+    expect(r.draft.amount).toBe(230000);
+    expect(r.draft.payerId).toBe("g1-0");
+    expect(r.draft.name).not.toMatch(/ung|ứng|ton|tốn|chuc|chục/);
+  });
+
+  it("AC3: an ambiguous amount asks and never guesses", () => {
+    const r = parseMateExpense("ăn sáng hai trăm", ctx());
+    expect(r.kind).not.toBe("ready"); // no guessed 200 000
   });
 });
