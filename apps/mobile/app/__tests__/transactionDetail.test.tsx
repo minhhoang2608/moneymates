@@ -13,6 +13,7 @@ import {
 } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
+import { lightColors } from "@/theme/tokens";
 import { generateVietQr } from "@/lib/vietqr";
 import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 
@@ -102,7 +103,7 @@ async function open(id: string, from = "/history") {
   await screen.findByTestId("screen-transaction-detail");
 }
 
-describe("Chi tiết giao dịch screen", () => {
+describe("Chi tiết khoản chi screen", () => {
   afterEach(() => jest.restoreAllMocks());
 
   it("keeps the header below the status bar", async () => {
@@ -126,7 +127,7 @@ describe("Chi tiết giao dịch screen", () => {
     const before = await countLiveRows(db);
     await renderRouter("./app", { initialUrl: `/transaction/${seeded.income.id}` });
     await screen.findByTestId("screen-transaction-detail");
-    expect(await screen.findByText("+25.000.000đ")).toBeTruthy();
+    expect(await screen.findByText("25.000.000đ")).toBeTruthy();
     expect(screen.queryByText(/Nguồn tiền/)).toBeNull();
     expect(await countLiveRows(db)).toEqual(before);
   });
@@ -141,7 +142,13 @@ describe("Chi tiết giao dịch screen", () => {
     expect(await screen.findByText("50.000đ")).toBeTruthy();
     expect(screen.getByTestId("detail-category").props.children).toBe("Ăn uống");
     expect(screen.getByText("21/11/2026, 14:02")).toBeTruthy();
-    expect(screen.getByTestId("detail-note").props.children).toBe("phở bò");
+    expect(screen.queryByTestId("detail-note")).toBeNull();
+    expect(screen.getByTestId("detail-title").props.children).toBe("phở bò");
+    expect(screen.getByText("Chi tiết khoản chi")).toBeTruthy();
+    expect(screen.getByText("Xoá khoản chi")).toBeTruthy();
+    expect(screen.getByTestId("detail-tile")).toHaveStyle({ width: 56, height: 56, borderRadius: 16 });
+    expect(screen.getByTestId("detail-amount")).toHaveStyle({ color: lightColors.text });
+    expect(screen.getByTestId("detail-delete")).toHaveStyle({ borderColor: lightColors.dangerBorder });
     expect(screen.getByTestId("detail-source").props.children).toBe("Nhập tay");
     expect(screen.getByTestId("detail-photo")).toBeTruthy();
   });
@@ -164,7 +171,7 @@ describe("Chi tiết giao dịch screen", () => {
     expect(await screen.findByTestId("detail-qr")).toBeTruthy();
     expect(screen.getByText("Nội dung: DAT PHONG")).toBeTruthy();
     expect(screen.getByTestId("detail-payee").props.children).toBe("KS DALAT · 0123456789");
-    expect(screen.getByTestId("detail-source").props.children).toBe("QR · Vietcombank");
+    expect(screen.getByTestId("detail-source").props.children).toBe("Quét QR · Vietcombank");
     expect(screen.queryByTestId("detail-photo")).toBeNull();
   });
 
@@ -250,9 +257,10 @@ describe("Chi tiết giao dịch screen", () => {
     it("AC1: shows group badge, payer and every share", async () => {
       const { t, me, an, binh } = await groupExpense();
       await open(t.id);
-      expect((await screen.findByTestId("detail-group-badge")).props.children).toBe("Nhóm: Đà Lạt");
+      expect((await screen.findByTestId("detail-group-badge")).props.children).toBe("Đà Lạt");
       expect(screen.getByTestId("detail-payer").props.children).toBe("An");
       expect(screen.getByTestId("detail-split-mode").props.children).toBe("Chia đều · 3 người");
+      expect(screen.getByText("Chia tiền")).toBeTruthy();
       // 1.000.000 / 3: remainder goes to the first share (Tôi)
       expect(screen.getByTestId(`detail-share-${me}`).props.children).toBe("333.334đ");
       expect(screen.getByTestId(`detail-share-${an}`).props.children).toBe("333.333đ");

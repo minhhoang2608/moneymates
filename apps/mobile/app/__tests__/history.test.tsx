@@ -378,9 +378,9 @@ describe("Lịch sử screen", () => {
 
   it("AC5: empty db and no-match filters show empty states", async () => {
     await renderHistory();
-    expect(await screen.findByText("Chưa có giao dịch nào")).toBeTruthy();
+    expect(await screen.findByText("Chưa có khoản chi nào")).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId("history-search"), "zzz");
-    expect(await screen.findByText("Không có giao dịch phù hợp")).toBeTruthy();
+    expect(await screen.findByText("Không có khoản chi phù hợp")).toBeTruthy();
   });
 
   it("AC5: a group row shows the group name and the full amount; personal rows are hidden", async () => {

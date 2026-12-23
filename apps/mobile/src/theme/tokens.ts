@@ -20,6 +20,8 @@ export type ThemeColors = {
   onPrimary: string;
   /** Filled delete button, white text in both themes. */
   dangerFill: string;
+  /** Outline of the red delete button (TxnDetail board). */
+  dangerBorder: string;
   /** Blue "Sửa" swipe action, from the History boards. */
   editActionBg: string;
   editActionText: string;
@@ -42,6 +44,7 @@ export const lightColors: ThemeColors = {
   warningText: "#6B3D00",
   onPrimary: "#FFFFFF",
   dangerFill: "#B3261E",
+  dangerBorder: "#F1C4C0",
   editActionBg: "#DDEBFF",
   editActionText: "#1874C7",
 };
@@ -63,6 +66,7 @@ export const darkColors: ThemeColors = {
   warningText: "#FFDF9A",
   onPrimary: "#FFFFFF",
   dangerFill: "#B3261E",
+  dangerBorder: "#47292A",
   editActionBg: "#1B3156",
   editActionText: "#8FC4FF",
 };

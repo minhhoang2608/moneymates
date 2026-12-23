@@ -115,7 +115,7 @@ describe("ReceiptShareHandler", () => {
     expect(screen.getByTestId("receipt-message")).toHaveTextContent("PHO HOA BAN 12");
     await waitFor(() => expect(screen.getByTestId("receipt-no-match")).toHaveTextContent(/Ăn uống\.$/));
     expect(
-      screen.getByText("Không khớp giao dịch nào đang chờ. Ghi thành giao dịch mới, danh mục tự chọn: ", {
+      screen.getByText("Không khớp khoản chi nào đang chờ. Ghi thành khoản chi mới, danh mục tự chọn: ", {
         exact: false,
       }),
     ).toBeTruthy();

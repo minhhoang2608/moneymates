@@ -197,7 +197,7 @@ describe("Tổng quan screen", () => {
 
   it("AC5: empty database shows zero, empty state and no banner", async () => {
     await renderOverview();
-    expect(await screen.findByText("Chưa có giao dịch nào")).toBeTruthy();
+    expect(await screen.findByText("Chưa có khoản chi nào")).toBeTruthy();
     expect(text("overview-expense")).toBe("0đ");
     expect(screen.queryByTestId("overview-banner")).toBeNull();
   });

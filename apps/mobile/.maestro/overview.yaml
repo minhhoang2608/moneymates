@@ -23,10 +23,10 @@ appId: com.moneymates.app
 # Top danh mục is always shown (#499), so the empty recent list can be below the fold
 # on the 320 dp emulator (#506).
 - scrollUntilVisible:
-    element: "Chưa có giao dịch nào"
+    element: "Chưa có khoản chi nào"
     direction: DOWN
     timeout: 10000
-- assertVisible: "Chưa có giao dịch nào"
+- assertVisible: "Chưa có khoản chi nào"
 - assertNotVisible:
     id: "overview-banner"
 - runFlow: subflows/create-group.yaml
