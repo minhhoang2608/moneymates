@@ -1,5 +1,6 @@
-# App thanh toán: search and clear, then turn an app on or off. Searching comes first: scrolling back up
-# through the whole list to the search field took too long on the 320 dp emulator (#680).
+# App thanh toán: search, turn an app on from the search result, then clear the search. VNPay is the last row
+# of a very long list, so scrolling to it never finishes on the small emulator (#680, #746). In search mode its
+# row is the only result, right under the search field.
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -20,22 +21,19 @@ appId: com.moneymates.app
 - tapOn:
     id: "payment-apps-search"
 - inputText: "vnp"
+- hideKeyboard
 - assertVisible:
     id: "payment-app-row-vnpay"
 - assertNotVisible:
     id: "payment-apps-enabled-heading"
-- eraseText: 3
-- assertVisible:
-    id: "payment-apps-enabled-heading"
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: "payment-app-switch-vnpay"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
 - tapOn:
     id: "payment-app-switch-vnpay"
+- tapOn:
+    id: "payment-apps-search"
+- eraseText: 3
+- hideKeyboard
+- assertVisible:
+    id: "payment-apps-enabled-heading"
 - tapOn:
     id: "payment-apps-back"
 - assertVisible:
