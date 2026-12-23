@@ -62,6 +62,12 @@ export type NewGroupExpense = {
   bill?: ExpenseBillInput | null;
 };
 
+/** Narrows the spending of a group. `date` is a Vietnam-local day `YYYY-MM-DD`. */
+export type GroupSpentFilter = { categoryId?: string; payerMemberId?: string; date?: string };
+export type GroupSpentKey = "category" | "payer" | "day";
+/** `key` is a category id, a member id or a Vietnam-local day. `total` is integer VND. */
+export type GroupSpentPart = { key: string; total: number; count: number };
+
 export type GroupExpensePatch = Partial<Omit<NewGroupExpense, "groupId">>;
 
 const OTHER_CATEGORY = DEFAULT_CATEGORIES.find((c) => c.name === "Khác" && c.type === "expense")!.id;
@@ -210,6 +216,22 @@ export function createGroupExpenseRepository(db: AnyDb) {
     const { from, to } = monthBounds(month);
     return mySharesInRange(from, to);
   }
+
+  /** Live expenses of one group, narrowed down. Served by `transactions_group_id_deleted_at_idx`. */
+  function spentWhere(groupId: string, { categoryId, payerMemberId, date }: GroupSpentFilter) {
+    const day = date ? dayBounds(date) : null;
+    return and(
+      eq(transactions.group_id, groupId),
+      liveTxn,
+      eq(transactions.type, "expense"),
+      categoryId ? eq(transactions.category_id, categoryId) : undefined,
+      payerMemberId ? eq(transactions.paid_by_member_id, payerMemberId) : undefined,
+      day ? gte(transactions.occurred_at, day.from) : undefined,
+      day ? lt(transactions.occurred_at, day.to) : undefined,
+    );
+  }
+  const spentTotal = sql<number>`coalesce(sum(${transactions.amount}), 0)`;
+  const spentCount = sql<number>`count(*)`;
 
   /** Where-clause shared by the Home aggregates: my live share of live group expenses in [from, to). */
   const myShareWhere = (from: string, to: string) =>
@@ -403,6 +425,55 @@ export function createGroupExpenseRepository(db: AnyDb) {
         .from(transactions)
         .where(and(eq(transactions.group_id, groupId), liveTxn, eq(transactions.type, "expense")));
       return Number(rows[0]?.total ?? 0);
+    },
+
+    /** What a group spent (whole amounts, not my share) and the number of expenses. */
+    async spentInGroup(groupId: string, filter: GroupSpentFilter = {}): Promise<{ total: number; count: number }> {
+      const [row] = await db
+        .select({ total: spentTotal, count: spentCount })
+        .from(transactions)
+        .where(spentWhere(groupId, filter));
+      return { total: Number(row.total), count: Number(row.count) };
+    },
+
+    /** The same spending per category, payer or day in one query: days newest first, the others largest first. */
+    async spentInGroupBy(groupId: string, by: GroupSpentKey, filter: GroupSpentFilter = {}): Promise<GroupSpentPart[]> {
+      const key = {
+        category: sql<string>`${transactions.category_id}`,
+        payer: sql<string>`${transactions.paid_by_member_id}`,
+        day: sql<string>`strftime('%Y-%m-%d', ${transactions.occurred_at}, '+7 hours')`,
+      }[by];
+      const rows = await db
+        .select({ key, total: spentTotal, count: spentCount })
+        .from(transactions)
+        .where(spentWhere(groupId, filter))
+        .groupBy(key)
+        .orderBy(desc(by === "day" ? key : spentTotal), key);
+      return rows.map((r) => ({ key: r.key, total: Number(r.total), count: Number(r.count) }));
+    },
+
+    /** The first expenses of the same spending, largest or newest first. */
+    async listSpentInGroup(
+      groupId: string,
+      { order, limit, ...filter }: GroupSpentFilter & { order: "largest" | "newest"; limit: number },
+    ) {
+      return db
+        .select({
+          id: transactions.id,
+          note: transactions.note,
+          amount: transactions.amount,
+          category_id: transactions.category_id,
+          occurred_at: transactions.occurred_at,
+        })
+        .from(transactions)
+        .where(spentWhere(groupId, filter))
+        .orderBy(
+          ...(order === "largest" ? [desc(transactions.amount)] : []),
+          desc(transactions.occurred_at),
+          desc(transactions.created_at),
+          desc(transactions.id),
+        )
+        .limit(limit);
     },
 
     /** Live expenses of a group, newest first, with the number of live shares. */

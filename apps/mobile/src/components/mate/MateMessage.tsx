@@ -9,6 +9,7 @@ import { fontFamily, fontSize } from "@/theme";
 import { brand } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
+import { MateAnswerCard } from "./MateAnswerCard";
 import { MateExpenseCard } from "./MateExpenseCard";
 import { MateRobot } from "./MateRobot";
 
@@ -20,9 +21,11 @@ type Props = {
   reduceMotion: boolean;
   /** "Chưa đúng? Sửa lại" on an expense card. */
   onFix?: (txnId: string) => void;
+  /** "Mở Tổng kết" on an answer card. */
+  onOpenSummary?: (groupId: string) => void;
 };
 
-export function MateMessage({ message, reduceMotion, onFix }: Props) {
+export function MateMessage({ message, reduceMotion, onFix, onOpenSummary }: Props) {
   const { colors, pastels } = useTheme();
   const mine = message.kind === "user";
   const enter = useSharedValue(reduceMotion || mine ? 1 : 0);
@@ -67,6 +70,8 @@ export function MateMessage({ message, reduceMotion, onFix }: Props) {
       <View style={styles.content}>
         {message.card ? (
           <MateExpenseCard card={message.card} onFix={(id) => onFix?.(id)} />
+        ) : message.answer ? (
+          <MateAnswerCard answer={message.answer} onOpenSummary={(id) => onOpenSummary?.(id)} />
         ) : (
           <View
             testID={message.kind === "error" ? "mate-msg-error" : "mate-msg-mate"}

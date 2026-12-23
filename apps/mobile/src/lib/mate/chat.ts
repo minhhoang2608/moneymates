@@ -22,11 +22,22 @@ export type MateCard = {
   date: string;
 };
 
-/** One reply of Mate: fixed text, a notice pill or an expense card, with optional buttons. */
+/** The answer to a spending question: fixed labels and integer VND computed on the device. */
+export type MateAnswer = {
+  title: string;
+  /** Null when a sum says nothing, as for the recent expenses. */
+  total: number | null;
+  rows: { label: string; amount: number }[];
+  /** Opens Tổng kết of the group the numbers belong to. */
+  summary?: { groupId: string; label: string };
+};
+
+/** One reply of Mate: fixed text, a notice pill, an expense card or an answer card, with optional buttons. */
 export type MateReply = {
   text: string;
   notice?: boolean;
   card?: MateCard;
+  answer?: MateAnswer;
   actions?: MateAction[];
   /** The buttons are only ideas for what to say next: they go away with the user's next message. */
   suggests?: boolean;

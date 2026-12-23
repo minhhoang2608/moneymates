@@ -37,6 +37,8 @@ export type {
   NewGroupExpense,
   GroupExpensePatch,
   GroupExpenseListRow,
+  GroupSpentFilter,
+  GroupSpentPart,
   ShareInput,
   ExpenseShareRow,
 } from "./groupExpenseRepository";

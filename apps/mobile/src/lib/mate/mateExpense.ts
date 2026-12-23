@@ -11,14 +11,19 @@ import { loadMateCard } from "./mateCard";
 import {
   parseAmountAnswer,
   parseMateExpense,
+  type MateCtx,
   type MateDraft,
   type MateHints,
   type PayerQuestion,
 } from "./parseExpense";
+import { parseMateQuery, queryOfType, type MateQuery } from "./parseQuery";
+import { answerMateQuery } from "./queries";
 import {
   ADD_EXPENSE_ACTION,
+  CREATE_GROUP_ACTION,
   MANUAL_ACTION,
   OFFLINE_REPLY,
+  OTHER_GROUP_LABEL,
   REFUSE_QUESTIONS,
   REFUSE_REPLY,
   RETRY_ACTION,
@@ -26,7 +31,7 @@ import {
 } from "./replies";
 
 export type MateExpenseDeps = {
-  repos: Pick<Repositories, "transactions" | "groups" | "groupExpenses" | "categories">;
+  repos: Pick<Repositories, "transactions" | "groups" | "groupExpenses" | "categories" | "settlements">;
   now: () => Date;
   isOnline: () => boolean;
   askAi: (body: MateAiRequest) => Promise<MateAiAnswer>;
@@ -54,7 +59,7 @@ type Draft = Omit<MateDraft, "groupSwitched">;
 
 const withoutPrefix = (sentence: string) => splitGroupPrefix(sentence)?.rest ?? sentence;
 
-/** Adds expenses from sentences: on-device rules first, the AI only when they fail, then a card. */
+/** Answers spending questions and adds expenses: on-device rules first, the AI only when they fail, then a card. */
 export function createMateExpense(d: MateExpenseDeps): MateExpense {
   const { repos } = d;
   /** The sentence that still needs an amount. Only the very next message can answer it. */
@@ -160,10 +165,11 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
     };
   }
 
-  async function askAi(hints: MateHints, group: MateGroup): Promise<MateReply[]> {
+  /** `question` is set when the rules saw a spending question: then nothing is ever saved. */
+  async function askAi(hints: MateHints, group: MateGroup, question: boolean, ctx: MateCtx): Promise<MateReply[]> {
     if (!hints.sentence) return [{ text: vi.mate.error }];
     if (!d.isOnline()) return [needsNetwork(hints)];
-    const categories = await repos.categories.listByKind("expense");
+    const { categories } = ctx;
     let answer: MateAiAnswer;
     try {
       answer = await d.askAi({
@@ -175,18 +181,76 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
       return [needsNetwork(hints)];
     }
     if (answer.intent === "refuse" || !fitsSentence(answer, hints.sentence)) return [refusal()];
-    // Spending questions are answered by their own ticket (#562).
-    if (answer.intent === "query") return [{ text: vi.mate.error }];
+    if (answer.intent === "query") {
+      return [await reply(queryOfType(answer.type, hints.sentence, group, ctx), group, ctx, true)];
+    }
+    if (question) return [{ text: vi.mate.error }];
     const { payerId, ...draft } = draftFromAi(answer.expense, hints, group, categories, d.now());
     if (payerId) return save({ ...draft, payerId }, group);
     return hints.payerQuestion ? askPayer(draft, group, hints.payerQuestion) : [{ text: vi.mate.error }];
   }
 
+  const reply = (query: MateQuery, group: MateGroup, { categories, now }: MateCtx, nameGroup: boolean) =>
+    answerMateQuery(repos, query, { group, categories, now, nameGroup });
+
+  /** Answers a spending question, or returns null when the sentence is not one. */
+  async function runQuestion(sentence: string, ctx: MateCtx): Promise<MateReply[] | null> {
+    const q = parseMateQuery(sentence, ctx);
+    if (!q) return null;
+    switch (q.kind) {
+      case "answer":
+        return [await reply(q.query, q.group, ctx, q.group.id !== (await d.currentGroupId()))];
+      case "needs_ai": {
+        const hints = { groupId: q.group.id, sentence: q.sentence, name: "", date: null };
+        return askAi({ ...hints, payerId: null, payerQuestion: null }, q.group, true, ctx);
+      }
+      case "ask_group":
+        return [
+          {
+            text: vi.mate.query.whichGroup,
+            actions: q.options.map((g) => ({ label: g.name, echo: true, run: () => runIn(q.sentence, g.id) })),
+          },
+        ];
+      case "unknown_group":
+        return [
+          {
+            text: vi.mate.query.unknownGroup(q.mentioned),
+            actions: [
+              {
+                label: OTHER_GROUP_LABEL,
+                run: async () => {
+                  const id = await d.pickGroup(q.sentence);
+                  return id ? runIn(q.sentence, id) : null;
+                },
+              },
+            ],
+          },
+        ];
+      case "no_group":
+        return [
+          {
+            text: vi.mate.query.noGroup,
+            actions: [
+              {
+                label: CREATE_GROUP_ACTION,
+                run: async () => {
+                  d.createGroup("", "");
+                  return null;
+                },
+              },
+            ],
+          },
+        ];
+    }
+  }
+
   async function run(sentence: string, inGroupId?: string): Promise<MateReply[]> {
     const [all, categories] = await Promise.all([loadGroups(), repos.categories.listByKind("expense")]);
     const groups = inGroupId ? all.filter((g) => g.id === inGroupId) : all;
-    const currentGroupId = inGroupId ?? (await d.currentGroupId());
-    const r = parseMateExpense(sentence, { groups, currentGroupId, categories, now: d.now() });
+    const ctx = { groups, currentGroupId: inGroupId ?? (await d.currentGroupId()), categories, now: d.now() };
+    const answer = await runQuestion(sentence, ctx);
+    if (answer) return answer;
+    const r = parseMateExpense(sentence, ctx);
     const groupOf = (id: string) => groups.find((g) => g.id === id) as MateGroup;
     const rest = withoutPrefix(sentence);
 
@@ -246,7 +310,7 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
       case "ready":
         return save(r.draft, groupOf(r.draft.groupId));
       case "needs_ai":
-        return askAi(r.hints, groupOf(r.hints.groupId));
+        return askAi(r.hints, groupOf(r.hints.groupId), false, ctx);
     }
   }
 

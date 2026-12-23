@@ -1,4 +1,4 @@
-import { usePathname, useRouter } from "expo-router";
+import { useGlobalSearchParams, usePathname, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -18,6 +18,7 @@ import { MatePopup } from "./MatePopup";
 
 const EDIT_ROUTE = "/transaction/new";
 const GROUP_ROUTE = "/group/edit";
+const SUMMARY_ROUTE = "/group/summary";
 
 /** A page opened from the chat. Mate comes back when the user leaves it. */
 type Trip = { route: string; arrived: boolean; sentence?: string; knownGroups?: Set<string> };
@@ -48,6 +49,7 @@ export function MateHost() {
 function MateChat() {
   const router = useRouter();
   const pathname = usePathname();
+  const { id: pageId } = useGlobalSearchParams<{ id?: string }>();
   const repos = useRepositories();
   const online = useIsOnline();
   const target = useTargetDefault();
@@ -127,6 +129,13 @@ function MateChat() {
     });
   }, [pathname, repos]);
 
+  /** Tổng kết is where the user goes on from here, so Mate does not come back by itself. */
+  const openSummary = (groupId: string) => {
+    useMate.getState().closePopup();
+    if (pathname === SUMMARY_ROUTE && pageId === groupId) return;
+    router.push({ pathname: SUMMARY_ROUTE, params: { id: groupId } });
+  };
+
   const finishPicking = (groupId: string | null) => {
     picking?.done(groupId);
     setPicking(null);
@@ -143,6 +152,7 @@ function MateChat() {
 
   return (
     <MatePopup
+      onOpenSummary={openSummary}
       onFix={(txnId) => leaveFor({ route: EDIT_ROUTE, arrived: false }, { transactionId: txnId })}
       groupCardSlot={
         target.loaded ? (

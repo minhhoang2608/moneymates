@@ -1,6 +1,8 @@
 export { parseAmountAnswer, parseMateExpense } from "./parseExpense";
 export type { MateCategory, MateCtx, MateDraft, MateHints, MatePartial, MateResult } from "./parseExpense";
 export { parseDayWords, toLocalDate } from "./dayWords";
+export { dayLabel } from "./dayLabel";
+export { parseMateQuery } from "./parseQuery";
 export { shortGroupName, splitGroupPrefix, matchGroupsByName, findBareMentions } from "./groupDetect";
 export type { MateGroup, MateMember } from "./groupDetect";
 export * from "./replies";
@@ -8,4 +10,4 @@ export { isOutOfScope } from "./guard";
 export { createMateExpense } from "./mateExpense";
 export type { MateExpense, MateExpenseDeps } from "./mateExpense";
 export { loadMateCard } from "./mateCard";
-export type { MateAction, MateCard, MateReply } from "./chat";
+export type { MateAction, MateAnswer, MateCard, MateReply } from "./chat";

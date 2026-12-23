@@ -8,6 +8,7 @@ import {
   createCategoryRepository,
   createGroupExpenseRepository,
   createGroupRepository,
+  createSettlementRepository,
   createTransactionRepository,
 } from "@/db/repositories";
 import * as schema from "@/db/schema";
@@ -142,6 +143,7 @@ async function world({ withGroup = true } = {}) {
     groups: createGroupRepository(db),
     groupExpenses: createGroupExpenseRepository(db),
     categories: createCategoryRepository(db),
+    settlements: createSettlementRepository(db),
   };
   let selected: string | null = null;
   const calls = { createGroup: jest.fn(), openManual: jest.fn(), onSaved: jest.fn(), selectGroup: jest.fn() };
@@ -285,12 +287,11 @@ describe("AC2: an AI answer outside the contract is a refusal and its text is ne
 describe("AC4: group spending is not refused", () => {
   it.each(ALLOWED)("%s", (text) => expect(isOutOfScope(text)).toBe(false));
 
-  it("phở 50k is saved, and Ai còn nợ mình? goes on to the question handling", async () => {
+  it("phở 50k is saved, and Ai còn nợ mình? is answered on the device", async () => {
     const w = await world();
     expect((await w.mate.submit("phở 50k"))[0].card).toMatchObject({ name: "phở", amount: 50_000 });
-    post.mockResolvedValue(answers.query);
-    const replies = await w.mate.submit("Ai còn nợ mình?");
-    expect(replies.map((r) => r.text)).not.toContain(REFUSE);
+    expect((await w.mate.submit("Ai còn nợ mình?"))[0].answer).toMatchObject({ title: "Còn thiếu bạn · 3 người" });
+    expect(post).not.toHaveBeenCalled();
   });
 });
 
@@ -302,13 +303,16 @@ describe("the buttons under the refusal", () => {
     expect(w.calls.openManual).toHaveBeenCalledWith("", w.groupId);
   });
 
-  it("a question runs like a typed one", async () => {
+  it("the two questions show the answer card, like typed ones", async () => {
     const w = await world();
+    await w.mate.submit("lẩu 800k");
     const [reply] = await w.mate.submit("Viết cho mình một bài thơ");
-    post.mockResolvedValue(answers.query);
-    const typed = await w.mate.submit("Nhóm đã chi bao nhiêu?");
-    const pressed = await press(reply, "Nhóm đã chi bao nhiêu?");
-    expect(pressed!.map((r) => r.text)).toEqual(typed.map((r) => r.text));
-    expect(pressed![0].text).not.toBe(REFUSE);
+    const [total] = (await press(reply, "Nhóm đã chi bao nhiêu?"))!;
+    expect(total.answer).toMatchObject({ title: "Cả nhóm đã chi · 1 khoản", total: 800_000 });
+    expect([total]).toEqual(await w.mate.submit("Nhóm đã chi bao nhiêu?"));
+    const [owed] = (await press(reply, "Ai đang thiếu tiền mình?"))!;
+    expect(owed.answer).toMatchObject({ title: "Còn thiếu bạn · 3 người", total: 600_000 });
+    expect([owed]).toEqual(await w.mate.submit("Ai đang thiếu tiền mình?"));
+    expect(post).not.toHaveBeenCalled();
   });
 });
