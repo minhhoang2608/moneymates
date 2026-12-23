@@ -1,8 +1,7 @@
 # Group summary: create group with An and Bình -> add 900.000 expense -> Tổng kết -> mark An paid.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
+- runFlow: subflows/launch-fresh.yaml
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:

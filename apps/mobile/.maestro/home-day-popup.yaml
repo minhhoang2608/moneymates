@@ -1,8 +1,7 @@
 # Home day popup: group expense today -> tap the day -> popup lists it -> open in Lịch sử; empty day shows the empty state.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
+- runFlow: subflows/launch-fresh.yaml
 - runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-tab-groups"

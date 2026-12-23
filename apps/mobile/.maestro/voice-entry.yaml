@@ -2,13 +2,15 @@
 # The fixture sentence is "ăn phở 50 nghìn" (e2e/fixtures/voice.json); no microphone and no network.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 30000
+- runFlow: subflows/launch-fresh.yaml
 - runFlow: subflows/create-group.yaml
+# The buttons are below the calendar on the 320 dp emulator; centred, they are clear of the bottom bar (#680).
+- scrollUntilVisible:
+    element:
+      id: "overview-entry-voice"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn:
     id: "overview-entry-voice"
 - tapOn:
@@ -18,6 +20,11 @@ appId: com.moneymates.app
     id: "voice-use-result"
 - assertVisible:
     id: "amount-input"
+- scrollUntilVisible:
+    element:
+      id: "payer-picker"
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: "payer-picker"
 - tapOn:

@@ -1,13 +1,15 @@
 # Bill -> form flow (E2E mode, fake image source + fixture AI): create a group, scan a bill, fill the form, save into the group.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 30000
+- runFlow: subflows/launch-fresh.yaml
 - runFlow: subflows/create-group.yaml
+# The buttons are below the calendar on the 320 dp emulator; centred, they are clear of the bottom bar (#680).
+- scrollUntilVisible:
+    element:
+      id: "overview-entry-bill"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn:
     id: "overview-entry-bill"
 - tapOn:
@@ -30,6 +32,11 @@ appId: com.moneymates.app
 - assertVisible:
     id: "photo-thumbnail"
 - assertVisible: "Bánh căn Nhà Chung"
+- scrollUntilVisible:
+    element:
+      id: "payer-picker"
+    direction: UP
+    timeout: 20000
 - assertVisible:
     id: "payer-picker"
 - tapOn:

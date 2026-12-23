@@ -1,12 +1,7 @@
 # Thêm chi tiêu sheet, Voice tab: + -> Nhập tay -> Voice -> fixture sentence -> stop -> review -> Gửi -> Mate card -> close Mate -> group total.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 30000
+- runFlow: subflows/launch-fresh.yaml
 - runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-bar-plus"

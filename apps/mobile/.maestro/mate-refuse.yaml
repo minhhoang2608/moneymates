@@ -1,4 +1,5 @@
 # Mate refuses what is out of scope with one fixed reply, saves nothing, and still adds the next expense.
+# Enter sends and closes the keyboard: with it open, the 320 dp emulator has no room for a whole card (#680).
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -8,16 +9,14 @@ appId: com.moneymates.app
 - tapOn:
     id: "mate-input"
 - inputText: "Số tài khoản của An là gì?"
-- tapOn:
-    id: "mate-send"
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Mình chỉ giúp về chi tiêu nhóm, nên không trả lời câu này được."
     timeout: 10000
 - tapOn:
     id: "mate-input"
 - inputText: "Viết cho mình một bài thơ"
-- tapOn:
-    id: "mate-send"
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Viết cho mình một bài thơ"
     timeout: 10000
@@ -30,8 +29,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "mate-input"
 - inputText: "phở 50k"
-- tapOn:
-    id: "mate-send"
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Đã thêm vào Đà Lạt"
     timeout: 10000

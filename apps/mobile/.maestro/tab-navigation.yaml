@@ -1,7 +1,6 @@
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
+- runFlow: subflows/launch-fresh.yaml
 - assertVisible:
     id: "screen-overview"
 - tapOn:

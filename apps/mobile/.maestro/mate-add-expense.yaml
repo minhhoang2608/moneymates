@@ -1,4 +1,5 @@
 # Mate adds expenses: "An trả lẩu 800k" -> card -> Sửa lại -> form with Xoá -> back; "Cà phê Tùng" -> asks the amount; Dũng -> Thêm Dũng; a sentence for the AI gets the E2E answer.
+# Enter sends and closes the keyboard: with it open, the 320 dp emulator has no room for a whole card (#680).
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -11,8 +12,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "mate-input"
 - inputText: "An trả lẩu 800k"
-- tapOn:
-    id: "mate-send"
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Đã thêm vào Đà Lạt"
     timeout: 10000
@@ -33,24 +33,21 @@ appId: com.moneymates.app
 - tapOn:
     id: "mate-input"
 - inputText: "Cà phê Tùng"
-- tapOn:
-    id: "mate-send"
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Cà phê Tùng hết bao nhiêu vậy bạn?"
     timeout: 10000
 - tapOn:
     id: "mate-input"
 - inputText: "200k"
-- tapOn:
-    id: "mate-send"
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "200.000đ"
     timeout: 10000
 - tapOn:
     id: "mate-input"
 - inputText: "Dũng trả vé tham quan 160k"
-- tapOn:
-    id: "mate-send"
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Thêm Dũng"
     timeout: 10000
@@ -61,8 +58,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "mate-input"
 - inputText: "ăn tối 200k 300k"
-- tapOn:
-    id: "mate-send"
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "300.000đ"
     timeout: 10000

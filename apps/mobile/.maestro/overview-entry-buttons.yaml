@@ -1,12 +1,14 @@
 # Home has Nhập tay / Voice / Chụp bill buttons that open the same screens as the "+" menu.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 30000
+- runFlow: subflows/launch-fresh.yaml
+# The buttons are below the calendar on the 320 dp emulator; centred, they are clear of the bottom bar (#680).
+- scrollUntilVisible:
+    element:
+      id: "overview-entry-manual"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - assertVisible:
     id: "overview-entry-manual"
 - assertVisible:

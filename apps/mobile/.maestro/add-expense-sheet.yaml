@@ -1,12 +1,7 @@
 # Thêm chi tiêu sheet: + -> Nhập tay -> pad 200 -> suggestion -> name -> switch Voice and back -> Đổi cách chia -> Lưu, thêm tiếp -> Lưu chi tiêu.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 30000
+- runFlow: subflows/launch-fresh.yaml
 - runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-bar-plus"
@@ -43,6 +38,11 @@ appId: com.moneymates.app
 - assertVisible:
     id: "note-input"
     text: "Ăn tối"
+- scrollUntilVisible:
+    element:
+      id: "split-row"
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: "split-row"
 - assertVisible:
@@ -61,6 +61,12 @@ appId: com.moneymates.app
 - assertVisible:
     id: "group-card-name"
     text: "Đà Lạt"
+# The form is still scrolled down from "Đổi cách chia".
+- scrollUntilVisible:
+    element:
+      id: "amount-preview"
+    direction: UP
+    timeout: 20000
 - assertVisible:
     id: "amount-preview"
     text: "0đ"

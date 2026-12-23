@@ -1,7 +1,6 @@
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
+- runFlow: subflows/launch-fresh.yaml
 - tapOn:
     id: "bottom-tab-profile"
 - tapOn:
