@@ -4,7 +4,7 @@ import { GroupError } from "../../lib/group/types";
 import {
   computeBalances,
   settlementList,
-  type GroupExpense,
+  type GroupState,
   type SettleMember,
   type SettlementItem,
   type SettlementPayment,
@@ -48,12 +48,18 @@ export function createSettlementRepository(db: AnyDb) {
     return [...rows].sort((a, b) => Number(b.is_me) - Number(a.is_me));
   }
 
-  async function summary(groupId: string): Promise<GroupSettlementSummary> {
+  /** Live members, expenses (with ids) and payments of a group, ready for the pure settlement logic. */
+  async function getGroupState(groupId: string): Promise<GroupState> {
     await requireGroup(groupId);
-    const members = await orderedMembers(groupId);
-    const me = members.find((m) => m.is_me);
-    const settleMembers: SettleMember[] = members.map((m) => ({ id: m.id, name: "", isMe: m.is_me }));
-
+    const memberRows = await db
+      .select({ id: groupMembers.id, name: groupMembers.name, is_me: groupMembers.is_me })
+      .from(groupMembers)
+      .where(and(eq(groupMembers.group_id, groupId), isNull(groupMembers.deleted_at)))
+      .orderBy(sql`rowid`);
+    const members: SettleMember[] = [...memberRows]
+      .sort((a, b) => Number(b.is_me) - Number(a.is_me))
+      .map((m) => ({ id: m.id, name: m.name, isMe: m.is_me }));
+    const me = members.find((m) => m.isMe);
     const txns = await db
       .select({ id: transactions.id, amount: transactions.amount, paidBy: transactions.paid_by_member_id })
       .from(transactions)
@@ -84,9 +90,14 @@ export function createSettlementRepository(db: AnyDb) {
       rec[s.member_id] = (rec[s.member_id] ?? 0) + Number(s.amount);
       sharesOf.set(s.transaction_id, rec);
     }
-    const expenses: GroupExpense[] = txns
+    const expenses: GroupState["expenses"] = txns
       .filter((t) => t.paidBy)
-      .map((t) => ({ paidBy: t.paidBy as string, amount: Number(t.amount), shares: sharesOf.get(t.id) ?? {} }));
+      .map((t) => ({
+        id: t.id,
+        paidBy: t.paidBy as string,
+        amount: Number(t.amount),
+        shares: sharesOf.get(t.id) ?? {},
+      }));
 
     const paymentRows = await db
       .select()
@@ -100,8 +111,15 @@ export function createSettlementRepository(db: AnyDb) {
         )
       : [];
 
+    return { members, expenses, payments };
+  }
+
+  async function summary(groupId: string): Promise<GroupSettlementSummary> {
+    const { members, expenses, payments } = await getGroupState(groupId);
+    const me = members.find((m) => m.isMe);
+    const settleMembers = members;
     const balances = computeBalances({ members: settleMembers, expenses, payments });
-    const isMe = new Map(members.map((m) => [m.id, m.is_me]));
+    const isMe = new Map(members.map((m) => [m.id, m.isMe ?? false]));
     return {
       rows: balances.map((b) => ({ ...b, isMe: isMe.get(b.memberId) ?? false })),
       items: me ? settlementList(settleMembers, balances) : [],
@@ -110,6 +128,7 @@ export function createSettlementRepository(db: AnyDb) {
 
   return {
     getGroupSummary: summary,
+    getGroupState,
 
     /** "Còn được nhận": sum of "m trả Tôi" amounts across all live groups (integer VND, not month-scoped). */
     async totalReceivable(): Promise<number> {
