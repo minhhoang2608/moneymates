@@ -117,7 +117,7 @@ const makeStyles = ({ colors }: Theme) =>
     iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
     back: { fontSize: 30, color: colors.text },
     title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-    body: { paddingHorizontal: layout.screenPadding, gap: 10, paddingBottom: 32 },
+    body: { paddingHorizontal: layout.screenPadding, gap: 10, paddingBottom: layout.bottomBarClearance },
     intro: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, lineHeight: 19, color: colors.textMuted },
     search: {
       height: 44,

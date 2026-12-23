@@ -25,10 +25,13 @@ export const useMateLayout = create<State>((set, get) => ({
  * For pages with a fixed footer. Returns an `onLayout` handler for the footer. The page owns the offset only while
  * it is focused: it is applied on focus (re-applying the stored height) and reset on blur, because expo-router
  * stacks keep the screen below mounted.
+ *
+ * Pass `shown: false` while a page that only sometimes has a footer renders without it, so Mate drops back down.
  */
-export function useMateFooter(): (e: LayoutChangeEvent) => void {
+export function useMateFooter(shown = true): (e: LayoutChangeEvent) => void {
   const owner = useRef(Symbol("mate-footer")).current;
-  const [height, setHeight] = useState(0);
+  const [measured, setMeasured] = useState(0);
+  const height = shown ? measured : 0;
   useFocusEffect(
     useCallback(() => {
       useMateLayout.getState().claim(owner, height);
@@ -37,5 +40,5 @@ export function useMateFooter(): (e: LayoutChangeEvent) => void {
       };
     }, [owner, height]),
   );
-  return useCallback((e: LayoutChangeEvent) => setHeight(e.nativeEvent.layout.height), []);
+  return useCallback((e: LayoutChangeEvent) => setMeasured(e.nativeEvent.layout.height), []);
 }

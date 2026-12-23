@@ -205,7 +205,7 @@ const makeStyles = ({ colors }: Theme) =>
       justifyContent: "center",
     },
     chipText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
-    scroll: { paddingHorizontal: layout.screenPadding, paddingBottom: 24, gap: 14 },
+    scroll: { paddingHorizontal: layout.screenPadding, paddingBottom: layout.bottomBarClearance, gap: 14 },
     card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 14 },
     cardTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
     donutRow: { gap: 16, alignItems: "center" },

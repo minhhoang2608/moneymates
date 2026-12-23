@@ -13,6 +13,7 @@ import { formatDetailDateTime, qrDetails } from "@/lib/transaction/detail";
 import { buildGroupSplitView, type GroupSplitView } from "@/lib/transaction/groupDetail";
 import { signedAmountLabel } from "@/lib/transaction/form";
 import { useExpenseChanges } from "@/stores/expenseChanges";
+import { useMateFooter } from "@/stores/mateLayout";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -40,6 +41,7 @@ export default function TransactionDetailScreen() {
   const { transactions, categories, groups, groupExpenses } = useRepositories();
   const [data, setData] = useState<Loaded>(null);
   const version = useExpenseChanges((s) => s.version); // reload after Hoàn tác of a delete made in the edit sheet
+  const onFooterLayout = useMateFooter();
 
   useFocusEffect(
     useCallback(() => {
@@ -183,7 +185,7 @@ export default function TransactionDetailScreen() {
               </View>
             ) : null}
           </ScrollView>
-          <View style={styles.footer}>
+          <View style={styles.footer} onLayout={onFooterLayout}>
             <PressableScale
               testID="detail-delete"
               accessibilityRole="button"
@@ -209,7 +211,7 @@ const makeStyles = ({ colors }: Theme) =>
     headerTitle: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
     edit: { paddingHorizontal: 12, height: 44, justifyContent: "center" },
     editText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
-    content: { paddingHorizontal: layout.screenPadding, paddingBottom: 120, gap: 14 },
+    content: { paddingHorizontal: layout.screenPadding, paddingBottom: 120 + layout.mateClearance, gap: 14 },
     hero: { alignItems: "center", gap: 6, paddingVertical: 8 },
     groupBadge: {
       paddingHorizontal: 12,
@@ -253,7 +255,18 @@ const makeStyles = ({ colors }: Theme) =>
       fontSize: fontSize.body,
       color: colors.textMuted,
     },
-    footer: { position: "absolute", left: 20, right: 20, bottom: 32 },
+    footer: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingHorizontal: layout.screenPadding,
+      paddingTop: 12,
+      paddingBottom: 28,
+    },
     delete: {
       height: 52,
       borderRadius: radii.button,
