@@ -191,16 +191,47 @@ export function createSettlementRepository(db: AnyDb) {
     getGroupSummary: summary,
     getGroupState,
 
-    /** "Còn được nhận": sum of "m trả Tôi" amounts across all live groups (integer VND, not month-scoped). */
+    /**
+     * "Còn được nhận": sum of "m trả Tôi" amounts across all live groups (integer VND, not month-scoped).
+     * One aggregated query with the same maths as `computeBalances` + `settlementList`: per member
+     * balance = paid - owed + payments made - payments received; a negative balance is owed to me.
+     */
     async totalReceivable(): Promise<number> {
-      const gs = await db.select({ id: groups.id }).from(groups).where(isNull(groups.deleted_at));
-      let total = 0;
-      for (const g of gs) {
-        const { rows, items } = await summary(g.id);
-        const meId = rows.find((r) => r.isMe)?.memberId;
-        for (const i of items) if (i.to === meId) total += i.remaining;
-      }
-      return total;
+      const rows = (await (db as any).all(sql`
+        WITH deltas(group_id, member_id, delta) AS (
+          SELECT t.group_id, t.paid_by_member_id, t.amount
+          FROM ${transactions} t
+          WHERE t.type = 'expense' AND t.deleted_at IS NULL AND t.group_id IS NOT NULL AND t.paid_by_member_id IS NOT NULL
+          UNION ALL
+          SELECT t.group_id, s.member_id, -s.amount
+          FROM ${expenseShares} s
+          JOIN ${transactions} t ON t.id = s.transaction_id
+          WHERE s.deleted_at IS NULL AND t.type = 'expense' AND t.deleted_at IS NULL
+            AND t.group_id IS NOT NULL AND t.paid_by_member_id IS NOT NULL
+          UNION ALL
+          SELECT p.group_id, p.member_id, CASE WHEN p.direction = 'pay_to_me' THEN p.amount ELSE -p.amount END
+          FROM ${settlementPayments} p
+          WHERE p.deleted_at IS NULL AND p.paid_at IS NOT NULL
+          UNION ALL
+          SELECT p.group_id, me.id, CASE WHEN p.direction = 'pay_to_me' THEN -p.amount ELSE p.amount END
+          FROM ${settlementPayments} p
+          JOIN ${groupMembers} me ON me.group_id = p.group_id AND me.is_me = 1 AND me.deleted_at IS NULL
+          WHERE p.deleted_at IS NULL AND p.paid_at IS NOT NULL
+        ),
+        balances AS (
+          SELECT group_id, member_id, SUM(delta) AS balance FROM deltas GROUP BY group_id, member_id
+        )
+        SELECT COALESCE(SUM(-b.balance), 0) AS total
+        FROM balances b
+        JOIN ${groups} g ON g.id = b.group_id AND g.deleted_at IS NULL
+        JOIN ${groupMembers} m ON m.id = b.member_id AND m.group_id = b.group_id AND m.deleted_at IS NULL AND m.is_me = 0
+        WHERE b.balance < 0
+          AND EXISTS (
+            SELECT 1 FROM ${groupMembers} me
+            WHERE me.group_id = b.group_id AND me.is_me = 1 AND me.deleted_at IS NULL
+          )
+      `)) as { total: number | null }[];
+      return Number(rows[0]?.total ?? 0);
     },
 
     /** Records that `memberId` paid me (balance < 0) or I paid them (balance > 0). Partial payments are allowed. */
