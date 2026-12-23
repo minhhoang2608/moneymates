@@ -131,7 +131,7 @@ export const vi = {
       },
       microphone: {
         label: "Micro & giọng nói",
-        description: "Nói “ăn phở 50 nghìn” để nhập nhanh. Nhận dạng trên máy.",
+        description: "Nói với Mate “An trả lẩu 800k” để ghi nhanh.",
       },
     },
   },
@@ -220,7 +220,7 @@ export const vi = {
       bankAccounts: "Tài khoản nhận tiền",
       categories: "Danh mục",
       settings: "Cài đặt",
-      onboarding: "Hướng dẫn lần đầu",
+      onboarding: "Xem lại hướng dẫn",
     },
   },
   settings: {

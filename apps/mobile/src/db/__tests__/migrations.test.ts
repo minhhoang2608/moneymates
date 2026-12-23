@@ -6,8 +6,12 @@ import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 
+import { onboardingRedirect } from "@/lib/onboarding/gate";
+
 import { newBaseRow } from "../columns";
+import { createProfileRepository } from "../repositories";
 import { appSetting } from "../schema";
+import type { AnyDb } from "../seed";
 
 const folder = path.join(__dirname, "..", "migrations");
 
@@ -318,6 +322,37 @@ describe("onboarding migration", () => {
       avatar_uri: "file:///a.jpg",
       onboarding_completed_at: null,
     });
+  });
+
+  it("a profile that finished onboarding in v1.0.1 stays completed after the v1.1 migrations", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mm-mig-"));
+    fs.cpSync(folder, dir, { recursive: true });
+    const jp = path.join(dir, "meta", "_journal.json");
+    const j = JSON.parse(fs.readFileSync(jp, "utf8"));
+    j.entries = j.entries.filter((e: { idx: number }) => e.idx <= 11);
+    fs.writeFileSync(jp, JSON.stringify(j));
+
+    const sqlite = new Database(":memory:");
+    migrate(drizzle(sqlite), { migrationsFolder: dir });
+    const done = "2026-11-20T03:00:00.000Z";
+    sqlite
+      .prepare(
+        "insert into profile (id, created_at, updated_at, display_name, onboarding_completed_at) values ('p1', ?, ?, 'Hoàng', ?)",
+      )
+      .run(done, done, done);
+
+    migrate(drizzle(sqlite), { migrationsFolder: folder });
+    const completedAt = await createProfileRepository(drizzle(sqlite) as unknown as AnyDb).getOnboardingCompletedAt();
+    expect(completedAt).toBe(done);
+    expect(
+      onboardingRedirect({
+        loading: false,
+        completed: completedAt != null,
+        e2e: false,
+        override: false,
+        pathname: "/",
+      }),
+    ).toBeNull();
   });
 
   it("v1.0.1 data survives migrations: counts and rows are identical after migrating again", () => {

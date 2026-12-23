@@ -1,4 +1,4 @@
-# Onboarding: 4 steps from a fresh install, relaunch stays on Home, then re-run from Hồ sơ.
+# Onboarding: 4 steps from a fresh install, relaunch stays on Home, then re-run from Hồ sơ and skip every step.
 # E2E builds skip onboarding by default; the launch URL override turns it on (read from the initial URL).
 appId: com.moneymates.app
 ---
@@ -63,6 +63,16 @@ appId: com.moneymates.app
     visible:
       id: "onboarding-permissions"
     timeout: 10000
+- assertVisible: "Bước 3/4"
+- assertVisible:
+    id: "perm-row-camera"
+- assertVisible:
+    id: "perm-row-photos"
+- assertVisible:
+    id: "perm-row-microphone"
+- assertVisible: "Nói với Mate “An trả lẩu 800k” để ghi nhanh."
+- assertNotVisible: "Thông báo ngân hàng"
+- takeScreenshot: OnbPermissions
 - tapOn:
     id: "perm-skip"
 # Step 4: receiving account
@@ -128,3 +138,28 @@ appId: com.moneymates.app
 - assertVisible:
     id: "onb-name-input"
     text: "Hoàng"
+# "Để sau" on every step ends on Home.
+- tapOn:
+    id: "onb-skip"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-apps"
+    timeout: 10000
+- tapOn:
+    id: "onb-skip"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-permissions"
+    timeout: 10000
+- tapOn:
+    id: "perm-skip"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-account"
+    timeout: 10000
+- tapOn:
+    id: "onb-skip"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 15000

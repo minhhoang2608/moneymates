@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Platform } from "react-native";
+import { AppState, Platform, type AppStateStatus } from "react-native";
 
 import { PermissionRow } from "@/components/onboarding/PermissionRow";
 import { PermissionsStep } from "@/components/onboarding/PermissionsStep";
@@ -51,6 +51,7 @@ describe("PermissionsStep", () => {
     expect(screen.getByText("Ảnh")).toBeTruthy();
     expect(screen.getByText("Micro & giọng nói")).toBeTruthy();
     expect(screen.getByText("Quét mã QR thanh toán, chụp bill.")).toBeTruthy();
+    expect(screen.getByText("Nói với Mate “An trả lẩu 800k” để ghi nhanh.")).toBeTruthy();
     expect(screen.getByText(/Mỗi nút mở hộp thoại/)).toBeTruthy();
     expect(screen.queryByText("Thông báo ngân hàng")).toBeNull();
     expect(screen.getByTestId("perm-ask-photos")).toBeTruthy();
@@ -89,6 +90,24 @@ describe("PermissionsStep", () => {
     await waitFor(() => expect(screen.getByTestId("perm-settings-photos")).toBeTruthy());
     await fireEvent.press(screen.getByTestId("perm-settings-photos"));
     expect(adapter.openSettings).toHaveBeenCalledTimes(1);
+    expect(adapter.request).not.toHaveBeenCalled();
+  });
+
+  it("shows Đã bật after the permission is turned on in Settings, without requesting", async () => {
+    const statuses: Record<string, "undetermined" | "granted" | "denied"> = { photos: "denied" };
+    const adapter = fakeAdapter(statuses);
+    const listen = AppState.addEventListener as jest.Mock;
+    listen.mockClear();
+    await renderStep();
+    const listeners = listen.mock.calls.filter(([type]) => type === "change").map(([, cb]) => cb);
+    const emit = (state: AppStateStatus) => act(async () => listeners.forEach((cb) => cb(state)));
+    await waitFor(() => expect(screen.getByTestId("perm-settings-photos")).toBeTruthy());
+    statuses.photos = "granted";
+    await emit("background");
+    expect(screen.getByTestId("perm-settings-photos")).toBeTruthy();
+    await emit("active");
+    await waitFor(() => expect(screen.getByTestId("perm-granted-photos")).toBeTruthy());
+    expect(screen.getByTestId("perm-ask-camera")).toBeTruthy();
     expect(adapter.request).not.toHaveBeenCalled();
   });
 

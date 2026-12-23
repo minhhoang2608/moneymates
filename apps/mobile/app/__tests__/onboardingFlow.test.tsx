@@ -68,6 +68,8 @@ describe("first-launch gate", () => {
     expect(screen.getByText("Chào bạn! Bạn tên gì?")).toBeTruthy();
     expect(screen.getByText("Để sau")).toBeTruthy();
     expect(screen.queryByTestId("screen-overview")).toBeNull();
+    // Onboarding covers the whole app: no tab bar.
+    expect(screen.queryByTestId("bottom-tab-home")).toBeNull();
   });
 
   it("opens Tổng quan once completed", async () => {
@@ -134,21 +136,21 @@ describe("step 1 Hồ sơ", () => {
     await waitFor(() => expect(screen.getByTestId("onb-name-input").props.value).toBe("Hoàng"));
   });
 
-  it("Để sau completes onboarding without saving", async () => {
+  it("Để sau goes to step 2 without saving the name", async () => {
     await renderStep1({ name: "Hoàng" });
     await fireEvent.changeText(screen.getByTestId("onb-name-input"), "Khác");
     await fireEvent.press(screen.getByTestId("onb-skip"));
-    expect(await screen.findByTestId("screen-overview")).toBeTruthy();
-    const p = await repo().getProfile();
-    expect(p.display_name).toBe("Hoàng");
-    expect(await repo().getOnboardingCompletedAt()).not.toBeNull();
+    expect(await screen.findByText("Bước 2/4")).toBeTruthy();
+    expect((await repo().getProfile()).display_name).toBe("Hoàng");
   });
 });
 
 describe("skipping steps", () => {
-  it("walks 2 → 3 → 4 → Tổng quan with Để sau, saving nothing", async () => {
+  it("walks 1 → 2 → 3 → 4 → Home with Để sau, saving nothing", async () => {
     await freshFile({ name: "Hoàng" });
-    await renderRouter("./app", { initialUrl: "/onboarding/apps" });
+    await renderRouter("./app", { initialUrl: "/" });
+    await screen.findByText("Bước 1/4");
+    await fireEvent.press(screen.getByTestId("onb-skip"));
     await screen.findByText("Bước 2/4");
     await fireEvent.press(screen.getByTestId("onb-skip"));
     await screen.findByTestId("onboarding-permissions");
@@ -159,6 +161,18 @@ describe("skipping steps", () => {
     expect(await screen.findByTestId("screen-overview")).toBeTruthy();
     expect(await repo().getOnboardingCompletedAt()).not.toBeNull();
     expect((await repo().getProfile()).display_name).toBe("Hoàng");
+  });
+
+  it("is not shown on the next launch after every step was skipped", async () => {
+    await freshFile();
+    const first = await renderRouter("./app", { initialUrl: "/onboarding/account" });
+    await fireEvent.press(await screen.findByTestId("onb-skip"));
+    await screen.findByTestId("screen-overview");
+    await first.unmount();
+    queryClient.clear();
+    await renderRouter("./app", { initialUrl: "/" });
+    expect(await screen.findByTestId("screen-overview")).toBeTruthy();
+    expect(screen.queryByText("Bước 1/4")).toBeNull();
   });
 });
 

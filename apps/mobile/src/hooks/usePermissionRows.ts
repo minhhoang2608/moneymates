@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 
 import { getPermissionInfo, requestPermission, type PermissionInfo, type PermissionKind } from "@/lib/permissions";
 
@@ -6,7 +7,10 @@ export const ONBOARDING_PERMISSIONS: PermissionKind[] = ["camera", "photos", "mi
 
 export type PermissionRows = Partial<Record<PermissionKind, PermissionInfo>>;
 
-/** Reads each permission's status on mount (never requests) and asks one at a time on demand. */
+/**
+ * Reads each permission's status on mount and whenever the app comes back to the foreground, so a permission
+ * turned on in the phone's Settings shows as granted. Never requests by itself: asks one at a time on demand.
+ */
 export function usePermissionRows(kinds: PermissionKind[] = ONBOARDING_PERMISSIONS) {
   const [rows, setRows] = useState<PermissionRows>({});
   const pending = useRef(new Set<PermissionKind>());
@@ -19,8 +23,19 @@ export function usePermissionRows(kinds: PermissionKind[] = ONBOARDING_PERMISSIO
         if (mounted.current) setRows((r) => ({ ...r, [kind]: r[kind] ?? info }));
       });
     });
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      kinds.forEach((kind) => {
+        // The system dialog also blurs the app: its own answer wins over this read.
+        if (pending.current.has(kind)) return;
+        void getPermissionInfo(kind).then((info) => {
+          if (mounted.current && !pending.current.has(kind)) setRows((r) => ({ ...r, [kind]: info }));
+        });
+      });
+    });
     return () => {
       mounted.current = false;
+      sub.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
