@@ -1,0 +1,253 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { sha256 } from "@noble/hashes/sha256";
+import * as DocumentPicker from "expo-document-picker";
+import * as Sharing from "expo-sharing";
+import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+
+import { queryClient } from "@/api/QueryProvider";
+import {
+  createAppSettingRepository,
+  createBackupRepository,
+  createGroupExpenseRepository,
+  createGroupRepository,
+} from "@/db/repositories";
+import type { AnyDb } from "@/db/seed";
+import { openTestDb } from "@/db/testing/testDb";
+import * as fileIo from "@/lib/backup/fileIo";
+import { buildBackup, FORMAT_VERSION } from "@/lib/backup";
+import { kdfOverride } from "@/lib/backup/useBackupActions";
+
+jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
+jest.mock("@/db/DatabaseProvider", () => ({
+  DatabaseProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock("@/db/client", () => {
+  const db = new Proxy({}, { get: (_t, key) => (global.__SET_TEST_DB__ as never)[key] });
+  return { db };
+});
+jest.mock("expo-constants", () => ({ __esModule: true, default: { expoConfig: { version: "9.9.9" } } }));
+
+declare global {
+  var __SET_TEST_DB__: object;
+}
+
+const PW = "matkhau123";
+let file: string;
+let sqlite: ReturnType<typeof openTestDb>["sqlite"];
+const fresh = () => openTestDb(file).db as unknown as AnyDb;
+const count = (table: string) =>
+  (sqlite.prepare(`select count(*) c from ${table} where deleted_at is null`).get() as any).c;
+
+async function seedData(db: AnyDb, expenses = 10) {
+  const groups = createGroupRepository(db);
+  const exp = createGroupExpenseRepository(db);
+  const g1 = await groups.createGroup({ name: "Đà Lạt", members: ["An", "Bình"] });
+  await groups.createGroup({ name: "Nhà trọ", members: ["Chi"] });
+  const me = g1.members.find((m) => m.is_me)!;
+  for (let i = 0; i < expenses; i++) {
+    await exp.createGroupExpense({
+      groupId: g1.id,
+      amount: 90000 + i * 3000,
+      payerMemberId: me.id,
+      splitMode: "equal",
+      shares: g1.members.map((m) => ({ memberId: m.id })),
+      occurredAt: "2026-03-10T05:00:00Z",
+      note: `Bữa ${i}`,
+    });
+  }
+  return g1;
+}
+
+async function makeFile(password = PW, mutate?: (b: Uint8Array) => Uint8Array) {
+  const snap = await createBackupRepository(fresh()).exportSnapshot();
+  const bytes = await buildBackup(snap, password, new Date("2026-12-15T08:00:00.000Z"), { iterations: 1000 });
+  return mutate ? mutate(bytes) : bytes;
+}
+
+beforeEach(() => {
+  file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mm-bk-")), "test.db");
+  const t = openTestDb(file);
+  sqlite = t.sqlite;
+  global.__SET_TEST_DB__ = t.db;
+  kdfOverride.iterations = 1000;
+  queryClient.clear();
+});
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.clearAllMocks();
+});
+
+async function open(url = "/backup") {
+  await renderRouter("./app", { initialUrl: url });
+  await screen.findByTestId(url === "/backup" ? "screen-backup" : "screen-settings", {}, { timeout: 5000 });
+}
+const type = (id: string, v: string) => fireEvent.changeText(screen.getByTestId(id), v);
+const disabled = (id: string) => screen.getByTestId(id).props.accessibilityState?.disabled;
+
+async function pickAndUnlock(bytes: Uint8Array, pw = PW) {
+  jest.spyOn(fileIo, "pickBackupFile").mockResolvedValue(bytes);
+  await fireEvent.press(screen.getByTestId("restore-pick"));
+  await type("restore-password", pw);
+  await fireEvent.press(await screen.findByTestId("restore-unlock"));
+}
+
+describe("Sao lưu và khôi phục", () => {
+  it("AC1: short or mismatched passwords disable creating and say why; warning and photo note are visible", async () => {
+    await open();
+    expect(screen.getByText("Quên mật khẩu thì không mở lại được file, kể cả MoneyMates.")).toBeTruthy();
+    expect(screen.getByText("Ảnh hoá đơn, ảnh biên lai và ảnh đại diện không nằm trong file.")).toBeTruthy();
+    expect(disabled("backup-create")).toBe(true);
+    await type("backup-password", "abc");
+    await type("backup-password-confirm", "abc");
+    expect(screen.getByText("Mật khẩu cần ít nhất 8 ký tự.")).toBeTruthy();
+    expect(disabled("backup-create")).toBe(true);
+    await type("backup-password", PW);
+    await type("backup-password-confirm", "matkhau124");
+    expect(screen.getByText("Hai mật khẩu chưa khớp.")).toBeTruthy();
+    expect(disabled("backup-create")).toBe(true);
+    await type("backup-password-confirm", PW);
+    expect(disabled("backup-create")).toBe(false);
+  });
+
+  it("AC2: creating shares a .mmbk file, deletes it, records the date and never persists the password", async () => {
+    await seedData(fresh(), 2);
+    const setSpy = jest.spyOn(createAppSettingRepository(fresh()), "set");
+    await open();
+    await type("backup-password", PW);
+    await type("backup-password-confirm", PW);
+    await fireEvent.press(screen.getByTestId("backup-create"));
+    await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+    const [uri, opts] = (Sharing.shareAsync as jest.Mock).mock.calls[0];
+    expect(uri).toMatch(/\.mmbk$/);
+    expect(opts.mimeType).toBe("application/octet-stream");
+    await waitFor(() =>
+      expect(screen.getByTestId("backup-last").props.children).toMatch(/Lần gần nhất: \d\d\/\d\d\/\d{4}/),
+    );
+    const rows = sqlite.prepare("select key, value from app_setting").all() as { key: string; value: string }[];
+    expect(rows.some((r) => r.key === "last_backup_at")).toBe(true);
+    expect(JSON.stringify(rows)).not.toContain(PW);
+    expect(setSpy).not.toHaveBeenCalled();
+  });
+
+  it("AC2: the cache file is deleted even when sharing throws, and an error shows", async () => {
+    (Sharing.shareAsync as jest.Mock).mockRejectedValueOnce(new Error("boom"));
+    const del = jest.spyOn(require("expo-file-system").File.prototype, "delete");
+    await open();
+    await type("backup-password", PW);
+    await type("backup-password-confirm", PW);
+    await fireEvent.press(screen.getByTestId("backup-create"));
+    expect(await screen.findByTestId("backup-error-create_failed")).toBeTruthy();
+    expect(del).toHaveBeenCalled();
+    expect(sqlite.prepare("select * from app_setting where key = 'last_backup_at'").all()).toHaveLength(0);
+  });
+
+  it("AC2: Cài đặt shows the last backup date and opens the page", async () => {
+    await createBackupRepository(fresh()).recordBackup("2026-12-15T08:00:00.000Z");
+    await open("/settings");
+    await waitFor(() => expect(screen.getByTestId("settings-backup-value").props.children).toMatch(/^\d\d\/\d\d ›$/));
+    await fireEvent.press(screen.getByTestId("settings-backup-row"));
+    expect(await screen.findByTestId("screen-backup")).toBeTruthy();
+  });
+
+  it("AC3: shows date and counts, Huỷ changes nothing, Khôi phục brings the data back", async () => {
+    await seedData(fresh());
+    const bytes = await makeFile();
+    sqlite.exec("delete from expense_shares; delete from transactions");
+    expect(count("transactions")).toBe(0);
+    await open();
+    await pickAndUnlock(bytes);
+    expect(await screen.findByText("Khôi phục từ file này?")).toBeTruthy();
+    expect(screen.getByText(/^Bản ngày \d\d\/12\/2026$/)).toBeTruthy();
+    expect(screen.getByText("2 nhóm · 10 khoản chi")).toBeTruthy();
+    expect(screen.getByText("Toàn bộ dữ liệu đang có trên máy sẽ được thay bằng bản này.")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("restore-confirm-cancel"));
+    expect(count("transactions")).toBe(0);
+    await pickAndUnlock(bytes);
+    const reset = jest.spyOn(queryClient, "resetQueries");
+    await fireEvent.press(await screen.findByTestId("restore-confirm-confirm"));
+    await waitFor(() => expect(count("transactions")).toBe(10));
+    expect(count("groups")).toBe(2);
+    await waitFor(() => expect(reset).toHaveBeenCalled());
+  });
+
+  it.each([
+    ["wrong password", async () => ({ bytes: await makeFile(), pw: "saimatkhau1" }), "Sai mật khẩu.", false],
+    [
+      "damaged file",
+      async () => ({ bytes: new Uint8Array([1, 2, 3, 4, 5]), pw: PW }),
+      "File bị hỏng hoặc không phải file sao lưu MoneyMates.",
+      true,
+    ],
+    [
+      "newer version",
+      async () => {
+        const snap = await createBackupRepository(fresh()).exportSnapshot();
+        const real = await buildBackup(snap, PW, new Date(), { iterations: 1000 });
+        const td = new TextDecoder();
+        const te = new TextEncoder();
+        return { bytes: await newer(real, td, te), pw: PW };
+      },
+      "File được tạo từ bản MoneyMates mới hơn. Hãy cập nhật app.",
+      true,
+    ],
+  ])("AC4: %s shows its own message and changes nothing", async (_n, make, message) => {
+    await seedData(fresh(), 3);
+    const before = [count("transactions"), count("groups")];
+    const { bytes, pw } = await (make as () => Promise<{ bytes: Uint8Array; pw: string }>)();
+    const restoreSpy = jest.spyOn(createBackupRepository(fresh()), "restoreSnapshot");
+    await open();
+    await pickAndUnlock(bytes, pw);
+    expect(await screen.findByText(message as string)).toBeTruthy();
+    expect(screen.queryByText("Khôi phục từ file này?")).toBeNull();
+    expect([count("transactions"), count("groups")]).toEqual(before);
+    expect(restoreSpy).not.toHaveBeenCalled();
+  });
+
+  it("AC5: a restore that fails shows an error and leaves the data", async () => {
+    await seedData(fresh(), 3);
+    const bytes = await makeFile();
+    // A trigger makes the insert of restored rows fail inside the transaction.
+    sqlite.exec("create trigger fail_ins before insert on transactions begin select raise(abort, 'boom'); end;");
+    await open();
+    const reset = jest.spyOn(queryClient, "resetQueries");
+    await pickAndUnlock(bytes);
+    await fireEvent.press(await screen.findByTestId("restore-confirm-confirm"));
+    expect(await screen.findByTestId("backup-error-restore_failed")).toBeTruthy();
+    expect(screen.getByText("Khôi phục không thành công. Dữ liệu trên máy vẫn như cũ.")).toBeTruthy();
+    expect(count("transactions")).toBe(3);
+    expect(count("groups")).toBe(2);
+    expect(reset).not.toHaveBeenCalled();
+  });
+});
+
+describe("fileIo", () => {
+  it("returns null when the picker is cancelled", async () => {
+    expect(await fileIo.pickBackupFile()).toBeNull();
+    expect(DocumentPicker.getDocumentAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ copyToCacheDirectory: true }),
+    );
+  });
+  it("names the file moneymates-YYYYMMDD-HHmm.mmbk", () => {
+    expect(fileIo.backupFileName(new Date(2026, 11, 5, 9, 7))).toBe("moneymates-20261205-0907.mmbk");
+  });
+});
+
+// Rewrites formatVersion in the (hash-protected) header so the file looks like it came from a newer app.
+async function newer(real: Uint8Array, td: TextDecoder, te: TextEncoder): Promise<Uint8Array> {
+  const prefix = 8;
+  const len = new DataView(real.buffer, real.byteOffset).getUint32(4, false);
+  const header = JSON.parse(td.decode(real.subarray(prefix, prefix + len)));
+  header.formatVersion = FORMAT_VERSION + 1;
+  const hb = te.encode(JSON.stringify(header));
+  const rest = real.subarray(prefix + len + 32);
+  const out = new Uint8Array(prefix + hb.length + 32 + rest.length);
+  out.set(real.subarray(0, 4), 0);
+  new DataView(out.buffer).setUint32(4, hb.length, false);
+  out.set(hb, prefix);
+  out.set(sha256(hb), prefix + hb.length);
+  out.set(rest, prefix + hb.length + 32);
+  return out;
+}

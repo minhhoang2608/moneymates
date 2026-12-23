@@ -53,6 +53,7 @@ function ThemedStack({ reduceMotion }: { reduceMotion: boolean }) {
       <Stack.Screen name="bank-accounts" />
       <Stack.Screen name="categories" />
       <Stack.Screen name="settings" />
+      <Stack.Screen name="backup" />
       <Stack.Screen name="onboarding/index" options={{ gestureEnabled: false }} />
       <Stack.Screen name="onboarding/apps" options={{ gestureEnabled: false }} />
       <Stack.Screen name="onboarding/permissions" options={{ gestureEnabled: false }} />

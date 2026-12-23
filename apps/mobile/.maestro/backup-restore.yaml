@@ -1,0 +1,39 @@
+appId: com.moneymates.app
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "bottom-tab-profile"
+- tapOn:
+    id: "row-settings"
+- tapOn:
+    id: "settings-backup-row"
+- assertVisible:
+    id: "screen-backup"
+- assertVisible: "Quên mật khẩu thì không mở lại được file, kể cả MoneyMates."
+- assertVisible: "Ảnh hoá đơn, ảnh biên lai và ảnh đại diện không nằm trong file."
+- tapOn:
+    id: "backup-password"
+- inputText: "matkhau123"
+- tapOn:
+    id: "backup-password-confirm"
+- inputText: "matkhau123"
+- hideKeyboard
+- tapOn:
+    id: "backup-create"
+- assertVisible: "Đã tạo file sao lưu"
+- assertVisible: ".*Lần gần nhất.*"
+- tapOn:
+    id: "restore-pick"
+- tapOn:
+    id: "restore-password"
+- inputText: "matkhau123"
+- hideKeyboard
+- tapOn:
+    id: "restore-unlock"
+- assertVisible: "Khôi phục từ file này?"
+- assertVisible: "Bản ngày.*"
+- assertVisible: ".* nhóm · .* khoản chi"
+- tapOn:
+    id: "restore-confirm-confirm"
+- assertVisible: "Đã khôi phục dữ liệu"
