@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { GradientFill } from "@/components/GradientButton";
 import { vi } from "@/i18n/vi";
 import { formatGroupDates } from "@/lib/group/format";
-import { formatRecapDay, recapCategoryColors } from "@/lib/group/recapFormat";
+import { formatRecapDay } from "@/lib/group/recapFormat";
+import { categoryChartColors } from "@/lib/stats/categoryColors";
 import type { RecapExpenseHighlight, TripRecap } from "@/lib/group/tripRecap";
 import { formatVnd } from "@/lib/money";
 import { fontFamily, fontSize, radii } from "@/theme";
@@ -65,7 +66,7 @@ export function TripRecapImage({ recap }: { recap: TripRecap }) {
   const dates = recap.startDate || recap.endDate ? formatGroupDates(recap.startDate, recap.endDate) : null;
   const meta = [dates, t.people(recap.people), t.expenses(recap.expenses)].filter(Boolean).join(" · ");
   const categories = recap.categories.filter((c) => c.amount > 0);
-  const barColors = recapCategoryColors(
+  const barColors = categoryChartColors(
     categories.map((c) => c.name),
     colors.neutral,
   );

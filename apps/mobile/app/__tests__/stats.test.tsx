@@ -3,11 +3,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import { createGroupExpenseRepository, createGroupRepository, createTransactionRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
+import { chartColors, lightColors } from "@/theme/tokens";
 import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
@@ -119,7 +120,32 @@ describe("Thống kê screen", () => {
     await add(250_000, "2025-11-10T03:00:00Z");
     await renderStats();
     await waitFor(() => expect(text("stats-total")).toBe("250.000đ"));
-    expect(screen.getByTestId("stats-category-0")).toHaveTextContent(/250\.000đ/);
+    expect(screen.getByTestId("stats-category-0")).toHaveTextContent(/100%/);
+    expect(screen.getByTestId("stats-category-0")).not.toHaveTextContent(/250\.000đ/);
+    expect(text("stats-group-share")).toBe("Chỉ tính phần của bạn trong các nhóm.");
+  });
+
+  it("AC1/AC3: colours follow the category, not the rank, and the layout is a row", async () => {
+    await add(300_000, "2025-11-05T03:00:00Z");
+    await add(200_000, "2025-11-06T03:00:00Z", "expense", "Di chuyển");
+    await renderStats();
+    await waitFor(() => expect(text("stats-total")).toBe("500.000đ"));
+    expect(screen.getByTestId("stats-dot-0")).toHaveStyle({ backgroundColor: chartColors[1] });
+    expect(screen.getByTestId("stats-dot-1")).toHaveStyle({ backgroundColor: chartColors[2] });
+    expect(screen.getByTestId("stats-donut-0")).toBeTruthy();
+    expect(screen.getByTestId("stats-donut-1")).toBeTruthy();
+    expect(screen.getByTestId("stats-category-0")).toHaveTextContent("Ăn uống60%");
+    expect(screen.getByTestId("stats-donut-row")).toHaveStyle({ flexDirection: "row" });
+  });
+
+  it("AC2: the current month bar has the gradient, the others the soft tint", async () => {
+    await add(300_000, "2025-11-05T03:00:00Z");
+    await renderStats();
+    await waitFor(() => expect(text("stats-total")).toBe("300.000đ"));
+    const bar = screen.getByTestId("stats-trend-bar-5");
+    expect(within(bar).getByTestId("stats-trend-current-gradient")).toBeTruthy();
+    expect(screen.getByTestId("stats-trend-bar-4")).toHaveStyle({ backgroundColor: lightColors.primarySoft });
+    expect(screen.getAllByTestId("stats-trend-current-gradient")).toHaveLength(1);
   });
 
   it("AC1: no Chi / Thu switch, no Tổng thu, and a hidden income row is ignored", async () => {

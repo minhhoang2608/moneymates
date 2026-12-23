@@ -10,6 +10,8 @@ import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
 import { monthNumber, recentMonths } from "@/lib/history/filter";
 import { formatVnd } from "@/lib/money";
+import { GradientFill } from "@/components/GradientButton";
+import { categoryChartColors } from "@/lib/stats/categoryColors";
 import { formatMillions } from "@/lib/stats/formatMillions";
 import { loadCategoryBreakdown, loadMonthlyTrend } from "@/lib/stats/loadStats";
 import { monthKeyOf } from "@/lib/stats/monthKey";
@@ -18,13 +20,11 @@ import type { TrendPoint } from "@/lib/stats/trend";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
-import { chartColors } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const BAR_MAX = 100;
-const colorAt = (i: number) => chartColors[Math.min(i, chartColors.length - 1)];
 
-function Donut({ breakdown }: { breakdown: Breakdown }) {
+function Donut({ breakdown, itemColors }: { breakdown: Breakdown; itemColors: string[] }) {
   const pcts = breakdown.items.map((item) => (item.amount / breakdown.total) * 100);
   return (
     <Svg width={132} height={132} viewBox="0 0 42 42">
@@ -32,11 +32,12 @@ function Donut({ breakdown }: { breakdown: Breakdown }) {
         {breakdown.items.map((item, i) => (
           <Circle
             key={item.category}
+            testID={`stats-donut-${i}`}
             cx={21}
             cy={21}
             r={15.9155}
             fill="none"
-            stroke={colorAt(i)}
+            stroke={itemColors[i]}
             strokeWidth={6}
             strokeDasharray={`${pcts[i]} ${100 - pcts[i]}`}
             strokeDashoffset={-pcts.slice(0, i).reduce((a, b) => a + b, 0)}
@@ -79,6 +80,12 @@ export default function StatsScreen() {
     }, [repos, month, version]),
   );
 
+  const itemColors = breakdown
+    ? categoryChartColors(
+        breakdown.items.map((i) => i.category),
+        colors.neutral,
+      )
+    : [];
   const empty = breakdown !== null && breakdown.total === 0;
   const trendMax = Math.max(1, ...trend.map((p) => p.total));
 
@@ -110,12 +117,12 @@ export default function StatsScreen() {
           <>
             {!empty ? (
               <View style={styles.card} testID="stats-breakdown">
-                <View style={styles.donutRow}>
+                <View style={styles.donutRow} testID="stats-donut-row">
                   <View style={styles.donut}>
-                    <Donut breakdown={breakdown} />
+                    <Donut breakdown={breakdown} itemColors={itemColors} />
                     <View style={styles.donutCenter} pointerEvents="none">
                       <Text style={styles.donutLabel}>{vi.stats.totalExpense}</Text>
-                      <Text style={styles.donutTotal} testID="stats-total">
+                      <Text style={styles.donutTotal} testID="stats-total" numberOfLines={1} adjustsFontSizeToFit>
                         {formatVnd(breakdown.total)}
                       </Text>
                     </View>
@@ -123,19 +130,16 @@ export default function StatsScreen() {
                   <View style={styles.legend}>
                     {breakdown.items.map((item, i) => (
                       <View key={item.category} style={styles.legendRow} testID={`stats-category-${i}`}>
-                        <View style={[styles.dot, { backgroundColor: colorAt(i) }]} />
+                        <View testID={`stats-dot-${i}`} style={[styles.dot, { backgroundColor: itemColors[i] }]} />
                         <Text style={styles.legendName}>{item.category}</Text>
-                        <Text style={styles.legendAmount}>{formatVnd(item.amount)}</Text>
                         <Text style={styles.legendPct}>{Math.round((item.amount * 100) / breakdown.total)}%</Text>
                       </View>
                     ))}
                   </View>
                 </View>
-                {breakdown.groupShareTotal > 0 ? (
-                  <Text style={styles.note} testID="stats-group-share">
-                    {vi.stats.groupShare(formatVnd(breakdown.groupShareTotal))}
-                  </Text>
-                ) : null}
+                <Text style={styles.note} testID="stats-group-share">
+                  {vi.stats.groupShareNote}
+                </Text>
               </View>
             ) : null}
 
@@ -145,21 +149,26 @@ export default function StatsScreen() {
                 <Text style={styles.note}>{vi.stats.trendUnit}</Text>
               </View>
               <View style={styles.bars}>
-                {trend.map((p, i) => (
-                  <View key={p.month} style={styles.barCol}>
-                    <Text style={styles.barValue}>{formatMillions(p.total)}</Text>
-                    <View
-                      testID={`stats-trend-bar-${i}`}
-                      style={[
-                        styles.bar,
-                        {
-                          height: Math.round((p.total / trendMax) * BAR_MAX),
-                          backgroundColor: p.month === month ? colors.primary : colors.primarySoft2,
-                        },
-                      ]}
-                    />
-                  </View>
-                ))}
+                {trend.map((p, i) => {
+                  const current = p.month === month;
+                  return (
+                    <View key={p.month} style={styles.barCol}>
+                      <Text style={current ? styles.barValueCurrent : styles.barValue}>{formatMillions(p.total)}</Text>
+                      <View
+                        testID={`stats-trend-bar-${i}`}
+                        style={[
+                          styles.bar,
+                          {
+                            height: Math.round((p.total / trendMax) * BAR_MAX),
+                            backgroundColor: current ? undefined : colors.primarySoft,
+                          },
+                        ]}
+                      >
+                        {current ? <GradientFill id="statsTrendCurrent" testID="stats-trend-current-gradient" /> : null}
+                      </View>
+                    </View>
+                  );
+                })}
               </View>
               <View style={styles.bars}>
                 {trend.map((p) => (
@@ -211,8 +220,8 @@ const makeStyles = ({ colors }: Theme) =>
     scroll: { paddingHorizontal: layout.screenPadding, paddingBottom: layout.bottomBarClearance, gap: 14 },
     card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 14 },
     cardTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-    donutRow: { gap: 16, alignItems: "center" },
-    donut: { width: 132, height: 132 },
+    donutRow: { flexDirection: "row", gap: 16, alignItems: "center" },
+    donut: { width: 132, height: 132, flex: 0 },
     donutCenter: {
       position: "absolute",
       top: 0,
@@ -224,25 +233,19 @@ const makeStyles = ({ colors }: Theme) =>
       padding: 22,
     },
     donutLabel: { fontFamily: fontFamily.regular, fontSize: 11, color: colors.textMuted },
-    donutTotal: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.text, textAlign: "center" },
-    legend: { alignSelf: "stretch", gap: 8 },
+    donutTotal: { fontFamily: fontFamily.bold, fontSize: 15, color: colors.text, textAlign: "center" },
+    legend: { flex: 1, gap: 8 },
     legendRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     dot: { width: 10, height: 10, borderRadius: 3 },
     legendName: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
-    legendAmount: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
-    legendPct: {
-      width: 40,
-      textAlign: "right",
-      fontFamily: fontFamily.regular,
-      fontSize: fontSize.secondary,
-      color: colors.textMuted,
-    },
+    legendPct: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
     note: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     trendHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
     bars: { flexDirection: "row", gap: 14, alignItems: "flex-end" },
     barCol: { flex: 1, alignItems: "center", gap: 4, justifyContent: "flex-end", height: BAR_MAX + 20 },
-    bar: { width: "100%", borderTopLeftRadius: 6, borderTopRightRadius: 6 },
+    bar: { width: "100%", borderTopLeftRadius: 6, borderTopRightRadius: 6, overflow: "hidden" },
     barValue: { fontFamily: fontFamily.regular, fontSize: 11, color: colors.textMuted },
+    barValueCurrent: { fontFamily: fontFamily.bold, fontSize: 11, color: colors.text },
     barLabel: { flex: 1, textAlign: "center", fontFamily: fontFamily.regular, fontSize: 11, color: colors.textMuted },
     empty: {
       fontFamily: fontFamily.regular,

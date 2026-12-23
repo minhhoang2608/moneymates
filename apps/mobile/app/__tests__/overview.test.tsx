@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { chartColors } from "@/theme/tokens";
 import os from "node:os";
 import path from "node:path";
 
@@ -193,6 +194,17 @@ describe("Tổng quan screen", () => {
     expect(screen.getByTestId("overview-top-0")).toHaveTextContent(/^Ăn uống/);
     expect(screen.getByTestId("overview-top-1")).toHaveTextContent(/^Di chuyển/);
     expect(screen.getByTestId("overview-top-2")).toHaveTextContent(/^Mua sắm/);
+  });
+
+  it("AC1: category colours follow the category, not the rank", async () => {
+    await add(500_000, "2026-11-03T03:00:00Z", "Ăn uống");
+    await add(400_000, "2026-11-04T03:00:00Z", "Di chuyển");
+    await renderOverview();
+    await screen.findByTestId("overview-top-0");
+    expect(screen.getByTestId("overview-top-dot-0")).toHaveStyle({ backgroundColor: chartColors[1] });
+    expect(screen.getByTestId("overview-top-dot-1")).toHaveStyle({ backgroundColor: chartColors[2] });
+    expect(screen.getByTestId("overview-top-bar-0")).toHaveStyle({ backgroundColor: chartColors[1] });
+    expect(screen.getByTestId("overview-top-bar-1")).toHaveStyle({ backgroundColor: chartColors[2] });
   });
 
   it("AC5: empty database shows zero, empty state and no banner", async () => {
