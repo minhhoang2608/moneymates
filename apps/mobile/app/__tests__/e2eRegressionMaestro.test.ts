@@ -159,16 +159,20 @@ describe("small emulator (#680)", () => {
     ["backup-restore", "restore-pick"],
     ["backup-restore", "restore-unlock"],
     ["add-expense-sheet", "split-row"],
-    ["payment-apps", "payment-app-switch-vnpay"],
   ])("%s scrolls to %s before using it", (f, id) => {
     const src = read(f);
     expect(src.slice(0, src.indexOf(`id: "${id}"`))).toMatch(/scrollUntilVisible:\s*\n\s*element:\s*\n\s*$/);
   });
 
-  it("payment-apps searches before it scrolls down the list", () => {
+  it("payment-apps toggles VNPay from the search result, without scrolling (#746)", () => {
     const src = read("payment-apps");
-    expect(src.indexOf('id: "payment-apps-search"')).toBeLessThan(src.indexOf("scrollUntilVisible"));
-    expect(src).not.toContain("direction: UP");
+    const input = src.indexOf('inputText: "vnp"');
+    const tap = src.indexOf('id: "payment-app-switch-vnpay"');
+    expect(input).toBeGreaterThan(-1);
+    expect(src.indexOf("hideKeyboard", input)).toBeLessThan(tap);
+    expect(tap).toBeLessThan(src.indexOf("eraseText"));
+    expect(src).not.toContain("centerElement");
+    expect(src).not.toContain("scrollUntilVisible");
   });
 
   it.each(["mate-query", "mate-refuse", "mate-add-expense"])("%s closes the keyboard after every message", (f) => {
