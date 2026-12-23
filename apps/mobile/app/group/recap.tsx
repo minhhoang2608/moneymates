@@ -4,12 +4,16 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
+import { GradientButton } from "@/components/GradientButton";
 import { TripRecapImage } from "@/components/group/TripRecapImage";
+import { ShareIcon } from "@/components/icons";
 import { PressableScale } from "@/components/PressableScale";
 import { Skeleton } from "@/components/Skeleton";
 import { useRepositories } from "@/db/RepositoriesProvider";
+import { useShareView } from "@/hooks/useShareView";
 import { vi } from "@/i18n/vi";
 import { computeTripRecap, type TripRecap } from "@/lib/group/tripRecap";
+import { useMateFooter } from "@/stores/mateLayout";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -27,6 +31,8 @@ export default function TripRecapScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = String(id);
   const { groups, groupExpenses, categories } = useRepositories();
+  const onFooterLayout = useMateFooter();
+  const { ref: imageRef, sharing, share } = useShareView("moneymates-chuyen-di");
   const [state, setState] = useState<State>({ status: "loading" });
 
   const load = useCallback(async (): Promise<State> => {
@@ -89,13 +95,29 @@ export default function TripRecapScreen() {
             <Skeleton height={90} radius={radii.card} />
           </View>
         ) : null}
-        {state.status === "ready" ? <TripRecapImage recap={state.recap} /> : null}
+        {state.status === "ready" ? (
+          // The opaque background fills the rounded corners of the captured picture.
+          <View ref={imageRef} collapsable={false} style={styles.capture} testID="trip-recap-capture">
+            <TripRecapImage recap={state.recap} />
+          </View>
+        ) : null}
         {state.status === "empty" || state.status === "notFound" ? (
           <Text style={styles.message} testID="trip-recap-message">
             {state.status === "empty" ? vi.groupDetail.empty : vi.groupDetail.notFound}
           </Text>
         ) : null}
       </ScrollView>
+      {state.status === "ready" ? (
+        <View style={styles.footer} onLayout={onFooterLayout}>
+          <GradientButton
+            testID="trip-recap-share"
+            label={vi.shareSummary.shareImage}
+            icon={<ShareIcon color={colors.onPrimary} size={18} />}
+            disabled={sharing}
+            onPress={share}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -106,7 +128,20 @@ const makeStyles = ({ colors }: Theme) =>
     header: { paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
     iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
     title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-    content: { paddingHorizontal: layout.screenPadding, paddingBottom: layout.bottomBarClearance },
+    content: { paddingHorizontal: layout.screenPadding, paddingBottom: 120 + layout.mateClearance },
+    capture: { backgroundColor: colors.background },
+    footer: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingHorizontal: 20,
+      paddingTop: 12,
+      paddingBottom: 28,
+    },
     skeleton: { gap: 12 },
     message: {
       padding: 24,

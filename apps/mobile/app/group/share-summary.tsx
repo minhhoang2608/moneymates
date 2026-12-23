@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useMemo, useRef, useState, type ComponentRef } from "react";
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GradientButton } from "@/components/GradientButton";
@@ -10,8 +10,8 @@ import { SkeletonCard } from "@/components/Skeleton";
 import { SummaryImage } from "@/components/summary/SummaryImage";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { BankAccountRow, GroupSettlementSummary, GroupWithMembers } from "@/db/repositories";
+import { useShareView } from "@/hooks/useShareView";
 import { vi } from "@/i18n/vi";
-import { shareViewAsImage } from "@/lib/share/viewImage";
 import { buildSummary } from "@/lib/summary";
 import { useMateFooter } from "@/stores/mateLayout";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
@@ -35,8 +35,7 @@ export default function ShareSummaryScreen() {
   /** undefined while loading, null when the group does not exist. */
   const [data, setData] = useState<Loaded | undefined>(undefined);
   const [withQr, setWithQr] = useState(true);
-  const [sharing, setSharing] = useState(false);
-  const imageRef = useRef<ComponentRef<typeof View>>(null);
+  const { ref: imageRef, sharing, share } = useShareView("moneymates-tong-ket");
 
   // Reloads on focus, so an account added from here shows up right after coming back.
   useFocusEffect(
@@ -70,19 +69,6 @@ export default function ShareSummaryScreen() {
         : null,
     [data, withQr, collectorName],
   );
-
-  const share = async () => {
-    if (sharing) return;
-    setSharing(true);
-    try {
-      const result = await shareViewAsImage(imageRef, "moneymates-tong-ket");
-      if (result === "unavailable") Alert.alert(t.shareUnavailable);
-    } catch {
-      Alert.alert(t.shareError);
-    } finally {
-      setSharing(false);
-    }
-  };
 
   const hasAccounts = (data?.accounts.length ?? 0) > 0;
   const fixAccount = () =>
