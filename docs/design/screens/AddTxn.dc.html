@@ -2,69 +2,51 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Nhập giao dịch</title>
+<title>Nhập tay</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#0E7C66}a:hover{color:#0A5E4D}
+a{color:#08705F}a:hover{color:#08705F}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes float{50%{transform:translateY(-4px)}}
+@keyframes wave{50%{transform:scaleY(.35)}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes coinL{from{transform:translateX(-46px)}}
+@keyframes coinR{from{transform:translateX(46px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes arc{0%,8%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}18%{opacity:1;transform:scale(1.08)}22%,82%{opacity:1;transform:none}92%,100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+@keyframes turn{0%,8%{transform:rotate(0)}18%,84%{transform:rotate(135deg)}94%,100%{transform:rotate(0)}}
+@keyframes dim{0%,8%{opacity:0}16%,84%{opacity:1}94%,100%{opacity:0}}
+.arc{animation:arc 5s cubic-bezier(.2,.9,.3,1.2) infinite both}.a2{animation-delay:70ms}.a3{animation-delay:140ms}.a4{animation-delay:210ms}.turn{animation:turn 5s infinite}.dim{animation:dim 5s infinite}
+@keyframes scan{0%{top:4%}50%{top:95%}100%{top:4%}}
+.scanl{animation:scan 2.4s ease-in-out infinite}
+@keyframes dot{50%{transform:translateY(-5px)}}
+@keyframes m1{0%{opacity:0;transform:translateY(16px)}5%,100%{opacity:1;transform:none}}
+@keyframes m2{0%,9%{opacity:0}12%,34%{opacity:1}37%,100%{opacity:0}}
+@keyframes m3{0%,37%{opacity:0;transform:translateY(12px) scale(.94)}43%{opacity:1;transform:scale(1.02)}46%,100%{opacity:1;transform:none}}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}.float{animation:float 3s ease-in-out infinite}.wave{animation:wave .9s ease-in-out infinite}
+.pop{animation:pop .38s cubic-bezier(.2,.9,.3,1.2) backwards}.pop+.pop{animation-delay:80ms}.sheet{animation:sheet .25s ease-out}
+.coinL{animation:coinL .7s cubic-bezier(.2,.9,.3,1.2)}.coinR{animation:coinR .7s cubic-bezier(.2,.9,.3,1.2)}.meet{animation:fade .2s .6s backwards}.rise{animation:pop .4s .7s backwards}
+.dot{animation:dot .8s infinite}.m1{animation:m1 7s infinite}.m2{animation:m2 7s infinite}.m3{animation:m3 7s infinite}
+a:active,button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F6F7F9; font-family: Inter, sans-serif; color: #111827">
-  <div aria-hidden="true" style="height: 44px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; color: #111827"><span>9:41</span><span style="display: flex; align-items: center; gap: 6px"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor"><rect x="0.5" y="0.5" width="22" height="11" rx="3"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="currentColor" stroke="none"/><path d="M24.5 4v4" stroke-linecap="round"/></svg></span></div>
-  <header style="height: 64px; padding: 0 12px; display: flex; align-items: center; gap: 8px">
-    <a href="Main.dc.html" aria-label="Đóng" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #111827"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
-    <h1 style="margin: 0; font-size: 17px; font-weight: 600; flex: 1">Thêm giao dịch</h1>
-  </header>
-
-  <div style="padding: 0 20px; display: flex; flex-direction: column; gap: 14px">
-    <div role="radiogroup" aria-label="Loại giao dịch" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #E9ECF0; border-radius: 12px; padding: 4px">
-      <button role="radio" aria-checked="true" style="height: 38px; border: 0; border-radius: 9px; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; color: #B42318; box-shadow: 0 1px 2px rgba(17,24,39,0.08)">Chi</button>
-      <button role="radio" aria-checked="false" style="height: 38px; border: 0; border-radius: 9px; background: transparent; font-family: Inter, sans-serif; font-size: 14px; color: #5B6472">Thu</button>
-    </div>
-
-    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
-      <button style="height: 44px; border-radius: 12px; border: 1.5px solid #0E7C66; background: #E7F4F0; color: #0A5E4D; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600">Nhập tay</button>
-      <a href="Voice.dc.html" style="height: 44px; border-radius: 12px; border: 1px solid #E6E8EC; background: #FFFFFF; color: #111827; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Voice</a>
-      <a href="BillScan.dc.html" style="height: 44px; border-radius: 12px; border: 1px solid #E6E8EC; background: #FFFFFF; color: #111827; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chụp bill</a>
-    </div>
-
-    <section style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
-      <label for="amt" style="font-size: 13px; color: #5B6472">Số tiền</label>
-      <input id="amt" value="200k" style="border: 0; padding: 0; font-family: Inter, sans-serif; font-size: 30px; font-weight: 700; color: #111827; background: transparent; width: 100%">
-      <span style="font-size: 12px; color: #5B6472">= 200.000đ · gõ được 50k, 1tr2</span>
-    </section>
-
-    <section style="background: #FFFFFF; border-radius: 16px; padding: 4px 16px">
-      <div style="display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 1px solid #EEF0F3"><span style="font-size: 14px; color: #5B6472">Danh mục</span><span style="font-size: 14px; font-weight: 600">Di chuyển ›</span></div>
-      <div style="display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 1px solid #EEF0F3"><label for="note" style="font-size: 14px; color: #5B6472">Ghi chú</label><input id="note" value="Đổ xăng đi Langbiang" style="border: 0; text-align: right; font-family: Inter, sans-serif; font-size: 14px; color: #111827; width: 200px"></div>
-      <div style="display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 1px solid #EEF0F3"><span style="font-size: 14px; color: #5B6472">Thời gian</span><span style="font-size: 14px; font-weight: 600">Hôm nay, 14:20 ›</span></div>
-      <a href="TargetPicker.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 52px; text-decoration: none; color: #111827"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: #5B6472">Ghi vào</span><span style="font-size: 11px; color: #5B6472">dùng gần nhất</span></span><span style="font-size: 14px; font-weight: 600">Đà Lạt 12/2026 ›</span></a>
-    </section>
-
-    <section style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
-      <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #5B6472">Người chi</h2>
-      <div style="display: flex; gap: 8px; flex-wrap: wrap">
-        <button style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #E6E8EC; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 13px; color: #111827">Tôi</button>
-        <button style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #E6E8EC; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 13px; color: #111827">An</button>
-        <button style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1.5px solid #0E7C66; background: #E7F4F0; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; color: #0A5E4D">Bình</button>
-        <button style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #E6E8EC; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 13px; color: #111827">Chi</button>
-      </div>
-      <div style="border-top: 1px solid #EEF0F3; padding-top: 12px; display: flex; justify-content: space-between; align-items: center">
-        <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Chia đều · 4 người</span><span style="font-size: 12px; color: #5B6472">50.000đ mỗi người</span></span>
-        <button style="height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid #E6E8EC; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; color: #0E7C66">Đổi cách chia</button>
-      </div>
-    </section>
-  </div>
-
-  <div style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #E6E8EC; padding: 12px 20px 28px">
-    <button style="width: 100%; height: 54px; border: 0; border-radius: 14px; background: #0E7C66; color: #FFFFFF; font-family: Inter, sans-serif; font-size: 16px; font-weight: 600">Lưu giao dịch</button>
-  </div>
-</div>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F6FAFD; font-family: Inter, sans-serif; color: #111827"><div aria-hidden="true" style="height: 64px; padding: 0 20px; display: flex; align-items: center; font-size: 17px; font-weight: 600">Xin chào, Hoàng</div><div style="position: absolute; inset: 0; background: rgba(17,24,39,0.5)"></div><section class="sheet" role="dialog" aria-label="Chat với Mate" style="position: absolute; left: 0; right: 0; top: 56px; bottom: 0; border-radius: 24px 24px 0 0; overflow: hidden; background: #F6FAFD"><header style="background: linear-gradient(135deg, #00836B, #3E63E6); color: #FFFFFF; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; padding: 0 8px"><h1 style="flex: 1; margin: 0; font-size: 18px; font-weight: 700">Thêm chi tiêu</h1><a href="Main.dc.html" aria-label="Đóng" style="width: 44px; height: 44px; border-radius: 22px; background: rgba(9,30,66,0.30); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></a></div>
+    <a href="TargetPicker.dc.html" aria-label="Đang ghi vào nhóm Đà Lạt 12/2026. Đổi nhóm" style="margin: 0 8px; min-height: 60px; box-sizing: border-box; border-radius: 16px; background: #FFFFFF; color: #111827; padding: 8px 10px 8px 12px; display: flex; align-items: center; gap: 10px; text-decoration: none"><span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 12px; background: #DDF6EC; color: #08705F; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 13.9c2.1.7 3.5 2.6 3.5 5.1"/></svg></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 12px; color: #5B6472">Đang ghi vào nhóm</span><b style="font-size: 17px; line-height: 1.25; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Đà Lạt 12/2026</b></span><span style="flex: none; height: 36px; padding: 0 12px; border-radius: 18px; border: 1.5px solid #08705F; color: #08705F; font-size: 13px; font-weight: 600; display: flex; align-items: center">Đổi nhóm</span></a><nav aria-label="Cách nhập" style="margin: 0 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><a href="AddTxn.dc.html" aria-current="page" style="height: 44px; border-radius: 12px; background: #FFFFFF; color: #08705F; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Nhập tay</a><a href="VoiceAdd.dc.html" style="height: 44px; border-radius: 12px; background: rgba(255,255,255,0.16); color: #FFFFFF; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Voice</a><a href="BillScan.dc.html" style="height: 44px; border-radius: 12px; background: rgba(255,255,255,0.16); color: #FFFFFF; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chụp bill</a></nav></header><div style="padding: 14px 20px 0; display: flex; flex-direction: column; gap: 10px">
+    <a href="AddAmount.dc.html" aria-label="Số tiền 200.000đ, chạm để sửa" style="background: #FFFFFF; border: 1px solid #E1E9F1; border-radius: 14px; padding: 10px 16px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: #111827"><span style="font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -0.5px">200.000đ</span><span style="font-size: 12px; color: #5B6472">Chạm để sửa số tiền</span></a>
+    <input aria-label="Tên khoản chi" value="Đổ xăng đi Langbiang" style="background: #FFFFFF; border: 1px solid #E1E9F1; border-radius: 14px; box-sizing: border-box; width: 100%; height: 48px; padding: 0 16px; font-family: Inter, sans-serif; font-size: 15px; color: #111827">
+    <div role="group" aria-label="Danh mục" style="display: flex; gap: 8px; overflow: hidden; margin-right: -20px"><button aria-pressed="true" style="flex: none; height: 44px; padding: 0 14px; border-radius: 22px; font-family: Inter, sans-serif; font-size: 13px; border: 1.5px solid #08705F; background: #DDF6EC; color: #08705F; font-weight: 600">Di chuyển</button><button aria-pressed="false" style="flex: none; height: 44px; padding: 0 14px; border-radius: 22px; font-family: Inter, sans-serif; font-size: 13px; border: 1px solid #E1E9F1; background: #FFFFFF; color: #111827">Ăn uống</button><button aria-pressed="false" style="flex: none; height: 44px; padding: 0 14px; border-radius: 22px; font-family: Inter, sans-serif; font-size: 13px; border: 1px solid #E1E9F1; background: #FFFFFF; color: #111827">Lưu trú</button><button aria-pressed="false" style="flex: none; height: 44px; padding: 0 14px; border-radius: 22px; font-family: Inter, sans-serif; font-size: 13px; border: 1px solid #E1E9F1; background: #FFFFFF; color: #111827">Mua sắm</button></div>
+    <span style="font-size: 13px; font-weight: 600; color: #5B6472; margin-bottom: -4px">Ai trả?</span><div role="group" aria-label="Người trả" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><button aria-pressed="false" style="height: 48px; border-radius: 14px; font-family: Inter, sans-serif; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #E1E9F1; background: #FFFFFF; color: #111827"><span style="width: 28px; height: 28px; box-sizing: border-box; border-radius: 14px; background: linear-gradient(135deg, #00836B, #3E63E6); color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF">T</span>Tôi</button><button aria-pressed="false" style="height: 48px; border-radius: 14px; font-family: Inter, sans-serif; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #E1E9F1; background: #FFFFFF; color: #111827"><span style="width: 28px; height: 28px; box-sizing: border-box; border-radius: 14px; background: #1874C7; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF">A</span>An</button><button aria-pressed="true" style="height: 48px; border-radius: 14px; font-family: Inter, sans-serif; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1.5px solid #08705F; background: #DDF6EC; color: #08705F; font-weight: 600"><span style="width: 28px; height: 28px; box-sizing: border-box; border-radius: 14px; background: #C2540A; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF">B</span>Bình</button><button aria-pressed="false" style="height: 48px; border-radius: 14px; font-family: Inter, sans-serif; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #E1E9F1; background: #FFFFFF; color: #111827"><span style="width: 28px; height: 28px; box-sizing: border-box; border-radius: 14px; background: #7A4FD0; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF">C</span>Chi</button></div>
+    <div style="background: #FFFFFF; border: 1px solid #E1E9F1; border-radius: 14px; padding: 0 16px"><a href="SplitSheet.dc.html" style="min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-decoration: none; color: #111827; font-size: 14px"><span style="color: #5B6472">Chia tiền</span><b style="font-weight: 600">Đều 4 người · 50.000đ ›</b></a><div style="min-height: 48px; border-top: 1px solid #ECF1F6; display: flex; align-items: center; justify-content: space-between; font-size: 14px"><span style="color: #5B6472">Thời gian</span><b style="font-weight: 600">Hôm nay, 14:20 ›</b></div></div></div><div style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #E1E9F1; padding: 12px 20px 28px"><div style="display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px"><a href="AddTxn.dc.html" style="height: 52px; box-sizing: border-box; border-radius: 14px; border: 1.5px solid #08705F; background: #FFFFFF; color: #08705F; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none">Lưu, thêm tiếp</a><a href="GroupDetail.dc.html" style="height: 52px; border-radius: 14px; background: linear-gradient(135deg, #00836B, #3E63E6); color: #FFFFFF; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none">Lưu chi tiêu</a></div></div></section></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {

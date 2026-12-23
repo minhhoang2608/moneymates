@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Mở app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0E7C66}a:hover{color:#0A5E4D}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes float{50%{transform:translateY(-4px)}}
+@keyframes wave{50%{transform:scaleY(.35)}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes coinL{from{transform:translateX(-46px)}}
+@keyframes coinR{from{transform:translateX(46px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes arc{0%,8%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}18%{opacity:1;transform:scale(1.08)}22%,82%{opacity:1;transform:none}92%,100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+@keyframes turn{0%,8%{transform:rotate(0)}18%,84%{transform:rotate(135deg)}94%,100%{transform:rotate(0)}}
+@keyframes dim{0%,8%{opacity:0}16%,84%{opacity:1}94%,100%{opacity:0}}
+.arc{animation:arc 5s cubic-bezier(.2,.9,.3,1.2) infinite both}.a2{animation-delay:70ms}.a3{animation-delay:140ms}.a4{animation-delay:210ms}.turn{animation:turn 5s infinite}.dim{animation:dim 5s infinite}
+@keyframes scan{0%{top:4%}50%{top:95%}100%{top:4%}}
+.scanl{animation:scan 2.4s ease-in-out infinite}
+@keyframes dot{50%{transform:translateY(-5px)}}
+@keyframes m1{0%{opacity:0;transform:translateY(16px)}5%,100%{opacity:1;transform:none}}
+@keyframes m2{0%,9%{opacity:0}12%,34%{opacity:1}37%,100%{opacity:0}}
+@keyframes m3{0%,37%{opacity:0;transform:translateY(12px) scale(.94)}43%{opacity:1;transform:scale(1.02)}46%,100%{opacity:1;transform:none}}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}.float{animation:float 3s ease-in-out infinite}.wave{animation:wave .9s ease-in-out infinite}
+.pop{animation:pop .38s cubic-bezier(.2,.9,.3,1.2) backwards}.pop+.pop{animation-delay:80ms}.sheet{animation:sheet .25s ease-out}
+.coinL{animation:coinL .7s cubic-bezier(.2,.9,.3,1.2)}.coinR{animation:coinR .7s cubic-bezier(.2,.9,.3,1.2)}.meet{animation:fade .2s .6s backwards}.rise{animation:pop .4s .7s backwards}
+.dot{animation:dot .8s infinite}.m1{animation:m1 7s infinite}.m2{animation:m2 7s infinite}.m3{animation:m3 7s infinite}
+a:active,button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: linear-gradient(135deg, #00836B, #3E63E6); font-family: Inter, sans-serif; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg role="img" aria-label="Logo MoneyMates: hai đồng xu" width="200" height="200" viewBox="0 0 100 100"><defs><linearGradient id="mm" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00836B"/><stop offset="1" stop-color="#3E63E6"/></linearGradient><clipPath id="lc"><circle cx="40" cy="50" r="22"/></clipPath></defs><g class="coinL"><circle cx="40" cy="50" r="22" fill="#FFFFFF"/><text x="29" y="58.5" text-anchor="middle" font-family="Inter, sans-serif" font-size="24" font-weight="800" fill="#08705F">$</text></g><g class="coinR"><circle cx="60" cy="50" r="22" fill="#8CF0D2"/></g><circle class="meet" cx="60" cy="50" r="22" fill="#10264F" clip-path="url(#lc)"/></svg><h1 class="rise" style="margin: 0; line-height: 1.1"><span style="font-size: 38px; font-weight: 800; letter-spacing: -1px; color: #FFFFFF">Money<span style="color: #FFFFFF">Mates</span></span></h1></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

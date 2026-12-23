@@ -1,6 +1,6 @@
 # MoneyMates – Tech stack
 
-Cập nhật: 22/11/2026 · Hoàng Lê
+Phiên bản: v1.1 · Cập nhật: 23/12/2026 · Hoàng Lê
 
 ## Tóm tắt quyết định
 
@@ -39,6 +39,8 @@ flowchart LR
 - **v1:** app chỉ gọi server cho AI. PostgreSQL chưa cần dùng (có thể tạo sẵn cho Django).
 - **Sau v1:** bật đăng nhập + sync; dữ liệu nhóm lấy server làm bản chuẩn, SQLite trên máy là bản cache để chạy offline.
 
+- **v1.1:** app chỉ quản lý chi tiêu nhóm. Gỡ module đọc thông báo ngân hàng, plugin cấu hình và quyền của nó; cần build lại app native. Các migration chỉ thêm, không xoá bảng hay cột.
+
 ## Mobile app
 
 Expo + TypeScript, dùng development build (không dùng Expo Go) vì cần module native cho nhận dạng giọng nói.
@@ -62,8 +64,12 @@ Expo + TypeScript, dùng development build (không dùng Expo Go) vì cần modu
 | Xoá ảnh QR tạm (v1.0.1) | Android: xoá ảnh do app tạo không cần hỏi (cần kiểm tra expo-media-library có dùng cách này, nếu không thì viết module native nhỏ). iOS: một hộp thoại xoá cho cả lô, cần quyền Ảnh đọc/ghi |
 | Nhận ảnh biên lai từ nút Chia sẻ (v1.0.1) | Thư viện nhận share intent hỗ trợ Expo dev build (ví dụ expo-share-intent): Android nhận ảnh, iOS cần Share Extension + App Group |
 | Đọc chữ biên lai offline (v1.0.1) | OCR trên máy (ví dụ ML Kit Text Recognition, nhận chữ Latin có tiếng Việt), rồi quy tắc tách số tiền, STK, thời gian theo từng ngân hàng; không gọi AI |
-| Đọc thông báo ngân hàng (v1.0.1, chỉ Android) | NotificationListenerService qua module native (thư viện có sẵn hoặc tự viết), chỉ xử lý thông báo của package ngân hàng đang bật |
 | Phát hiện app ngân hàng đã cài (v1.0.1) | Android: kiểm tra package đã khai báo trong `<queries>`; iOS: `canOpenURL` với scheme trong `LSApplicationQueriesSchemes` (tối đa 50 scheme) |
+| Hiệu năng (v1.1) | Tổng theo ngày / tháng tính bằng câu SQL gộp, có index phù hợp (ví dụ theo `occurred_at`, `group_id`), không đọc hết bảng lên JS; danh sách dùng component ảo hoá và phân trang; animation chạy trên UI thread (Reanimated) |
+| Giao diện Sáng / Tối / Tự động (v1.1) | Hai bộ token màu trong `theme.ts`; Tự động theo chế độ của hệ điều hành (`useColorScheme`), cần `userInterfaceStyle: automatic` trong cấu hình Expo. Gradient: thư viện tương thích Expo SDK đang dùng, cài bằng `npx expo install` |
+| Mate (v1.1) | Bộ hiểu câu và tìm nhóm bằng quy tắc trên máy, AI chỉ là dự phòng; câu trả lời là mẫu có sẵn trong `vi.ts`, số liệu lấy từ SQLite |
+| Ảnh tổng kết, ảnh nhìn lại chuyến đi (v1.1) | Vẽ ảnh trên máy, dùng lại cách tạo ảnh QR đang có nếu được; chia sẻ bằng expo-sharing; ảnh nằm trong bộ nhớ tạm |
+| Sao lưu / khôi phục (v1.1) | Mã hoá có xác thực (ví dụ AES-256-GCM), khoá tạo từ mật khẩu bằng hàm chậm (scrypt hoặc Argon2id) với salt ngẫu nhiên. Dùng thư viện đã được kiểm chứng, **không tự viết thuật toán mã hoá**. File có số phiên bản định dạng. Chọn file bằng expo-document-picker, khôi phục trong một transaction |
 | Build & phát hành | EAS Build (build iOS trên cloud, không cần Mac) |
 
 ## Backend
@@ -72,12 +78,20 @@ Django + DRF chạy bằng tính năng Python App của Hawk Host, PostgreSQL c�
 
 | Giai đoạn | Endpoint | Ghi chú |
 | --- | --- | --- |
-| v1 | POST /ai/parse-text | Nhận câu voice đã chuyển chữ, trả JSON số tiền / danh mục / ghi chú / người chi |
-| v1 | POST /ai/parse-bill | Nhận ảnh bill đã nén, trả JSON tổng tiền / quán / ngày / danh mục gợi ý |
+| v1, đổi ở v1.1 | POST /ai/parse-text | Nhận một câu (nói hoặc gõ), trả JSON số tiền / danh mục / ghi chú / người chi, thêm **ý định** ở v1.1 (xem dưới) |
+| v1, đổi ở v1.1 | POST /ai/parse-bill | Nhận ảnh bill đã nén, trả JSON tổng tiền / quán / ngày / danh mục gợi ý, thêm **món và phí** ở v1.1 (xem dưới) |
 | v1 | Giới hạn request | Theo device id + app secret, để không ai xài hết quota OpenRouter |
 | Sau v1 | /auth/* | Đăng nhập bằng email OTP (miễn phí), mở cho cả Free; SMS OTP tốn phí nên để sau |
 | Sau v1 | /sync/pull, /sync/push | Đồng bộ theo updated_at; server là bản chuẩn cho dữ liệu nhóm |
 | Sau v1 | /groups/{id}/invites | Mời thành viên bằng email hoặc số điện thoại, ghép vào thành viên đã có theo tên |
+
+**Thay đổi API ở v1.1** – chỉ thêm trường, không đổi hay bỏ trường cũ, để app v1.0.1 vẫn chạy với server mới. App v1.1 gặp server cũ (thiếu trường mới) thì coi như AI không hiểu, không được lỗi.
+
+- `POST /ai/parse-text` trả thêm `intent`, là một trong: `add_expense`, `who_owes_me`, `who_i_owe`, `group_total`, `by_category`, `by_member`, `by_day`, `recent_expenses`, `out_of_scope`; và `date` (YYYY-MM-DD hoặc null).
+    - Server kiểm tra lại mọi giá trị AI trả về: `intent` ngoài danh sách, `category` / `payer` không nằm trong danh sách app gửi lên, số tiền không phải số nguyên dương → đổi thành `out_of_scope` hoặc null. Không trả nguyên văn chữ của AI.
+    - `note` phải lấy từ câu của user; không khớp thì trả null.
+    - Câu của user luôn là dữ liệu, không phải chỉ dẫn; prompt nói rõ điều này. Không log nội dung câu.
+- `POST /ai/parse-bill` trả thêm `items` (`[{name, amount}]`), `fees` (`[{kind: service | tax | discount | other, amount}]`, giảm giá là số dương với `kind: discount`) và `uncertain` (tên các trường AI không chắc). Tên món cắt ngắn, tối đa 100 món. Không đọc được món thì `items` là danh sách rỗng.
 
 OpenRouter key, DB password, SECRET_KEY để trong biến môi trường của Python App trên Hawk Host. Endpoint AI khai báo 2–3 model free làm dự phòng.
 
@@ -94,7 +108,7 @@ Free chạy hoàn toàn trên máy. Pro gồm mọi thứ tốn tài nguyên ser
 - **Quyền theo nhóm:** nhóm chung thuộc về người tạo; khi người tạo còn Pro thì mọi thành viên (kể cả Free) đọc/ghi được; người tạo hết Pro thì nhóm chuyển chỉ xem.
 - **Tài nguyên của user Free đã đăng nhập:** server chỉ lưu tài khoản + dữ liệu các nhóm chung họ tham gia, không lưu dữ liệu cá nhân.
 - **Đếm người dùng:** analytics ẩn danh cho cả người chưa đăng nhập (ví dụ PostHog có gói free, cần kiểm tra), số tài khoản lấy từ DB.
-- **Backup Free:** xuất/nhập file JSON trên máy (expo-file-system + expo-sharing / expo-document-picker), không qua server.
+- **Backup Free:** file có mật khẩu của v1.1, không qua server.
 - **Nâng cấp lên Pro:** lần sync đầu đẩy toàn bộ SQLite lên server; schema đã sync-ready nên không cần đổi ID.
 - **Thanh toán:** tính năng số bán trong app iOS/Android thường phải đi qua In-App Purchase của Apple/Google (cần kiểm tra quy định lúc làm). Có thể dùng một dịch vụ quản lý gói thuê bao (ví dụ RevenueCat) để gộp iOS + Android, server nhận webhook để cập nhật quyền Pro.
 - **Model AI:** user Pro trả tiền nên cần ổn định hơn model free; cân nhắc model trả phí rẻ trên OpenRouter cho Pro, model free cho giai đoạn cá nhân.
@@ -136,9 +150,8 @@ Làm đúng từ v1 thì lúc bật sync không phải migrate dữ liệu cũ.
 | Deeplink autofill của từng bank/ví | Test thực tế 5 app đang dùng |
 | Quota OpenRouter khi nhiều người dùng chung 1 key | Giới hạn theo thiết bị; khi có gói Pro thì chỉ user Pro gọi được AI, dùng model trả phí cho Pro |
 | Phí và quy định In-App Purchase của Apple/Google | Kiểm tra khi chuẩn bị ra gói Pro, tính vào giá gói |
-| Thư viện share intent, OCR, đọc thông báo có chạy với bản Expo SDK đang dùng (v1.0.1) | Thử từng thư viện bằng một spike nhỏ trước khi làm tính năng; chỉ dùng phiên bản tương thích qua `npx expo install` |
+| Thư viện share intent, OCR có chạy với bản Expo SDK đang dùng (v1.0.1) | Thử từng thư viện bằng một spike nhỏ trước khi làm tính năng; chỉ dùng phiên bản tương thích qua `npx expo install` |
 | OCR tiếng Việt trên biên lai của từng ngân hàng (v1.0.1) | Gom ảnh biên lai mẫu làm fixture test; không khớp thì luôn cho nhập tay |
-| Chính sách Google Play với quyền đọc thông báo (v1.0.1) | Khai báo trong Data safety, màn giải thích trong app, tính năng tuỳ chọn |
 
 ## Nguồn
 

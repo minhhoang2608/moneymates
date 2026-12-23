@@ -11,32 +11,56 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#0E7C66}a:hover{color:#0A5E4D}
+a{color:#08705F}a:hover{color:#08705F}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes float{50%{transform:translateY(-4px)}}
+@keyframes wave{50%{transform:scaleY(.35)}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes coinL{from{transform:translateX(-46px)}}
+@keyframes coinR{from{transform:translateX(46px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes arc{0%,8%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}18%{opacity:1;transform:scale(1.08)}22%,82%{opacity:1;transform:none}92%,100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+@keyframes turn{0%,8%{transform:rotate(0)}18%,84%{transform:rotate(135deg)}94%,100%{transform:rotate(0)}}
+@keyframes dim{0%,8%{opacity:0}16%,84%{opacity:1}94%,100%{opacity:0}}
+.arc{animation:arc 5s cubic-bezier(.2,.9,.3,1.2) infinite both}.a2{animation-delay:70ms}.a3{animation-delay:140ms}.a4{animation-delay:210ms}.turn{animation:turn 5s infinite}.dim{animation:dim 5s infinite}
+@keyframes scan{0%{top:4%}50%{top:95%}100%{top:4%}}
+.scanl{animation:scan 2.4s ease-in-out infinite}
+@keyframes dot{50%{transform:translateY(-5px)}}
+@keyframes m1{0%{opacity:0;transform:translateY(16px)}5%,100%{opacity:1;transform:none}}
+@keyframes m2{0%,9%{opacity:0}12%,34%{opacity:1}37%,100%{opacity:0}}
+@keyframes m3{0%,37%{opacity:0;transform:translateY(12px) scale(.94)}43%{opacity:1;transform:scale(1.02)}46%,100%{opacity:1;transform:none}}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}.float{animation:float 3s ease-in-out infinite}.wave{animation:wave .9s ease-in-out infinite}
+.pop{animation:pop .38s cubic-bezier(.2,.9,.3,1.2) backwards}.pop+.pop{animation-delay:80ms}.sheet{animation:sheet .25s ease-out}
+.coinL{animation:coinL .7s cubic-bezier(.2,.9,.3,1.2)}.coinR{animation:coinR .7s cubic-bezier(.2,.9,.3,1.2)}.meet{animation:fade .2s .6s backwards}.rise{animation:pop .4s .7s backwards}
+.dot{animation:dot .8s infinite}.m1{animation:m1 7s infinite}.m2{animation:m2 7s infinite}.m3{animation:m3 7s infinite}
+a:active,button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F6F7F9; font-family: Inter, sans-serif; color: #111827">
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F6FAFD; font-family: Inter, sans-serif; color: #111827">
   <header style="height: 64px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between">
     <span style="width: 44px; height: 44px"></span>
     <span style="font-size: 13px; font-weight: 600; color: #5B6472">Bước 1/4</span>
     <a href="Main.dc.html" style="min-width: 44px; height: 44px; padding: 0 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; text-decoration: none">Để sau</a>
   </header>
-  <div aria-hidden="true" style="padding: 0 20px; display: flex; gap: 6px"><span style="flex: 1; height: 4px; border-radius: 2px; background: #0E7C66"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #E6E8EC"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #E6E8EC"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #E6E8EC"></span></div>
+  <div aria-hidden="true" style="padding: 0 20px; display: flex; gap: 6px"><span style="flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(135deg, #00836B, #3E63E6)"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #E1E9F1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #E1E9F1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #E1E9F1"></span></div>
   <div style="padding: 24px 20px 0; display: flex; flex-direction: column; gap: 6px">
     <h1 style="margin: 0; font-size: 22px; font-weight: 700">Chào bạn! Bạn tên gì?</h1>
     <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5B6472">Tên và ảnh để nhận ra bạn trong các nhóm chi tiêu.</p>
   </div>
   <div style="padding: 32px 20px 0; display: flex; flex-direction: column; align-items: center; gap: 28px">
-    <button aria-label="Chọn ảnh đại diện" style="position: relative; width: 112px; height: 112px; border-radius: 56px; border: 0; background: #E7F4F0; color: #0E7C66; display: flex; align-items: center; justify-content: center; font-family: Inter, sans-serif; font-size: 40px; font-weight: 700">H
-      <span style="position: absolute; right: 0; bottom: 4px; width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; background: #0E7C66; color: #FFFFFF; border: 3px solid #F6F7F9; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+    <button aria-label="Chọn ảnh đại diện" style="position: relative; width: 112px; height: 112px; border-radius: 56px; border: 0; background: #DDF6EC; color: #08705F; display: flex; align-items: center; justify-content: center; font-family: Inter, sans-serif; font-size: 40px; font-weight: 700">H
+      <span style="position: absolute; right: 0; bottom: 4px; width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; background: linear-gradient(135deg, #00836B, #3E63E6); color: #FFFFFF; border: 3px solid #F6FAFD; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
     </button>
     <div style="width: 100%; display: flex; flex-direction: column; gap: 8px">
       <label for="name" style="font-size: 13px; font-weight: 600; color: #5B6472">Tên hiển thị</label>
-      <input id="name" value="Hoàng" style="height: 52px; box-sizing: border-box; border-radius: 12px; border: 1.5px solid #0E7C66; background: #FFFFFF; padding: 0 14px; font-family: Inter, sans-serif; font-size: 16px; color: #111827; box-shadow: 0 0 0 3px #D3EEE6">
+      <input id="name" value="Hoàng" style="height: 52px; box-sizing: border-box; border-radius: 12px; border: 1.5px solid #08705F; background: #FFFFFF; padding: 0 14px; font-family: Inter, sans-serif; font-size: 16px; color: #111827; box-shadow: 0 0 0 3px #C2EEDD">
       <span style="font-size: 12px; color: #5B6472">Hiển thị là “Tôi” trong nhóm. Ảnh đại diện có thể bỏ trống.</span>
     </div>
   </div>
-  <div style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #E6E8EC; padding: 12px 20px 28px">
-    <a href="OnbApps.dc.html" style="height: 54px; border-radius: 14px; background: #0E7C66; color: #FFFFFF; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Tiếp tục</a>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #E1E9F1; padding: 12px 20px 28px">
+    <a href="OnbApps.dc.html" style="height: 54px; border-radius: 14px; background: linear-gradient(135deg, #00836B, #3E63E6); color: #FFFFFF; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Tiếp tục</a>
   </div>
 </div>
 </x-dc>

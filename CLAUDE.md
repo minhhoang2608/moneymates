@@ -1,6 +1,8 @@
 # MoneyMates – rules for every agent
 
-MoneyMates is an iOS/Android expense tracker for Vietnamese users. You can log a payment by scanning a VietQR code and handing off to a bank/wallet app, by typing it, by voice, or by photographing a bill. It also tracks group trip expenses, splits them, and settles them "Tôi thu hộ" style (everyone pays or receives only from "me", each with a VietQR code). v1 is **local-first and offline**: the data lives in SQLite on the phone. The only server is a small Django API that holds the OpenRouter key for the AI endpoints. There is no login, sync or backup in v1.
+MoneyMates is an iOS/Android app for **group expenses** for Vietnamese users: trips, shared lunches, shared housing. You can log an expense by scanning a VietQR code and handing off to a bank/wallet app, by typing it, by voice, by photographing a bill, or by telling **Mate**, the in-app assistant. The app splits expenses and settles them "Tôi thu hộ" style (everyone pays or receives only from "me", with a VietQR code to collect). It is **local-first and offline**: the data lives in SQLite on the phone. The only server is a small Django API that holds the OpenRouter key for the AI endpoints. There is no login or sync. Backup is a password-protected file the user keeps.
+
+**The version being built is v1.1.** It removes personal expenses, incomes, money sources and bank-notification detection. Existing personal rows are hidden, never deleted. Tickets closed before v1.1 describe the old behaviour: where they differ from `docs/`, `docs/` wins.
 
 The project is built by an AI software factory. Read the source documents before you plan anything:
 
@@ -15,10 +17,9 @@ The project is built by an AI software factory. Read the source documents before
 
 **Design references:**
 
-- Logo: <https://claude.ai/artifact/2m2qR4FeFweAJzbk9sTkUr#artboard-15dd8cd198dd> ("Hai đồng xu" with a `$`).
-- UI mockup (19 screens): <https://claude.ai/artifact/PxFxv62jrWscb7hbTVEAUu#page-dcb81aee8d83>.
+- UI and logo for v1.1: <https://claude.ai/artifact/XwPwn3kk2jcSJ6js2SB8v4>.
 
-These links need a claude.ai login, so agents in CI can't open them. **Use the exports in `docs/design/` instead:** `docs/design/README.md` maps the 19 screens to files and holds the design tokens (colours, type, radii, tab bar). `docs/design/screens/*.dc.html` holds each screen's real HTML and CSS, and `docs/design/logo/` holds the chosen logo and `icon.svg`. Never invent branding. If a UI ticket depends on a visual detail that isn't there, report `blocked`.
+This link needs a claude.ai login, so agents in CI can't open it. **Use the exports in `docs/design/` instead:** `docs/design/README.md` maps every screen to its file and holds the design tokens (light and dark colours, type, radii, tab bar, motion). `docs/design/screens/*.dc.html` holds each screen's real HTML and CSS, and `docs/design/logo/` holds the chosen logo and `icon.svg`. Never invent branding. If a UI ticket depends on a visual detail that isn't there, report `blocked`.
 
 ## Repository layout
 
@@ -87,6 +88,7 @@ All sub-tickets closed → Tester verifies the parent feature end to end → clo
 - **Sync-ready schema from day one:** UUID primary keys generated on the device; `created_at`, `updated_at` (UTC) and `deleted_at` (soft delete) on every table; nullable `owner_id`; table and field names identical in Drizzle and Django.
 - **No secrets in code or in the app.** Keys live only in GitHub secrets and in server environment variables. Commit `.env.example` with placeholders. Never read, print or commit `.env` files or tokens.
 - **The mobile app never talks to a database or third-party AI directly.** Everything goes through the Django API.
+- **Performance is a priority.** Meet the targets in the plan (section "Hiệu năng") with 5,000 expenses. Aggregate in SQL with indexes, virtualise and page lists, animate on the UI thread, never block the UI on the network.
 - **Every change ships with tests.** Use unit tests for logic, API tests for endpoints (mock OpenRouter, never call it), and a Maestro flow for any new main user flow. See the `testing-strategy` skill.
 - **`tests/golden/` is read-only for agents.** If a golden case looks wrong, stop and report `blocked`. Never change the fixture to make code pass.
 - Keep each PR to one ticket. Make no drive-by refactors. Follow the existing style.

@@ -11,36 +11,61 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#0E7C66}a:hover{color:#0A5E4D}
+a{color:#08705F}a:hover{color:#08705F}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes float{50%{transform:translateY(-4px)}}
+@keyframes wave{50%{transform:scaleY(.35)}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes coinL{from{transform:translateX(-46px)}}
+@keyframes coinR{from{transform:translateX(46px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes arc{0%,8%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}18%{opacity:1;transform:scale(1.08)}22%,82%{opacity:1;transform:none}92%,100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+@keyframes turn{0%,8%{transform:rotate(0)}18%,84%{transform:rotate(135deg)}94%,100%{transform:rotate(0)}}
+@keyframes dim{0%,8%{opacity:0}16%,84%{opacity:1}94%,100%{opacity:0}}
+.arc{animation:arc 5s cubic-bezier(.2,.9,.3,1.2) infinite both}.a2{animation-delay:70ms}.a3{animation-delay:140ms}.a4{animation-delay:210ms}.turn{animation:turn 5s infinite}.dim{animation:dim 5s infinite}
+@keyframes scan{0%{top:4%}50%{top:95%}100%{top:4%}}
+.scanl{animation:scan 2.4s ease-in-out infinite}
+@keyframes dot{50%{transform:translateY(-5px)}}
+@keyframes m1{0%{opacity:0;transform:translateY(16px)}5%,100%{opacity:1;transform:none}}
+@keyframes m2{0%,9%{opacity:0}12%,34%{opacity:1}37%,100%{opacity:0}}
+@keyframes m3{0%,37%{opacity:0;transform:translateY(12px) scale(.94)}43%{opacity:1;transform:scale(1.02)}46%,100%{opacity:1;transform:none}}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}.float{animation:float 3s ease-in-out infinite}.wave{animation:wave .9s ease-in-out infinite}
+.pop{animation:pop .38s cubic-bezier(.2,.9,.3,1.2) backwards}.pop+.pop{animation-delay:80ms}.sheet{animation:sheet .25s ease-out}
+.coinL{animation:coinL .7s cubic-bezier(.2,.9,.3,1.2)}.coinR{animation:coinR .7s cubic-bezier(.2,.9,.3,1.2)}.meet{animation:fade .2s .6s backwards}.rise{animation:pop .4s .7s backwards}
+.dot{animation:dot .8s infinite}.m1{animation:m1 7s infinite}.m2{animation:m2 7s infinite}.m3{animation:m3 7s infinite}
+a:active,button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F6F7F9; font-family: Inter, sans-serif; color: #111827">
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F6FAFD; font-family: Inter, sans-serif; color: #111827">
   <div aria-hidden="true" style="padding: 20px; display: flex; flex-direction: column; gap: 16px">
     <div style="height: 48px"></div>
-    <div style="height: 150px; border-radius: 20px; background: #0E7C66"></div>
+    <div style="height: 150px; border-radius: 20px; background: linear-gradient(135deg, #00836B, #3E63E6)"></div>
     <div style="height: 200px; border-radius: 16px; background: #FFFFFF"></div>
   </div>
   <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(17,24,39,0.45)"></div>
-  <section role="dialog" aria-label="Biên lai chuyển khoản" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-radius: 24px 24px 0 0; padding: 10px 20px 28px; display: flex; flex-direction: column; gap: 14px">
-    <span aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #E6E8EC"></span>
+  <section class="sheet" role="dialog" aria-label="Biên lai chuyển khoản" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-radius: 24px 24px 0 0; padding: 10px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+    <span aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #E1E9F1"></span>
     <div style="display: flex; align-items: center; gap: 12px">
-      <span aria-hidden="true" style="width: 52px; height: 68px; flex: none; border-radius: 8px; border: 1px solid #E6E8EC; background: #F6F7F9; display: flex; flex-direction: column; gap: 5px; padding: 8px 7px; box-sizing: border-box"><span style="height: 4px; border-radius: 2px; background: #C9CED6"></span><span style="height: 6px; width: 70%; border-radius: 2px; background: #0E7C66"></span><span style="height: 4px; border-radius: 2px; background: #C9CED6"></span><span style="height: 4px; width: 80%; border-radius: 2px; background: #C9CED6"></span><span style="height: 4px; width: 60%; border-radius: 2px; background: #C9CED6"></span></span>
+      <span aria-hidden="true" style="width: 52px; height: 68px; flex: none; border-radius: 8px; border: 1px solid #E1E9F1; background: #F6FAFD; display: flex; flex-direction: column; gap: 5px; padding: 8px 7px; box-sizing: border-box"><span style="height: 4px; border-radius: 2px; background: #C9CED6"></span><span style="height: 6px; width: 70%; border-radius: 2px; background: linear-gradient(135deg, #00836B, #3E63E6)"></span><span style="height: 4px; border-radius: 2px; background: #C9CED6"></span><span style="height: 4px; width: 80%; border-radius: 2px; background: #C9CED6"></span><span style="height: 4px; width: 60%; border-radius: 2px; background: #C9CED6"></span></span>
       <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 17px; font-weight: 600">Biên lai chuyển khoản</h2><span style="font-size: 13px; color: #5B6472">Từ TPBank · đọc trên máy</span></span>
     </div>
     <div style="display: flex; flex-direction: column">
-      <div style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #EEF0F3;"><span style="font-size: 13px; color: #5B6472">Số tiền</span><span style="font-size: 14px; font-weight: 600; text-align: right"><span style="font-size: 18px; font-weight: 700">55.000đ</span></span></div>
-      <div style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #EEF0F3;"><span style="font-size: 13px; color: #5B6472">Người nhận</span><span style="font-size: 14px; font-weight: 600; text-align: right">QUAN PHO HOA</span></div>
-      <div style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #EEF0F3;"><span style="font-size: 13px; color: #5B6472">Tài khoản</span><span style="font-size: 14px; font-weight: 600; text-align: right">TPBank · 0123 4567 89</span></div>
-      <div style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #EEF0F3;"><span style="font-size: 13px; color: #5B6472">Nội dung</span><span style="font-size: 14px; font-weight: 600; text-align: right">PHO HOA BAN 12</span></div>
-      <div style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px;"><span style="font-size: 13px; color: #5B6472">Thời gian</span><span style="font-size: 14px; font-weight: 600; text-align: right">12:03 · 24/11/2026</span></div>
+      <div style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #ECF1F6;"><span style="font-size: 13px; color: #5B6472">Số tiền</span><span style="font-size: 14px; font-weight: 600; text-align: right"><span style="font-size: 18px; font-weight: 700">55.000đ</span></span></div>
+      <div style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #ECF1F6;"><span style="font-size: 13px; color: #5B6472">Người nhận</span><span style="font-size: 14px; font-weight: 600; text-align: right">QUAN PHO HOA</span></div>
+      <div style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #ECF1F6;"><span style="font-size: 13px; color: #5B6472">Tài khoản</span><span style="font-size: 14px; font-weight: 600; text-align: right">TPBank · 0123 4567 89</span></div>
+      <div style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #ECF1F6;"><span style="font-size: 13px; color: #5B6472">Nội dung</span><span style="font-size: 14px; font-weight: 600; text-align: right">PHO HOA BAN 12</span></div>
+      <div style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px;"><span style="font-size: 13px; color: #5B6472">Thời gian</span><span style="font-size: 14px; font-weight: 600; text-align: right">12:03 · 24/12/2026</span></div>
     </div>
-    <div role="status" style="background: #F6F7F9; border: 1px solid #E6E8EC; border-radius: 14px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; color: #111827">
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B6472" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
-      <span style="font-size: 13px; line-height: 1.45">Không khớp giao dịch nào đang chờ. Ghi thành giao dịch mới, danh mục tự chọn: <b>Ăn uống</b>.</span>
-    </div>
+    <a href="TargetPicker.dc.html" style="border: 1px solid #E1E9F1; border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #111827">
+      <span style="width: 36px; height: 36px; border-radius: 10px; background: #DDF6EC; color: #08705F; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 9 9l4 6 3-4 5 9z"/></svg></span>
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #5B6472">Ghi vào · Ăn uống · chia đều 4</span><span style="font-size: 15px; font-weight: 600">Đà Lạt 12/2026</span></span>
+      <span style="font-size: 13px; font-weight: 600; color: #08705F">Đổi ›</span>
+    </a>
     <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-      <button style="height: 52px; border-radius: 14px; border: 1px solid #E6E8EC; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; font-weight: 600; color: #111827">Sửa</button>
-      <button style="height: 52px; border-radius: 14px; border: 0; background: #0E7C66; font-family: Inter, sans-serif; font-size: 15px; font-weight: 600; color: #FFFFFF">Ghi giao dịch</button>
+      <button style="height: 52px; border-radius: 14px; border: 1px solid #E1E9F1; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; font-weight: 600; color: #111827">Sửa</button>
+      <button style="height: 52px; border-radius: 14px; border: 0; background: linear-gradient(135deg, #00836B, #3E63E6); font-family: Inter, sans-serif; font-size: 15px; font-weight: 600; color: #FFFFFF">Ghi vào nhóm</button>
     </div>
     <button style="height: 44px; border: 0; background: transparent; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; color: #5B6472">Bỏ qua</button>
   </section>

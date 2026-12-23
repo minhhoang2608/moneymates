@@ -14,8 +14,8 @@ Expo SDK (latest stable) with a **development build** (not Expo Go, because the 
 ```text
 apps/mobile/
   app/                     expo-router routes
-    (tabs)/                index (Tổng quan) · history (Lịch sử) · groups (Nhóm) · profile (Hồ sơ); QR button in the tab bar centre
-    ...                    modal and stack screens from the 19-screen table in docs
+    (tabs)/                index (Home) · history (Lịch sử) · groups (Nhóm) · profile (Hồ sơ); "+" in the tab bar centre
+    ...                    modal and stack screens from the screen table in docs; the tab bar stays visible on every page
   src/
     lib/                   pure logic, no React: vietqr/, money/, split/, settlement/, stats/, category/
     db/                    Drizzle schema.ts, migrations/, repositories/
@@ -43,7 +43,13 @@ apps/mobile/
 ## UI rules
 
 - All strings live in `src/i18n/vi.ts`, Vietnamese, exactly as in the docs ("Thanh toán", "Tổng kết", "Ghi vào", "QR chung", "Đã trả", "Khác"…).
-- **Design source:** `docs/design/README.md` (screen → file map plus tokens) and `docs/design/screens/<Name>.dc.html`. Each screen is plain HTML with inline CSS at 390 × 844. Read the screen file for the ticket's screen and reproduce its layout, spacing, colours and copy in React Native. Put every token in `src/theme.ts`, named as in the README (`primary #0E7C66`, `background #F6F7F9`, `text #111827`, `textMuted #5B6472`, `expense #B42318`, …). Never hard-code hex values in components. Font: Inter (via `expo-font`). App icon: `docs/design/logo/icon.svg`. The original canvases (<https://claude.ai/artifact/PxFxv62jrWscb7hbTVEAUu>, <https://claude.ai/artifact/2m2qR4FeFweAJzbk9sTkUr>) need a login. Don't invent a logo or a colour.
+- **Design source:** `docs/design/README.md` (screen → file map, tokens, motion) and `docs/design/screens/<Name>.dc.html`. Each screen is plain HTML with inline CSS at 390 × 844. Read the screen file for the ticket's screen and reproduce its layout, spacing, colours and copy in React Native. Font: Inter (via `expo-font`). App icon: `docs/design/logo/icon.svg`. Don't invent a logo or a colour.
+- **Themes:** Sáng / Tối / Tự động (follows the system, default). Every token in `src/theme.ts` has a light and a dark value, named as in the README. Components read the active theme and never hard-code hex values. Check every new screen in both themes. QR codes are always black on white.
+- **Performance:** the targets are in the plan, section "Hiệu năng" (5,000 expenses). Day and month totals come from one SQL `GROUP BY` query with an index that `EXPLAIN QUERY PLAN` shows is used, never one query per day or row. Long lists use a virtualised list with stable keys, memoised rows and paging. Animations run on the UI thread with Reanimated and animate only transform and opacity where possible. Loops stop when hidden or in the background. Select narrow slices from Zustand stores. Load heavy screens (camera, OCR, chat) only when opened.
+- **Motion** respects "reduce motion" and never blocks input.
+- **Every expense belongs to a group.** New rows always have `group_id` and `type = expense`. Rows with a null `group_id` are old personal data: keep them in the database, never show or count them. Migrations never drop a table or a column.
+- **Every delete asks for confirmation** in a popup.
+- **Mate:** on-device rules first, the AI only as a fallback. Send the AI only the sentence, the category list and the current group's member names. Never show text written by the AI: answers come from templates in `vi.ts` with numbers computed on the device. Anything outside group expenses gets the fixed refusal from the docs. Mate never deletes data or changes settings.
 - Every interactive element has a `testID` (kebab-case, e.g. `qr-confirm-pay-button`) for Maestro.
 - Offline first: every core flow works without network. Only `/ai/*` needs network, and AI failure falls back to the manual form with category "Khác".
 

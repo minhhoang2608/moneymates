@@ -23,6 +23,7 @@ Work through it in order. **Blocking** items mean `changes_requested`. Advisory 
 
 ## 3. Data and schema (blocking)
 
+- [ ] Performance: no query per row or per day, no full-table read into JS, indexes for new filters, long lists virtualised and paged, animations on the UI thread, nothing waits for the network before showing local data.
 - [ ] New tables and fields: UUID ids generated on the device, `created_at`/`updated_at` (UTC), `deleted_at` soft delete, nullable `owner_id` for personal data, `group_id` for group data.
 - [ ] Names match between Drizzle and Django. Migrations are included and are forward-only.
 - [ ] Queries exclude soft-deleted rows. Updates bump `updated_at`.

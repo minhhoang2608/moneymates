@@ -11,16 +11,40 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#0E7C66}a:hover{color:#0A5E4D}
+a{color:#08705F}a:hover{color:#08705F}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes float{50%{transform:translateY(-4px)}}
+@keyframes wave{50%{transform:scaleY(.35)}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes coinL{from{transform:translateX(-46px)}}
+@keyframes coinR{from{transform:translateX(46px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes arc{0%,8%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}18%{opacity:1;transform:scale(1.08)}22%,82%{opacity:1;transform:none}92%,100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+@keyframes turn{0%,8%{transform:rotate(0)}18%,84%{transform:rotate(135deg)}94%,100%{transform:rotate(0)}}
+@keyframes dim{0%,8%{opacity:0}16%,84%{opacity:1}94%,100%{opacity:0}}
+.arc{animation:arc 5s cubic-bezier(.2,.9,.3,1.2) infinite both}.a2{animation-delay:70ms}.a3{animation-delay:140ms}.a4{animation-delay:210ms}.turn{animation:turn 5s infinite}.dim{animation:dim 5s infinite}
+@keyframes scan{0%{top:4%}50%{top:95%}100%{top:4%}}
+.scanl{animation:scan 2.4s ease-in-out infinite}
+@keyframes dot{50%{transform:translateY(-5px)}}
+@keyframes m1{0%{opacity:0;transform:translateY(16px)}5%,100%{opacity:1;transform:none}}
+@keyframes m2{0%,9%{opacity:0}12%,34%{opacity:1}37%,100%{opacity:0}}
+@keyframes m3{0%,37%{opacity:0;transform:translateY(12px) scale(.94)}43%{opacity:1;transform:scale(1.02)}46%,100%{opacity:1;transform:none}}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}.float{animation:float 3s ease-in-out infinite}.wave{animation:wave .9s ease-in-out infinite}
+.pop{animation:pop .38s cubic-bezier(.2,.9,.3,1.2) backwards}.pop+.pop{animation-delay:80ms}.sheet{animation:sheet .25s ease-out}
+.coinL{animation:coinL .7s cubic-bezier(.2,.9,.3,1.2)}.coinR{animation:coinR .7s cubic-bezier(.2,.9,.3,1.2)}.meet{animation:fade .2s .6s backwards}.rise{animation:pop .4s .7s backwards}
+.dot{animation:dot .8s infinite}.m1{animation:m1 7s infinite}.m2{animation:m2 7s infinite}.m3{animation:m3 7s infinite}
+a:active,button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F6F7F9; font-family: Inter, sans-serif; color: #111827">
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F6FAFD; font-family: Inter, sans-serif; color: #111827">
   <header style="height: 64px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between">
     <a href="OnbPermissions.dc.html" aria-label="Quay lại" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #111827"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
     <span style="font-size: 13px; font-weight: 600; color: #5B6472">Bước 4/4</span>
     <a href="Main.dc.html" style="min-width: 44px; height: 44px; padding: 0 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; text-decoration: none">Để sau</a>
   </header>
-  <div aria-hidden="true" style="padding: 0 20px; display: flex; gap: 6px"><span style="flex: 1; height: 4px; border-radius: 2px; background: #0E7C66"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #0E7C66"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #0E7C66"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #0E7C66"></span></div>
+  <div aria-hidden="true" style="padding: 0 20px; display: flex; gap: 6px"><span style="flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(135deg, #00836B, #3E63E6)"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(135deg, #00836B, #3E63E6)"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(135deg, #00836B, #3E63E6)"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(135deg, #00836B, #3E63E6)"></span></div>
   <div style="padding: 24px 20px 0; display: flex; flex-direction: column; gap: 6px">
     <h1 style="margin: 0; font-size: 22px; font-weight: 700">Tài khoản nhận tiền</h1>
     <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5B6472">Bạn bè chuyển trả cho bạn qua tài khoản này.</p>
@@ -28,23 +52,23 @@ a{color:#0E7C66}a:hover{color:#0A5E4D}
   <div style="padding: 20px 20px 120px; display: flex; flex-direction: column; gap: 16px">
     <div style="display: flex; flex-direction: column; gap: 8px">
       <span style="font-size: 13px; font-weight: 600; color: #5B6472">Ngân hàng</span>
-      <span style="height: 52px; box-sizing: border-box; border-radius: 12px; border: 1px solid #E6E8EC; background: #FFFFFF; padding: 0 14px; display: flex; align-items: center; gap: 10px; font-size: 15px; color: #111827"><span style="width: 28px; height: 28px; flex: none; border-radius: 10px; background: #F3E8FF; color: #6B2FB3; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700">TP</span><span style="flex: 1">TPBank</span><span style="color: #5B6472">›</span></span>
+      <span style="height: 52px; box-sizing: border-box; border-radius: 12px; border: 1px solid #E1E9F1; background: #FFFFFF; padding: 0 14px; display: flex; align-items: center; gap: 10px; font-size: 15px; color: #111827"><span style="width: 28px; height: 28px; flex: none; border-radius: 10px; background: #F3E8FF; color: #6B2FB3; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700">TP</span><span style="flex: 1">TPBank</span><span style="color: #5B6472">›</span></span>
     </div>
     <div style="display: flex; flex-direction: column; gap: 8px">
       <span style="font-size: 13px; font-weight: 600; color: #5B6472">Số tài khoản</span>
-      <span style="height: 52px; box-sizing: border-box; border-radius: 12px; border: 1px solid #E6E8EC; background: #FFFFFF; padding: 0 14px; display: flex; align-items: center; gap: 10px; font-size: 15px; color: #111827">0123 4567 89</span>
+      <span style="height: 52px; box-sizing: border-box; border-radius: 12px; border: 1px solid #E1E9F1; background: #FFFFFF; padding: 0 14px; display: flex; align-items: center; gap: 10px; font-size: 15px; color: #111827">0123 4567 89</span>
     </div>
     <div style="display: flex; flex-direction: column; gap: 8px">
       <span style="font-size: 13px; font-weight: 600; color: #5B6472">Tên chủ tài khoản</span>
-      <span style="height: 52px; box-sizing: border-box; border-radius: 12px; border: 1px solid #E6E8EC; background: #FFFFFF; padding: 0 14px; display: flex; align-items: center; gap: 10px; font-size: 15px; color: #111827">NGUYEN VAN HOANG</span><span style="font-size: 12px; color: #5B6472">Viết in hoa, không dấu như trên app ngân hàng.</span>
+      <span style="height: 52px; box-sizing: border-box; border-radius: 12px; border: 1px solid #E1E9F1; background: #FFFFFF; padding: 0 14px; display: flex; align-items: center; gap: 10px; font-size: 15px; color: #111827">NGUYEN VAN HOANG</span><span style="font-size: 12px; color: #5B6472">Viết in hoa, không dấu như trên app ngân hàng.</span>
     </div>
-    <div style="background: #E7F4F0; border-radius: 14px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; color: #0A5E4D">
+    <div style="background: #DDF6EC; border-radius: 14px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; color: #08705F">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"/></svg>
       <span style="font-size: 13px; line-height: 1.45">Dùng để tạo QR đòi tiền khi chia tiền nhóm. Thêm được nhiều tài khoản sau.</span>
     </div>
   </div>
-  <div style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #E6E8EC; padding: 12px 20px 28px">
-    <a href="Main.dc.html" style="height: 54px; border-radius: 14px; background: #0E7C66; color: #FFFFFF; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Hoàn tất</a>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #E1E9F1; padding: 12px 20px 28px">
+    <a href="Main.dc.html" style="height: 54px; border-radius: 14px; background: linear-gradient(135deg, #00836B, #3E63E6); color: #FFFFFF; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Hoàn tất</a>
   </div>
 </div>
 </x-dc>

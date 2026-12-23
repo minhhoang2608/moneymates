@@ -1,158 +1,199 @@
-# MoneyMates – design references
+# MoneyMates – design references (v1.1)
 
-These files are exported from the claude.ai design canvases, so agents can use the real markup and CSS:
+These files are exported from the approved claude.ai design canvas, so agents can use the real markup and CSS:
 
-- UI mockup (19 screens + 3 state boards + 10 v1.0.1 boards): <https://claude.ai/artifact/PxFxv62jrWscb7hbTVEAUu>
-- Logo (direction A "Hai đồng xu", chosen): <https://claude.ai/artifact/2m2qR4FeFweAJzbk9sTkUr>
+- UI for v1.1 (group expenses only, Mate, new colours): <https://claude.ai/artifact/XwPwn3kk2jcSJ6js2SB8v4>, approved on 23/12/2026.
+- Logo: the same "Hai đồng xu" shape in the new gradient, `logo/icon.svg` and `screens/Logo.dc.html`.
 
-The design source of truth stays on the canvas. Re-export when it changes.
+The design source of truth stays on the canvas. Re-export when it changes. The v1 mockup is superseded; where an old rule and this file disagree, this file wins.
 
 ## How to read the screen files
 
-Each `screens/<Name>.dc.html` is one phone screen (390 × 844 px), written as plain HTML with **inline CSS** inside `<x-dc>…</x-dc>`. You can ignore the `support.js` line and the `<script type="text/x-dc">` block: they are canvas plumbing. Links between files (`href="Stats.dc.html"`) show the navigation. `screens/canvas.json` holds the screen titles and layout.
+Each `screens/<Name>.dc.html` is one phone screen (390 × 844 px), written as plain HTML with **inline CSS** inside `<x-dc>…</x-dc>`. Ignore the `support.js` line and any `<script type="text/x-dc">` block: they are canvas plumbing. Links between files (`href="Stats.dc.html"`) show the navigation. `screens/canvas.json` holds the screen titles, the layout and the designer's notes.
 
 Agents implement these screens in React Native (`apps/mobile`) and translate the inline CSS to `StyleSheet` / theme tokens. They are visual references, not code to copy. Text in the mockup is sample data. Real data comes from the app. UI strings are Vietnamese, as shown.
 
-| # | Screen (plan) | File |
-| --- | --- | --- |
-| 01 | Tổng quan | `screens/Main.dc.html` |
-| 02 | Quét QR | `screens/Scan.dc.html` |
-| 03 | Xác nhận thanh toán | `screens/PayConfirm.dc.html` |
-| 04 | Nhập giao dịch | `screens/AddTxn.dc.html` |
-| 05 | Voice | `screens/Voice.dc.html` |
-| 06 | Chụp bill | `screens/BillScan.dc.html` |
-| 07 | Lịch sử | `screens/History.dc.html` |
-| 08 | Chi tiết giao dịch | `screens/TxnDetail.dc.html` |
-| 09 | Danh sách nhóm | `screens/Groups.dc.html` |
-| 10 | Chi tiết nhóm | `screens/GroupDetail.dc.html` |
-| 11 | Tạo/sửa nhóm | `screens/GroupEdit.dc.html` |
-| 12 | Tổng kết nhóm | `screens/GroupSummary.dc.html` |
-| 13 | Popup QR | `screens/QrPopup.dc.html` |
-| 14 | Thống kê | `screens/Stats.dc.html` |
-| 15 | Hồ sơ | `screens/Profile.dc.html` |
-| 16 | Tài khoản nhận tiền | `screens/BankAccounts.dc.html` |
-| 17 | Danh mục | `screens/Categories.dc.html` |
-| 18 | Cài đặt | `screens/Settings.dc.html` |
-| 19 | Chọn nơi ghi | `screens/TargetPicker.dc.html` |
-| 03b | Chọn app thanh toán (sheet từ "Đổi ›" ở màn 03) | `screens/PayAppPicker.dc.html` |
-| 03c | Sau khi chuyển (banner "Đã lưu · Hoàn tác", "Mở lại <bank>") | `screens/HandoffReturn.dc.html` |
-| 05b | Voice – 4 trạng thái mic (chờ, đang nghe, đang xử lý, xong) | `screens/VoiceStates.dc.html` |
+Boards that draw a sheet or popup show the page behind it dimmed. The dimmed page is not part of the sheet.
 
-Boards 03b, 03c and 05b were added for #209 (pay through any bank app) and #265 (touch feedback and motion). The motion rules (pressed scale 0.97 for 100–150 ms, sheets ≤ 250 ms with backdrop fade, scan-frame sweep and detection flash, haptics, "reduce motion") are a note on the canvas, repeated here:
+## Screens
+
+### Shell, brand and motion
+
+| Screen | File |
+| --- | --- |
+| Logo, Mate robot and palette | `screens/Logo.dc.html` |
+| Splash: the two coins meet | `screens/Splash.dc.html` |
+| "+" opened into an arc | `screens/PlusMenu.dc.html` |
+| Mate adding an expense (motion) | `screens/ChatMotion.dc.html` |
+
+### Main pages
+
+| Screen | File |
+| --- | --- |
+| Home (calendar) | `screens/Main.dc.html` |
+| Home, fresh install | `screens/HomeEmpty.dc.html` |
+| Day sheet; day with no expenses | `screens/DaySheet.dc.html`, `screens/DayEmpty.dc.html` |
+| Month and year picker | `screens/MonthPicker.dc.html` |
+| Lịch sử (with a swiped row) | `screens/History.dc.html` |
+| Nhóm; no group yet | `screens/Groups.dc.html`, `screens/GroupsEmpty.dc.html` |
+| Chi tiết nhóm | `screens/GroupDetail.dc.html` |
+| Delete confirmation; when somebody has already paid | `screens/DeleteConfirm.dc.html`, `screens/DeletePaid.dc.html` |
+| Tạo/sửa nhóm | `screens/GroupEdit.dc.html` |
+| Chi tiết khoản chi | `screens/TxnDetail.dc.html` |
+| Thống kê | `screens/Stats.dc.html` |
+| Hồ sơ | `screens/Profile.dc.html` |
+| Cài đặt | `screens/Settings.dc.html` |
+| Danh mục | `screens/Categories.dc.html` |
+| Tài khoản nhận tiền | `screens/BankAccounts.dc.html` |
+| App thanh toán | `screens/PaymentApps.dc.html` |
+
+### Thêm chi tiêu (one shared sheet)
+
+| Screen | File |
+| --- | --- |
+| Nhập tay; typing the amount | `screens/AddTxn.dc.html`, `screens/AddAmount.dc.html` |
+| Đổi cách chia | `screens/SplitSheet.dc.html` |
+| Ghi vào nhóm nào? | `screens/TargetPicker.dc.html` |
+| Voice: listening; review before sending | `screens/VoiceAdd.dc.html`, `screens/VoiceReview.dc.html` |
+| Chụp bill: camera; AI reading; filled form | `screens/BillScan.dc.html`, `screens/BillRead.dc.html`, `screens/BillForm.dc.html` |
+| Chia theo món | `screens/BillItems.dc.html` |
+| Sửa khoản chi (same form) | `screens/ChatFix.dc.html` |
+
+### Mate
+
+| Screen | File |
+| --- | --- |
+| Opening | `screens/ChatStart.dc.html` |
+| Voice: listening; review before sending | `screens/ChatVoice.dc.html`, `screens/ChatReview.dc.html` |
+| Expenses added | `screens/Chat.dc.html` |
+| Group detected; unclear or unknown group | `screens/ChatGroup.dc.html`, `screens/ChatGroupAsk.dc.html` |
+| Missing amount or payer | `screens/ChatAsk.dc.html` |
+| Spending questions | `screens/ChatQuery.dc.html` |
+| Refusal | `screens/ChatRefuse.dc.html` |
+| No group; offline | `screens/ChatNoGroup.dc.html`, `screens/ChatOffline.dc.html` |
+
+### Settlement, sharing and backup
+
+| Screen | File |
+| --- | --- |
+| Tổng kết | `screens/GroupSummary.dc.html` |
+| Trả một phần | `screens/PartialPay.dc.html` |
+| Popup QR | `screens/QrPopup.dc.html` |
+| Gửi tổng kết | `screens/ShareSummary.dc.html` |
+| Nhìn lại chuyến đi | `screens/Recap.dc.html` |
+| Sao lưu và khôi phục; confirm restore | `screens/Backup.dc.html`, `screens/RestoreConfirm.dc.html` |
+
+### QR payment and receipts
+
+| Screen | File |
+| --- | --- |
+| Quét QR | `screens/Scan.dc.html` |
+| Xác nhận thanh toán; no group chosen | `screens/PayConfirm.dc.html`, `screens/PayConfirmNoGroup.dc.html` |
+| Chọn app thanh toán | `screens/PayAppPicker.dc.html` |
+| Nhận biên lai, no match | `screens/ReceiptSheet.dc.html` |
+| After the hand-off (banner) | `screens/HandoffReturn.dc.html` * |
+| Receipt matched (toast) | `screens/ReceiptMatched.dc.html` * |
+| QR image with text, for the group QR popup | `screens/QrImage.dc.html` * |
+| QR image for bank apps (code only) | `screens/QrHandoff.dc.html` * |
+
+\* Not redrawn for v1.1. Keep the layout and behaviour, use the v1.1 colours. The QR code itself stays black on white.
+
+### Onboarding
+
+`screens/OnbProfile.dc.html`, `screens/OnbApps.dc.html`, `screens/OnbPermissions.dc.html`, `screens/OnbReceiveAccount.dc.html` (steps 1–4). No tab bar and no Mate button.
+
+### Dark theme
+
+`screens/DarkMain`, `DarkHistory`, `DarkGroups`, `DarkGroupDetail`, `DarkAddTxn`, `DarkChat`, `DarkChatQuery`, `DarkGroupSummary`, `DarkProfile`, `DarkSettings` (`.dc.html`). Every other screen follows the same token mapping.
+
+## Rules the boards cannot show
+
+- **Tab bar:** Home · Lịch sử · + · Nhóm · Hồ sơ, on every page, 84 px high. Sheets, the "Thêm chi tiêu" sheet and Mate cover it. The keyboard covers it.
+- **"+":** 60 px raised round button with the gradient. It turns into × (rotate 135°), the page dims, and four 60 px buttons spring out one after another, 70 ms apart, about 0.5 s in total. Tap × or outside to close. Taps work before the animation ends. The board loops only for the demo.
+- **Mate button:** 60 px white circle with the robot, right 20 px, above the tab bar (above the footer when a page has one). Not on camera screens, not in onboarding, hidden while the keyboard is open. Lists keep enough space at the bottom that it never covers a row's action.
+- **Group card** (in the "Thêm chi tiêu" sheet, Sửa khoản chi and Mate): white card, at least 60 px high, 17 px bold group name, "Đổi nhóm" button. The whole card is one tap target.
+- **Every delete asks first** with a popup: expense, group, member, category, bank account.
+- **Voice** never saves anything before "Gửi" is tapped.
+- **Chụp bill when the AI is unavailable:** never a dead grey button. While checking: "Đang kiểm tra máy chủ…". AI off: "Tính năng AI đang tắt trên máy chủ.". Failed: the Vietnamese error text, the code in parentheses, then "Chạm để thử lại.". Voice stays available with on-device rules.
+
+### Motion
 
 - Every pressable shows a pressed state (scale 0.97 or opacity, 100–150 ms).
-- Bottom sheets and popups slide up with a backdrop fade (≤ 250 ms); toasts and banners slide and fade in and out; stack screens use the native slide.
-- History rows animate in and out; the overview and the > 20% alert fade in; loading uses skeletons.
-- Scan screen: a sweep line in the frame while looking, a short flash on detection.
+- Sheets and popups slide up with a backdrop fade (≤ 250 ms). Toasts and banners slide and fade. Stack screens use the native slide.
+- Cards appear one after another. The month total counts up in 0.7 s. Mate blinks and bobs slightly, voice bars follow the volume, three dots while Mate is working.
+- Scan and bill screens: a sweep line in the frame, a short flash on QR detection.
 - Haptics: light impact on save, pay and hand-off; selection on pickers; error on validation.
-- "Reduce motion" makes every change instant but keeps haptics.
+- Animations never block input. "Reduce motion" makes every change instant but keeps haptics.
 
-Bank picker badges: "Tự điền" (VietQR autofill: MB Bank, VietinBank, BIDV, ACB, OCB) or "Quét ảnh QR" (all other apps). The picker has a search field and lists recent/preferred apps first, then the scanned bank's app, then the rest.
+### Temporary QR image
 
-### v1.0.1 boards
-
-| # | Screen | File |
-| --- | --- | --- |
-| 20 | Onboarding 1 – Hồ sơ (tên + ảnh) | `screens/OnbProfile.dc.html` |
-| 21 | Onboarding 2 – App thanh toán | `screens/OnbApps.dc.html` |
-| 22 | Onboarding 3 – Quyền | `screens/OnbPermissions.dc.html` |
-| 23 | Onboarding 4 – Tài khoản nhận tiền | `screens/OnbReceiveAccount.dc.html` |
-| 24 | App thanh toán (ẩn/hiện, sắp xếp) | `screens/PaymentApps.dc.html` |
-| 25 | Tự nhận biết chuyển khoản (Android, quyền đọc thông báo) | `screens/NotifAccess.dc.html` |
-| 26 | Nhận biên lai – không khớp giao dịch nào (bottom sheet) | `screens/ReceiptSheet.dc.html` |
-| 26b | Nhận biên lai – khớp giao dịch đang chờ (toast + Hoàn tác) | `screens/ReceiptMatched.dc.html` |
-| 27 | Ảnh QR có chữ (PNG 600 × 900, Popup QR nhóm) | `screens/QrImage.dc.html` |
-
-Updated for v1.0.1 (fewest taps):
-
-- `PayConfirm.dc.html` (03): the app is preselected (last app used with that bank, else the scanned bank's app) and shown as one row with "Đổi ›", which opens the sheet 03b. The how-to for non-autofill banks is one line under the pay button. The one-time coach sheet is gone.
-- `HandoffReturn.dc.html` (03c): no "Đã thanh toán xong chưa?" question. A payment counts as paid when the user returns after 60 seconds or more, when a bank notification matches (Android, opt-in) or when a receipt matches. The banner offers "Hoàn tác" and "Mở lại <bank>" and hides itself.
-- A matching receipt is recorded automatically with a toast (26b); the sheet (26) appears only when nothing matches.
-- `Settings.dc.html` (18): the payment app list moved to its own page (24); new rows "Khi app không tự điền" and "Tự nhận biết chuyển khoản".
-
-Onboarding rules:
-
-- Shown once on first launch (`onboarding_completed_at`); re-runnable from Hồ sơ. Every step has "Để sau". E2E mode skips onboarding.
-- Step 3: each permission has its own "Tiếp tục" button that opens the system prompt (Apple: no "Cho phép" on a pre-prompt screen). Skipped permissions are asked again when first needed.
-- iOS photo permission must be read/write ("Ảnh đã chọn" is enough) so the app can delete its QR images. The "Thông báo ngân hàng" row is Android only.
-
-### Quick add boards (#437)
-
-| # | Screen | File |
-| --- | --- | --- |
-| 04b | Nhập giao dịch – mở từ Voice, danh mục chọn sẵn | `screens/AddTxnVoice.dc.html` |
-| 04c | Bỏ nội dung đã nhập? (đổi chip sau khi đã gõ) | `screens/DiscardConfirm.dc.html` |
-| 27b | Ảnh QR gửi app ngân hàng (PNG 540 × 540, chỉ có mã) | `screens/QrHandoff.dc.html` |
-| 28 | Menu "Thêm giao dịch" (nút +) | `screens/AddMenu.dc.html` |
-| 29 | Chụp bill – trạng thái | `screens/BillStates.dc.html` |
-
-Updated for #437:
-
-- `Main.dc.html` (01): a row of three buttons "Nhập tay", "Voice", "Chụp bill" sits between the > 20% alert and "Top danh mục", always visible. Equal width, 44 px high, radius 12, white with `border`, 16 px icon and 13 px semibold label, gap 8; the row fits one line at 320 dp.
-- `History`, `Groups`, `Profile` (07, 09, 15): the floating "+" button, same as Tổng quan. It opens the menu 28.
-- `AddTxn.dc.html` (04): the header "✕ Thêm giao dịch" sits below the status bar (top safe-area inset added to the 64 px header). With a group as target the three chips Nhập tay / Voice / Chụp bill are active (only when creating, not editing). Switching chip after typing asks first (04c).
-- `BillScan.dc.html` (06): the "Ghi vào: <nhóm>" line, as on Voice. Voice and bill results open the form prefilled (amount, note, category, payer when it matches a member); the split stays editable.
-- 04b: the category is preselected from keywords in the note ("đi grab hết" → "Di chuyển"); with no match the row shows "Chọn danh mục ›".
-- `OnbPermissions.dc.html` (22): "Tiếp tục" on "Thông báo ngân hàng" opens 25 and comes back to step 3, not step 1.
-
-Chụp bill states (Tổng quan row and menu 28, board 29). It is never a dead grey button: while the AI is not confirmed available the label is dimmed (`#A5ABB5`), a 12 px `textMuted` line under the row says why, and a tap re-checks the server.
-
-- Normal: no line.
-- Checking: "Đang kiểm tra máy chủ…".
-- AI off: "Tính năng AI đang tắt trên máy chủ.".
-- Failed: the Vietnamese error text, the code in parentheses, then "Chạm để thử lại.".
-- Voice stays available without the AI (rules only) with the line "Chỉ dùng quy tắc offline".
-
-Temporary QR image rules:
-
-- Only non-autofill apps need an image. Android: banks known to accept a direct share get a cache file, never the gallery; otherwise the image goes to the "MoneyMates" album and is deleted silently when the user returns to the app. iOS: deleted on return with one system prompt for all pending images; the user may choose "Không lưu ảnh" (copy account, amount and message to paste instead).
-- Deleted earlier when a bank notification matches (Android, opt-in), or a shared receipt matches. "Mở lại <bank>" regenerates the image. Leftovers are swept after 24 hours.
-- The image handed to a bank app (27b) is only the QR code: black on white, 4-module white quiet zone, about 540 px (12 px per module), no tag 59, no name, bank, amount, note, footer or logo.
-- The text version (27) is only for the group QR popup (13): QR ≥ 70% of the width, 4-module quiet zone, then account name, bank and account number, amount and message below it. No logo and no "Ảnh tạm" footer. The QR in the boards is an illustration, not a real payload.
+- Only non-autofill apps need an image. Android: banks known to accept a direct share get a cache file, never the gallery; otherwise the image goes to the "MoneyMates" album and is deleted silently when the user returns. iOS: deleted on return with one system prompt for all pending images; the user may choose "Không lưu ảnh".
+- Deleted earlier when a shared receipt matches. "Mở lại <bank>" regenerates the image. Leftovers are swept after 24 hours.
+- The image handed to a bank app is only the QR code: black on white, 4-module white quiet zone, about 540 px (12 px per module), no tag 59, no text and no logo.
+- The text version is only for the group QR popup: QR ≥ 70% of the width, 4-module quiet zone, then account name, bank and account number, amount and message below it.
 
 ## Logo
 
-- `logo/logo-a-hai-dong-xu.dc.html`: the chosen logo board (icon, wordmark, small sizes).
 - `logo/icon.svg`: the app icon alone (1024 × 1024). The `$` uses Inter 800. Convert the text to a path before generating store icons.
-- Wordmark: "Money" in `#111827` + "Mates" in `#0E7C66`, Inter 800, letter-spacing −1px.
+- `logo/logo-a-hai-dong-xu.dc.html` is the v1 board: same shape, old colours. Use it only for the shape.
+- Wordmark: "Money" in `text` + "Mates" in `primary`, Inter 800, letter-spacing −1 px.
 
-## Design tokens (measured from the mockup)
+## Design tokens
 
-Put these in `apps/mobile/src/theme.ts`. Don't introduce other colours without a design change.
+Put these in `apps/mobile/src/theme.ts` as a light and a dark set. Components read the active set and never hard-code a hex value. Don't introduce other colours without a design change.
 
-### Colour
+### Brand
 
-| Token | Hex | Use |
+| Token | Value | Use |
 | --- | --- | --- |
-| `primary` | `#0E7C66` | Brand, primary buttons, active tab, income amounts, links |
-| `primaryDark` | `#0A5E4D` | Pressed/hover, text on `primarySoft` |
-| `primarySoft` | `#E7F4F0` | Selected chips, icon tiles |
-| `primarySoft2` | `#D3EEE6` | Badges ("Tự điền"), focus ring |
-| `accent` | `#3DD6B0` | Scanner frame, logo coin, highlights on dark |
-| `background` | `#F6F7F9` | Screen background |
-| `surface` | `#FFFFFF` | Cards, sheets, tab bar |
-| `scannerBg` | `#1B1F24` | Camera screens (QR scan, bill) |
-| `text` | `#111827` | Primary text |
-| `textMuted` | `#5B6472` | Secondary text, inactive tabs |
-| `border` | `#E6E8EC` | Card and input borders |
-| `divider` | `#EEF0F3` | Row separators |
-| `segmentBg` | `#E9ECF0` | Segmented control track (Chi/Thu) |
-| `neutral` | `#A5ABB5` | "Khác" category, placeholders |
-| `expense` | `#B42318` | Negative amounts, "Chi" |
-| `warningBg` / `warningBorder` / `warningText` | `#FEF3E2` / `#F5D9A8` / `#7A4300` | > 20% spending alert banner |
+| `gradient` | 135°, `#00836B` → `#3E63E6` | Logo, primary buttons, "+", sheet headers, Home calendar header, user's chat bubbles. The same in both themes, with white text |
+| `mateGradient` | `#00A284` → `#3E63E6` | Mate robot |
+| `mateFace` / `mint` / `antenna` | `#10264F` / `#8CF0D2` / `#FFC27A` | Robot face, eyes and coin, antenna |
 
-Category chart colours, in order: `#0E7C66`, `#3B82C4`, `#E08A2E`, `#8B6BC8`, then `#A5ABB5` for the rest. Bank and wallet tiles use a light tint with dark text, e.g. TPBank `#F3E8FF`/`#6B2FB3`, Techcombank `#FDE8E8`/`#A3161A`, MB Bank, VietinBank, ACB `#E0ECFF`/`#1D4E9E`, BIDV `#E0F2F1`/`#0F5E57`, OCB `#FFF1E0`/`#8A4B08`, Vietcombank `#E3F4E8`/`#1E6B37`, ZaloPay `#E0F2FE`/`#075985`, VNPay `#FDE8E8`/`#A3161A`, MoMo `#FCE7F3`/`#9D174D`.
+### Light and dark
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `background` | `#F6FAFD` | `#0F1726` | Screen background |
+| `surface` | `#FFFFFF` | `#1A2436` | Cards, sheets, tab bar |
+| `text` | `#111827` | `#F1F5FB` | Primary text |
+| `textMuted` | `#5B6472` | `#A9B5C7` | Secondary text, inactive tabs |
+| `primary` | `#08705F` | `#6FE0C2` | Links, outlines, selected text, active tab |
+| `primarySoft` | `#DDF6EC` | `#143A35` | Selected chips, positive notes |
+| `primarySoft2` | `#C2EEDD` | `#1B4A42` | Badges, focus ring |
+| `border` | `#E1E9F1` | `#2C3A51` | Card and input borders |
+| `divider` | `#ECF1F6` | `#263349` | Row separators |
+| `segmentBg` | `#E9ECF0` | `#0F1726` | Segmented control track, keypad |
+| `neutral` | `#A5ABB5` | `#8592A6` | "Khác", placeholders |
+| `danger` | `#B3261E` | `#FFA29A` | Delete, money owed. A filled delete button is `#B3261E` with white text in both themes |
+| `warningBg` / `warningText` | `#FFF1C2` / `#6B3D00` | `#40371A` / `#FFDF9A` | > 20% alert, warnings, "Kiểm tra lại" |
+
+### Pastel pairs (tiles, cards)
+
+| Name | Light bg / fg | Dark bg / fg |
+| --- | --- | --- |
+| green | `#DDF6EC` / `#08705F` | `#143A35` / `#6FE0C2` |
+| blue | `#DDEBFF` / `#0B4F8A` | `#1B3156` / `#A9D2FF` |
+| violet | `#E8E4FF` / `#5B3BB5` | `#2B2A55` / `#CDBBFF` |
+| orange | `#FFE8D6` / `#8A3F00` | `#45301F` / `#FFC79A` |
+| yellow | `#FFF1C2` / `#6B3D00` | `#40371A` / `#FFDF9A` |
+| pink | `#FFE1EC` / `#9D174D` | `#442436` / `#FFB0CF` |
+| red | `#FFE1DE` / `#A3161A` | `#47292A` / `#FFB3AD` |
+| sky | `#DDF3FB` / `#075985` | `#17384A` / `#A5E3FF` |
+| sand | `#F6E7D8` / `#6B4423` | `#40331F` / `#F0CFAE` |
+
+Category tiles use these pairs, see `screens/Categories.dc.html`: Ăn uống green, Di chuyển orange, Lưu trú violet, Mua sắm blue. Chart bars: Lưu trú `#7A4FD0`, Ăn uống `#00A284`, Di chuyển `#E98A3C`, then `#1874C7`, and `neutral` for the rest. Member avatars: Tôi uses the gradient, then `#1874C7`, `#C2540A`, `#7A4FD0`, with white letters.
+
+A colour the user picked in v1 (stored on a category) maps to the closest pair, it is not lost.
 
 ### Typography
 
-Inter (400, 500, 600, 700; 800 for the logo). Sizes in px: 11 (tab labels), 12 (captions), 13 (secondary), 14 (body), 15 (row titles, section headers), 16–17 (screen titles, buttons), 22 (page heading), 28–32 (amount hero).
+Inter (400, 500, 600, 700; 800 for the logo). Sizes in px: 11 (tab labels, day totals), 12 (captions), 13 (secondary), 14 (body), 15 (row titles), 16–17 (screen titles, buttons, group name), 22 (page heading), 28–44 (amounts).
 
 ### Shape and layout
 
-- Screen 390 × 844, horizontal padding 20.
-- Radius: 10–12 (small tiles, inputs), 14 (buttons, list cards), 16 (cards), 18 (chips, pill height 36), 20 (hero card), 24 (bottom sheet top corners).
-- The "+" button is on all four tabs (Tổng quan, Lịch sử, Nhóm, Hồ sơ): 52 px white circle with `border` and shadow, `right: 20px; bottom: 104px`, opening the menu "Thêm giao dịch". Never on pushed or modal screens (add/edit transaction, scan, voice, bill, settings…); hidden while the keyboard is open. Lists keep 96 px clear at the bottom so the last row scrolls above it. The QR tab button has no long-press menu.
-- Touch targets ≥ 44 px. The primary button is 52–54 px tall and fills the width in a bottom bar (white, top border `border`).
-- Bottom tab bar: 84 px high. 4 tabs (Tổng quan · Lịch sử · Nhóm · Hồ sơ) plus a 60 px raised round QR button in the centre (`primary`, shadow `0 6px 16px rgba(14,124,102,0.35)`).
-- Icons: 24 px stroke icons, stroke width 1.8, rounded caps and joins. No emoji.
-- Amounts are formatted `vi-VN` with `đ`: `−55.000đ` (expense, `expense` colour) and `+25.000.000đ` (income, `primary`). Compact chart labels look like `3,2tr`.
+- Screen 390 × 844, horizontal padding 20. Everything still fits at 320 dp wide and with large system text.
+- Radius: 10–12 (small tiles, inputs), 14 (buttons, list cards), 16 (cards), 18–22 (chips, pills), 20 (hero card, popups), 28 (sheet top corners).
+- Touch targets ≥ 44 px. The primary button is 52–54 px tall.
+- Icons: 24 px stroke icons, stroke width 1.8–2, rounded caps and joins. No emoji.
+- Amounts are formatted `vi-VN` with `đ`: `2.400.000đ`, no minus sign on an expense. Compact labels look like `120k` and `1,2tr`.
