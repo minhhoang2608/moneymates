@@ -24,18 +24,20 @@ export function GradientFill({ gradient = brand.gradient, id = "grad" }: { gradi
   );
 }
 
-/** Primary button: 52 px high, radius 14, brand gradient with white text in both themes. */
+/** Primary button: 52 px high, radius 14, brand gradient with white text in both themes. Solid `neutral` when disabled. */
 export function GradientButton({
   label,
   onPress,
   testID,
   style,
+  disabled = false,
   children,
 }: {
   label: string;
   onPress: () => void;
   testID?: string;
   style?: StyleProp<ViewStyle>;
+  disabled?: boolean;
   children?: ReactNode;
 }) {
   const { colors } = useTheme();
@@ -44,10 +46,12 @@ export function GradientButton({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={[styles.btn, style]}
+      style={[styles.btn, disabled && { backgroundColor: colors.neutral }, style]}
     >
-      <GradientFill />
+      {disabled ? null : <GradientFill />}
       <View style={styles.content}>
         <Text style={[styles.text, { color: colors.onPrimary }]}>{label}</Text>
         {children}
@@ -59,5 +63,5 @@ export function GradientButton({
 const styles = StyleSheet.create({
   btn: { height: 52, borderRadius: 14, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   content: { flexDirection: "row", alignItems: "center", gap: 8 },
-  text: { fontFamily: fontFamily.semibold, fontSize: fontSize.row },
+  text: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, flexShrink: 1, textAlign: "center" },
 });

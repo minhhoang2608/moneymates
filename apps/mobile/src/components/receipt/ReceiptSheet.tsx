@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AnimatedSheet } from "@/components/AnimatedSheet";
+import { GradientButton, GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 import { TargetLine } from "@/components/target/TargetLine";
 import { useTargetDefault } from "@/components/target/useTargetDefault";
@@ -26,6 +27,27 @@ function Row({ label, last, children }: { label: string; last?: boolean; childre
     <View style={[styles.row, last ? null : styles.rowLine]}>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.value}>{children}</View>
+    </View>
+  );
+}
+
+/** Small drawing of a receipt in the sheet header: grey lines and one brand-gradient line. */
+function ReceiptThumb() {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View
+      testID="receipt-thumb"
+      style={styles.thumb}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View style={styles.thumbLine} />
+      <View style={styles.thumbAccent}>
+        <GradientFill id="receiptThumb" />
+      </View>
+      <View style={styles.thumbLine} />
+      <View style={[styles.thumbLine, { width: "80%" }]} />
+      <View style={[styles.thumbLine, { width: "60%" }]} />
     </View>
   );
 }
@@ -114,6 +136,7 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
     <View style={styles.sheet} accessibilityViewIsModal>
       <View style={styles.handle} />
       <View style={styles.head}>
+        <ReceiptThumb />
         <View style={styles.headText}>
           <Text style={styles.title}>{vi.receipt.sheetTitle}</Text>
           <Text style={styles.sub} testID="receipt-sheet-from">
@@ -207,18 +230,13 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
         >
           <Text style={styles.ghostText}>{vi.receipt.edit}</Text>
         </PressableScale>
-        <PressableScale
+        <GradientButton
           testID="receipt-save"
-          accessibilityRole="button"
-          accessibilityState={{ disabled: target.kind !== "group" }}
+          label={target.kind === "group" ? vi.receipt.save : vi.txn.pickGroupToContinue}
           disabled={target.kind !== "group"}
-          style={[styles.btn, styles.primary, target.kind !== "group" && styles.primaryOff]}
+          style={styles.flex}
           onPress={() => void save()}
-        >
-          <Text style={styles.primaryText}>
-            {target.kind === "group" ? vi.receipt.save : vi.txn.pickGroupToContinue}
-          </Text>
-        </PressableScale>
+        />
       </View>
       <PressableScale testID="receipt-skip" accessibilityRole="button" style={styles.skip} onPress={close}>
         <Text style={styles.skipText}>{vi.receipt.skip}</Text>
@@ -240,6 +258,19 @@ const makeStyles = ({ colors }: Theme) =>
     },
     handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border },
     head: { flexDirection: "row", alignItems: "center", gap: 12 },
+    thumb: {
+      width: 52,
+      height: 68,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      paddingVertical: 8,
+      paddingHorizontal: 7,
+      gap: 5,
+    },
+    thumbLine: { height: 4, borderRadius: 2, backgroundColor: colors.neutral, opacity: 0.55 },
+    thumbAccent: { height: 6, width: "70%", borderRadius: 2, overflow: "hidden" },
     headText: { flex: 1, gap: 2 },
     title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
     sub: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
@@ -269,12 +300,10 @@ const makeStyles = ({ colors }: Theme) =>
     bold: { fontFamily: fontFamily.bold },
     error: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.danger },
     buttons: { flexDirection: "row", gap: 10 },
+    flex: { flex: 1 },
     btn: { flex: 1, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center" },
     ghost: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-    primary: { backgroundColor: colors.primary },
-    primaryOff: { backgroundColor: colors.neutral },
     ghostText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
-    primaryText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.onPrimary },
     skip: { height: 44, alignItems: "center", justifyContent: "center" },
     skipText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.textMuted },
   });

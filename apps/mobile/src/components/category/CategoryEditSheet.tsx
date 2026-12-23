@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 
 import type { CategoryRow } from "@/db/repositories";
@@ -86,9 +87,12 @@ export function CategoryEditSheet({
             />
           ))}
         </View>
-        <PressableScale testID="category-save" accessibilityRole="button" onPress={save} style={styles.save}>
-          <Text style={styles.saveText}>{vi.categories.save}</Text>
-        </PressableScale>
+        <GradientButton
+          testID="category-save"
+          label={vi.categories.save}
+          onPress={() => void save()}
+          style={styles.save}
+        />
         {item && !isDefault ? (
           <PressableScale testID="category-delete" accessibilityRole="button" onPress={onDelete} style={styles.delete}>
             <Text style={styles.deleteText}>{vi.categories.delete}</Text>
@@ -129,15 +133,7 @@ const makeStyles = ({ colors }: Theme) =>
     swatches: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 },
     swatch: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: colors.surface },
     swatchOn: { borderColor: colors.text },
-    save: {
-      height: 48,
-      borderRadius: radii.button,
-      backgroundColor: colors.primary,
-      alignItems: "center",
-      justifyContent: "center",
-      marginTop: 16,
-    },
-    saveText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.onPrimary },
+    save: { marginTop: 16 },
     delete: { height: 44, alignItems: "center", justifyContent: "center", marginTop: 8 },
     deleteText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.danger },
   });
