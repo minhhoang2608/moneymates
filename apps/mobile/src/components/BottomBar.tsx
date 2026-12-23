@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
@@ -6,6 +6,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { vi } from "@/i18n/vi";
 import { haptics } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/motion";
+import { useMateLayout } from "@/stores/mateLayout";
 import { fontFamily, fontSize, layout } from "@/theme";
 import { brand } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -43,6 +44,13 @@ export function BottomBar({ activeRoute, onTabPress }: Props) {
   const reduce = useReduceMotion();
   const [open, setOpen] = useState(false);
   const rotation = useSharedValue(0);
+
+  // Mate is drawn above the bar, so it has to step aside while the menu is open (#678).
+  useEffect(() => {
+    if (!open) return;
+    useMateLayout.getState().setPlusMenuOpen(true);
+    return () => useMateLayout.getState().setPlusMenuOpen(false);
+  }, [open]);
 
   const toggle = () => {
     const next = !open;

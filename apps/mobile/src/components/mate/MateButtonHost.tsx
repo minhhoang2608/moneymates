@@ -28,6 +28,7 @@ export function MateButtonHost() {
   const open = useMate((s) => s.open);
   const openPopup = useMate((s) => s.openPopup);
   const footer = useMateLayout((s) => s.footerOffset);
+  const plusMenuOpen = useMateLayout((s) => s.plusMenuOpen);
   const [appActive, setAppActive] = useState(
     AppState.currentState !== "background" && AppState.currentState !== "inactive",
   );
@@ -36,7 +37,7 @@ export function MateButtonHost() {
     return () => sub.remove();
   }, []);
 
-  if (!shouldShowMateButton(pathname, keyboardOpen)) return null;
+  if (plusMenuOpen || !shouldShowMateButton(pathname, keyboardOpen)) return null;
   // The bar is in the layout flow with a fixed height, so a page footer ends where the bar starts: the heights add up.
   const barHeight = shouldShowBottomBar(pathname, keyboardOpen) ? layout.tabBarHeight : insets.bottom;
   return (
