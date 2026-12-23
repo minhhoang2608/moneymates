@@ -73,6 +73,20 @@ appId: com.moneymates.app
 - assertVisible: "Nói với Mate “An trả lẩu 800k” để ghi nhanh."
 - assertNotVisible: "Thông báo ngân hàng"
 - takeScreenshot: OnbPermissions
+# "Quay lại" returns to step 2 with the picked apps still counted, then forward again.
+- tapOn:
+    id: "perm-back"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-apps"
+    timeout: 10000
+- assertVisible: "Tiếp tục · 3 app"
+- tapOn:
+    id: "onb-next"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-permissions"
+    timeout: 10000
 - tapOn:
     id: "perm-skip"
 # Step 4: receiving account

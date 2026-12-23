@@ -2,18 +2,22 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { BankPicker } from "@/components/bankAccounts/BankPicker";
+import { QrIcon } from "@/components/icons";
 import { OnboardingStep, useOnboardingTextStyles } from "@/components/onboarding/OnboardingStep";
 import { PressableScale } from "@/components/PressableScale";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { useFinishOnboarding } from "@/hooks/useFinishOnboarding";
+import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { vi } from "@/i18n/vi";
+import { bankTileColors } from "@/lib/account/display";
 import {
   isAccountNoNumeric,
   normalizeHolderName,
   validateAccountForm,
   type AccountFormErrors,
 } from "@/lib/account/form";
-import { findBankByBin, type Bank } from "@/lib/vietqr/banks";
+import { findBankByBin } from "@/lib/vietqr/banks";
+import { EMPTY_ACCOUNT, useOnboardingDraft } from "@/stores/onboardingDraft";
 import { fontFamily, fontSize, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -26,9 +30,10 @@ export default function OnboardingAccountScreen() {
   const styles = useThemedStyles(makeStyles);
   const finish = useFinishOnboarding();
   const { bankAccounts } = useRepositories();
-  const [bank, setBank] = useState<Bank | null>(null);
-  const [accountNo, setAccountNo] = useState("");
-  const [holder, setHolder] = useState("");
+  const theme = useTheme();
+  const back = useOnboardingBack("/onboarding/permissions");
+  const { bank, accountNo, holder } = useOnboardingDraft((s) => s.account) ?? EMPTY_ACCOUNT;
+  const update = useOnboardingDraft((s) => s.updateAccount);
   const [existingId, setExistingId] = useState<string | null>(null);
   const [errors, setErrors] = useState<AccountFormErrors>({});
   const [picking, setPicking] = useState(false);
@@ -40,15 +45,16 @@ export default function OnboardingAccountScreen() {
       const row = await bankAccounts.getDefaultAccount();
       if (!active || !row) return;
       setExistingId(row.id);
-      setBank(findBankByBin(row.bank_bin) ?? null);
-      setAccountNo(row.account_no);
-      setHolder(row.account_name);
+      // Back on this step after "Quay lại": what was typed wins over the saved account.
+      if (useOnboardingDraft.getState().account) return;
+      update({ bank: findBankByBin(row.bank_bin) ?? null, accountNo: row.account_no, holder: row.account_name });
     })();
     return () => {
       active = false;
     };
-  }, [bankAccounts]);
+  }, [bankAccounts, update]);
 
+  const tile = bank ? bankTileColors(bank.code, theme) : null;
   const valid = !!bank && isAccountNoNumeric(accountNo) && normalizeHolderName(holder).length > 0;
 
   async function save() {
@@ -80,6 +86,7 @@ export default function OnboardingAccountScreen() {
       step={4}
       onNext={() => void save()}
       onSkip={() => void finish()}
+      onBack={back}
       nextLabel={t.finish}
       nextDisabled={!valid}
       testID="onboarding-account"
@@ -90,7 +97,14 @@ export default function OnboardingAccountScreen() {
         <View style={styles.field}>
           <Text style={styles.label}>{t.bank}</Text>
           <PressableScale testID="onb-account-bank" style={styles.input} onPress={() => setPicking(true)}>
-            <Text style={bank ? styles.inputText : styles.placeholder}>{bank?.shortName ?? t.bankPlaceholder}</Text>
+            {bank && tile ? (
+              <View testID="onb-account-bank-tile" style={[styles.tile, { backgroundColor: tile.bg }]}>
+                <Text style={[styles.tileText, { color: tile.fg }]}>{bank.code.slice(0, 2)}</Text>
+              </View>
+            ) : null}
+            <Text style={[styles.bankName, bank ? styles.inputText : styles.placeholder]}>
+              {bank?.shortName ?? t.bankPlaceholder}
+            </Text>
             <Text style={styles.chevron}>›</Text>
           </PressableScale>
           {errors.bank_required && (
@@ -106,7 +120,7 @@ export default function OnboardingAccountScreen() {
             style={[styles.input, styles.inputText]}
             keyboardType="number-pad"
             value={accountNo}
-            onChangeText={setAccountNo}
+            onChangeText={(v) => update({ accountNo: v })}
           />
           {errors.account_no_required && (
             <Text testID="onb-account-no-error" style={styles.error}>
@@ -121,12 +135,13 @@ export default function OnboardingAccountScreen() {
             style={[styles.input, styles.inputText]}
             autoCapitalize="characters"
             value={holder}
-            onChangeText={setHolder}
-            onBlur={() => setHolder((h) => normalizeHolderName(h))}
+            onChangeText={(v) => update({ holder: v })}
+            onBlur={() => update({ holder: normalizeHolderName(holder) })}
           />
           <Text style={styles.hint}>{t.holderHint}</Text>
         </View>
-        <View style={styles.info}>
+        <View style={styles.info} testID="onb-account-note">
+          <QrIcon color={theme.colors.primary} size={20} />
           <Text style={styles.infoText}>{t.info}</Text>
         </View>
       </View>
@@ -134,7 +149,7 @@ export default function OnboardingAccountScreen() {
         visible={picking}
         onClose={() => setPicking(false)}
         onSelect={(b) => {
-          setBank(b);
+          update({ bank: b });
           setPicking(false);
           setErrors((e) => ({ ...e, bank_required: undefined }));
         }}
@@ -157,13 +172,30 @@ const makeStyles = ({ colors }: Theme) =>
       paddingHorizontal: 14,
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
+      gap: 10,
     },
+    tile: { width: 28, height: 28, borderRadius: radii.sm, alignItems: "center", justifyContent: "center" },
+    tileText: { fontFamily: fontFamily.bold, fontSize: fontSize.tab },
+    bankName: { flex: 1 },
     inputText: { fontFamily: fontFamily.regular, fontSize: 15, color: colors.text },
     placeholder: { fontFamily: fontFamily.regular, fontSize: 15, color: colors.textMuted },
     chevron: { fontSize: 18, color: colors.textMuted },
     hint: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },
     error: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.danger },
-    info: { backgroundColor: colors.primarySoft2, borderRadius: radii.card, padding: 14 },
-    infoText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, lineHeight: 19, color: colors.primary },
+    info: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      backgroundColor: colors.primarySoft,
+      borderRadius: radii.button,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+    },
+    infoText: {
+      flex: 1,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.secondary,
+      lineHeight: 19,
+      color: colors.primary,
+    },
   });

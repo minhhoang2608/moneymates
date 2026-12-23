@@ -120,6 +120,7 @@ export const vi = {
   onboarding: {
     step: (n: number) => `Bước ${n}/4`,
     skip: "Để sau",
+    back: "Quay lại",
     next: "Tiếp tục",
     profile: {
       title: "Chào bạn! Bạn tên gì?",
@@ -150,8 +151,6 @@ export const vi = {
       finish: "Hoàn tất",
     },
     permissions: {
-      step: "Bước 3/4",
-      skip: "Để sau",
       title: "Cho phép những gì cần",
       subtitle: "Bật trước để lúc dùng không bị gián đoạn. Quyền nào cũng có thể để sau.",
       footnote: "Mỗi nút mở hộp thoại xin quyền của hệ thống. Bỏ qua quyền nào thì app sẽ hỏi lại đúng lúc cần dùng.",

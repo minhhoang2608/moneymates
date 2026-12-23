@@ -1,17 +1,22 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
 import OnboardingAccountScreen from "../../../../app/onboarding/account";
 import OnboardingAppsScreen from "../../../../app/onboarding/apps";
 import OnboardingProfileScreen from "../../../../app/onboarding/index";
-import { brand, darkColors, lightColors } from "@/theme/tokens";
+import { useOnboardingDraft } from "@/stores/onboardingDraft";
+import { brand, darkColors, lightColors, pastels } from "@/theme/tokens";
 
 jest.mock("react-native-svg", () => {
   const { View } = require("react-native");
   const box = ({ children }: { children?: React.ReactNode }) => <View>{children}</View>;
   return {
     __esModule: true,
-    default: box,
+    default: ({ children, stroke }: { children?: React.ReactNode; stroke?: string }) => (
+      <View testID="svg-icon" {...{ stroke }}>
+        {children}
+      </View>
+    ),
     Defs: box,
     LinearGradient: box,
     Rect: box,
@@ -50,6 +55,7 @@ describe.each([
 ] as const)("onboarding screens in %s", (scheme, c) => {
   beforeEach(() => {
     mockScheme = scheme;
+    useOnboardingDraft.getState().reset();
   });
 
   const expectShell = () => {
@@ -102,5 +108,29 @@ describe.each([
       expect.objectContaining({ height: 52, borderRadius: 12, borderColor: c.border, backgroundColor: c.surface }),
     );
     expectShell();
+  });
+
+  it("account: the note is a primarySoft card with the QR icon before its text", async () => {
+    await render(<OnboardingAccountScreen />);
+    expect(flat("onb-account-note")).toEqual(
+      expect.objectContaining({ backgroundColor: c.primarySoft, borderRadius: 14, flexDirection: "row" }),
+    );
+    const [icon, text] = screen.getByTestId("onb-account-note").children as { props: Record<string, unknown> }[];
+    expect(icon.props).toEqual(expect.objectContaining({ testID: "svg-icon", stroke: c.primary }));
+    expect(StyleSheet.flatten(text.props.style as object)).toEqual(expect.objectContaining({ color: c.primary }));
+  });
+
+  it("account: the picked bank shows its 28 px tile before the name", async () => {
+    await render(<OnboardingAccountScreen />);
+    expect(screen.queryByTestId("onb-account-bank-tile")).toBeNull();
+    await fireEvent.press(screen.getByTestId("onb-account-bank"));
+    await fireEvent.press(await screen.findByTestId("bank-option-TPB"));
+    const tile = scheme === "dark" ? pastels.dark.violet : { bg: "#F3E8FF", fg: "#6B2FB3" };
+    expect(flat("onb-account-bank-tile")).toEqual(
+      expect.objectContaining({ width: 28, height: 28, borderRadius: 10, backgroundColor: tile.bg }),
+    );
+    expect(StyleSheet.flatten(screen.getByText("TP").props.style).color).toBe(tile.fg);
+    const field = within(screen.getByTestId("onb-account-bank"));
+    expect(field.getByText("TPBank")).toBeTruthy();
   });
 });
