@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import * as safeArea from "react-native-safe-area-context";
 
 import { AddExpenseSheet } from "../AddExpenseSheet";
 import { createGroupRepository } from "@/db/repositories";
@@ -13,6 +14,7 @@ jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tok
 jest.setTimeout(20000);
 
 beforeEach(() => useAddExpenseDraft.getState().reset());
+afterEach(() => jest.restoreAllMocks());
 
 async function openSheet() {
   const s = setup(() => <AddExpenseSheet onClose={jest.fn()} />);
@@ -52,6 +54,41 @@ const hasBrandGradient = (id: string) => {
   const argb = (hex: string) => (parseInt(`ff${hex.slice(1)}`, 16) | 0) >>> 0;
   return !!stops && [brand.gradient.from, brand.gradient.to].every((c) => stops.some((n) => n >>> 0 === argb(c)));
 };
+
+describe("amount pad on a small phone (#679)", () => {
+  it.each([
+    [640, 196, 0],
+    [640, 196, 48],
+    [640, 230, 24],
+  ])("%i high, header %i, inset %i: keys and Tiếp tục fit", async (screenHeight, header, bottom) => {
+    mockScheme = "light";
+    jest.spyOn(safeArea, "useSafeAreaInsets").mockReturnValue({ top: 24, bottom, left: 0, right: 0 });
+    await openSheet();
+    const layout = (height: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width: 320, height } } });
+    await fireEvent(screen.getByTestId("add-expense-sheet"), "layout", layout(screenHeight));
+    await fireEvent(screen.getByTestId("add-expense-header"), "layout", layout(header));
+    await fireEvent(screen.getByTestId("amount-input"), "focus");
+
+    const available = Math.floor(screenHeight * 0.92 - header);
+    expect(style("amount-pad").maxHeight).toBe(available);
+    // Three equal keys share each row, so none can move to a row of its own on a narrow screen.
+    for (const row of ["1", "4", "7", "000"]) {
+      const keys = propsBelow(find(tree(), `pad-row-${row}`), "testID").filter((id) => /^pad-key-/.test(String(id)));
+      expect(keys).toHaveLength(3);
+      for (const id of keys) {
+        expect(style(String(id))).toMatchObject({ flex: 1 });
+        expect(height(String(id))).toBeGreaterThanOrEqual(44);
+      }
+    }
+    expect(height("amount-continue")).toBeGreaterThanOrEqual(44);
+    const { paddingTop, paddingBottom, gap, flexShrink } = style("amount-pad-keys");
+    expect(flexShrink).toBe(0);
+    expect(paddingBottom).toBe(Math.max(bottom, 12));
+    const used =
+      Number(paddingTop) + 4 * Number(height("pad-key-1")) + 4 * Number(gap) + Number(height("amount-continue"));
+    expect(used + Number(paddingBottom)).toBeLessThanOrEqual(available);
+  });
+});
 
 describe.each(["light", "dark"] as const)("Thêm chi tiêu design (#659), %s", (scheme) => {
   const { colors } = tokensFor(scheme);

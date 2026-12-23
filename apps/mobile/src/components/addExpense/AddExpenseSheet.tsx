@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -41,6 +41,9 @@ import { SplitSheet } from "./SplitSheet";
 import { VoicePane } from "./VoicePane";
 
 const OFFSCREEN = 700;
+const SHEET_SHARE = 0.92;
+/** Header with the group card and the tabs, until its real height is measured. */
+const HEADER_HEIGHT = 196;
 const NO_MEMBERS: GroupMember[] = [];
 
 /** Copies the bill photo out of the cache; a failed copy must not lose the expense. */
@@ -110,6 +113,10 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
   // Members of the current target only: a stale list from a previously picked group is ignored.
   const members = loaded && loaded.groupId === targetGroupId ? loaded.members : NO_MEMBERS;
   const [padOpen, setPadOpen] = useState(false);
+  const windowHeight = useWindowDimensions().height;
+  const [rootHeight, setRootHeight] = useState<number | null>(null);
+  const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
+  const padHeight = Math.floor((rootHeight ?? windowHeight) * SHEET_SHARE - headerHeight);
   const [splitOpen, setSplitOpen] = useState(false);
   const [itemsOpen, setItemsOpen] = useState(false);
   // The items as they were when the sheet opened: closing without using them undoes the edits of a split in use.
@@ -309,13 +316,17 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
   if (!targetState.loaded || (isEdit && !edit)) return null;
 
   return (
-    <View style={styles.root} testID="add-expense-sheet">
+    <View style={styles.root} testID="add-expense-sheet" onLayout={(e) => setRootHeight(e.nativeEvent.layout.height)}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: sheetScrim }, backdropStyle]}>
         {/* bare-pressable-ok: modal backdrop, not a visual button */}
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID="add-expense-backdrop" />
       </Animated.View>
       <Animated.View style={[styles.sheet, sheetStyle]} testID="add-expense-panel">
-        <View style={styles.header} testID="add-expense-header">
+        <View
+          style={styles.header}
+          testID="add-expense-header"
+          onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}
+        >
           <GradientFill id="add-expense-grad" />
           <View style={styles.titleRow}>
             <Text style={styles.title} testID="add-expense-title">
@@ -389,7 +400,12 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
         </View>
 
         {mode === "manual" && padOpen ? (
-          <AmountPad text={amountText} onChange={setAmountText} onDone={() => setPadOpen(false)} />
+          <AmountPad
+            text={amountText}
+            onChange={setAmountText}
+            onDone={() => setPadOpen(false)}
+            available={padHeight}
+          />
         ) : null}
         {mode === "manual" && !padOpen ? (
           <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
@@ -487,7 +503,7 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     root: { flex: 1, justifyContent: "flex-end" },
     sheet: {
-      maxHeight: "92%",
+      maxHeight: `${SHEET_SHARE * 100}%`,
       borderTopLeftRadius: radii.sheet,
       borderTopRightRadius: radii.sheet,
       backgroundColor: colors.background,
