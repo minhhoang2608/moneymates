@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GradientFill } from "@/components/GradientButton";
+import { GradientButton, GradientFill } from "@/components/GradientButton";
 import { CloseIcon } from "@/components/icons";
 import { PressableScale } from "@/components/PressableScale";
 import { GroupCardPicker } from "@/components/target/GroupCardPicker";
@@ -28,7 +28,7 @@ import { useToast } from "@/stores/toast";
 import { fontFamily, fontSize, radii } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
 import { useTheme } from "@/theme/ThemeProvider";
-import { sheetScrim } from "@/theme/tokens";
+import { headerButton, sheetScrim } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 import { AmountPad } from "./AmountPad";
@@ -315,10 +315,12 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID="add-expense-backdrop" />
       </Animated.View>
       <Animated.View style={[styles.sheet, sheetStyle]} testID="add-expense-panel">
-        <View style={[styles.header, { paddingTop: 16 }]}>
+        <View style={styles.header} testID="add-expense-header">
           <GradientFill id="add-expense-grad" />
           <View style={styles.titleRow}>
-            <Text style={styles.title}>{isEdit ? vi.addExpense.editTitle : vi.addExpense.title}</Text>
+            <Text style={styles.title} testID="add-expense-title">
+              {isEdit ? vi.addExpense.editTitle : vi.addExpense.title}
+            </Text>
             <PressableScale
               testID="close-button"
               accessibilityRole="button"
@@ -329,10 +331,9 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
               <CloseIcon color={colors.onPrimary} size={20} />
             </PressableScale>
           </View>
+          {groupCard}
           {isEdit ? null : <ModeSwitcher mode={mode} onChange={(m) => useAddExpenseDraft.getState().setMode(m)} />}
         </View>
-
-        <View style={styles.groupCard}>{groupCard}</View>
 
         <View style={styles.pane}>
           {mode === "manual" ? (
@@ -417,32 +418,29 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
                 accessibilityState={{ disabled: members.length === 0 }}
                 disabled={members.length === 0}
                 onPress={openItems}
-                style={[styles.secondary, styles.byItem, members.length === 0 && styles.disabled]}
+                style={[styles.secondary, members.length === 0 && styles.secondaryOff]}
               >
-                <Text style={[styles.secondaryText, styles.byItemText]}>{vi.billItems.title}</Text>
+                <Text style={[styles.secondaryText, members.length === 0 && styles.offText]}>{vi.billItems.title}</Text>
               </PressableScale>
             ) : (
               <PressableScale
                 testID="save-another-button"
                 accessibilityRole="button"
                 accessibilityState={{ disabled: !canSave }}
+                disabled={!canSave}
                 onPress={() => save(true)}
-                style={[styles.secondary, !canSave && styles.disabled]}
+                style={[styles.secondary, !canSave && styles.secondaryOff]}
               >
-                <Text style={styles.secondaryText}>{vi.addExpense.saveAnother}</Text>
+                <Text style={[styles.secondaryText, !canSave && styles.offText]}>{vi.addExpense.saveAnother}</Text>
               </PressableScale>
             )}
-            <PressableScale
+            <GradientButton
               testID="save-button"
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !canSave }}
+              label={isEdit ? vi.addExpense.saveEdit : targetGroupId ? vi.addExpense.save : vi.txn.pickGroupToContinue}
+              disabled={!canSave}
               onPress={() => save(false)}
-              style={[styles.primary, !canSave && styles.disabled]}
-            >
-              <Text style={styles.primaryText}>
-                {isEdit ? vi.addExpense.saveEdit : targetGroupId ? vi.addExpense.save : vi.txn.pickGroupToContinue}
-              </Text>
-            </PressableScale>
+              style={styles.primary}
+            />
           </View>
         ) : null}
       </Animated.View>
@@ -495,41 +493,42 @@ const makeStyles = ({ colors }: Theme) =>
       backgroundColor: colors.background,
       overflow: "hidden",
     },
-    header: { paddingHorizontal: 16, paddingBottom: 14, gap: 12 },
+    header: { paddingTop: 12, paddingHorizontal: 20, paddingBottom: 14, gap: 10 },
     titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-    title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.onPrimary },
-    close: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-    groupCard: { paddingHorizontal: 16, paddingTop: 12 },
+    title: { fontFamily: fontFamily.bold, fontSize: fontSize.title, color: colors.onPrimary },
+    close: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      marginRight: -8,
+      backgroundColor: headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     pane: { flexShrink: 1 },
     footer: {
       flexDirection: "row",
       gap: 10,
-      paddingHorizontal: 16,
+      paddingHorizontal: 20,
       paddingTop: 12,
       backgroundColor: colors.surface,
       borderTopWidth: 1,
       borderTopColor: colors.border,
     },
-    primary: {
-      flex: 1.2,
-      height: 52,
-      borderRadius: radii.button,
-      backgroundColor: colors.primary,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    primaryText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.onPrimary },
+    primary: { flex: 1.4 },
     secondary: {
       flex: 1,
       height: 52,
       borderRadius: radii.button,
-      backgroundColor: colors.primarySoft,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+      backgroundColor: colors.surface,
       alignItems: "center",
       justifyContent: "center",
     },
-    byItem: { borderWidth: 1.5, borderColor: colors.primary, backgroundColor: colors.surface },
-    byItemText: { fontSize: fontSize.body },
-    secondaryText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.primary },
+    secondaryText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
+    secondaryOff: { borderColor: colors.neutral },
+    offText: { color: colors.textMuted },
     danger: {
       flex: 1,
       height: 52,
@@ -540,5 +539,4 @@ const makeStyles = ({ colors }: Theme) =>
       justifyContent: "center",
     },
     dangerText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.danger },
-    disabled: { opacity: 0.5 },
   });

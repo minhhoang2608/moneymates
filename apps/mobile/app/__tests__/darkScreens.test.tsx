@@ -109,6 +109,7 @@ describe("Sửa khoản chi sheet renders with theme tokens in both themes (#556
     expect(styleOf("add-expense-panel").backgroundColor).toBe(colors.background);
     expect(styleOf("delete-button").borderColor).toBe(colors.danger);
     expect(StyleSheet.flatten(screen.getByText("Xoá").props.style).color).toBe(colors.danger);
-    expect(styleOf("save-button").backgroundColor).toBe(colors.primary);
+    // Gradient button (#659): a flat background would mean it is disabled.
+    expect(styleOf("save-button").backgroundColor).toBeUndefined();
   });
 });
