@@ -9,7 +9,7 @@ ruff format --check .
 pytest
 ```
 
-Endpoints: `GET /health`, `GET /me/features`, `POST /ai/parse-text`, `POST /ai/parse-bill`.
+Endpoints: `GET /health`, `GET /me/features`, `POST /ai/parse-text`, `POST /ai/parse-bill`, `POST /ai/mate`.
 
 ### `POST /ai/parse-text`
 
@@ -18,6 +18,10 @@ Body: `{"text": "...", "categories": ["..."], "members": ["..."]}` (`categories`
 Response: `{"amount": int|null, "currency": "VND", "note": str|null, "category": str|null, "payer": str|null}`.
 
 Errors: 400 `invalid_input`, 401 `unauthorized`, 403 `ai_disabled`, 429 `quota_exceeded`, 502 `ai_unavailable`.
+
+### `POST /ai/mate`
+
+Body `{"sentence": str<=300, "categories": [str], "members": [str]}`. Returns 200 `{"intent":"add_expense","expense":{amount,name,payer,category,split:"equal",date}}`, `{"intent":"query","query":{"type":...}}` or `{"intent":"refuse"}`. Model output is validated strictly; no model-written text is returned. Errors: 400 `invalid_input`, 401, 429 `quota_exceeded`, 503 `ai_disabled` / `ai_unavailable`.
 
 ### `POST /ai/parse-bill`
 

@@ -2,8 +2,9 @@ import base64
 import math
 import re
 import unicodedata
-from datetime import date
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from rest_framework.parsers import MultiPartParser
@@ -14,8 +15,14 @@ from core.views import FEATURES
 
 from .client import AIUnavailable, call_openrouter
 from .limits import AppSecretPermission, check_device_limit
-from .prompts import build_bill_messages, build_messages
-from .serializers import ParseBillRequestSerializer, ParseTextRequestSerializer, sniff_image_mime
+from .mate import clean_mate
+from .prompts import build_bill_messages, build_mate_messages, build_messages
+from .serializers import (
+    MateRequestSerializer,
+    ParseBillRequestSerializer,
+    ParseTextRequestSerializer,
+    sniff_image_mime,
+)
 
 
 def _norm(value):
@@ -215,6 +222,34 @@ class ParseBillView(_AIView):
                 "discount": _strict_amount(raw.get("discount")),
                 "uncertain": _uncertain(raw.get("uncertain")),
             }
+        )
+
+
+def _today():
+    return datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+
+
+class MateView(_AIView):
+    def post(self, request):
+        if not (FEATURES.get("ai_enabled") and FEATURES.get("ai_mate")):
+            return _err("ai_disabled", 503)
+        ser = MateRequestSerializer(data=request.data)
+        device_id = request.headers.get("X-Device-Id", "").strip()
+        if not device_id or len(device_id) > 100 or not ser.is_valid():
+            return _err("invalid_input", 400)
+        if not check_device_limit(device_id):
+            return _err("quota_exceeded", 429)
+        data = ser.validated_data
+        today = _today()
+        messages = build_mate_messages(
+            data["sentence"], data["categories"], data["members"], today.isoformat()
+        )
+        try:
+            raw = call_openrouter(messages, malformed_ok=True)
+        except AIUnavailable:
+            return _err("ai_unavailable", 503)
+        return Response(
+            clean_mate(raw, data["sentence"], data["categories"], data["members"], today)
         )
 
 
