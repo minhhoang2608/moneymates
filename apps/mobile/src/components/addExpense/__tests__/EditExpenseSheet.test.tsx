@@ -152,6 +152,15 @@ describe("Edit expense in the shared sheet", () => {
     await waitFor(async () => expect(await liveShares(db, row.id)).toEqual([400_000, 500_000]));
   });
 
+  it("the amount pad hides the form, Tiếp tục brings it back (#690)", async () => {
+    await mountEdit();
+    await fireEvent(screen.getByTestId("amount-input"), "focus");
+    expect(screen.getByTestId("amount-pad-value")).toHaveTextContent("800.000đ");
+    expect(screen.queryByTestId("note-input")).toBeNull();
+    await fireEvent.press(screen.getByTestId("amount-continue"));
+    expect(screen.getByTestId("note-input").props.value).toBe("Ăn tối");
+  });
+
   it("a member added after the expense is not pulled into the split", async () => {
     const { db, row } = await mountEdit({ addLater: "Dũng" });
     expect(screen.getAllByTestId(/^payer-[^p]/).length).toBe(5);

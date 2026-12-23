@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { Keyboard, StyleSheet } from "react-native";
 import * as safeArea from "react-native-safe-area-context";
 
 import { AddExpenseSheet } from "../AddExpenseSheet";
@@ -11,6 +11,11 @@ import { brand, headerButton, headerTab, memberColors, tokensFor } from "@/theme
 
 let mockScheme: "light" | "dark" = "light";
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor(mockScheme) }));
+jest.mock("@/api/features", () => ({
+  useAiAvailable: () => ({ available: false }),
+  useCheckingFeatures: () => false,
+  useRefreshFeatures: () => jest.fn(),
+}));
 jest.setTimeout(20000);
 
 beforeEach(() => useAddExpenseDraft.getState().reset());
@@ -70,7 +75,7 @@ describe("amount pad on a small phone (#679)", () => {
     await fireEvent(screen.getByTestId("amount-input"), "focus");
 
     const available = Math.floor(screenHeight * 0.92 - header);
-    expect(style("amount-pad").maxHeight).toBe(available);
+    expect(style("amount-pad").height).toBe(available);
     // Three equal keys share each row, so none can move to a row of its own on a narrow screen.
     for (const row of ["1", "4", "7", "000"]) {
       const keys = propsBelow(find(tree(), `pad-row-${row}`), "testID").filter((id) => /^pad-key-/.test(String(id)));
@@ -87,6 +92,72 @@ describe("amount pad on a small phone (#679)", () => {
     const used =
       Number(paddingTop) + 4 * Number(height("pad-key-1")) + 4 * Number(gap) + Number(height("amount-continue"));
     expect(used + Number(paddingBottom)).toBeLessThanOrEqual(available);
+  });
+});
+
+describe.each(["light", "dark"] as const)("the form behind the amount pad (#690), %s", (scheme) => {
+  beforeEach(() => {
+    mockScheme = scheme;
+  });
+  const openPad = async () => fireEvent(screen.getByTestId("amount-input"), "focus");
+  const hidden = { includeHiddenElements: true };
+
+  it("AC1, AC2: only the header and the pad show while typing", async () => {
+    await openSheet();
+    const layout = (height: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } });
+    await fireEvent(screen.getByTestId("add-expense-sheet"), "layout", layout(844));
+    await fireEvent(screen.getByTestId("add-expense-header"), "layout", layout(196));
+    await openPad();
+    for (const id of ["amount-card", "note-input", "payer-picker", "split-row", "save-button"]) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    for (const id of ["add-expense-title", "group-card", "entry-mode-switch"]) {
+      expect(screen.getByTestId(id)).toBeTruthy();
+    }
+    const pane = screen.getByTestId("add-expense-pane", hidden).props;
+    expect(pane).toMatchObject({ pointerEvents: "none", importantForAccessibility: "no-hide-descendants" });
+    const available = Math.floor(844 * 0.92 - 196);
+    // Out of the layout, so the pad starts right below the header.
+    expect(StyleSheet.flatten(pane.style)).toMatchObject({
+      position: "absolute",
+      top: 196,
+      height: available,
+      opacity: 0,
+    });
+    expect(style("amount-pad")).toMatchObject({
+      height: available,
+      justifyContent: "space-between",
+      backgroundColor: tokensFor(scheme).colors.background,
+    });
+  });
+
+  it("AC3, AC5: typing still works, and Tiếp tục brings the form back unchanged", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    await openSheet();
+    await fireEvent.changeText(screen.getByTestId("note-input"), "Ăn tối");
+    await openPad();
+    await fireEvent.changeText(screen.getByTestId("amount-input", hidden), "150k");
+    expect(screen.getByTestId("amount-pad-value")).toHaveTextContent("150.000đ");
+    expect(dismiss).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId("amount-continue"));
+    // Without the focus on the field, the next tap focuses it and opens the pad again.
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("amount-pad")).toBeNull();
+    expect(screen.getByTestId("amount-preview")).toHaveTextContent("150.000đ");
+    expect(screen.getByTestId("note-input").props.value).toBe("Ăn tối");
+    expect(StyleSheet.flatten(screen.getByTestId("add-expense-pane").props.style)).toEqual({ flexShrink: 1 });
+    await openPad();
+    expect(screen.getByTestId("amount-pad")).toBeTruthy();
+  });
+
+  it("the form shows on the other tabs and the pad is still open when you come back", async () => {
+    await openSheet();
+    await openPad();
+    await fireEvent.press(screen.getByTestId("entry-mode-bill"));
+    expect(screen.getByTestId("add-expense-pane").props.pointerEvents).toBe("auto");
+    await fireEvent.press(screen.getByTestId("entry-mode-manual"));
+    expect(screen.getByTestId("amount-pad")).toBeTruthy();
+    expect(screen.queryByTestId("note-input")).toBeNull();
   });
 });
 
