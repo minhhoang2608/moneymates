@@ -48,18 +48,11 @@ collect() {
     --jq "[.[] | select([.labels[].name] | any(. as \$l | \"$ACTIVE_DEV_STATUSES\" | split(\" \") | index(\$l)))
               | {number, title, body: (.body[0:800]), labels: [.labels[].name]}]")"
 
-  # Only roles with at least one compatible eligible ticket count as usable. FE takes mobile-only,
-  # BE takes api-only, Fullstack takes anything (infra, both areas, or overflow). This keeps the
-  # event-driven runs (see kick_assign) from calling Claude when nothing can be assigned.
+  # Every Dev is full stack, so any idle role can take any eligible ticket. With no eligible ticket
+  # no role is usable, which keeps the event-driven runs (see kick_assign) from calling Claude.
   jq -n --arg idle "$idle" --argjson eligible "$eligible" --argjson inflight "$inflight" '
-    def mobile: .labels | index("area:mobile");
-    def api: .labels | index("area:api");
     ($idle | split(" ") | map(select(. != ""))) as $idle_all
-    | {idle_roles: ($idle_all | map(select(
-          . as $r
-          | if $r == "dev-fe" then any($eligible[]; mobile and (api | not))
-            elif $r == "dev-be" then ($eligible | length) > 0
-            else ($eligible | length) > 0 end))),
+    | {idle_roles: (if ($eligible | length) > 0 then $idle_all else [] end),
        eligible: $eligible, in_flight: $inflight}' >"$INPUT"
 
   local usable n_eligible

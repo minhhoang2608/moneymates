@@ -4,7 +4,7 @@
 # a few minutes late):
 #  1. resume – re-dispatch tickets/PRs that are mid-flow with no agent run queued or running
 #     (for example after a Claude usage-limit pause has reset). No Claude call.
-#  2. assign – give each idle Dev (FE = area:mobile, BE = area:api, Fullstack = both / infra / overflow)
+#  2. assign – give each idle Dev (all three are full stack and take any area)
 #     the highest-priority eligible ticket (dependencies merged, no module overlap with work in flight).
 #     Claude is called only when there is at least one idle Dev and one eligible ticket.
 name: Tech Lead assign
@@ -80,9 +80,7 @@ jobs:
             Goal: keep every idle Dev busy. Give each idle role a ticket whenever a compatible one is eligible;
             leave a role idle only when no compatible ticket exists or the only candidates touch the same module as
             a ticket you are already assigning or that is in flight. Choose at most one ticket per idle role:
-            - dev-fe: area:mobile only · dev-be: area:api first; when no area:api ticket is eligible it takes mobile overflow, preferring logic and
-              data layer tickets (repositories, parsers, queries) over screens · dev-fullstack: tickets with both areas, area:infra,
-              or overflow from FE/BE when their queue is long.
+            - dev-fe, dev-be and dev-fullstack are all full stack: any of them can take any ticket, whatever its `area:*` labels.
             - Highest priority first (p0 > p3), then oldest (lowest number). Bugs before features at equal priority.
             - Never pick two tickets that touch the same module (for example the same DB tables or schema, the same screen,
               or the same package), and never one that overlaps a ticket in `in_flight`. Leave it for a later round.
