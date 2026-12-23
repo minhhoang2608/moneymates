@@ -55,6 +55,9 @@ function CheckTag({ field, toCheck }: { field: BillField; toCheck?: BillField[] 
 }
 
 /** The Nhập tay form: amount card, name, category chips, "Ai trả?" grid, split summary and time. */
+/** Just above UIKit's 0.01 hit-test cut-off, so taps still reach the field while nothing is visible. */
+const HIDDEN_INPUT_OPACITY = 0.011;
+
 export function ManualPane(p: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
@@ -87,7 +90,7 @@ export function ManualPane(p: Props) {
             {vi.addExpense.tapToEdit}
           </Text>
         )}
-        {/* The field covers the card without showing its raw digits: a tap opens the pad, and typing still works. */}
+        {/* The field covers the card without showing its raw digits: a tap opens the pad, and typing still works. Android can ignore a transparent text colour, so the view is also near-invisible. */}
         <TextInput
           testID="amount-input"
           value={p.amountText}
@@ -98,6 +101,11 @@ export function ManualPane(p: Props) {
           caretHidden
           contextMenuHidden
           autoCapitalize="none"
+          autoCorrect={false}
+          importantForAutofill="no"
+          selectionColor="transparent"
+          cursorColor="transparent"
+          underlineColorAndroid="transparent"
           style={styles.amountInput}
         />
       </View>
@@ -227,7 +235,18 @@ const makeStyles = ({ colors }: Theme) =>
     groupLabel: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
     amount: { fontFamily: fontFamily.bold, fontSize: 32, letterSpacing: -0.5, color: colors.text },
     noAmount: { color: colors.textMuted },
-    amountInput: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, color: "transparent" },
+    amountInput: {
+      position: "absolute",
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      padding: 0,
+      color: "transparent",
+      backgroundColor: "transparent",
+      fontSize: 1,
+      opacity: HIDDEN_INPUT_OPACITY,
+    },
     hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     errorText: { color: colors.danger },
     errorCaption: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.danger },
