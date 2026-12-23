@@ -7,6 +7,10 @@ appId: com.moneymates.app
 - assertVisible: "Tạo nhóm đầu tiên"
 - tapOn:
     id: "group-empty-create"
+- assertVisible:
+    id: "bottom-bar"
+- assertVisible:
+    id: "mate-button"
 - tapOn:
     id: "group-name"
 - inputText: "Đà Lạt"

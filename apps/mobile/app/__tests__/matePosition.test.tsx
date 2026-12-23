@@ -82,6 +82,8 @@ const FOOTERS: [string, () => string, string, string, number][] = [
   ["Gửi tổng kết", () => `/group/share-summary?id=${groupId}`, "screen-share-summary", "share-summary-share", 95],
   ["Nhìn lại chuyến đi", () => `/group/recap?id=${groupId}`, "screen-trip-recap", "trip-recap-share", 95],
   ["Chi tiết khoản chi", () => `/transaction/${expenseId}`, "screen-transaction-detail", "detail-delete", 93],
+  ["Tạo nhóm", () => "/group/edit", "screen-group-edit", "group-save", 95],
+  ["Sửa nhóm", () => `/group/edit?id=${groupId}`, "screen-group-edit", "group-save", 95],
   ["Xác nhận thanh toán", () => PAY_URL, "screen-pay-confirm", "pay-submit", 134],
 ];
 
@@ -136,6 +138,33 @@ describe("Mate button position (#661)", () => {
     expect(screen.queryByTestId("bottom-bar")).toBeNull();
     await emit("keyboardDidHide");
     expect(mateBottom()).toBe(layout.tabBarHeight + footer + 16);
+  });
+
+  it.each(["/group/edit", "/group/edit?id=GROUP"])("%s: shows the bottom bar under the footer (#709)", async (url) => {
+    await open(url.replace("GROUP", groupId), "screen-group-edit");
+    expect(screen.getByTestId("bottom-bar")).toBeTruthy();
+    expect(screen.getByTestId("mate-button")).toBeTruthy();
+  });
+
+  it("Tạo nhóm: bar, Mate and footer hide while the keyboard is open and return after (#709)", async () => {
+    const handlers: Record<string, ((e: never) => void)[]> = {};
+    jest.spyOn(Keyboard, "addListener").mockImplementation((event, handler) => {
+      (handlers[event] ??= []).push(handler as (e: never) => void);
+      return { remove: jest.fn() } as never;
+    });
+    const emit = (event: string) => act(async () => handlers[event].forEach((h) => h(undefined as never)));
+    await open("/group/edit", "screen-group-edit");
+    await screen.findByTestId("group-save");
+    await layOut("group-save", 95);
+    await emit("keyboardDidShow");
+    expect(screen.queryByTestId("bottom-bar")).toBeNull();
+    expect(screen.queryByTestId("mate-button")).toBeNull();
+    expect(screen.queryByTestId("group-save")).toBeNull();
+    await emit("keyboardDidHide");
+    expect(screen.getByTestId("bottom-bar")).toBeTruthy();
+    await screen.findByTestId("group-save");
+    await layOut("group-save", 95);
+    expect(mateBottom()).toBe(layout.tabBarHeight + 95 + 16);
   });
 
   it("is hidden on the voice screen, where the design has no Mate button", async () => {
