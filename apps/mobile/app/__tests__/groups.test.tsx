@@ -137,7 +137,7 @@ describe("Tạo/sửa nhóm", () => {
     await fireEvent(input, "submitEditing");
     expect(await screen.findByText("An")).toBeTruthy();
     expect(screen.getByTestId("member-add-input").props.value).toBe("");
-    expect(screen.getByTestId("member-add-input").props.submitBehavior).toBe("blurAndSubmit");
+    expect(screen.getByTestId("member-add-input").props.submitBehavior).toBe("submit");
     expect(screen.getByText(`${vi.groups.members} (2)`)).toBeTruthy();
     await fireEvent.press(screen.getByTestId("group-save"));
     await waitFor(async () => expect(await groupsRepo().listGroups()).toHaveLength(1));
@@ -471,5 +471,64 @@ describe("Tạo/sửa nhóm: haptics", () => {
     await waitFor(async () => expect(await groupsRepo().listGroups()).toHaveLength(1));
     expect(Haptics.impactAsync).not.toHaveBeenCalled();
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe("Tạo/Sửa nhóm: field focus and leaving (#722)", () => {
+  async function openCreate() {
+    freshFile();
+    await renderList();
+    await fireEvent.press(await screen.findByTestId("group-empty-create"));
+    await screen.findByTestId("screen-group-edit");
+  }
+
+  it("AC1: the member field stays ready after Enter and after Thêm", async () => {
+    freshFile();
+    await renderEdit();
+    const input = screen.getByTestId("member-add-input");
+    // The real focus is checked by the Maestro flow group-members-keyboard.
+    expect(input.props.submitBehavior).toBe("submit");
+    await fireEvent.changeText(input, "An");
+    await fireEvent(input, "submitEditing");
+    await screen.findByTestId("member-name-1");
+    await fireEvent.changeText(screen.getByTestId("member-add-input"), "Bình");
+    await fireEvent.press(screen.getByTestId("member-add"));
+    await screen.findByTestId("member-name-2");
+    expect(screen.getByTestId("member-add-input").props.value).toBe("");
+  });
+
+  it("AC2: an untouched form closes at once", async () => {
+    await openCreate();
+    await fireEvent.press(screen.getByTestId("group-close"));
+    await screen.findByTestId("screen-groups");
+    expect(screen.queryByText(vi.discardChanges.title)).toBeNull();
+  });
+
+  it("AC2: a changed form asks; Ở lại keeps it, Bỏ leaves", async () => {
+    await openCreate();
+    await fireEvent.changeText(screen.getByTestId("group-name"), "Đà Lạt");
+    await fireEvent.press(screen.getByTestId("group-close"));
+    expect(await screen.findByText(vi.discardChanges.title)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("discard-popup-cancel"));
+    await waitFor(() => expect(screen.queryByTestId("discard-popup-cancel")).toBeNull());
+    expect(screen.getByTestId("group-name").props.value).toBe("Đà Lạt");
+    await fireEvent.press(screen.getByTestId("group-close"));
+    await fireEvent.press(await screen.findByTestId("discard-popup-confirm"));
+    await screen.findByTestId("screen-groups");
+  });
+
+  it("AC2: a typed member name alone counts as a change", async () => {
+    await openCreate();
+    await fireEvent.changeText(screen.getByTestId("member-add-input"), "An");
+    await fireEvent.press(screen.getByTestId("group-close"));
+    expect(await screen.findByText(vi.discardChanges.title)).toBeTruthy();
+  });
+
+  it("AC2: saving leaves without asking", async () => {
+    await openCreate();
+    await fireEvent.changeText(screen.getByTestId("group-name"), "Đà Lạt");
+    await fireEvent.press(screen.getByTestId("group-save"));
+    await screen.findByTestId("screen-groups");
+    expect(screen.queryByText(vi.discardChanges.title)).toBeNull();
   });
 });
