@@ -3,16 +3,27 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import type { MateChatMessage } from "@/stores/mate";
+import { PressableScale } from "@/components/PressableScale";
+import { useMate, type MateChatMessage } from "@/stores/mate";
 import { fontFamily, fontSize } from "@/theme";
 import { brand } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
+import { MateExpenseCard } from "./MateExpenseCard";
+import { MateRobot } from "./MateRobot";
+
 /** Slide-up distance of a new Mate card, in px. */
 export const CARD_SLIDE = 14;
 
-export function MateMessage({ message, reduceMotion }: { message: MateChatMessage; reduceMotion: boolean }) {
-  const { colors } = useTheme();
+type Props = {
+  message: MateChatMessage;
+  reduceMotion: boolean;
+  /** "Chưa đúng? Sửa lại" on an expense card. */
+  onFix?: (txnId: string) => void;
+};
+
+export function MateMessage({ message, reduceMotion, onFix }: Props) {
+  const { colors, pastels } = useTheme();
   const mine = message.kind === "user";
   const enter = useSharedValue(reduceMotion || mine ? 1 : 0);
   useEffect(() => {
@@ -39,24 +50,68 @@ export function MateMessage({ message, reduceMotion }: { message: MateChatMessag
       </View>
     );
   }
+  if (message.kind === "notice") {
+    return (
+      <Animated.View
+        testID="mate-msg-notice"
+        accessibilityRole="alert"
+        style={[styles.notice, { backgroundColor: pastels.violet.bg }, style]}
+      >
+        <Text style={[styles.noticeText, { color: colors.primary }]}>{message.text}</Text>
+      </Animated.View>
+    );
+  }
   return (
-    <Animated.View
-      testID={message.kind === "error" ? "mate-msg-error" : "mate-msg-mate"}
-      style={[
-        styles.bubble,
-        styles.theirs,
-        { backgroundColor: colors.surface, borderColor: message.kind === "error" ? colors.danger : colors.border },
-        style,
-      ]}
-    >
-      <Text style={[styles.text, { color: colors.text }]}>{message.text}</Text>
+    <Animated.View style={[styles.line, style]}>
+      <MateRobot size={30} active={false} />
+      <View style={styles.content}>
+        {message.card ? (
+          <MateExpenseCard card={message.card} onFix={(id) => onFix?.(id)} />
+        ) : (
+          <View
+            testID={message.kind === "error" ? "mate-msg-error" : "mate-msg-mate"}
+            style={[
+              styles.bubble,
+              styles.theirs,
+              {
+                backgroundColor: colors.surface,
+                borderColor: message.kind === "error" ? colors.danger : colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.text, { color: colors.text }]}>{message.text}</Text>
+          </View>
+        )}
+        {message.actions ? (
+          <View style={styles.actions}>
+            {message.actions.map((a, i) => (
+              <PressableScale
+                key={`${i}-${a.label}`}
+                testID={`mate-action-${i}`}
+                accessibilityRole="button"
+                onPress={() => void useMate.getState().act(message.id, i)}
+                style={[styles.action, { borderColor: colors.primary, backgroundColor: colors.surface }]}
+              >
+                <Text style={[styles.actionText, { color: colors.primary }]}>{a.label}</Text>
+              </PressableScale>
+            ))}
+          </View>
+        ) : null}
+      </View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  line: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  content: { flex: 1, minWidth: 0, alignItems: "flex-start", gap: 8 },
+  notice: { alignSelf: "center", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 },
+  noticeText: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  action: { minHeight: 44, borderRadius: 22, borderWidth: 1.5, paddingHorizontal: 14, justifyContent: "center" },
+  actionText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary },
   bubble: { maxWidth: "82%", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, overflow: "hidden" },
-  mine: { alignSelf: "flex-end", borderBottomRightRadius: 6 },
-  theirs: { alignSelf: "flex-start", borderBottomLeftRadius: 6, borderWidth: 1 },
+  mine: { alignSelf: "flex-end", borderBottomRightRadius: 4 },
+  theirs: { maxWidth: "100%", alignSelf: "flex-start", borderBottomLeftRadius: 4, borderWidth: 1 },
   text: { fontFamily: fontFamily.regular, fontSize: fontSize.row, lineHeight: 21 },
 });

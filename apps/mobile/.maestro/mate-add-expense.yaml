@@ -1,0 +1,60 @@
+# Mate adds expenses: "An trả lẩu 800k" -> card -> Sửa lại -> form with Xoá -> back; "Cà phê Tùng" -> asks the amount; Dũng -> Thêm Dũng.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- runFlow: subflows/create-group.yaml
+- tapOn:
+    id: "mate-button"
+- assertVisible:
+    id: "group-card-name"
+    text: "Đà Lạt"
+- tapOn:
+    id: "mate-input"
+- inputText: "An trả lẩu 800k"
+- tapOn:
+    id: "mate-send"
+- extendedWaitUntil:
+    visible: "Đã thêm vào Đà Lạt"
+    timeout: 10000
+- assertVisible:
+    id: "mate-card-amount"
+    text: "800.000đ"
+- assertVisible: "An trả · chia đều 3 người · Ăn uống"
+- takeScreenshot: MateCard
+- tapOn:
+    id: "mate-card-fix"
+- assertVisible: "Sửa khoản chi"
+- assertVisible:
+    id: "delete-button"
+- tapOn:
+    id: "close-button"
+- assertVisible:
+    id: "mate-popup"
+- tapOn:
+    id: "mate-input"
+- inputText: "Cà phê Tùng"
+- tapOn:
+    id: "mate-send"
+- extendedWaitUntil:
+    visible: "Cà phê Tùng hết bao nhiêu vậy bạn?"
+    timeout: 10000
+- tapOn:
+    id: "mate-input"
+- inputText: "200k"
+- tapOn:
+    id: "mate-send"
+- extendedWaitUntil:
+    visible: "200.000đ"
+    timeout: 10000
+- tapOn:
+    id: "mate-input"
+- inputText: "Dũng trả vé tham quan 160k"
+- tapOn:
+    id: "mate-send"
+- extendedWaitUntil:
+    visible: "Thêm Dũng"
+    timeout: 10000
+- tapOn: "Thêm Dũng"
+- extendedWaitUntil:
+    visible: "Dũng trả · chia đều 4 người.*"
+    timeout: 10000

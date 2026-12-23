@@ -1,5 +1,5 @@
 import { suggestCategory } from "../category";
-import { parseAmount } from "../money";
+import { interpretPadInput, parseAmount } from "../money";
 import { normalizeToken, parseNumberWords } from "../voice/numberWords";
 import { parseDayWords } from "./dayWords";
 import { findBareMentions, matchGroupsByName, splitGroupPrefix } from "./groupDetect";
@@ -42,18 +42,29 @@ export type MatePartial = Omit<MateDraft, "amount" | "payerId"> & { amount: numb
 export type MateResult =
   | { kind: "ready"; draft: MateDraft; reply: string | null }
   | { kind: "needs_amount"; partial: MatePartial; reply: string }
-  | {
-      kind: "needs_payer";
-      partial: MatePartial;
-      name: string;
-      options: MateMember[];
-      addLabel: string;
-      reply: string;
-    }
+  | ({ kind: "needs_payer"; partial: MatePartial } & PayerQuestion)
   | { kind: "ambiguous_group"; options: MateGroup[]; reply: string }
   | { kind: "unknown_group"; mentioned: string; reply: string; createLabel: string; otherLabel: string }
   | { kind: "no_group"; reply: string; actionLabel: string }
-  | { kind: "needs_ai" };
+  | { kind: "needs_ai"; hints: MateHints };
+
+/** "Nhóm này chưa có <name>. Ai là người trả?" with the members to choose from. */
+export type PayerQuestion = { name: string; options: MateMember[]; addLabel: string; reply: string };
+
+/** What the rules did find in a sentence they could not finish. The group is always resolved on the device. */
+export type MateHints = {
+  groupId: string;
+  /** The sentence without the "Trip X," prefix. */
+  sentence: string;
+  /** The user's own words without payer, amounts and day words; may be empty. */
+  name: string;
+  /** Tôi or the single member the payer words match. */
+  payerId: string | null;
+  /** A named payer who is no member, or fits several: the user has to choose. Null when nobody is named. */
+  payerQuestion: PayerQuestion | null;
+  /** Set only when the sentence has a day word. */
+  date: string | null;
+};
 
 const PAY_VERBS = new Set(["tra", "chi", "bao"]);
 const SELF_WORDS = new Set(["toi", "minh"]);
@@ -132,6 +143,20 @@ function findPayer(tokens: string[], shadow: string[], members: readonly MateMem
   return { clauseLen, self: false, name: tokens.slice(nameStart, verbAt).join(" "), hits };
 }
 
+const ANSWER_FILLERS = new Set("het la khoang tam tong cong dong d thoi nhe nha a".split(" "));
+
+/** The amount in an answer to "… hết bao nhiêu vậy bạn?" ("200k", "hết 200k", "200"), or null when it says more. */
+export function parseAmountAnswer(text: string): number | null {
+  const tokens = text.normalize("NFC").trim().split(/\s+/).filter(Boolean);
+  // Up to three digits mean thousands, as on the amount pad.
+  if (tokens.length === 1 && /^\d{1,3}$/.test(strip(tokens[0]))) return interpretPadInput(strip(tokens[0])).vnd;
+  const shadow = tokens.map(normalizeToken);
+  const amounts = findAmounts(tokens, shadow);
+  if (amounts.length !== 1) return null;
+  const { start, len, vnd } = amounts[0];
+  return shadow.every((t, i) => (i >= start && i < start + len) || ANSWER_FILLERS.has(t)) ? vnd : null;
+}
+
 const cleanName = (s: string) => s.replace(/^[\s.,;!?]+|[\s.,;!?]+$/g, "").replace(/\s+/g, " ");
 
 /**
@@ -185,21 +210,39 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
   const shadow = tokens.map(normalizeToken);
 
   const amounts = findAmounts(tokens, shadow);
-  if (amounts.length > 1) return { kind: "needs_ai" };
-
   const payer = findPayer(tokens, shadow, group.members);
   const drop = new Set<number>();
   for (let i = 0; i < (payer?.clauseLen ?? 0); i++) drop.add(i);
   for (const a of amounts) for (let i = 0; i < a.len; i++) drop.add(a.start + i);
   const name = cleanName(tokens.filter((_, i) => !drop.has(i)).join(" "));
-  if (!name) return { kind: "needs_ai" };
+  const me = group.members.find((m) => m.isMe) ?? null;
+  const payerQuestion: PayerQuestion | null =
+    payer && !payer.self && payer.hits.length !== 1
+      ? {
+          name: payer.name,
+          options: payer.hits.length > 1 ? payer.hits : [...group.members],
+          addLabel: addMemberLabel(payer.name),
+          reply: needsPayerReply(payer.name),
+        }
+      : null;
+  const needsAi: MateResult = {
+    kind: "needs_ai",
+    hints: {
+      groupId: group.id,
+      sentence: body.trim(),
+      name,
+      payerId: payer?.self ? (me?.id ?? null) : payer?.hits.length === 1 ? payer.hits[0].id : null,
+      payerQuestion,
+      date: day.consumed.size > 0 ? day.date : null,
+    },
+  };
+  if (amounts.length > 1 || !name) return needsAi;
 
   const suggested = suggestCategory(null, name);
   const categoryRow = suggested
     ? ctx.categories.find((c) => c.type === "expense" && c.name === suggested.name)
     : undefined;
   const categoryId = categoryRow?.id ?? null;
-  const me = group.members.find((m) => m.isMe) ?? null;
   const base = {
     groupId: group.id,
     name,
@@ -213,7 +256,7 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
 
   // 3. Amount missing: only a sentence we recognise (a category matched) is worth asking about.
   if (amounts.length === 0) {
-    if (!categoryRow) return { kind: "needs_ai" };
+    if (!categoryRow) return needsAi;
     return {
       kind: "needs_amount",
       partial: {
@@ -227,20 +270,8 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
   const amount = amounts[0].vnd;
 
   // 4. Payer.
-  let payerId = me?.id ?? null;
-  if (payer && !payer.self) {
-    if (payer.hits.length !== 1) {
-      return {
-        kind: "needs_payer",
-        partial: { ...base, amount, payerId: null },
-        name: payer.name,
-        options: payer.hits.length > 1 ? payer.hits : [...group.members],
-        addLabel: addMemberLabel(payer.name),
-        reply: needsPayerReply(payer.name),
-      };
-    }
-    payerId = payer.hits[0].id;
-  }
-  if (!payerId) return { kind: "needs_ai" };
+  if (payerQuestion) return { kind: "needs_payer", partial: { ...base, amount, payerId: null }, ...payerQuestion };
+  const payerId = payer && !payer.self ? payer.hits[0].id : (me?.id ?? null);
+  if (!payerId) return needsAi;
   return { kind: "ready", draft: { ...base, amount, payerId }, reply };
 }

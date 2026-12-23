@@ -18,6 +18,7 @@ import { buildPaybackQr } from "@/lib/group/paybackQr";
 import { toSummaryView, type SummaryView } from "@/lib/group/summaryView";
 import { haptics } from "@/lib/haptics";
 import { formatVnd } from "@/lib/money";
+import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -47,6 +48,7 @@ export default function GroupSummaryScreen() {
   const [data, setData] = useState<Loaded | null>(null);
   const [sheet, setSheet] = useState<{ memberId: string; name: string; expenses: MemberExpense[] } | null>(null);
 
+  const version = useExpenseChanges((s) => s.version); // Mate saves over this page without a focus change
   const load = useCallback(async () => {
     let group: GroupWithMembers | null = null;
     try {
@@ -83,7 +85,8 @@ export default function GroupSummaryScreen() {
       return () => {
         alive = false;
       };
-    }, [load]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [load, version]),
   );
 
   const [pay, setPay] = useState<{ target: PartialPayTarget; open: boolean; seq: number } | null>(null);

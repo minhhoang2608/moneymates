@@ -1,4 +1,4 @@
-# Mate: the button opens the popup, a typed message gets the E2E echo reply, and it shows on other pages.
+# Mate: opens from the button; without a group it asks to create one, and the button shows on other pages.
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -15,7 +15,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "mate-send"
 - extendedWaitUntil:
-    visible: "Mình đã nhận: An trả lẩu 800k"
+    visible: "Bạn chưa có nhóm nào.*"
     timeout: 10000
 - tapOn:
     id: "mate-close"

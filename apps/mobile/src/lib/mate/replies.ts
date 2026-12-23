@@ -5,6 +5,11 @@ export const NO_GROUP_REPLY = "Bạn chưa có nhóm nào. Tạo nhóm trước,
 export const CREATE_GROUP_ACTION = "Tạo nhóm";
 export const OTHER_GROUP_LABEL = "Chọn nhóm khác";
 
+export const OFFLINE_REPLY = "Câu này mình cần mạng mới hiểu được. Bạn thử lại khi có mạng, hoặc nhập tay nhé.";
+export const RETRY_ACTION = "Thử lại";
+export const MANUAL_ACTION = "Nhập tay";
+export const REFUSE_REPLY = "Mình chỉ giúp về chi tiêu nhóm, nên không trả lời câu này được.";
+
 export const switchedReply = (groupName: string) => `Đã chuyển sang ${groupName}`;
 export const needsAmountReply = (name: string) => `${name} hết bao nhiêu vậy bạn?`;
 export const needsPayerReply = (who: string) => `Nhóm này chưa có ${who}. Ai là người trả?`;

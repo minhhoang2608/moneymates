@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { shiftMonth, type YearMonth } from "@/lib/stats/calendarGrid";
 import { loadHomeMonth } from "@/lib/stats/loadHomeMonth";
+import { useExpenseChanges } from "@/stores/expenseChanges";
 
 const KEY = "home-month";
 
@@ -33,6 +34,16 @@ export function useHomeMonth({ year, month }: YearMonth) {
       });
     }
   }, [queryClient, fetchMonth, year, month]);
+
+  // Mate saves while this screen stays focused under the popup.
+  const version = useExpenseChanges((s) => s.version);
+  const seen = useRef(version);
+  useEffect(() => {
+    if (seen.current === version) return;
+    seen.current = version;
+    void queryClient.invalidateQueries({ queryKey: [KEY] });
+    void queryClient.invalidateQueries({ queryKey: ["home-year"] });
+  }, [queryClient, version]);
 
   const firstFocus = useRef(true);
   useFocusEffect(

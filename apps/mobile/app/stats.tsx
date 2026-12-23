@@ -15,6 +15,7 @@ import { loadCategoryBreakdown, loadMonthlyTrend } from "@/lib/stats/loadStats";
 import { monthKeyOf } from "@/lib/stats/monthKey";
 import type { Breakdown } from "@/lib/stats/breakdown";
 import type { TrendPoint } from "@/lib/stats/trend";
+import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { chartColors } from "@/theme/tokens";
@@ -61,6 +62,7 @@ export default function StatsScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [breakdown, setBreakdown] = useState<Breakdown | null>(null);
   const [trend, setTrend] = useState<TrendPoint[]>([]);
+  const version = useExpenseChanges((s) => s.version); // Mate saves over this page without a focus change
 
   useFocusEffect(
     useCallback(() => {
@@ -73,7 +75,8 @@ export default function StatsScreen() {
       return () => {
         alive = false;
       };
-    }, [repos, month]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [repos, month, version]),
   );
 
   const empty = breakdown !== null && breakdown.total === 0;

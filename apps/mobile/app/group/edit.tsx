@@ -47,9 +47,9 @@ export default function GroupEditScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, name: suggestedName } = useLocalSearchParams<{ id?: string; name?: string }>();
   const { groups, bankAccounts, profile } = useRepositories();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(id ? "" : (suggestedName ?? ""));
   const [icon, setIcon] = useState<GroupIconKey>("mountain");
   const [start, setStart] = useState<string | null>(null);
   const [end, setEnd] = useState<string | null>(null);
