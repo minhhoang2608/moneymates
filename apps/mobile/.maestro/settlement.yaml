@@ -61,7 +61,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "group-save"
 - tapOn:
-    text: "Đà Lạt"
+    id: "group-card-.*"
 - tapOn:
     id: "group-add-expense"
 - tapOn:
@@ -87,12 +87,14 @@ appId: com.moneymates.app
     element:
       id: "settle-item-.*"
 - tapOn:
-    text: "QR"
+    id: "qr-[0-9a-f-]+"
     index: 0
 - extendedWaitUntil:
     visible:
       id: "qr-popup-code"
     timeout: 10000
+- assertNotVisible:
+    id: "qr-no-account"
 - assertVisible: "300.000đ"
 - assertVisible: "Nội dung: Da Lat An"
 - tapOn:
@@ -102,6 +104,6 @@ appId: com.moneymates.app
 - tapOn:
     id: "qr-popup-close"
 - tapOn:
-    text: "Đã trả"
+    id: "mark-paid-.*"
     index: 0
 - assertNotVisible: "An trả Tôi 300.000đ"

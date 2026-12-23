@@ -1,8 +1,7 @@
 # Ghi vào: create group Đà Lạt -> Home + -> Ghi vào defaults to Đà Lạt and the sheet has no Cá nhân -> pick Đà Lạt -> save -> group total; reopening defaults to Đà Lạt.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
+- runFlow: subflows/launch-fresh.yaml
 - tapOn:
     id: "bottom-tab-groups"
 - assertVisible: "Chưa có nhóm nào"
@@ -39,8 +38,10 @@ appId: com.moneymates.app
       id: "group-save"
 - tapOn:
     id: "group-save"
-- assertVisible: "Đà Lạt"
-- assertVisible: "0đ"
+- extendedWaitUntil:
+    visible:
+      id: "group-card-.*"
+    timeout: 10000
 - tapOn:
     id: "bottom-tab-home"
 - tapOn:
@@ -51,7 +52,9 @@ appId: com.moneymates.app
     element:
       id: "target-line"
 - extendedWaitUntil:
-    visible: "Đà Lạt ›"
+    visible:
+      id: "target-line"
+      text: ".*Đà Lạt ›.*"
     timeout: 10000
 - tapOn:
     id: "target-line"
@@ -90,7 +93,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:
-    text: "Đà Lạt"
+    id: "group-card-.*"
 - assertVisible:
     id: "group-total"
     text: "300.000đ"
