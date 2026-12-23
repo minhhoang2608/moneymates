@@ -251,27 +251,39 @@ merge_commit_of_issue() {
 # Start an E2E run unless one is already queued or running (it re-triggers the Tester when it finishes).
 #
 # It skips the run when it could not tell anything new:
-#  - the last completed run was on the current dev head (the Tester asked again, but nothing changed), or
-#  - a batch is still being merged (a Dev ticket is in progress, in review or sent back).
+#  - the last run was on the current dev head, or it passed and apps/mobile has not changed since, or
+#  - Devs are still working and the last run started less than E2E_MIN_INTERVAL_HOURS ago. With several Devs
+#    there is almost always one working, so waiting for an idle moment alone would leave only the nightly run.
 # Dispatching e2e.yml by hand always runs.
 kick_e2e() {
-  local active head last busy
+  local active head last="" result="" age=0 busy changed
   active="$(gh run list --workflow e2e.yml --limit 20 --json status --jq '[.[] | select(.status != "completed")] | length')"
   if [[ "$active" != 0 ]]; then
     log "E2E already queued or running"
     return 0
   fi
   head="$(gh api "repos/$GH_REPO/commits/dev" --jq .sha)"
-  last="$(gh run list --workflow e2e.yml --status completed --limit 1 --json headSha --jq '.[0].headSha // ""')"
+  # Newest run that reached a result: "<sha> <conclusion> <minutes since it started>".
+  read -r last result age < <(gh run list --workflow e2e.yml --status completed --limit 20 \
+    --json headSha,conclusion,createdAt --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0]
+      | select(. != null) | "\(.headSha) \(.conclusion) \((now - (.createdAt | fromdateiso8601)) / 60 | floor)"') || true
   if [[ -n "$last" && "$last" == "$head" ]]; then
     log "E2E skipped: the last run was already on dev ${head:0:7}"
     return 0
   fi
+  if [[ "$result" == success ]]; then
+    changed="$(gh api "repos/$GH_REPO/compare/$last...$head" \
+      --jq '[.files[]?.filename | select(startswith("apps/mobile/"))] | length' 2>/dev/null)" || changed=unknown
+    if [[ "$changed" == 0 ]]; then
+      log "E2E skipped: apps/mobile has not changed since the last passing run"
+      return 0
+    fi
+  fi
   busy="$(gh issue list --state open --limit 100 --json number,labels --jq '[.[]
     | select([.labels[].name] | index("needs-human") | not)
     | select([.labels[].name] | any(. == "status:in-progress" or . == "status:review" or . == "status:changes-requested"))] | length')"
-  if [[ "$busy" != 0 ]]; then
-    log "E2E deferred: $busy ticket(s) still being worked on"
+  if [[ "$busy" != 0 && -n "$last" ]] && ((age < ${E2E_MIN_INTERVAL_HOURS:-3} * 60)); then
+    log "E2E deferred: $busy ticket(s) still being worked on and the last run started $age min ago"
     return 0
   fi
   dispatch e2e.yml || log "could not dispatch e2e.yml"
