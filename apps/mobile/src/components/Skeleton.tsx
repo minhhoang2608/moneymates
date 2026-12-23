@@ -13,10 +13,10 @@ import { vi } from "@/i18n/vi";
 import { durations, useReduceMotion } from "@/lib/motion";
 import { colors, radii } from "@/theme";
 
-type Props = { width?: DimensionValue; height?: number; radius?: number; testID?: string };
+type Props = { width?: DimensionValue; height?: number; radius?: number; color?: string; testID?: string };
 
 /** A neutral placeholder block with a subtle opacity pulse (static with reduce motion). */
-export function Skeleton({ width = "100%", height = 16, radius = 8, testID }: Props) {
+export function Skeleton({ width = "100%", height = 16, radius = 8, color = colors.divider, testID }: Props) {
   const reduceMotion = useReduceMotion();
   const opacity = useSharedValue(1);
 
@@ -42,7 +42,7 @@ export function Skeleton({ width = "100%", height = 16, radius = 8, testID }: Pr
       testID={testID}
       accessible
       accessibilityLabel={vi.common.loading}
-      style={[{ width, height, borderRadius: radius, backgroundColor: colors.divider }, animated]}
+      style={[{ width, height, borderRadius: radius, backgroundColor: color }, animated]}
     />
   );
 }

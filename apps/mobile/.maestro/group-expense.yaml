@@ -77,3 +77,12 @@ appId: com.moneymates.app
     id: "group-total"
     text: "1.000.000đ"
 - assertVisible: "Tôi trả · chia đều 3"
+- tapOn:
+    id: "group-recap"
+- extendedWaitUntil:
+    visible:
+      id: "trip-recap-image"
+    timeout: 10000
+- assertVisible: "1.000.000đ"
+- assertVisible: "3 người · 1 khoản chi"
+- takeScreenshot: Recap
