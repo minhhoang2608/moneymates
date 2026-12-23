@@ -458,6 +458,9 @@ export const vi = {
     deleted: "Đã xoá khoản chi",
     undo: "Hoàn tác",
   },
+  expenseEdit: {
+    confirmTitle: "Lưu thay đổi này?",
+  },
   history: {
     title: "Lịch sử",
     groupLabel: (name: string) => `Nhóm ${name}`,
