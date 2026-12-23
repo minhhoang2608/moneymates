@@ -13,6 +13,7 @@ appId: com.moneymates.app
     timeout: 10000
 - assertVisible: "55.000đ"
 - assertVisible: "Không khớp giao dịch nào đang chờ.*"
+- takeScreenshot: ReceiptSheet
 - tapOn:
     id: "receipt-save"
 - assertNotVisible: "Biên lai chuyển khoản"

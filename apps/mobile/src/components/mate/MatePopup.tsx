@@ -14,13 +14,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import { useRepositories } from "@/db/RepositoriesProvider";
+import { GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "../PressableScale";
 import { vi } from "@/i18n/vi";
 import { useIsOnline } from "@/lib/network/useIsOnline";
 import { useReduceMotion } from "@/lib/motion";
 import { useMate } from "@/stores/mate";
 import { fontFamily, fontSize } from "@/theme";
-import { brand } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
 import { MateMessage } from "./MateMessage";
@@ -116,7 +116,8 @@ function PopupBody({ open, groupCardSlot }: { open: boolean; groupCardSlot?: Rea
         style={[styles.sheet, { backgroundColor: colors.background, marginTop: insets.top + 12 }]}
         testID="mate-popup"
       >
-        <View style={styles.header}>
+        <View style={styles.header} testID="mate-header">
+          <GradientFill id="mateHeader" />
           <View style={styles.headerRow}>
             <MateRobot size={40} variant="white" active={animate} />
             <View style={styles.headerText}>
@@ -192,8 +193,9 @@ function PopupBody({ open, groupCardSlot }: { open: boolean; groupCardSlot?: Rea
               accessibilityRole="button"
               accessibilityState={{ disabled: !canSend }}
               onPress={send}
-              style={[styles.send, { backgroundColor: canSend ? brand.gradient.from : colors.neutral }]}
+              style={[styles.send, canSend ? null : { backgroundColor: colors.neutral }]}
             >
+              {canSend ? <GradientFill id="mateSend" /> : null}
               <Text style={styles.sendText}>{vi.mate.send}</Text>
             </PressableScale>
           ) : (
@@ -207,7 +209,7 @@ function PopupBody({ open, groupCardSlot }: { open: boolean; groupCardSlot?: Rea
 
 const styles = StyleSheet.create({
   sheet: { flex: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden" },
-  header: { backgroundColor: brand.gradient.from, padding: 12, gap: 10 },
+  header: { padding: 12, gap: 10 },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   headerText: { flex: 1, gap: 1, marginLeft: 4 },
   title: { color: "#FFFFFF", fontFamily: fontFamily.bold, fontSize: fontSize.title },
@@ -252,6 +254,7 @@ const styles = StyleSheet.create({
     height: 48,
     minWidth: 64,
     borderRadius: 24,
+    overflow: "hidden",
     paddingHorizontal: 16,
     alignItems: "center",
     justifyContent: "center",

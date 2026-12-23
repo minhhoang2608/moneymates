@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 
+import { GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "../PressableScale";
 import { vi } from "@/i18n/vi";
 import { brand } from "@/theme/tokens";
@@ -46,8 +47,9 @@ export function MateVoiceInput({ onText }: Props) {
       accessibilityLabel={listening ? vi.mate.micStop : vi.mate.mic}
       accessibilityState={{ selected: listening }}
       onPress={() => void toggle()}
-      style={[styles.btn, { backgroundColor: listening ? brand.mateFace : brand.gradient.from }]}
+      style={[styles.btn, listening && { backgroundColor: brand.mateFace }]}
     >
+      {listening ? null : <GradientFill id="mateMic" />}
       <Svg
         width={22}
         height={22}
@@ -65,5 +67,5 @@ export function MateVoiceInput({ onText }: Props) {
 }
 
 const styles = StyleSheet.create({
-  btn: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  btn: { width: 48, height: 48, borderRadius: 24, overflow: "hidden", alignItems: "center", justifyContent: "center" },
 });
