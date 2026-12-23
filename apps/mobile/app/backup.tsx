@@ -1,0 +1,325 @@
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { RestoreConfirmSheet } from "@/components/backup/RestoreConfirmSheet";
+import { GradientFill } from "@/components/GradientButton";
+import { PressableScale } from "@/components/PressableScale";
+import { useLastBackupAt } from "@/hooks/useLastBackupAt";
+import { vi } from "@/i18n/vi";
+import { validateBackupPassword, type BackupError, type BackupHeader, type BackupSnapshot } from "@/lib/backup";
+import { formatBackupDate } from "@/lib/backup/dates";
+import { pickBackupFile } from "@/lib/backup/fileIo";
+import { useBackupActions } from "@/lib/backup/useBackupActions";
+import { useToast } from "@/stores/toast";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
+
+type Pending = { header: BackupHeader; snapshot: BackupSnapshot };
+type Banner = BackupError | "restore_failed" | "create_failed";
+
+const bannerText: Record<Banner, string> = {
+  wrong_password: vi.backup.wrongPassword,
+  damaged: vi.backup.damaged,
+  newer_version: vi.backup.newerVersion,
+  restore_failed: vi.backup.restoreFailed,
+  create_failed: vi.backup.createFailed,
+};
+
+export default function BackupScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { data: lastAt } = useLastBackupAt();
+  const { createBackup, inspect, restore } = useBackupActions();
+
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [touched, setTouched] = useState(false);
+  const [busy, setBusy] = useState<"create" | "open" | "restore" | null>(null);
+  const [banner, setBanner] = useState<Banner | null>(null);
+
+  const [picked, setPicked] = useState<Uint8Array | null>(null);
+  const [restorePw, setRestorePw] = useState("");
+  const [pending, setPending] = useState<Pending | null>(null);
+
+  const check = validateBackupPassword(password, confirm);
+  const reason = !touched || check.ok ? null : check.reason === "too_short" ? vi.backup.tooShort : vi.backup.mismatch;
+
+  const onCreate = async () => {
+    if (!check.ok || busy) return;
+    setBusy("create");
+    setBanner(null);
+    try {
+      await createBackup(password);
+      setPassword("");
+      setConfirm("");
+      setTouched(false);
+      useToast.getState().show(vi.backup.created);
+    } catch {
+      setBanner("create_failed");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onPick = async () => {
+    if (busy) return;
+    setBanner(null);
+    try {
+      const bytes = await pickBackupFile();
+      if (bytes) {
+        setPicked(bytes);
+        setRestorePw("");
+      }
+    } catch {
+      setBanner("damaged");
+    }
+  };
+
+  const onUnlock = async () => {
+    if (!picked || !restorePw || busy) return;
+    setBusy("open");
+    setBanner(null);
+    try {
+      const res = await inspect(picked, restorePw);
+      if (res.ok) {
+        setPending({ header: res.header, snapshot: res.snapshot });
+        setRestorePw("");
+      } else {
+        setBanner(res.error);
+        if (res.error !== "wrong_password") setPicked(null);
+      }
+    } catch {
+      setBanner("damaged");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onRestore = async () => {
+    if (!pending || busy) return;
+    setBusy("restore");
+    try {
+      await restore(pending.snapshot, pending.header.formatVersion);
+      setPending(null);
+      setPicked(null);
+      useToast.getState().show(vi.backup.restored);
+    } catch {
+      setPending(null);
+      setBanner("restore_failed");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const cancelRestore = () => {
+    setPending(null);
+    setPicked(null);
+    setRestorePw("");
+  };
+
+  const lastDate = lastAt ? formatBackupDate(lastAt) : null;
+
+  return (
+    <View style={styles.root} testID="screen-backup">
+      <View style={[styles.header, { paddingTop: insets.top, height: 64 + insets.top }]}>
+        <PressableScale
+          testID="backup-back"
+          accessibilityRole="button"
+          accessibilityLabel={vi.backup.back}
+          onPress={() => router.back()}
+          style={styles.iconBtn}
+        >
+          <Text style={styles.back}>‹</Text>
+        </PressableScale>
+        <Text style={styles.title}>{vi.backup.title}</Text>
+      </View>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        {banner ? (
+          <View style={styles.error} accessibilityRole="alert" testID={`backup-error-${banner}`}>
+            <Text style={styles.errorText}>{bannerText[banner]}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.card}>
+          <Text style={styles.h2}>{vi.backup.backupHeading}</Text>
+          <Text style={styles.muted} testID="backup-last">
+            {vi.backup.lastBackup(lastDate)}
+          </Text>
+          <View style={styles.field}>
+            <Text style={styles.muted}>{vi.backup.password}</Text>
+            <TextInput
+              testID="backup-password"
+              accessibilityLabel={vi.backup.password}
+              style={styles.input}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={password}
+              onChangeText={(v) => {
+                setPassword(v);
+                setTouched(true);
+              }}
+              placeholderTextColor={colors.textMuted}
+            />
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.muted}>{vi.backup.confirmPassword}</Text>
+            <TextInput
+              testID="backup-password-confirm"
+              accessibilityLabel={vi.backup.confirmPassword}
+              style={styles.input}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={confirm}
+              onChangeText={(v) => {
+                setConfirm(v);
+                setTouched(true);
+              }}
+              placeholderTextColor={colors.textMuted}
+            />
+          </View>
+          {reason ? (
+            <Text style={styles.reason} testID="backup-password-reason">
+              {reason}
+            </Text>
+          ) : null}
+          <View style={styles.warning}>
+            <Text style={styles.warningText} testID="backup-warning">
+              {vi.backup.warning}
+            </Text>
+          </View>
+          <Text style={styles.muted} testID="backup-photo-note">
+            {vi.backup.photoNote}
+          </Text>
+          <PressableScale
+            testID="backup-create"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !check.ok || busy !== null }}
+            disabled={!check.ok || busy !== null}
+            onPress={() => void onCreate()}
+            style={[styles.primary, (!check.ok || busy !== null) && styles.disabled]}
+          >
+            <GradientFill id="backup-grad" />
+            {busy === "create" ? (
+              <ActivityIndicator color={colors.onPrimary} testID="backup-busy" />
+            ) : (
+              <Text style={[styles.primaryText, { color: colors.onPrimary }]}>{vi.backup.create}</Text>
+            )}
+          </PressableScale>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.h2}>{vi.backup.restoreHeading}</Text>
+          <Text style={styles.muted}>{vi.backup.restoreHint}</Text>
+          {picked ? (
+            <View style={styles.field}>
+              <Text style={styles.muted}>{vi.backup.askPassword}</Text>
+              <TextInput
+                testID="restore-password"
+                accessibilityLabel={vi.backup.askPassword}
+                style={styles.input}
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+                value={restorePw}
+                onChangeText={setRestorePw}
+              />
+              <PressableScale
+                testID="restore-unlock"
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !restorePw || busy !== null }}
+                disabled={!restorePw || busy !== null}
+                onPress={() => void onUnlock()}
+                style={[styles.outline, (!restorePw || busy !== null) && styles.disabled]}
+              >
+                {busy === "open" ? (
+                  <ActivityIndicator color={colors.primary} testID="restore-busy" />
+                ) : (
+                  <Text style={styles.outlineText}>{vi.backup.unlock}</Text>
+                )}
+              </PressableScale>
+            </View>
+          ) : (
+            <PressableScale
+              testID="restore-pick"
+              accessibilityRole="button"
+              disabled={busy !== null}
+              onPress={() => void onPick()}
+              style={styles.outline}
+            >
+              <Text style={styles.outlineText}>{vi.backup.pick}</Text>
+            </PressableScale>
+          )}
+        </View>
+      </ScrollView>
+      <RestoreConfirmSheet
+        visible={pending !== null}
+        date={pending ? formatBackupDate(pending.header.createdAt) : ""}
+        groupCount={pending?.header.groupCount ?? 0}
+        expenseCount={pending?.header.expenseCount ?? 0}
+        onCancel={cancelRestore}
+        onConfirm={() => void onRestore()}
+      />
+    </View>
+  );
+}
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+    iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    back: { fontSize: 30, color: colors.text },
+    title: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    body: { paddingHorizontal: layout.screenPadding, gap: 12, paddingBottom: 32 },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radii.card,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      gap: 10,
+    },
+    h2: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.text },
+    muted: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, lineHeight: 19, color: colors.textMuted },
+    field: { gap: 6 },
+    input: {
+      height: 48,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 14,
+      fontFamily: fontFamily.regular,
+      fontSize: 16,
+      color: colors.text,
+    },
+    reason: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.danger },
+    warning: { backgroundColor: colors.warningBg, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 },
+    warningText: {
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.secondary,
+      lineHeight: 19,
+      color: colors.warningText,
+    },
+    error: { backgroundColor: colors.warningBg, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 },
+    errorText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.danger },
+    primary: { height: 52, borderRadius: 14, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+    primaryText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row },
+    disabled: { opacity: 0.5 },
+    outline: {
+      height: 52,
+      borderRadius: 14,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+      backgroundColor: colors.surface,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    outlineText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
+  });

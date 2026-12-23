@@ -14,6 +14,8 @@ import { getAppLockAuth } from "@/lib/appLock/auth";
 import { suggestDefaultApp } from "@/lib/payConfirm/defaultSuggestion";
 import { SheetPicker } from "@/components/transaction/SheetPicker";
 import { DEFAULT_NON_AUTOFILL_MODE, PREF_KEYS, type NonAutofillMode } from "@/lib/preferences/defaults";
+import { useLastBackupAt } from "@/hooks/useLastBackupAt";
+import { formatBackupShort } from "@/lib/backup/dates";
 import { useAppLock } from "@/stores/appLock";
 import { formatVersion } from "@/lib/version";
 import { THEME_PREFERENCES, type ThemePreference } from "@/theme/preference";
@@ -35,6 +37,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { preferences, appSettings, bankAccounts, handOffMemory } = useRepositories();
   const { enabled, reorder, reload } = useEnabledPayApps();
+  const { data: lastBackupAt } = useLastBackupAt();
   const [currency, setCurrency] = useState("VND");
   const [alertOn, setAlertOn] = useState(true);
   const [lockOn, setLockOn] = useState(false);
@@ -207,7 +210,18 @@ export default function SettingsScreen() {
           {vi.settings.general}
         </Text>
         <View style={styles.card}>
-          <View style={styles.row} testID="settings-currency">
+          <PressableScale
+            testID="settings-backup-row"
+            accessibilityRole="button"
+            onPress={() => router.push("/backup")}
+            style={[styles.row, styles.divider]}
+          >
+            <Text style={styles.label}>{vi.backup.settingsRow}</Text>
+            <Text style={styles.value} testID="settings-backup-value">
+              {lastBackupAt ? `${formatBackupShort(lastBackupAt)} ›` : "›"}
+            </Text>
+          </PressableScale>
+          <View style={[styles.row, styles.divider]} testID="settings-currency">
             <Text style={styles.label}>{vi.settings.currency}</Text>
             <Text style={styles.value}>{currency}</Text>
           </View>

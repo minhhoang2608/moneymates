@@ -45,6 +45,10 @@ jest.mock("expo-file-system", () => {
     copy() {}
     create() {}
     write() {}
+    delete() {}
+    async bytes() {
+      return new Uint8Array(0);
+    }
   }
   class Directory {
     constructor(...parts) {
@@ -54,6 +58,9 @@ jest.mock("expo-file-system", () => {
   }
   return { File, Directory, Paths: { document: "file:///doc", cache: "file:///cache" } };
 });
+jest.mock("expo-document-picker", () => ({
+  getDocumentAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+}));
 jest.mock("expo-sharing", () => ({
   isAvailableAsync: jest.fn(async () => true),
   shareAsync: jest.fn(async () => undefined),
