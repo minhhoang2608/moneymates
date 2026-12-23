@@ -32,6 +32,10 @@ module.exports = (() => {
       cb?.(true);
       return to;
     },
+    withSpring: (to, _cfg, cb) => {
+      cb?.(true);
+      return to;
+    },
     withDelay: (_ms, anim) => anim,
     runOnJS: (fn) => fn,
     withRepeat: (anim) => anim,

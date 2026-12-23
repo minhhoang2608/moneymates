@@ -29,6 +29,20 @@ export const vi = {
     groups: "Nhóm",
     profile: "Hồ sơ",
   },
+  bottomBar: {
+    home: "Home",
+    history: "Lịch sử",
+    groups: "Nhóm",
+    profile: "Hồ sơ",
+    plus: "Thêm chi tiêu",
+    close: "Đóng",
+  },
+  plusMenu: {
+    manual: "Nhập tay",
+    voice: "Voice",
+    bill: "Chụp bill",
+    scan: "Quét QR",
+  },
   scan: {
     title: "Quét QR",
     heading: "Quét mã thanh toán",

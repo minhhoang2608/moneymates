@@ -69,6 +69,9 @@ export const brand = {
   mateAntenna: "#FFC27A",
 } as const;
 
+/** Dim layer behind the "+" arc menu (PlusMenu board), the same in both themes. */
+export const scrim = "rgba(9,16,32,0.82)";
+
 export type PastelName = "green" | "blue" | "violet" | "orange" | "yellow" | "pink" | "red" | "sky" | "sand";
 export type PastelPair = { bg: string; fg: string };
 export type Pastels = Record<PastelName, PastelPair>;

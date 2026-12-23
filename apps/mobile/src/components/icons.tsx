@@ -134,3 +134,10 @@ export const MicIcon = (p: IconProps) => (
     <Path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
   </Base>
 );
+
+export const PencilIcon = (p: IconProps) => (
+  <Base {...p}>
+    <Path d="M4 20h4L19 9l-4-4L4 16v4z" />
+    <Path d="M13.5 6.5l4 4" />
+  </Base>
+);
