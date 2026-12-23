@@ -1,7 +1,8 @@
-# "+" menu: opens from the bottom bar, each item opens its screen, × and Back close it.
+# "+" menu (with a group created first, so the sheet shows "Đổi nhóm"): opens from the bottom bar, each item opens its screen, × and Back close it.
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
+- runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-bar-plus"
 - assertVisible: "Nhập tay"
@@ -26,6 +27,7 @@ appId: com.moneymates.app
 - assertVisible:
     id: "entry-mode-voice"
 - assertVisible: "Đổi nhóm"
+- assertVisible: "Đà Lạt"
 - back
 - extendedWaitUntil:
     visible:
@@ -40,6 +42,7 @@ appId: com.moneymates.app
 - assertVisible:
     id: "entry-mode-bill"
 - assertVisible: "Đổi nhóm"
+- assertVisible: "Đà Lạt"
 - back
 - extendedWaitUntil:
     visible:
