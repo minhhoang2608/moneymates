@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
+import { BackHandler } from "react-native";
+
 import { tokensFor } from "@/theme/tokens";
 
 import { BottomBar } from "../BottomBar";
@@ -116,5 +118,69 @@ describe("BottomBar", () => {
     expect(screen.getByTestId("plus-menu-scan")).toBeTruthy();
     expect(mockLight).toHaveBeenCalled();
     expect(tokensFor("light").scheme).toBe("light");
+  });
+
+  describe("Android Back", () => {
+    let handlers: (() => boolean)[];
+    let removes: jest.Mock[];
+    beforeEach(() => {
+      handlers = [];
+      removes = [];
+      jest.spyOn(BackHandler, "addEventListener").mockImplementation((_e, h) => {
+        const remove = jest.fn(() => {
+          handlers = handlers.filter((x) => x !== h);
+        });
+        handlers.push(h as () => boolean);
+        removes.push(remove);
+        return { remove };
+      });
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it("closes the open menu with the normal animation and does not navigate", async () => {
+      await renderBar();
+      await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
+      expect(handlers).toHaveLength(1);
+      mockWithSpring.mockClear();
+      let consumed = false;
+      await act(async () => {
+        consumed = handlers[0]();
+      });
+      expect(consumed).toBe(true);
+      const plus = screen.getByTestId("bottom-bar-plus");
+      expect(plus.props.accessibilityState.expanded).toBe(false);
+      expect(plus.props.accessibilityLabel).toBe("Thêm chi tiêu");
+      expect(mockWithSpring).toHaveBeenCalledWith(0);
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it("closes with reduce motion too, without springs", async () => {
+      mockReduce = true;
+      await renderBar();
+      await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
+      await act(async () => {
+        handlers[0]();
+      });
+      expect(screen.getByTestId("bottom-bar-plus").props.accessibilityState.expanded).toBe(false);
+      expect(mockWithSpring).not.toHaveBeenCalled();
+    });
+
+    it("registers no listener while closed and removes it after closing", async () => {
+      await renderBar();
+      expect(handlers).toHaveLength(0);
+      await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
+      expect(handlers).toHaveLength(1);
+      await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
+      expect(removes[0]).toHaveBeenCalled();
+      expect(handlers).toHaveLength(0);
+    });
+
+    it("removes the listener when unmounted while open", async () => {
+      const view = await render(<BottomBar activeRoute="index" onTabPress={jest.fn()} />);
+      await fireEvent.press(screen.getByTestId("bottom-bar-plus"));
+      await view.unmount();
+      expect(removes[0]).toHaveBeenCalled();
+      expect(handlers).toHaveLength(0);
+    });
   });
 });

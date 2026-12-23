@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { BackHandler, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from "react-native-reanimated";
 
 import { vi } from "@/i18n/vi";
@@ -36,6 +36,20 @@ export function PlusMenu({ open, onClose, reduceMotion }: Props) {
   useEffect(() => {
     dim.set(reduce ? (open ? 1 : 0) : withTiming(open ? 1 : 0, { duration: 180 }));
   }, [open, reduce, dim]);
+
+  // Android Back closes the open menu (same path as × and the dim tap); no listener while closed.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      onCloseRef.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, [open]);
 
   const dimStyle = useAnimatedStyle(() => ({ opacity: dim.value }));
 
