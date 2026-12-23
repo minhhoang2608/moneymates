@@ -7,7 +7,6 @@ import { PressableScale } from "@/components/PressableScale";
 import { CameraIcon } from "@/components/icons";
 import { OnboardingStep, onboardingTextStyles } from "@/components/onboarding/OnboardingStep";
 import { useRepositories } from "@/db/RepositoriesProvider";
-import { useFinishOnboarding } from "@/hooks/useFinishOnboarding";
 import { vi } from "@/i18n/vi";
 import { initials, validateDisplayName } from "@/lib/profile/displayName";
 import { fontFamily, radii } from "@/theme";
@@ -21,7 +20,6 @@ export default function OnboardingProfileScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const { profile } = useRepositories();
-  const finish = useFinishOnboarding();
   const t = vi.onboarding.profile;
   const [name, setName] = useState("");
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
@@ -59,7 +57,12 @@ export default function OnboardingProfileScreen() {
   };
 
   return (
-    <OnboardingStep step={1} onNext={() => void onNext()} onSkip={() => void finish()} testID="onboarding-profile">
+    <OnboardingStep
+      step={1}
+      onNext={() => void onNext()}
+      onSkip={() => router.push("/onboarding/apps")}
+      testID="onboarding-profile"
+    >
       <Text style={onboardingTextStyles.title}>{t.title}</Text>
       <Text style={onboardingTextStyles.subtitle}>{t.subtitle}</Text>
       <View style={styles.body}>

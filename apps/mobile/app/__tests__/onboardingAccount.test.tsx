@@ -95,10 +95,10 @@ describe("onboarding step 4 Tài khoản nhận tiền", () => {
     await renderStep4();
     await pickBank();
     await fireEvent.changeText(screen.getByTestId("onb-account-no"), "0123456789");
-    await fireEvent.changeText(screen.getByTestId("onb-account-holder"), "Nguyễn Văn Hoàng");
+    await fireEvent.changeText(screen.getByTestId("onb-account-holder"), "Lê Văn An");
     await fireEvent.press(screen.getByTestId("onb-next"));
     await screen.findByTestId("screen-overview");
-    expect((await accounts().listAccounts())[0].account_name).toBe("NGUYEN VAN HOANG");
+    expect((await accounts().listAccounts())[0].account_name).toBe("LE VAN AN");
   });
 
   it("keeps Hoàn tất disabled on invalid input and stores nothing", async () => {
