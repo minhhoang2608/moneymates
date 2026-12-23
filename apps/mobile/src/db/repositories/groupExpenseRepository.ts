@@ -562,13 +562,20 @@ export function createGroupExpenseRepository(db: AnyDb) {
       return out;
     },
 
-    /** My total this month, the previous month, "Còn được nhận" and the month-over-month change. */
-    async getMonthSummary(year: number, month: number): Promise<HomeMonthSummary> {
+    /**
+     * My total this month, the previous month, "Còn được nhận" and the month-over-month change.
+     * "Còn được nhận" is the same for every month, so a caller that already knows it can pass it in.
+     */
+    async getMonthSummary(
+      year: number,
+      month: number,
+      loadReceivable: () => Promise<number> = createSettlementRepository(db).totalReceivable,
+    ): Promise<HomeMonthSummary> {
       const key = monthKeyFor(year, month);
       const [total, previousTotal, receivable] = await Promise.all([
         myShareSum(key),
         myShareSum(previousMonthKey(key)),
-        createSettlementRepository(db).totalReceivable(),
+        loadReceivable(),
       ]);
       return buildMonthSummary(total, previousTotal, receivable);
     },

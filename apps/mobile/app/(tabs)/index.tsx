@@ -71,8 +71,8 @@ export default function OverviewScreen() {
   useFocusEffect(
     useCallback(() => {
       let alive = true;
-      repos.groups.listGroups().then((g) => {
-        if (alive) setGroupCount(g.length);
+      repos.groups.countGroups().then((n) => {
+        if (alive) setGroupCount(n);
       });
       return () => {
         alive = false;

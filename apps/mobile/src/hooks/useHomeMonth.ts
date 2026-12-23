@@ -8,15 +8,29 @@ import { loadHomeMonth } from "@/lib/stats/loadHomeMonth";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 
 const KEY = "home-month";
+/** Keeps the neighbouring months out of the way of the month that was just picked and its fade. */
+export const PREFETCH_DELAY_MS = 300;
 
 /**
  * Home calendar data for one month, from local SQLite only (never the network). The previous data stays on
- * screen while a month loads, the neighbouring months are prefetched, and a screen focus refreshes everything.
+ * screen while a month loads, the neighbouring months are prefetched once it is shown, and a screen focus refreshes
+ * everything.
  */
 export function useHomeMonth({ year, month }: YearMonth) {
   const repos = useRepositories();
   const queryClient = useQueryClient();
-  const fetchMonth = useCallback((y: number, m: number) => loadHomeMonth(repos, y, m), [repos]);
+  const fetchMonth = useCallback(
+    (y: number, m: number) =>
+      // "Còn được nhận" reads every expense but no month: it is read again only after an invalidation of KEY.
+      loadHomeMonth(repos, y, m, () =>
+        queryClient.fetchQuery({
+          queryKey: [KEY, "receivable"],
+          queryFn: () => repos.settlements.totalReceivable(),
+          staleTime: Infinity,
+        }),
+      ),
+    [repos, queryClient],
+  );
 
   const query = useQuery({
     queryKey: [KEY, year, month],
@@ -24,16 +38,21 @@ export function useHomeMonth({ year, month }: YearMonth) {
     placeholderData: keepPreviousData,
   });
 
+  const shown = query.data !== undefined && !query.isPlaceholderData;
   useEffect(() => {
-    for (const delta of [-1, 1]) {
-      const n = shiftMonth({ year, month }, delta);
-      void queryClient.prefetchQuery({
-        queryKey: [KEY, n.year, n.month],
-        queryFn: () => fetchMonth(n.year, n.month),
-        staleTime: 30_000,
-      });
-    }
-  }, [queryClient, fetchMonth, year, month]);
+    if (!shown) return;
+    const timer = setTimeout(() => {
+      for (const delta of [-1, 1]) {
+        const n = shiftMonth({ year, month }, delta);
+        void queryClient.prefetchQuery({
+          queryKey: [KEY, n.year, n.month],
+          queryFn: () => fetchMonth(n.year, n.month),
+          staleTime: 30_000,
+        });
+      }
+    }, PREFETCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [queryClient, fetchMonth, year, month, shown]);
 
   // Mate saves while this screen stays focused under the popup.
   const version = useExpenseChanges((s) => s.version);

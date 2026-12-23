@@ -9,10 +9,11 @@ export async function loadHomeMonth(
   repos: Pick<Repositories, "groupExpenses">,
   year: number,
   month: number,
+  loadReceivable?: () => Promise<number>,
 ): Promise<HomeMonth> {
   const [dayTotals, summary] = await Promise.all([
     repos.groupExpenses.getDayTotals(year, month),
-    repos.groupExpenses.getMonthSummary(year, month),
+    repos.groupExpenses.getMonthSummary(year, month, loadReceivable),
   ]);
   return { dayTotals, summary };
 }

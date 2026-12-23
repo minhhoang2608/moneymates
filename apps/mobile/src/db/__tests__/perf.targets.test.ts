@@ -1,6 +1,8 @@
 import { emptyFilters, toTransactionFilter, type HistoryFilters } from "@/lib/history/filter";
 import { buildGroupsPage } from "@/lib/group/groupsPage";
 import { parseMateExpense, type MateGroup } from "@/lib/mate";
+import type { MateQuery } from "@/lib/mate/parseQuery";
+import { answerMateQuery } from "@/lib/mate/queries";
 import { formatTiming, measure } from "@/lib/perf/measure";
 import { PERF_TARGET_MS } from "@/lib/perf/targets";
 import { loadHomeMonth } from "@/lib/stats/loadHomeMonth";
@@ -29,7 +31,8 @@ const MONTH = "2026-12";
 
 describe("performance targets on the seeded data set (#580)", () => {
   const data = buildPerfDataset();
-  const a = openTestDb().db as unknown as AnyDb;
+  const { sqlite, db } = openTestDb();
+  const a = db as unknown as AnyDb;
   const repos = {
     transactions: createTransactionRepository(a),
     groupExpenses: createGroupExpenseRepository(a),
@@ -37,6 +40,13 @@ describe("performance targets on the seeded data set (#580)", () => {
     groups: createGroupRepository(a),
     settlements: createSettlementRepository(a),
   };
+  const mateGroups: MateGroup[] = data.groups.map((g) => ({
+    id: g.id!,
+    name: g.name,
+    members: data.members
+      .filter((m) => m.group_id === g.id)
+      .map((m) => ({ id: m.id, name: m.name ?? "", isMe: m.is_me === true })),
+  }));
   const lines: string[] = [];
 
   beforeAll(async () => {
@@ -60,7 +70,19 @@ describe("performance targets on the seeded data set (#580)", () => {
     expect(home.summary.receivable).toBeGreaterThan(0);
     expect(overview.overview.expenseTotal).toBe(home.summary.total);
     await check("Home totals", PERF_TARGET_MS.coldStart, () =>
-      Promise.all([loadHomeMonth(repos, 2026, 12), loadOverview(repos, { now: NOW }), repos.groups.listGroups()]),
+      Promise.all([loadHomeMonth(repos, 2026, 12), loadOverview(repos, { now: NOW }), repos.groups.countGroups()]),
+    );
+    await check("Còn được nhận", PERF_TARGET_MS.coldStart, () => repos.settlements.totalReceivable());
+  });
+
+  it("opening the add sheet or Mate reads its groups within the tap target", async () => {
+    await check("Add sheet and Mate, group data", PERF_TARGET_MS.tapResponse, () =>
+      Promise.all([
+        repos.groups.listGroups(),
+        repos.transactions.lastUsedTarget(),
+        repos.transactions.lastRecordedAtByGroup(),
+        repos.categories.listByKind("expense"),
+      ]),
     );
   });
 
@@ -107,18 +129,73 @@ describe("performance targets on the seeded data set (#580)", () => {
   });
 
   it("Mate rules stay within their target", async () => {
-    const groups: MateGroup[] = data.groups.map((g) => ({
-      id: g.id!,
-      name: g.name,
-      members: data.members
-        .filter((m) => m.group_id === g.id)
-        .map((m) => ({ id: m.id, name: m.name ?? "", isMe: m.is_me === true })),
-    }));
     const categories = await repos.categories.listByKind("expense");
     const parse = () =>
-      parseMateExpense("An trả lẩu 800k hôm qua", { groups, currentGroupId: groups[0].id, categories, now: NOW });
+      parseMateExpense("An trả lẩu 800k hôm qua", {
+        groups: mateGroups,
+        currentGroupId: mateGroups[0].id,
+        categories,
+        now: NOW,
+      });
     expect(parse()).toMatchObject({ kind: "ready", draft: { amount: 800_000 } });
     await check("Mate rules", PERF_TARGET_MS.mateRules, parse);
+  });
+
+  it("Mate answers number questions within their target", async () => {
+    const categories = await repos.categories.listByKind("expense");
+    const group = mateGroups[0];
+    const questions: [string, MateQuery][] = [
+      ["who owes me", { type: "owed_to_me", filter: {} }],
+      ["group total", { type: "group_total", filter: {} }],
+      ["one member", { type: "group_total", filter: { memberId: group.members[1].id } }],
+      ["by category", { type: "by_category", filter: {} }],
+      ["by day", { type: "by_day", filter: {}, largestFirst: true }],
+      ["recent", { type: "recent", filter: {} }],
+    ];
+    for (const [name, query] of questions) {
+      const ask = () => answerMateQuery(repos, query, { group, categories, now: NOW, nameGroup: false });
+      expect((await ask()).answer).toBeDefined();
+      await check(`Mate question, ${name}`, PERF_TARGET_MS.mateRules, ask);
+    }
+  });
+
+  it("the queries are served by the indexes of migration 0014 (#581 AC6)", () => {
+    const plan = (query: string) =>
+      (sqlite.prepare(`explain query plan ${query}`).all("x") as { detail: string }[]).map((r) => r.detail).join("\n");
+    expect(plan("select sum(amount) from expense_shares where member_id = ? and deleted_at is null")).toMatch(
+      /USING COVERING INDEX expense_shares_member_id_deleted_at_idx/,
+    );
+    expect(plan("select max(created_at) from transactions where group_id = ? and deleted_at is null")).toMatch(
+      /USING COVERING INDEX transactions_group_id_deleted_at_idx/,
+    );
+    expect(plan("select 1 from transactions where paid_by_member_id = ? and deleted_at is null")).toMatch(
+      /USING COVERING INDEX transactions_paid_by_member_id_deleted_at_idx/,
+    );
+  });
+
+  it("the faster queries give the same results as reading every row", async () => {
+    const live = data.transactions.filter((t) => t.deleted_at == null);
+    const newest = live.reduce((x, y) => (y.created_at! >= x.created_at! ? y : x));
+    expect(await repos.transactions.lastUsedTarget()).toEqual({
+      target: { groupId: newest.group_id },
+      at: newest.created_at,
+    });
+    const summaries = await Promise.all(data.groups.map((g) => repos.settlements.getGroupSummary(g.id!)));
+    const receivable = summaries
+      .flatMap((x) => x.items)
+      .reduce((sum, i) => sum + (i.direction === "pay_to_me" ? i.remaining : 0), 0);
+    expect(await repos.settlements.totalReceivable()).toBe(receivable);
+
+    const found: string[] = [];
+    let cursor: Awaited<ReturnType<typeof page>>["cursor"] = null;
+    do {
+      const next = await repos.transactions.listHistoryPage({ search: PERF_SEARCH_WORD.toUpperCase() }, cursor, 200);
+      found.push(...next.rows.map((r) => r.id));
+      cursor = next.cursor;
+    } while (cursor);
+    const expected = live.filter((t) => (t.note ?? "").toLocaleLowerCase("vi").includes(PERF_SEARCH_WORD));
+    expect(new Set(found).size).toBe(found.length);
+    expect(found.sort()).toEqual(expected.map((t) => t.id).sort());
   });
 
   it("saving, editing and deleting an expense stay within their target", async () => {

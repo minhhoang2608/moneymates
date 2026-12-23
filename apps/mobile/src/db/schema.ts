@@ -126,7 +126,9 @@ export const transactions = sqliteTable(
   (t) => [
     index("transactions_deleted_at_occurred_at_idx").on(t.deleted_at, t.occurred_at),
     index("transactions_category_id_idx").on(t.category_id),
-    index("transactions_group_id_deleted_at_idx").on(t.group_id, t.deleted_at),
+    // `created_at` gives the newest expense of a group without reading its rows (#581).
+    index("transactions_group_id_deleted_at_idx").on(t.group_id, t.deleted_at, t.created_at),
+    index("transactions_paid_by_member_id_deleted_at_idx").on(t.paid_by_member_id, t.deleted_at),
     check("transactions_amount_check", sql`${t.amount} > 0`),
     check("transactions_type_check", sql`${t.type} in ('expense', 'income')`),
     check("transactions_source_check", sql`${t.source} in ('manual', 'qr', 'voice', 'bill', 'receipt')`),
@@ -156,7 +158,8 @@ export const expenseShares = sqliteTable(
   },
   (t) => [
     index("expense_shares_transaction_id_deleted_at_idx").on(t.transaction_id, t.deleted_at),
-    index("expense_shares_member_id_deleted_at_idx").on(t.member_id, t.deleted_at),
+    // `amount` makes the sum of a member's shares index-only (#581).
+    index("expense_shares_member_id_deleted_at_idx").on(t.member_id, t.deleted_at, t.amount),
     check("expense_shares_amount_check", sql`${t.amount} >= 0`),
   ],
 );

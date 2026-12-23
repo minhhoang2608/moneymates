@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray, isNull, sql } from "drizzle-orm";
 
 import { GroupError } from "../../lib/group/types";
 import { nowUtc } from "../columns";
@@ -94,14 +94,14 @@ export function createGroupRepository(db: AnyDb) {
     return rows[0];
   }
 
-  function present(rows: GroupMemberRow[], me: string, used: Set<string>): GroupMember[] {
+  function present(rows: (GroupMemberRow & { used: number })[], me: string): GroupMember[] {
     // Array sort is stable, so non-Tôi members keep insertion (rowid) order.
     return rows
-      .map((m) => ({
+      .map(({ used, ...m }) => ({
         ...m,
         isMe: m.is_me,
         displayName: m.is_me ? me : m.name,
-        hasTransactions: used.has(m.id),
+        hasTransactions: Boolean(used),
       }))
       .sort((a, b) => Number(b.isMe) - Number(a.isMe));
   }
@@ -111,25 +111,18 @@ export function createGroupRepository(db: AnyDb) {
     if (groupIds.length === 0) return map;
     const [rows, me] = await Promise.all([
       db
-        .select()
+        .select({
+          ...getTableColumns(groupMembers),
+          used: sql<number>`exists (select 1 from transactions t where t.paid_by_member_id = group_members.id and t.deleted_at is null)`,
+        })
         .from(groupMembers)
         .where(and(inArray(groupMembers.group_id, groupIds), liveMember))
         .orderBy(sql`rowid`),
       myName(),
     ]);
-    const memberIds = rows.map((r) => r.id);
-    const used = new Set<string>();
-    if (memberIds.length > 0) {
-      const paid = await db
-        .select({ id: transactions.paid_by_member_id })
-        .from(transactions)
-        .where(and(inArray(transactions.paid_by_member_id, memberIds), isNull(transactions.deleted_at)))
-        .groupBy(transactions.paid_by_member_id);
-      for (const p of paid) if (p.id) used.add(p.id);
-    }
-    const byGroup = new Map<string, GroupMemberRow[]>();
+    const byGroup = new Map<string, typeof rows>();
     for (const r of rows) byGroup.set(r.group_id, [...(byGroup.get(r.group_id) ?? []), r]);
-    for (const id of groupIds) map.set(id, present(byGroup.get(id) ?? [], me, used));
+    for (const id of groupIds) map.set(id, present(byGroup.get(id) ?? [], me));
     return map;
   }
 
@@ -233,6 +226,15 @@ export function createGroupRepository(db: AnyDb) {
     },
 
     getGroup,
+
+    /** Number of live groups, for screens that need no group data. */
+    async countGroups(): Promise<number> {
+      const rows = await db
+        .select({ n: sql<number>`count(*)` })
+        .from(groups)
+        .where(liveGroup);
+      return Number(rows[0]?.n ?? 0);
+    },
 
     /** Live groups (newest first) with members and `total`: integer VND of live expenses. */
     async listGroups(): Promise<GroupSummary[]> {

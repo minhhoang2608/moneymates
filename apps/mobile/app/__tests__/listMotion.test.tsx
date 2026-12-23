@@ -135,7 +135,7 @@ describe("overview", () => {
     mockRepos.current = {
       profile: { getProfile: async () => ({ display_name: "Hoàng" }) },
       preferences: { getAlertOverLastMonth: async () => true },
-      groups: { listGroups: async () => [] },
+      groups: { countGroups: async () => 0 },
       groupExpenses: {
         mySharesInMonth: jest.fn(),
         getDayTotals: async () => ({}),

@@ -48,32 +48,42 @@ export type MemberExpense = { transaction: TransactionRow; paidByMe: boolean; my
 export type OpenBalance = { groupId: string; memberId: string; name: string; balance: number };
 
 /**
- * `balances(group_id, member_id, balance)` of every group in one aggregated query, with the same maths as
- * `computeBalances` + `settlementList`: balance = paid - owed + payments made - payments received.
+ * `balances(group_id, member_id, name, position, balance)` of the other live members of every live group that has me,
+ * in one aggregated query, with the same maths as `computeBalances` + `settlementList`:
+ * balance = paid - owed + payments made - payments received.
+ *
+ * "Owed" is the index-only sum of all live shares minus the shares of expenses that don't count (deleted expenses keep
+ * their live shares). That avoids joining every share to its expense (#581).
  */
 const balancesCte = sql`
-    WITH deltas(group_id, member_id, delta) AS (
-      SELECT t.group_id, t.paid_by_member_id, t.amount
+    WITH excluded AS (
+      SELECT s.member_id, SUM(s.amount) AS amount
       FROM ${transactions} t
-      WHERE t.type = 'expense' AND t.deleted_at IS NULL AND t.group_id IS NOT NULL AND t.paid_by_member_id IS NOT NULL
-      UNION ALL
-      SELECT t.group_id, s.member_id, -s.amount
-      FROM ${expenseShares} s
-      JOIN ${transactions} t ON t.id = s.transaction_id
-      WHERE s.deleted_at IS NULL AND t.type = 'expense' AND t.deleted_at IS NULL
-        AND t.group_id IS NOT NULL AND t.paid_by_member_id IS NOT NULL
-      UNION ALL
-      SELECT p.group_id, p.member_id, CASE WHEN p.direction = 'pay_to_me' THEN p.amount ELSE -p.amount END
-      FROM ${settlementPayments} p
-      WHERE p.deleted_at IS NULL AND p.paid_at IS NOT NULL
-      UNION ALL
-      SELECT p.group_id, me.id, CASE WHEN p.direction = 'pay_to_me' THEN -p.amount ELSE p.amount END
-      FROM ${settlementPayments} p
-      JOIN ${groupMembers} me ON me.group_id = p.group_id AND me.is_me = 1 AND me.deleted_at IS NULL
-      WHERE p.deleted_at IS NULL AND p.paid_at IS NOT NULL
+      CROSS JOIN ${expenseShares} s ON s.transaction_id = t.id AND s.deleted_at IS NULL -- keeps t as the outer loop
+      WHERE t.deleted_at IS NOT NULL OR t.type <> 'expense' OR t.group_id IS NULL OR t.paid_by_member_id IS NULL
+      GROUP BY s.member_id
     ),
     balances AS (
-      SELECT group_id, member_id, SUM(delta) AS balance FROM deltas GROUP BY group_id, member_id
+      SELECT m.group_id, m.id AS member_id, m.name, m.rowid AS position,
+        COALESCE((
+          SELECT SUM(t.amount) FROM ${transactions} t
+          WHERE t.paid_by_member_id = m.id AND t.deleted_at IS NULL AND t.type = 'expense' AND t.group_id = m.group_id
+        ), 0)
+        - COALESCE((
+          SELECT SUM(s.amount) FROM ${expenseShares} s WHERE s.member_id = m.id AND s.deleted_at IS NULL
+        ), 0)
+        + COALESCE((SELECT e.amount FROM excluded e WHERE e.member_id = m.id), 0)
+        + COALESCE((
+          SELECT SUM(CASE WHEN p.direction = 'pay_to_me' THEN p.amount ELSE -p.amount END)
+          FROM ${settlementPayments} p
+          WHERE p.group_id = m.group_id AND p.member_id = m.id AND p.deleted_at IS NULL AND p.paid_at IS NOT NULL
+        ), 0) AS balance
+      FROM ${groups} g
+      JOIN ${groupMembers} m ON m.group_id = g.id AND m.deleted_at IS NULL AND m.is_me = 0
+      WHERE g.deleted_at IS NULL
+        AND EXISTS (
+          SELECT 1 FROM ${groupMembers} me WHERE me.group_id = g.id AND me.is_me = 1 AND me.deleted_at IS NULL
+        )
     )
 `;
 
@@ -231,15 +241,7 @@ export function createSettlementRepository(db: AnyDb) {
     async totalReceivable(): Promise<number> {
       const rows = (await (db as any).all(sql`
         ${balancesCte}
-        SELECT COALESCE(SUM(-b.balance), 0) AS total
-        FROM balances b
-        JOIN ${groups} g ON g.id = b.group_id AND g.deleted_at IS NULL
-        JOIN ${groupMembers} m ON m.id = b.member_id AND m.group_id = b.group_id AND m.deleted_at IS NULL AND m.is_me = 0
-        WHERE b.balance < 0
-          AND EXISTS (
-            SELECT 1 FROM ${groupMembers} me
-            WHERE me.group_id = b.group_id AND me.is_me = 1 AND me.deleted_at IS NULL
-          )
+        SELECT COALESCE(SUM(-balance), 0) AS total FROM balances WHERE balance < 0
       `)) as { total: number | null }[];
       return Number(rows[0]?.total ?? 0);
     },
@@ -248,16 +250,8 @@ export function createSettlementRepository(db: AnyDb) {
     async listOpenBalances(): Promise<OpenBalance[]> {
       const rows = (await (db as any).all(sql`
         ${balancesCte}
-        SELECT b.group_id AS groupId, b.member_id AS memberId, m.name AS name, b.balance AS balance
-        FROM balances b
-        JOIN ${groups} g ON g.id = b.group_id AND g.deleted_at IS NULL
-        JOIN ${groupMembers} m ON m.id = b.member_id AND m.group_id = b.group_id AND m.deleted_at IS NULL AND m.is_me = 0
-        WHERE b.balance <> 0
-          AND EXISTS (
-            SELECT 1 FROM ${groupMembers} me
-            WHERE me.group_id = b.group_id AND me.is_me = 1 AND me.deleted_at IS NULL
-          )
-        ORDER BY m.rowid
+        SELECT group_id AS groupId, member_id AS memberId, name, balance
+        FROM balances WHERE balance <> 0 ORDER BY position
       `)) as OpenBalance[];
       return rows.map((r) => ({ ...r, balance: Number(r.balance) }));
     },
