@@ -1,8 +1,8 @@
-import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { GroupSummary } from "@/db/repositories";
+import { useGroupsVersion } from "@/stores/groupsVersion";
 import { resolveDefaultTarget, systemClock } from "@/lib/target";
 import type { Clock, Target } from "@/lib/target";
 
@@ -45,17 +45,14 @@ export function useTargetDefault(opts: { fromGroupId?: string; clock?: Clock; en
     if (enabled) load();
   }, [enabled, load]);
 
-  // Coming back from "Tạo nhóm": reload so the new group is listed and auto-selected.
-  const first = useRef(true);
-  useFocusEffect(
-    useCallback(() => {
-      if (first.current) {
-        first.current = false;
-        return;
-      }
-      if (enabled) load();
-    }, [enabled, load]),
-  );
+  // A group was created (e.g. via "Tạo nhóm"): reload so it is listed and auto-selected.
+  const groupsVersion = useGroupsVersion((s) => s.version);
+  const seenVersion = useRef(groupsVersion);
+  useEffect(() => {
+    if (seenVersion.current === groupsVersion) return;
+    seenVersion.current = groupsVersion;
+    if (enabled) load();
+  }, [groupsVersion, enabled, load]);
 
   const setTarget = (t: Target) => {
     chosen.current = t.kind !== "none";

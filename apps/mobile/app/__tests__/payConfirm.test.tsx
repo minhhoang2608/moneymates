@@ -15,6 +15,7 @@ import {
 } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { useToast } from "@/stores/toast";
+import { seedGroup } from "@/testing/repoTestUtils";
 import { openTestDb } from "@/db/testing/testDb";
 import { setHapticsEnabled } from "@/lib/haptics";
 import { hasValidCrc, parseVietQr } from "@/lib/vietqr";
@@ -90,6 +91,7 @@ describe("pay-confirm screen", () => {
     mockHandOff.mockImplementation(async () => ({ opened: true }));
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mm-pay-")), "test.db");
     global.__PAY_TEST_DB__ = openTestDb(file).db;
+    await seedGroup(global.__PAY_TEST_DB__ as never);
   });
 
   afterEach(() => setHapticsEnabled(true));
@@ -169,11 +171,13 @@ describe("pay-confirm screen", () => {
     expect(atHandOff).toHaveLength(1);
     const rows = await txRepo.list();
     expect(rows).toHaveLength(1);
+    expect(rows[0].group_id).not.toBeNull();
     expect(rows[0]).toMatchObject({
       amount: 55000,
       currency: "VND",
       source: "qr",
       qr_data: qr.dynamic,
+      type: "expense",
       category_id: food?.id,
     });
     expect(food).toBeTruthy();

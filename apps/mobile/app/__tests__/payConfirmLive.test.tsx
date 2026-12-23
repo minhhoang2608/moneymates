@@ -6,6 +6,7 @@ import path from "node:path";
 
 import qr from "../../e2e/fixtures/qr.json";
 import { queryClient } from "@/api/QueryProvider";
+import { seedGroup } from "@/testing/repoTestUtils";
 import { openTestDb } from "@/db/testing/testDb";
 import { SNAPSHOT } from "@/lib/vietqr/bankApps";
 import { scanResultToRoute } from "@/lib/vietqr/scanRoute";
@@ -51,11 +52,12 @@ const urlFor = (text: string) => {
   return `/pay-confirm?${new URLSearchParams(r.href.params).toString()}`;
 };
 
-beforeEach(() => {
+beforeEach(async () => {
   process.env.EXPO_PUBLIC_API_URL = "https://api.test/";
   process.env.EXPO_PUBLIC_APP_SECRET = "s3cret";
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mm-paylive-")), "test.db");
   global.__PAY_TEST_DB__ = openTestDb(file).db;
+  await seedGroup(global.__PAY_TEST_DB__ as never);
 });
 afterEach(() => {
   queryClient.clear();

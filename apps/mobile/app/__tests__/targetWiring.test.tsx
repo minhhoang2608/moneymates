@@ -78,12 +78,30 @@ describe("Ghi vào default wiring", () => {
     expect(screen.queryByTestId("money-source-row")).toBeNull();
   });
 
-  it("manual entry defaults to Cá nhân with no recent group", async () => {
+  it("manual entry defaults to the newest active group when none was used yet", async () => {
     await seedGroup("Đà Lạt", ["An"], false);
     await renderRouter("./app", { initialUrl: "/transaction/new" });
-    expect(await screen.findByText("Cá nhân ›")).toBeTruthy();
-    expect(screen.queryByTestId("payer-picker")).toBeNull();
-    expect(screen.getByTestId("money-source-row")).toBeTruthy();
+    await screen.findByTestId("payer-picker");
+    expect(screen.getByText("Đà Lạt ›")).toBeTruthy();
+    expect(screen.queryByTestId("money-source-row")).toBeNull();
+  });
+
+  it("AC3: with no group, manual entry says Chưa chọn nhóm, cannot save, and Tạo nhóm creates and selects one", async () => {
+    await renderRouter("./app", { initialUrl: "/transaction/new" });
+    expect(await screen.findByText("Chưa chọn nhóm · Chọn ›")).toBeTruthy();
+    expect(screen.getByTestId("save-button")).toHaveTextContent("Chọn nhóm để tiếp tục");
+    await fireEvent.press(screen.getByTestId("target-line"));
+    expect(screen.queryByTestId("target-row-personal")).toBeNull();
+    await fireEvent.press(await screen.findByTestId("target-create-group"));
+    await screen.findByTestId("screen-group-edit");
+    expect(screen).toHavePathname("/group/edit");
+    await fireEvent.changeText(screen.getByTestId("group-name"), "Đà Lạt");
+    await fireEvent.changeText(screen.getByTestId("member-add-input"), "An");
+    await fireEvent.press(screen.getByTestId("member-add"));
+    await fireEvent.press(screen.getByTestId("group-save"));
+    await screen.findByTestId("payer-picker");
+    expect(screen.getByText("Đà Lạt ›")).toBeTruthy();
+    expect(await createTransactionRepository(d()).list()).toHaveLength(0);
   });
 
   it("opening from a group's detail screen wins over last-used", async () => {
@@ -94,10 +112,11 @@ describe("Ghi vào default wiring", () => {
     expect(screen.getByText("Ăn trưa văn phòng ›")).toBeTruthy();
   });
 
-  it("switching the target in the sheet toggles the group section and saves into the group", async () => {
+  it("switching the target in the sheet keeps group mode and saves into the chosen group", async () => {
     const g = await seedGroup("Đà Lạt", ["An"], false);
-    await renderRouter("./app", { initialUrl: "/transaction/new" });
-    await screen.findByText("Cá nhân ›");
+    const lunch = await createGroupRepository(d()).createGroup({ name: "Ăn trưa", members: ["Minh"] });
+    await renderRouter("./app", { initialUrl: `/transaction/new?groupId=${lunch.id}` });
+    await screen.findByText("Ăn trưa ›");
     await fireEvent.press(screen.getByTestId("target-line"));
     await fireEvent.press(await screen.findByText("Đà Lạt"));
     await screen.findByTestId("payer-picker");
@@ -124,13 +143,13 @@ describe("Ghi vào default wiring", () => {
     expect((await repo.getShares(row.id)).map((s) => s.amount)).toEqual([100_000, 100_000, 100_000, 100_000]);
   });
 
-  it("pay-confirm keeps a personal transaction when the target is Cá nhân", async () => {
-    await seedGroup("Đà Lạt", ["An"], false);
+  it("AC3: pay-confirm with no group asks for one and writes nothing", async () => {
     await renderRouter("./app", { initialUrl: payUrl() });
-    expect(await screen.findByText("Cá nhân ›")).toBeTruthy();
-    expect(screen.queryByTestId("pay-group-hint")).toBeNull();
+    expect(await screen.findByText("Chưa chọn nhóm · Chọn ›")).toBeTruthy();
+    expect(screen.getByTestId("pay-submit")).toHaveTextContent("Chọn nhóm để tiếp tục");
     await fireEvent.press(screen.getByTestId("pay-submit"));
-    const tx = createTransactionRepository(d());
-    await until(async () => (await tx.list()).length === 1);
+    expect(await screen.findByTestId("target-sheet")).toBeTruthy();
+    expect(screen.queryByTestId("target-row-personal")).toBeNull();
+    expect(await createTransactionRepository(d()).list()).toHaveLength(0);
   });
 });

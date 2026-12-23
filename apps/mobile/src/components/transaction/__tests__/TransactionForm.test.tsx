@@ -1,9 +1,9 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import { TransactionForm } from "../TransactionForm";
-import { createGroupExpenseRepository, createGroupRepository, createMoneySourceRepository } from "@/db/repositories";
+import { createGroupExpenseRepository, createGroupRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
-import { catId, setup } from "@/testing/repoTestUtils";
+import { catId, seedGroup, setup } from "@/testing/repoTestUtils";
 
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
 
@@ -19,10 +19,15 @@ afterEach(() => jest.useRealTimers());
 
 const noPhoto = { pick: jest.fn(async () => null) };
 
-function form(props: Partial<React.ComponentProps<typeof TransactionForm>> = {}) {
+/** `withGroup` (default) seeds one active group first, so "Ghi vào" resolves to it. */
+function form(props: Partial<React.ComponentProps<typeof TransactionForm>> = {}, withGroup = true) {
   const onClose = jest.fn();
   const s = setup(() => <TransactionForm onClose={onClose} photoPicker={noPhoto} {...props} />);
-  return { ...s, onClose };
+  const mount = async (el?: React.ReactElement) => {
+    if (withGroup && !el) await seedGroup(s.db as unknown as AnyDb);
+    return s.mount(el);
+  };
+  return { ...s, mount, onClose };
 }
 
 async function chooseCategory(id: string) {
@@ -30,49 +35,37 @@ async function chooseCategory(id: string) {
   await fireEvent.press(await screen.findByTestId(`category-item-${id}`));
 }
 
-describe("TransactionForm money sources", () => {
-  it("AC2/AC5: a source added in Settings can be picked and is saved as VND", async () => {
-    const { db, repos, mount, onClose } = form();
-    await createMoneySourceRepository(db).addSource("Visa", "card");
+describe("TransactionForm group-only", () => {
+  it("AC1: no type switch (Thu), no money-source row and no personal option in Ghi vào", async () => {
+    const { mount } = form();
     await mount();
+    expect(screen.queryByTestId("type-income")).toBeNull();
+    expect(screen.queryByTestId("money-source-row")).toBeNull();
+    await fireEvent.press(screen.getByTestId("target-line"));
+    await screen.findByTestId("target-sheet");
+    expect(screen.queryByTestId("target-row-personal")).toBeNull();
+    expect(screen.getAllByTestId(/^target-row-/)).toHaveLength(1);
+  });
+
+  it("AC3: with no group the target is Chưa chọn nhóm, save is disabled and nothing is written", async () => {
+    const { repos, mount, onClose } = form({}, false);
+    await mount();
+    expect(screen.getByTestId("target-line")).toHaveTextContent(/Chưa chọn nhóm/);
+    expect(screen.getByTestId("save-button")).toHaveTextContent(/Chọn nhóm để tiếp tục/);
     await fireEvent.changeText(screen.getByTestId("amount-input"), "50k");
     await chooseCategory(catId("Ăn uống"));
-    await fireEvent.press(screen.getByTestId("money-source-row"));
-    await fireEvent.press(await screen.findByText("Visa"));
     await fireEvent.press(screen.getByTestId("save-button"));
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    const rows = await repos.transactions.list();
-    expect(rows[0]).toMatchObject({ money_source: "Visa", currency: "VND" });
+    expect(await repos.transactions.list()).toHaveLength(0);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("AC2: a deleted source is not offered any more", async () => {
-    const { db, mount } = form();
-    const sources = createMoneySourceRepository(db);
-    const visa = await sources.addSource("Visa", "card");
-    await sources.deleteSource(visa.id);
+  it("AC3: the picker with no group is empty and offers Tạo nhóm", async () => {
+    const { mount } = form({}, false);
     await mount();
-    await fireEvent.press(screen.getByTestId("money-source-row"));
-    await screen.findByText("Ví điện tử");
-    expect(screen.queryByText("Visa")).toBeNull();
-  });
-
-  it("AC3: editing a transaction keeps its deleted source selected", async () => {
-    const { db, repos, mount } = form();
-    const sources = createMoneySourceRepository(db);
-    const visa = await sources.addSource("Visa", "card");
-    const t = await repos.transactions.create({
-      type: "expense",
-      amount: 1000,
-      occurred_at: NOW.toISOString(),
-      note: "",
-      category_id: catId("Ăn uống"),
-      money_source: "Visa",
-    });
-    await sources.deleteSource(visa.id);
-    await mount(<TransactionForm transactionId={t.id} onClose={jest.fn()} photoPicker={noPhoto} />);
-    expect(await screen.findByText("Visa ›")).toBeTruthy();
-    await fireEvent.press(screen.getByTestId("money-source-row"));
-    expect(await screen.findAllByText("Visa")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("target-line"));
+    expect(await screen.findByText("Chưa có nhóm nào")).toBeTruthy();
+    expect(screen.queryByTestId("target-row-personal")).toBeNull();
+    expect(screen.getByTestId("target-create-group")).toBeTruthy();
   });
 });
 
@@ -95,6 +88,7 @@ describe("TransactionForm", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const rows = await repos.transactions.list();
     expect(rows).toHaveLength(1);
+    expect(rows[0].group_id).not.toBeNull();
     expect(rows[0]).toMatchObject({
       amount: 50000,
       type: "expense",
@@ -137,30 +131,7 @@ describe("TransactionForm", () => {
     expect(await repos.transactions.list()).toHaveLength(0);
   });
 
-  it("AC4: Thu lists only income categories and saves income", async () => {
-    const { repos, mount, onClose } = form();
-    await mount();
-    await fireEvent.press(screen.getByTestId("type-income"));
-    await fireEvent.press(screen.getByTestId("category-row"));
-    await screen.findByTestId(`category-item-${catId("Lương", "income")}`);
-    expect(screen.queryByText("Ăn uống")).toBeNull();
-    await fireEvent.press(screen.getByTestId(`category-item-${catId("Lương", "income")}`));
-    await fireEvent.changeText(screen.getByTestId("amount-input"), "25tr");
-    await fireEvent.press(screen.getByTestId("save-button"));
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect((await repos.transactions.list())[0]).toMatchObject({ type: "income", amount: 25000000 });
-  });
-
-  it("resets the category when the type changes", async () => {
-    const { mount } = form();
-    await mount();
-    await chooseCategory(catId("Ăn uống"));
-    expect(await screen.findByText("Ăn uống ›")).toBeTruthy();
-    await fireEvent.press(screen.getByTestId("type-income"));
-    expect(screen.getByText("Chọn danh mục ›")).toBeTruthy();
-  });
-
-  it("AC5: stores time, money source and photo, and shows them when reopened", async () => {
+  it("AC5: stores time and photo, and shows them when reopened", async () => {
     const picker = { pick: jest.fn(async () => "file:///doc/p.jpg") };
     const { repos, mount, onClose } = form({ photoPicker: picker });
     await mount();
@@ -173,15 +144,12 @@ describe("TransactionForm", () => {
     await fireEvent(screen.getByTestId("datetime-picker"), "onChange", { type: "set" }, yesterday);
     expect(await screen.findByText("Hôm qua, 19:30 ›")).toBeTruthy();
 
-    await fireEvent.press(screen.getByTestId("money-source-row"));
-    await fireEvent.press(await screen.findByTestId("money-source-item-0"));
     await act(async () => await fireEvent.press(screen.getByTestId("photo-row")));
     await fireEvent.press(screen.getByTestId("save-button"));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
 
     const [row] = await repos.transactions.list();
     expect(row).toMatchObject({
-      money_source: "Tiền mặt",
       photo_uri: "file:///doc/p.jpg",
       occurred_at: yesterday.toISOString(),
     });
@@ -189,7 +157,6 @@ describe("TransactionForm", () => {
     await screen.unmount();
     await mount(<TransactionForm transactionId={row.id} onClose={jest.fn()} photoPicker={noPhoto} />);
     expect(await screen.findByText("Hôm qua, 19:30 ›")).toBeTruthy();
-    expect(screen.getByText("Tiền mặt ›")).toBeTruthy();
     const thumb = screen.getByTestId("photo-thumbnail");
     expect(thumb.props.accessible).not.toBe(false);
     expect(screen.getByTestId("photo-thumbnail-image").props.source).toEqual({ uri: "file:///doc/p.jpg" });

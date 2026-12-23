@@ -25,6 +25,6 @@ export function resolveDefaultTarget({ lastUsed, groups, now, fromGroupId }: Res
     const group = groups.find((g) => g.id === groupId);
     if (group && !isGroupEnded(group, now)) return toGroupTarget(group, now);
   }
-  const newest = listTargets({ groups, lastUsedByGroup: new Map(), now }).find((t) => t.kind === "group");
+  const newest = listTargets({ groups, lastUsedByGroup: new Map(), now }).find((t) => t.kind === "group" && !t.ended);
   return newest ?? { kind: "none" };
 }

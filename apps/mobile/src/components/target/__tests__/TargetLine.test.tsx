@@ -45,8 +45,8 @@ describe("TargetLine", () => {
     expect(screen.queryByTestId("target-sheet")).toBeNull();
   });
 
-  it("personal shows Cá nhân ›", async () => {
-    await setup({ kind: "personal" });
-    expect(screen.getByText("Cá nhân ›")).toBeTruthy();
+  it("none shows Chưa chọn nhóm and Chọn ›", async () => {
+    await setup({ kind: "none" });
+    expect(screen.getByText("Chưa chọn nhóm · Chọn ›")).toBeTruthy();
   });
 });

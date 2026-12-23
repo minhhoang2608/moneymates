@@ -215,7 +215,9 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
           style={[styles.btn, styles.primary, target.kind !== "group" && styles.primaryOff]}
           onPress={() => void save()}
         >
-          <Text style={styles.primaryText}>{target.kind === "group" ? vi.receipt.save : vi.txn.pickGroupToContinue}</Text>
+          <Text style={styles.primaryText}>
+            {target.kind === "group" ? vi.receipt.save : vi.txn.pickGroupToContinue}
+          </Text>
         </PressableScale>
       </View>
       <PressableScale testID="receipt-skip" accessibilityRole="button" style={styles.skip} onPress={close}>

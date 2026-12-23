@@ -1,4 +1,4 @@
-import { formatTxnDateLabel, signedAmountLabel, validateForm, type FormState } from "../form";
+import { buildGroupExpenseInput, formatTxnDateLabel, signedAmountLabel, validateForm, type FormState } from "../form";
 
 const base: FormState = {
   type: "expense",
@@ -6,8 +6,8 @@ const base: FormState = {
   categoryId: "cat-1",
   note: "  phở ",
   occurredAt: new Date("2026-11-23T05:00:00.000Z"),
-  moneySource: "Tiền mặt",
   photoUri: null,
+  groupId: "g1",
 };
 
 describe("validateForm", () => {
@@ -21,8 +21,8 @@ describe("validateForm", () => {
         category_id: "cat-1",
         note: "phở",
         occurred_at: "2026-11-23T05:00:00.000Z",
-        money_source: "Tiền mặt",
         photo_uri: null,
+        group_id: "g1",
       },
     });
   });
@@ -31,8 +31,38 @@ describe("validateForm", () => {
     expect(validateForm({ ...base, amountText })).toEqual({ ok: false, errors: { amount: true } });
   });
 
+  it("requires a group for new entries but not when editing a legacy row", () => {
+    expect(validateForm({ ...base, groupId: null })).toEqual({ ok: false, errors: { group: true } });
+    expect(validateForm({ ...base, groupId: null, requireGroup: false }).ok).toBe(true);
+  });
+
   it("requires a category", () => {
     expect(validateForm({ ...base, categoryId: null })).toEqual({ ok: false, errors: { category: true } });
+  });
+});
+
+describe("buildGroupExpenseInput", () => {
+  it("always targets a group and keeps integer VND", () => {
+    const r = validateForm(base);
+    if (!r.ok || r.input.group_id === null) throw new Error("expected ok");
+    expect(
+      buildGroupExpenseInput(
+        { ...r.input, group_id: r.input.group_id },
+        { payerMemberId: "m1", splitMode: "equal", shares: [{ memberId: "m1" }, { memberId: "m2" }] },
+        "voice",
+      ),
+    ).toEqual({
+      groupId: "g1",
+      amount: 50000,
+      payerMemberId: "m1",
+      splitMode: "equal",
+      shares: [{ memberId: "m1" }, { memberId: "m2" }],
+      occurredAt: "2026-11-23T05:00:00.000Z",
+      categoryId: "cat-1",
+      note: "phở",
+      source: "voice",
+      photoUri: null,
+    });
   });
 });
 

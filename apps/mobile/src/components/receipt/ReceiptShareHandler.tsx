@@ -23,18 +23,18 @@ import { useToast } from "@/stores/toast";
  */
 export function ReceiptShareHandler({ deps }: { deps?: Partial<SharedReceiptDeps> } = {}) {
   const router = useRouter();
-  const { handOffs, categories } = useRepositories();
+  const { handOffs, categories, groups, groupExpenses } = useRepositories();
   const injected = deps;
 
   const resolved = useMemo<SharedReceiptDeps>(() => {
     const deleter = createQrImageDeleter({ media: getQrMediaLibrary(), handOffs });
-    const receipt = { handOffs, categories } as SharedReceiptDeps["receipt"];
+    const receipt = { handOffs, categories, groups, groupExpenses } as SharedReceiptDeps["receipt"];
     return {
       receipt: injected?.receipt ?? receipt,
       recognize: injected?.recognize ?? ((uri) => recognizeText(uri)),
       deleteQrImages: injected?.deleteQrImages ?? ((ids) => deleter.deleteQrImages(ids)),
     };
-  }, [handOffs, categories, injected]);
+  }, [handOffs, categories, groups, groupExpenses, injected]);
 
   useEffect(() => {
     return subscribeIncomingImage((uri) => {

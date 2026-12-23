@@ -7,6 +7,7 @@ import path from "node:path";
 import qr from "../../e2e/fixtures/qr.json";
 import { createPreferencesRepository, createTransactionRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
+import { seedGroup } from "@/testing/repoTestUtils";
 import { openTestDb } from "@/db/testing/testDb";
 import { vi } from "@/i18n/vi";
 import { useToast } from "@/stores/toast";
@@ -75,6 +76,7 @@ describe("pay-confirm how-to line", () => {
     mockHandOff.mockImplementation(async () => ({ opened: true }));
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mm-howto-")), "test.db");
     global.__PAY_TEST_DB__ = openTestDb(file).db;
+    await seedGroup(global.__PAY_TEST_DB__ as never);
   });
 
   it("AC1: shows the how-to line under the pay button for TPBank", async () => {

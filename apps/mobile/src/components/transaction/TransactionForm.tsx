@@ -11,7 +11,13 @@ import { suggestCategory } from "@/lib/category";
 import { evaluateSplitDraft, type DraftMode } from "@/lib/group/splitDraft";
 import { GroupError } from "@/lib/group/types";
 import { formatVnd, parseAmount } from "@/lib/money";
-import { buildGroupExpenseInput, formatTxnDateLabel, validateForm, type FormErrors, type FormType } from "@/lib/transaction/form";
+import {
+  buildGroupExpenseInput,
+  formatTxnDateLabel,
+  validateForm,
+  type FormErrors,
+  type FormType,
+} from "@/lib/transaction/form";
 import { photoPicker as defaultPhotoPicker, type PhotoPicker } from "@/lib/photoPicker";
 import { colors, fontFamily, fontSize, radii } from "@/theme";
 
@@ -183,7 +189,7 @@ export function TransactionForm({
   };
 
   const save = async () => {
-    if (saveDisabled) return;
+    if (needsGroup) return;
     const result = validateForm({
       type,
       amountText,
@@ -199,6 +205,7 @@ export function TransactionForm({
       setErrors(result.errors);
       return;
     }
+    if (saveDisabled) return;
     haptics.light();
     setErrors({});
     setSaveFailed(false);

@@ -354,8 +354,8 @@ export default function PayConfirmScreen() {
             {needsGroup
               ? vi.txn.pickGroupToContinue
               : parsed.ok
-              ? vi.payConfirm.submit(formatVnd(parsed.vnd), selected.name)
-              : vi.payConfirm.submitNoAmount(selected.name)}
+                ? vi.payConfirm.submit(formatVnd(parsed.vnd), selected.name)
+                : vi.payConfirm.submitNoAmount(selected.name)}
           </Text>
         </PressableScale>
         {!selected.supportsAutofill ? (

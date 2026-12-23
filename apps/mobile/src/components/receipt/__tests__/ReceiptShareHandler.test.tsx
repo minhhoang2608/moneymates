@@ -8,6 +8,7 @@ import { Toast } from "@/components/Toast";
 import { RepositoriesProvider } from "@/db/RepositoriesProvider";
 import { createCategoryRepository, createHandOffRepository, createTransactionRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
+import { seedGroup } from "@/testing/repoTestUtils";
 import { openTestDb } from "@/db/testing/testDb";
 import { generateVietQr } from "@/lib/vietqr";
 import { useReceiptSheet } from "@/stores/receiptSheet";
@@ -36,7 +37,7 @@ const URI = "file:///receipt.jpg";
 const LINES = ["55.000 VND", "QUAN PHO HOA", "TPBank - 0123456789", "PHO HOA BAN 12"];
 const now = Date.now();
 
-async function setup(opts: { pending: boolean; lines: string[] }) {
+async function setup(opts: { pending: boolean; lines: string[]; group?: boolean }) {
   const db = openTestDb(path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mm-rs-")), "t.db")).db as unknown as AnyDb;
   const handOffs = createHandOffRepository(db);
   const transactions = createTransactionRepository(db);
@@ -64,6 +65,7 @@ async function setup(opts: { pending: boolean; lines: string[] }) {
       })
     ).id;
   }
+  if (opts.group) await seedGroup(db);
   const deleteQrImages = jest.fn().mockResolvedValue({ deleted: [] });
   const recognize = jest.fn().mockResolvedValue(opts.lines);
   const deps = { recognize, deleteQrImages };
@@ -102,8 +104,8 @@ describe("ReceiptShareHandler", () => {
     expect(screen.queryByTestId("app-toast")).toBeNull();
   });
 
-  it("AC3/AC4/AC6: no match opens the sheet; Ghi giao dịch saves a receipt expense, no fetch, no navigation", async () => {
-    const { transactions } = await setup({ pending: false, lines: LINES });
+  it("AC3/AC4/AC6: no match opens the sheet; Ghi vào nhóm saves a receipt expense, no fetch, no navigation", async () => {
+    const { transactions } = await setup({ pending: false, lines: LINES, group: true });
     await share();
     expect(await screen.findByText("Biên lai chuyển khoản")).toBeTruthy();
     expect(screen.getByTestId("receipt-sheet-from")).toHaveTextContent("Từ TPBank · đọc trên máy");
@@ -118,10 +120,12 @@ describe("ReceiptShareHandler", () => {
       }),
     ).toBeTruthy();
 
+    await waitFor(() => expect(screen.getByTestId("target-line")).toHaveTextContent(/Nhóm test/));
     await act(async () => fireEvent.press(screen.getByTestId("receipt-save")));
     const rows = await transactions.list();
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ amount: 55000, source: "receipt", attachment_uri: URI, type: "expense" });
+    expect(rows[0].group_id).not.toBeNull();
     expect(useReceiptSheet.getState().current).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
@@ -146,23 +150,49 @@ describe("ReceiptShareHandler", () => {
   });
 
   it("AC5: unreadable image gives editable empty fields and still attaches the image", async () => {
-    const { transactions } = await setup({ pending: false, lines: [] });
+    const { transactions } = await setup({ pending: false, lines: [], group: true });
     await share();
     const amount = await screen.findByTestId("receipt-amount-input");
     expect(amount.props.value).toBe("");
     expect(screen.getByTestId("receipt-recipient-input")).toBeTruthy();
     await act(async () => fireEvent.changeText(amount, "55000"));
+    await waitFor(() => expect(screen.getByTestId("target-line")).toHaveTextContent(/Nhóm test/));
     await act(async () => fireEvent.press(screen.getByTestId("receipt-save")));
     const rows = await transactions.list();
     expect(rows[0]).toMatchObject({ amount: 55000, source: "receipt", attachment_uri: URI });
   });
 
   it("empty amount cannot be saved", async () => {
-    const { transactions } = await setup({ pending: false, lines: [] });
+    const { transactions } = await setup({ pending: false, lines: [], group: true });
     await share();
+    await waitFor(async () => expect(await screen.findByTestId("target-line")).toHaveTextContent(/Nhóm test/));
     await act(async () => fireEvent.press(await screen.findByTestId("receipt-save")));
     expect(await screen.findByTestId("receipt-error")).toBeTruthy();
     expect(await transactions.list()).toHaveLength(0);
+  });
+
+  it("AC1: the receipt sheet lists groups only, with no personal row or money-source picker", async () => {
+    await setup({ pending: false, lines: LINES, group: true });
+    await share();
+    await waitFor(() => expect(screen.getByTestId("target-line")).toHaveTextContent(/Nhóm test/));
+    await act(async () => fireEvent.press(screen.getByTestId("target-line")));
+    expect(await screen.findByTestId("target-sheet")).toBeTruthy();
+    expect(screen.getAllByTestId(/^target-row-/)).toHaveLength(1);
+    expect(screen.queryByTestId("target-row-personal")).toBeNull();
+    expect(screen.queryByTestId("money-source-row")).toBeNull();
+  });
+
+  it("AC3: with no group the sheet says Chưa chọn nhóm, cannot save and writes nothing", async () => {
+    const { transactions } = await setup({ pending: false, lines: LINES });
+    await share();
+    await screen.findByText("Biên lai chuyển khoản");
+    await waitFor(() => expect(screen.getByTestId("target-line")).toHaveTextContent(/Chưa chọn nhóm/));
+    expect(screen.getByTestId("receipt-save")).toHaveTextContent("Chọn nhóm để tiếp tục");
+    await act(async () => fireEvent.press(screen.getByTestId("receipt-save")));
+    expect(await transactions.list()).toHaveLength(0);
+    await act(async () => fireEvent.press(screen.getByTestId("target-line")));
+    expect(await screen.findByText("Chưa có nhóm nào")).toBeTruthy();
+    expect(screen.getByTestId("target-create-group")).toBeTruthy();
   });
 
   describe("E2E share trigger", () => {

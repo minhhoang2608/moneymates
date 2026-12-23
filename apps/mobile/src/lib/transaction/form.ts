@@ -68,6 +68,7 @@ export function buildGroupExpenseInput(
     categoryId: input.category_id,
     note: input.note,
     source,
+    photoUri: input.photo_uri,
   };
 }
 

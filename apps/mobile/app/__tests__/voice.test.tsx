@@ -10,6 +10,7 @@ import { haptics } from "@/lib/haptics";
 import { queryClient } from "@/api/QueryProvider";
 import { createGroupRepository, createProfileRepository, createTransactionRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
+import { seedGroup } from "@/testing/repoTestUtils";
 import { openTestDb } from "@/db/testing/testDb";
 import { setSpeechRecognizer, type SpeechHandlers, type SpeechRecognizer } from "@/voice/speech";
 
@@ -113,15 +114,19 @@ describe("voice entry screen", () => {
   });
 
   it("AC1: simple sentence prefills the form offline, no network call", async () => {
+    await seedGroup(d());
     await speakAndUse("ăn phở 50 nghìn");
     expect(recognizer.start).toHaveBeenCalledWith("vi-VN", expect.any(Object));
     expect(field("amount-input")).toBe("50000");
     expect(field("note-input")).toBe("phở");
     expect(await screen.findByText(/Ăn uống/)).toBeTruthy();
     expect(parseCalls()).toHaveLength(0);
+    await screen.findByTestId("payer-picker");
     await fireEvent.press(screen.getByTestId("save-button"));
+    await waitFor(async () => expect(await createTransactionRepository(d()).list({})).toHaveLength(1));
     const rows = await createTransactionRepository(d()).list({});
-    expect(rows[0]).toMatchObject({ amount: 50000, note: "phở", source: "voice" });
+    expect(rows[0]).toMatchObject({ amount: 50000, note: "phở", source: "voice", type: "expense" });
+    expect(rows[0].group_id).not.toBeNull();
   });
 
   it("AC2/AC6: group payer matched, saved with source voice", async () => {
