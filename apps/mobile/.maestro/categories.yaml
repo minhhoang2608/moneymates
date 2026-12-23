@@ -35,6 +35,6 @@ appId: com.moneymates.app
     element: "Cà phê"
     centerElement: true
 - assertVisible: "Cà phê"
-- tapOn: "Xóa"
-- tapOn: "Xóa"
+- tapOn: "Xoá"
+- tapOn: "Xoá"
 - assertNotVisible: "Cà phê"

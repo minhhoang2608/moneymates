@@ -7,7 +7,7 @@ import { colors, fontFamily, fontSize } from "@/theme";
 
 import { CategoryBadge } from "./CategoryTile";
 
-/** Custom category list row with "Sửa" and "Xóa". */
+/** Custom category list row with "Sửa" and "Xoá". */
 export function CategoryRow({
   item,
   last,

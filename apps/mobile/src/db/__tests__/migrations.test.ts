@@ -372,3 +372,51 @@ describe("onboarding migration", () => {
     expect(after).toEqual(before);
   });
 });
+
+describe("category spelling migration", () => {
+  const HOA_DON = "f2a83ced-7c9f-4ebe-8eb6-6e7b8a3716ce";
+  const SUC_KHOE = "eb3a14c0-6b13-4488-9b57-64d9b511df33";
+
+  function truncatedFolder(): string {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mm-mig-"));
+    fs.cpSync(folder, dir, { recursive: true });
+    const jp = path.join(dir, "meta", "_journal.json");
+    const j = JSON.parse(fs.readFileSync(jp, "utf8"));
+    j.entries = j.entries.filter((e: { idx: number }) => e.idx <= 11);
+    fs.writeFileSync(jp, JSON.stringify(j));
+    return dir;
+  }
+
+  const rows = (sqlite: Database.Database) => sqlite.prepare("select * from category order by id").all();
+
+  it("renames defaults only, is idempotent and deletes nothing", () => {
+    const sqlite = new Database(":memory:");
+    migrate(drizzle(sqlite), { migrationsFolder: truncatedFolder() });
+    const old = "2026-01-01T00:00:00.000Z";
+    const ins = sqlite.prepare(
+      "insert into category (id, created_at, updated_at, name, type, icon, color, is_default) values (?, ?, ?, ?, 'expense', 'i', '#fff', 0)",
+    );
+    ins.run("u1", old, old, "Sức khỏe mẹ");
+    ins.run("u2", old, old, "Hóa đơn");
+    const names = (id: string) =>
+      (sqlite.prepare("select name from category where id = ?").get(id) as { name: string }).name;
+    expect(names(HOA_DON)).toBe("Hóa đơn");
+    expect(names(SUC_KHOE)).toBe("Sức khỏe");
+    const before = rows(sqlite) as { id: string; updated_at: string }[];
+
+    migrate(drizzle(sqlite), { migrationsFolder: folder });
+    expect(names(HOA_DON)).toBe("Hoá đơn");
+    expect(names(SUC_KHOE)).toBe("Sức khoẻ");
+    expect(names("u1")).toBe("Sức khỏe mẹ");
+    expect(names("u2")).toBe("Hóa đơn");
+    const after = rows(sqlite) as { id: string; updated_at: string }[];
+    expect(after.length).toBe(before.length);
+    const changed = after.filter((r, i) => r.updated_at !== before[i].updated_at).map((r) => r.id);
+    expect(changed.sort()).toEqual([HOA_DON, SUC_KHOE].sort());
+
+    migrate(drizzle(sqlite), { migrationsFolder: folder });
+    const sql = fs.readFileSync(path.join(folder, "0012_category_spelling.sql"), "utf8");
+    for (const stmt of sql.split("--> statement-breakpoint")) sqlite.exec(stmt);
+    expect(rows(sqlite)).toEqual(after);
+  });
+});

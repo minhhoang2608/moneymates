@@ -28,7 +28,7 @@ appId: com.moneymates.app
     from:
       id: "history-row-.*"
     direction: LEFT
-- tapOn: "Xóa"
+- tapOn: "Xoá"
 - assertNotVisible: "−50.000đ"
 - tapOn:
     id: "undo"

@@ -8,7 +8,7 @@ import { colors, fontFamily, fontSize } from "@/theme";
 const ACTION_WIDTH = 88;
 const FULL_SWIPE = 200;
 
-/** Swipe left to reveal a red "Xóa" button; a full swipe or a tap on it calls `onDelete`. */
+/** Swipe left to reveal a red "Xoá" button; a full swipe or a tap on it calls `onDelete`. */
 export function SwipeableRow({ id, onDelete, children }: { id: string; onDelete: () => void; children: ReactNode }) {
   // Mutable state lives in a plain object created once, so gesture callbacks can read it.
   const [st] = useState(() => ({ x: new Animated.Value(0), open: false }));

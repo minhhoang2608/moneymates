@@ -4,7 +4,7 @@ import { Text } from "react-native";
 import { SwipeableRow } from "../SwipeableRow";
 
 describe("SwipeableRow", () => {
-  it("calls onDelete when the revealed Xóa button is pressed", async () => {
+  it("calls onDelete when the revealed Xoá button is pressed", async () => {
     const onDelete = jest.fn();
     await render(
       <SwipeableRow id="a" onDelete={onDelete}>

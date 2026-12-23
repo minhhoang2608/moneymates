@@ -85,6 +85,13 @@
       "when": 1795569679252,
       "tag": "0011_onboarding_completed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1795600000000,
+      "tag": "0012_category_spelling",
+      "breakpoints": true
     }
   ]
 }

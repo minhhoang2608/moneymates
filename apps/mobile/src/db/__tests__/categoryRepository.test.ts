@@ -11,7 +11,7 @@ import { category, transactions } from "../schema";
 import { seedDefaultCategories, type AnyDb } from "../seed";
 import { openTestDb } from "../testing/testDb";
 
-const EXPENSE = ["Ăn uống", "Di chuyển", "Lưu trú", "Mua sắm", "Dịch vụ", "Hóa đơn", "Giải trí", "Sức khỏe", "Khác"];
+const EXPENSE = ["Ăn uống", "Di chuyển", "Lưu trú", "Mua sắm", "Dịch vụ", "Hoá đơn", "Giải trí", "Sức khoẻ", "Khác"];
 const ANUONG = DEFAULT_CATEGORIES[0].id;
 
 const original = global.fetch;
