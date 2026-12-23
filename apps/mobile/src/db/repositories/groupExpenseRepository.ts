@@ -209,6 +209,23 @@ export function createGroupExpenseRepository(db: AnyDb) {
       lt(transactions.occurred_at, to),
     );
 
+  /**
+   * My share of a VN local month `YYYY-MM`, summed per category in SQL. `occurredAt` is the start of the month,
+   * so the rows feed the same pure stats functions as `mySharesInMonth`.
+   */
+  async function myCategoryTotalsInMonth(month: string): Promise<MyShare[]> {
+    const { from, to } = monthBounds(month);
+    const rows = await db
+      .select({ categoryId: transactions.category_id, total: sql<number>`sum(${expenseShares.amount})` })
+      .from(expenseShares)
+      .innerJoin(transactions, eq(transactions.id, expenseShares.transaction_id))
+      .innerJoin(groupMembers, eq(groupMembers.id, expenseShares.member_id))
+      .innerJoin(groups, and(eq(groups.id, transactions.group_id), isNull(groups.deleted_at)))
+      .where(myShareWhere(from, to))
+      .groupBy(transactions.category_id);
+    return rows.map((r) => ({ amount: Number(r.total), occurredAt: from, categoryId: r.categoryId }));
+  }
+
   async function myShareSum(month: string): Promise<number> {
     const { from, to } = monthBounds(month);
     const rows = await db
@@ -380,6 +397,7 @@ export function createGroupExpenseRepository(db: AnyDb) {
 
     mySharesInMonth,
     mySharesInRange,
+    myCategoryTotalsInMonth,
 
     /** My share per Vietnam-local day of a month (`month` is 1-12). Days with nothing are omitted. */
     async getDayTotals(year: number, month: number): Promise<Record<number, number>> {

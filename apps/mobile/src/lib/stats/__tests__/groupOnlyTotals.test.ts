@@ -63,14 +63,14 @@ describe("group-only totals (#524)", () => {
     const lunch = await s.group(1_000_000, "2026-11-20T03:00:00Z", food); // 4 members → 250.000
     const taxi = await s.group(90_000, "2026-11-21T03:00:00Z", move, 1, s.ids.slice(0, 3)); // 3 → 30.000
 
-    const { overview, recent, hasAny, categoryNames } = await loadOverview(s.repos, { now: NOW });
+    const { overview, recent, hasAny } = await loadOverview(s.repos, { now: NOW });
     expect(overview.expenseTotal).toBe(280_000);
     expect(overview.incomeTotal).toBe(0);
     expect(hasAny).toBe(true);
     expect(recent.map((r) => r.id).sort()).toEqual([lunch.id, taxi.id].sort());
     expect(overview.top.map((t) => [t.category, t.amount])).toEqual([
-      [categoryNames[food], 250_000],
-      [categoryNames[move], 30_000],
+      ["Ăn uống", 250_000],
+      ["Di chuyển", 30_000],
     ]);
 
     const breakdown = await loadCategoryBreakdown(s.repos, "2026-11", "expense");

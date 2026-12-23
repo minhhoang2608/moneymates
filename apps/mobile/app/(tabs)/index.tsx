@@ -6,12 +6,12 @@ import Animated from "react-native-reanimated";
 import { EntryButtons } from "@/components/EntryButtons";
 import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
-import { SkeletonCard } from "@/components/Skeleton";
+import { SkeletonCard, SkeletonListCard } from "@/components/Skeleton";
 import { HomeCalendar } from "@/components/home/HomeCalendar";
 import { DaySheet } from "@/components/home/DaySheet";
 import { MonthYearPicker } from "@/components/home/MonthYearPicker";
+import { RecentExpenseRow } from "@/components/home/RecentExpenseRow";
 import { WarningIcon } from "@/components/icons";
-import { TransactionListItem } from "@/components/transaction/TransactionListItem";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { useDayExpenses } from "@/hooks/useDayExpenses";
 import { useHomeMonth } from "@/hooks/useHomeMonth";
@@ -49,10 +49,7 @@ export default function OverviewScreen() {
     useCallback(() => {
       let alive = true;
       Promise.all([
-        loadOverview(repos, {
-          myShares: repos.groupExpenses.mySharesInMonth,
-          ...(isCurrentMonth ? {} : { now: new Date(`${selectedKey}-15T00:00:00Z`) }),
-        }),
+        loadOverview(repos, isCurrentMonth ? {} : { now: new Date(`${selectedKey}-15T00:00:00Z`) }),
         profile.getProfile(),
         repos.preferences.getAlertOverLastMonth(),
       ]).then(([d, p, a]) => {
@@ -110,6 +107,8 @@ export default function OverviewScreen() {
     [router],
   );
 
+  const openStats = () => router.push({ pathname: "/stats", params: { month: data?.month ?? selectedKey } });
+
   const showToday = isCurrentMonth ? today.day : null;
   const mutedAfter = isCurrentMonth
     ? today.day
@@ -118,6 +117,8 @@ export default function OverviewScreen() {
       : null;
 
   const o = data?.overview;
+  // The banner says "tháng này", so it only belongs to the current month.
+  const showAlert = alertOn && isCurrentMonth && o !== undefined && data?.month === selectedKey && o.alert !== "none";
   const topTotal = o ? o.top.reduce((a, c) => a + c.amount, 0) : 0;
   const otherAmount = o ? Math.max(0, o.expenseTotal - topTotal) : 0;
   const bannerParts =
@@ -159,12 +160,13 @@ export default function OverviewScreen() {
 
         {data === null ? (
           <>
-            <SkeletonCard testID="overview-skeleton" />
             <EntryButtons />
+            <SkeletonCard testID="overview-skeleton" />
+            <SkeletonListCard testID="overview-recent-skeleton" count={3} />
           </>
         ) : (
           <>
-            {o && o.alert !== "none" && alertOn ? (
+            {showAlert ? (
               <Animated.View style={styles.banner} testID="overview-banner" accessibilityRole="alert" {...fade}>
                 <View style={styles.bannerIcon}>
                   <WarningIcon color={colors.warningText} size={20} />
@@ -185,7 +187,9 @@ export default function OverviewScreen() {
                   <Text style={styles.cardTitle}>{vi.overview.topCategories}</Text>
                   <PressableScale
                     testID="overview-stats-link"
-                    onPress={() => router.push({ pathname: "/stats", params: { month: data.month } })}
+                    accessibilityRole="button"
+                    onPress={openStats}
+                    style={styles.linkBtn}
                   >
                     <Text style={styles.link}>{vi.overview.statsLink}</Text>
                   </PressableScale>
@@ -195,7 +199,13 @@ export default function OverviewScreen() {
                     {vi.overview.topEmpty}
                   </Text>
                 ) : (
-                  <>
+                  <PressableScale
+                    testID="overview-top-open"
+                    accessibilityRole="button"
+                    accessibilityLabel={vi.overview.statsLink}
+                    onPress={openStats}
+                    style={styles.topBody}
+                  >
                     <View style={styles.stack}>
                       {bar.map((amount, i) => (
                         <View
@@ -226,15 +236,20 @@ export default function OverviewScreen() {
                         </View>
                       ))}
                     </View>
-                  </>
+                  </PressableScale>
                 )}
               </Animated.View>
             ) : null}
 
             <Animated.View style={styles.recentCard} testID="overview-recent" {...fade}>
-              <View style={[styles.cardHead, styles.recentHead]}>
+              <View style={styles.cardHead}>
                 <Text style={styles.cardTitle}>{vi.overview.recent}</Text>
-                <PressableScale testID="overview-see-all" onPress={() => router.push("/history")}>
+                <PressableScale
+                  testID="overview-see-all"
+                  accessibilityRole="button"
+                  onPress={() => router.push("/history")}
+                  style={styles.linkBtn}
+                >
                   <Text style={styles.link}>{vi.overview.seeAll}</Text>
                 </PressableScale>
               </View>
@@ -244,9 +259,10 @@ export default function OverviewScreen() {
                   <PressableScale
                     key={t.id}
                     testID={`overview-open-${t.id}`}
+                    accessibilityRole="button"
                     onPress={() => router.push(`/transaction/${t.id}`)}
                   >
-                    <TransactionListItem divider="top" txn={t} categoryName={data.categoryNames[t.category_id] ?? ""} />
+                    <RecentExpenseRow expense={t} />
                   </PressableScale>
                 ))}
               </View>
@@ -295,7 +311,7 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: colors.border,
       borderWidth: 1,
       borderRadius: radii.button,
-      paddingVertical: 12,
+      paddingVertical: 10,
       paddingHorizontal: 14,
     },
     bannerIcon: { marginTop: 1 },
@@ -307,16 +323,23 @@ const makeStyles = ({ colors }: Theme) =>
       color: colors.warningText,
     },
     bannerPercent: { fontFamily: fontFamily.bold },
-    card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 12 },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radii.card,
+      paddingTop: 10,
+      paddingHorizontal: 16,
+      paddingBottom: 14,
+    },
+    topBody: { paddingTop: 10, gap: 10 },
     recentCard: {
       backgroundColor: colors.surface,
       borderRadius: radii.card,
       paddingVertical: 8,
       paddingHorizontal: 16,
     },
-    recentHead: { paddingVertical: 8 },
     cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     cardTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
+    linkBtn: { minHeight: 32, justifyContent: "center" },
     link: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.primary },
     stack: { flexDirection: "row", height: 10, borderRadius: 5, overflow: "hidden", gap: 2 },
     legend: { gap: 8 },

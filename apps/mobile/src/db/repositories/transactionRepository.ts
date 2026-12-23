@@ -55,7 +55,12 @@ const SOURCES: readonly string[] = TRANSACTION_SOURCES;
 const live = isNull(transactions.deleted_at);
 
 export type HistoryCursor = { occurred_at: string; created_at: string; id: string };
-export type HistoryRowData = TransactionRow & { hasReceipt: boolean; my_share: number; payerName: string | null };
+export type HistoryRowData = TransactionRow & {
+  hasReceipt: boolean;
+  my_share: number;
+  payerName: string | null;
+  groupName: string;
+};
 export type HistoryPage = { rows: HistoryRowData[]; cursor: HistoryCursor | null };
 
 const SCAN_CHUNK = 200;
@@ -288,7 +293,7 @@ export function createTransactionRepository(db: AnyDb) {
           );
         }
         const rows = await db
-          .select({ t: transactions, handOffReceipt, myShare, payerName: groupMembers.name })
+          .select({ t: transactions, handOffReceipt, myShare, payerName: groupMembers.name, groupName: groups.name })
           .from(transactions)
           .innerJoin(groups, eq(groups.id, transactions.group_id))
           .leftJoin(groupMembers, eq(groupMembers.id, transactions.paid_by_member_id))
@@ -310,6 +315,7 @@ export function createTransactionRepository(db: AnyDb) {
             hasReceipt: hasReceipt(r.t, r.handOffReceipt ? "x" : null),
             my_share: Number(r.myShare),
             payerName: r.payerName ?? null,
+            groupName: r.groupName,
           });
           lastDay = day;
         }

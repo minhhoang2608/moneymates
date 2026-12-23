@@ -5,6 +5,8 @@ import {
   createTransactionRepository,
 } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
+import { buildPerfDataset } from "@/db/perf/perfDataset";
+import { seedPerfData } from "@/db/perf/seedPerfData";
 import { openTestDb } from "@/db/testing/testDb";
 import { catId } from "@/testing/repoTestUtils";
 
@@ -90,5 +92,23 @@ describe("loadOverview", () => {
     await groups.deleteGroup(g.id);
     const d = await loadOverview(repos, { now: NOW });
     expect(d.overview.expenseTotal).toBe(0);
+  });
+
+  it("#548: the SQL category totals give the same overview as adding up every share", async () => {
+    const { db } = openTestDb();
+    const a = db as unknown as AnyDb;
+    await seedPerfData(a, buildPerfDataset());
+    const groupExpenses = createGroupExpenseRepository(a);
+    const repos = {
+      transactions: createTransactionRepository(a),
+      categories: createCategoryRepository(a),
+      groupExpenses,
+    };
+    for (const now of ["2026-12-15T05:00:00Z", "2026-01-15T05:00:00Z", "2025-06-15T05:00:00Z"]) {
+      const fromSql = await loadOverview(repos, { now: new Date(now) });
+      const fromRows = await loadOverview(repos, { now: new Date(now), myShares: groupExpenses.mySharesInMonth });
+      expect(fromSql.overview.expenseTotal).toBeGreaterThan(0);
+      expect(fromSql).toEqual(fromRows);
+    }
   });
 });

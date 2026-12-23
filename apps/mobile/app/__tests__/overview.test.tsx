@@ -16,7 +16,8 @@ import { openTestDb } from "@/db/testing/testDb";
 import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 import { queryClient } from "@/api/QueryProvider";
 import { colors } from "@/theme";
-import { camera, lightColors } from "@/theme/tokens";
+import { useThemeStore } from "@/stores/theme";
+import { camera, lightColors, tokensFor } from "@/theme/tokens";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
 jest.mock("@/db/DatabaseProvider", () => ({
@@ -340,7 +341,7 @@ describe("Tổng quan screen", () => {
     });
     expect(flat(screen.getByTestId("overview-banner"))).toMatchObject({
       borderRadius: 14,
-      paddingVertical: 12,
+      paddingVertical: 10,
       paddingHorizontal: 14,
       gap: 10,
     });
@@ -358,7 +359,7 @@ describe("Tổng quan screen", () => {
     await screen.findByTestId("overview-top-0");
     const flat = (el: { props: { style?: unknown } }) =>
       StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
-    for (const t of ["Top danh mục", "Giao dịch gần đây"]) {
+    for (const t of ["Top danh mục", "Khoản chi gần đây"]) {
       const s = flat(screen.getByText(t));
       expect(s.fontSize).toBe(15);
       expect(s.fontFamily).toMatch(/semibold/i);
@@ -369,8 +370,123 @@ describe("Tổng quan screen", () => {
     expect(screen.getByTestId("overview-top-0").parent).not.toBe(screen.getByTestId("overview-top-2").parent);
     expect(flat(screen.getByTestId("overview-top-0"))).toMatchObject({ gap: 8 });
     expect(flat(screen.getByTestId("overview-recent"))).toMatchObject({ paddingVertical: 8, paddingHorizontal: 16 });
-    const row = flat(screen.getAllByTestId(/^txn-item-/)[0]);
-    expect(row).toMatchObject({ borderTopWidth: 1, borderTopColor: "#EEF0F3" });
+    const row = flat(screen.getAllByTestId(/^recent-expense-/)[0]);
+    expect(row).toMatchObject({ minHeight: 62, borderTopWidth: 1, borderTopColor: lightColors.divider });
+  });
+});
+
+describe("#548 sections under the calendar", () => {
+  const prefs = () => createPreferencesRepository(global.__OVERVIEW_TEST_DB__ as unknown as AnyDb);
+  afterEach(() => useThemeStore.setState({ preference: "auto", hydrated: false }));
+
+  it("AC1: 1.300.000đ after 1.000.000đ shows the alert with 30%", async () => {
+    await add(1_000_000, "2026-10-05T03:00:00Z");
+    await add(1_300_000, "2026-11-05T03:00:00Z");
+    await renderOverview();
+    expect(await screen.findByTestId("overview-banner")).toHaveTextContent(
+      "Chi tiêu tháng này đang cao hơn tháng trước 30%. Mức cảnh báo là 20%.",
+    );
+  });
+
+  it("AC1: exactly +20% shows no alert", async () => {
+    await add(1_000_000, "2026-10-05T03:00:00Z");
+    await add(1_200_000, "2026-11-05T03:00:00Z");
+    await renderOverview();
+    await screen.findByTestId("overview-top-0");
+    expect(screen.queryByTestId("overview-banner")).toBeNull();
+  });
+
+  it("AC1: +30% with the switch off shows no alert", async () => {
+    await prefs().setAlertOverLastMonth(false);
+    await add(1_000_000, "2026-10-05T03:00:00Z");
+    await add(1_300_000, "2026-11-05T03:00:00Z");
+    await renderOverview();
+    await screen.findByTestId("overview-top-0");
+    expect(screen.queryByTestId("overview-banner")).toBeNull();
+  });
+
+  it("the alert is about the current month, so it hides while another month is shown", async () => {
+    await add(1_000_000, "2026-09-05T03:00:00Z");
+    await add(2_000_000, "2026-10-05T03:00:00Z");
+    await add(3_000_000, "2026-11-05T03:00:00Z");
+    await renderOverview();
+    await screen.findByTestId("overview-banner");
+    await fireEvent.press(screen.getByTestId("home-prev-month"));
+    await waitFor(() => expect(text("overview-expense")).toBe("2.000.000đ"));
+    expect(screen.queryByTestId("overview-banner")).toBeNull();
+  });
+
+  it("AC2: Top danh mục uses my share, and tapping the list opens Thống kê", async () => {
+    // Full amounts are 2.400.000đ and 800.000đ; my shares are a quarter of them.
+    await add(600_000, "2026-11-02T03:00:00Z", "Lưu trú");
+    await add(200_000, "2026-11-03T03:00:00Z", "Ăn uống");
+    await renderOverview();
+    expect(await screen.findByTestId("overview-top-0")).toHaveTextContent("Lưu trú0,6tr");
+    expect(screen.getByTestId("overview-top-1")).toHaveTextContent("Ăn uống0,2tr");
+    await fireEvent.press(screen.getByTestId("overview-top-open"));
+    await screen.findByTestId("screen-stats");
+    await waitFor(() => expect(text("stats-total")).toBe("800.000đ"));
+  });
+
+  it("AC3: each recent row shows the group, the payer, the full amount and phần bạn; only live group expenses", async () => {
+    const db = global.__OVERVIEW_TEST_DB__ as unknown as AnyDb;
+    await seedHiddenRows(db);
+    const e = await add(85_000, "2026-11-05T03:00:00Z");
+    const g = await theGroup();
+    const mine = await createGroupExpenseRepository(db).createGroupExpense({
+      groupId: g.id,
+      amount: 200_000,
+      payerMemberId: g.ids[0],
+      splitMode: "equal",
+      shares: g.ids.map((memberId) => ({ memberId })),
+      occurredAt: "2026-11-06T03:00:00Z",
+      categoryId: catId("Lưu trú"),
+      note: "Khách sạn",
+    });
+    const groups = createGroupRepository(db);
+    const old = await groups.createGroup({ name: "Nhóm cũ", members: ["Nam"] });
+    await createGroupExpenseRepository(db).createGroupExpense({
+      groupId: old.id,
+      amount: 10_000,
+      payerMemberId: old.members[0].id,
+      splitMode: "equal",
+      shares: old.members.map((m) => ({ memberId: m.id })),
+      occurredAt: "2026-11-07T03:00:00Z",
+    });
+    await groups.deleteGroup(old.id);
+
+    await renderOverview();
+    await screen.findByTestId(`overview-open-${e.id}`);
+    expect(screen.getAllByTestId(/^overview-open-/).map((n) => n.props.testID)).toEqual([
+      `overview-open-${mine.id}`,
+      `overview-open-${e.id}`,
+    ]);
+    const row = within(screen.getByTestId(`recent-expense-${e.id}`));
+    expect(row.getByText("Ăn uống")).toBeTruthy(); // no note: named after its category
+    expect(row.getByText("ĂU")).toBeTruthy();
+    expect(row.getByText("Đà Lạt · An trả")).toBeTruthy();
+    expect(row.getByText("340.000đ")).toBeTruthy();
+    expect(row.getByText("phần bạn 85.000đ")).toBeTruthy();
+    const own = within(screen.getByTestId(`recent-expense-${mine.id}`));
+    expect(own.getByText("Khách sạn")).toBeTruthy();
+    expect(own.getByText("Đà Lạt · Tôi trả")).toBeTruthy();
+    expect(own.getByText("phần bạn 50.000đ")).toBeTruthy();
+  });
+
+  it.each(["light", "dark"] as const)("uses the design tokens in the %s theme", async (scheme) => {
+    useThemeStore.setState({ preference: scheme, hydrated: true });
+    const { colors: c, pastels } = tokensFor(scheme);
+    await add(1_000_000, "2026-10-05T03:00:00Z");
+    const e = await add(1_300_000, "2026-11-05T03:00:00Z");
+    await renderOverview();
+    await screen.findByTestId("overview-banner");
+    const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+    expect(flat("overview-banner").backgroundColor).toBe(c.warningBg);
+    expect(flat("overview-top").backgroundColor).toBe(c.surface);
+    expect(flat("overview-recent").backgroundColor).toBe(c.surface);
+    expect(flat(`recent-expense-${e.id}`).borderTopColor).toBe(c.divider);
+    expect(flat(`recent-tile-${e.id}`).backgroundColor).toBe(pastels.green.bg);
+    expect(flat(`recent-share-${e.id}`).color).toBe(c.textMuted);
   });
 });
 
