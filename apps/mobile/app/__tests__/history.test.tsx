@@ -6,7 +6,12 @@ import { setStatusBarStyle } from "expo-status-bar";
 import { StyleSheet } from "react-native";
 import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 
-import { createGroupExpenseRepository, createGroupRepository, createTransactionRepository } from "@/db/repositories";
+import {
+  createGroupExpenseRepository,
+  createGroupRepository,
+  createSettlementRepository,
+  createTransactionRepository,
+} from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
@@ -93,6 +98,11 @@ async function add(
     note: extra.note ?? "",
     categoryId: catId(extra.cat ?? "Ăn uống", "expense"),
   });
+}
+
+async function deleteRow(id: string) {
+  await fireEvent.press(screen.getByTestId(`history-delete-${id}`));
+  await fireEvent.press(await screen.findByTestId("expense-delete-popup-confirm"));
 }
 
 async function renderHistory() {
@@ -206,9 +216,9 @@ describe("Lịch sử screen", () => {
     const t = await add(55_000, "2026-11-22T03:00:00Z", { note: "phở bò" });
     await renderHistory();
     await screen.findByText("phở bò");
-    await fireEvent.press(screen.getByTestId(`history-delete-${t.id}`));
+    await deleteRow(t.id);
     await waitFor(() => expect(screen.queryByText("phở bò")).toBeNull());
-    await fireEvent.press(await screen.findByTestId("undo"));
+    await fireEvent.press(await screen.findByTestId("app-toast-action"));
     await screen.findByText("phở bò");
     expect(screen.getByText("−55.000đ")).toBeTruthy();
     const [back] = await repo().list();
@@ -224,7 +234,7 @@ describe("Lịch sử screen", () => {
     expect(wrapper.props.entering).toBeDefined();
     expect(wrapper.props.exiting).toBeDefined();
     expect(wrapper.props.layout).toBeDefined();
-    await fireEvent.press(screen.getByTestId(`history-delete-${a.id}`));
+    await deleteRow(a.id);
     await waitFor(() => expect(screen.queryByTestId(`history-row-anim-${a.id}`)).toBeNull());
     expect(screen.getByTestId(`history-row-anim-${b.id}`)).toBeTruthy();
   });
@@ -233,9 +243,92 @@ describe("Lịch sử screen", () => {
     const t = await add(55_000, "2026-11-22T03:00:00Z", { note: "phở bò" });
     await renderHistory();
     await screen.findByText("phở bò");
-    await fireEvent.press(screen.getByTestId(`history-delete-${t.id}`));
+    await deleteRow(t.id);
     await waitFor(() => expect(screen.queryByText("phở bò")).toBeNull());
     expect(await reopened().list()).toEqual([]);
+  });
+
+  it("#549 AC1: Sửa opens the edit form for that expense", async () => {
+    const t = await add(120_000, "2026-11-22T03:00:00Z", { note: "Cà phê" });
+    await renderHistory();
+    await screen.findByText("Cà phê");
+    await fireEvent.press(screen.getByTestId(`history-edit-${t.id}`));
+    expect(screen).toHavePathname("/transaction/new");
+    expect(screen).toHaveSearchParams({ transactionId: t.id });
+  });
+
+  it("#549 AC2: the popup shows name, amount and the recalc sentence; Huỷ keeps the row", async () => {
+    const t = await add(120_000, "2026-11-22T03:00:00Z", { note: "Cà phê" });
+    await renderHistory();
+    await screen.findByText("Cà phê");
+    await fireEvent.press(screen.getByTestId(`history-delete-${t.id}`));
+    expect(await screen.findByText("Xoá khoản chi này?")).toBeTruthy();
+    expect(screen.getByTestId("expense-delete-popup-amount").props.children).toBe("120.000đ");
+    expect(screen.getByText("Số tiền mỗi người trong nhóm cần trả sẽ được tính lại.")).toBeTruthy();
+    expect(screen.queryByTestId("expense-delete-popup-warning")).toBeNull();
+    await fireEvent.press(screen.getByTestId("expense-delete-popup-cancel"));
+    await waitFor(() => expect(screen.queryByText("Xoá khoản chi này?")).toBeNull());
+    expect(screen.getByText("Cà phê")).toBeTruthy();
+    expect((await repo().getById(t.id))?.deleted_at ?? null).toBeNull();
+  });
+
+  it("#549 AC2: Xoá sets deleted_at and shows the Hoàn tác toast", async () => {
+    const t = await add(120_000, "2026-11-22T03:00:00Z", { note: "Cà phê" });
+    await renderHistory();
+    await screen.findByText("Cà phê");
+    await deleteRow(t.id);
+    await waitFor(() => expect(screen.queryByText("Cà phê")).toBeNull());
+    expect(await screen.findByText("Đã xoá khoản chi")).toBeTruthy();
+    expect(await repo().getById(t.id)).toBeNull();
+  });
+
+  it("#549 AC3: the popup warns when a paid balance flips; the payment survives the delete", async () => {
+    const db = global.__HISTORY_TEST_DB__ as unknown as AnyDb;
+    const g = await createGroupRepository(db).createGroup({ name: "Đà Lạt", members: ["An", "Bình", "Chi"] });
+    const [me, an, ...rest] = g.members.map((m) => m.id);
+    const ge = createGroupExpenseRepository(db);
+    const all = [me, an, ...rest].map((memberId) => ({ memberId }));
+    const hotel = await ge.createGroupExpense({
+      groupId: g.id,
+      amount: 2_400_000,
+      payerMemberId: me,
+      splitMode: "equal",
+      shares: all,
+      occurredAt: "2026-11-22T03:00:00Z",
+      note: "Khách sạn",
+      categoryId: catId("Ăn uống", "expense"),
+    });
+    await ge.createGroupExpense({
+      groupId: g.id,
+      amount: 600_000,
+      payerMemberId: an,
+      splitMode: "equal",
+      shares: all,
+      occurredAt: "2026-11-22T04:00:00Z",
+      note: "Ăn tối",
+      categoryId: catId("Ăn uống", "expense"),
+    });
+    const settle = createSettlementRepository(db);
+    await settle.markPaid(g.id, an, 150_000);
+    await renderHistory();
+    await screen.findByText("Khách sạn");
+    await fireEvent.press(screen.getByTestId(`history-delete-${hotel.id}`));
+    expect(
+      await screen.findByText("An đã trả bạn 150.000đ. Sau khi xoá, bạn sẽ cần trả lại An 600.000đ."),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("expense-delete-popup-confirm"));
+    await waitFor(() => expect(screen.queryByText("Khách sạn")).toBeNull());
+    const state = await settle.getGroupState(g.id);
+    expect(state.payments.filter((p) => p.paidAt)).toHaveLength(1);
+  });
+
+  it("#549 AC4: the row disappears right after confirm, before the reload", async () => {
+    const t = await add(120_000, "2026-11-22T03:00:00Z", { note: "Cà phê" });
+    await renderHistory();
+    await screen.findByText("Cà phê");
+    await fireEvent.press(screen.getByTestId(`history-delete-${t.id}`));
+    await fireEvent.press(await screen.findByTestId("expense-delete-popup-confirm"));
+    await waitFor(() => expect(screen.queryByText("Cà phê")).toBeNull());
   });
 
   it("AC5: empty db and no-match filters show empty states", async () => {

@@ -111,6 +111,51 @@ describe("Chi tiết nhóm", () => {
     expect(screen.queryByText(vi.groupDetail.empty)).toBeNull();
   });
 
+  describe("#549 swipe actions", () => {
+    async function seed() {
+      const { g, me, an } = await setup();
+      const e = await createGroupExpenseRepository(d()).createGroupExpense({
+        groupId: g.id,
+        amount: 120000,
+        payerMemberId: me,
+        splitMode: "equal",
+        shares: [{ memberId: me }, { memberId: an }],
+        occurredAt: "2026-11-20T08:00:00Z",
+        note: "Cà phê",
+      });
+      await open(g.id);
+      await screen.findByText("Cà phê");
+      return { g, e };
+    }
+
+    it("AC1: Sửa opens the edit form for the expense", async () => {
+      const { e } = await seed();
+      await fireEvent.press(screen.getByTestId(`group-expense-edit-${e.id}`));
+      expect(screen).toHavePathname("/transaction/new");
+      expect(screen).toHaveSearchParams({ transactionId: e.id });
+    });
+
+    it("AC2: Huỷ keeps the expense; Xoá removes it, updates the total; Hoàn tác restores it", async () => {
+      const { g, e } = await seed();
+      await fireEvent.press(screen.getByTestId(`group-expense-delete-${e.id}`));
+      expect(await screen.findByText("Xoá khoản chi này?")).toBeTruthy();
+      expect(screen.getByTestId("expense-delete-popup-amount").props.children).toBe("120.000đ");
+      await fireEvent.press(screen.getByTestId("expense-delete-popup-cancel"));
+      await waitFor(() => expect(screen.queryByText("Xoá khoản chi này?")).toBeNull());
+      expect(screen.getByText("Cà phê")).toBeTruthy();
+
+      await fireEvent.press(screen.getByTestId(`group-expense-delete-${e.id}`));
+      await fireEvent.press(await screen.findByTestId("expense-delete-popup-confirm"));
+      await waitFor(() => expect(screen.queryByText("Cà phê")).toBeNull());
+      expect(screen.getByTestId("group-total").props.children).toBe("0đ");
+      expect(await createGroupExpenseRepository(d()).listGroupExpenses(g.id)).toHaveLength(0);
+
+      await fireEvent.press(await screen.findByTestId("app-toast-action"));
+      await screen.findByText("Cà phê");
+      await waitFor(() => expect(screen.getByTestId("group-total").props.children).toBe("120.000đ"));
+    });
+  });
+
   it("AC1: delete opens a popup naming the group", async () => {
     const { g } = await setup();
     await open(g.id);

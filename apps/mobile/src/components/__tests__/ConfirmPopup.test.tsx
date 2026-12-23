@@ -30,6 +30,27 @@ describe("ConfirmPopup", () => {
     expect(screen.getByText("Các khoản chi sẽ bị ẩn.")).toBeTruthy();
   });
 
+  it("renders amount and warning only when given", async () => {
+    await setup();
+    expect(screen.queryByTestId("confirm-popup-amount")).toBeNull();
+    expect(screen.queryByTestId("confirm-popup-warning")).toBeNull();
+    await screen.unmount();
+    await render(
+      <ConfirmPopup
+        visible
+        title="Xoá khoản chi này?"
+        itemName="Cà phê"
+        amount="120.000đ"
+        warning={["An đã trả bạn 150.000đ."]}
+        message="m"
+        onConfirm={jest.fn()}
+        onCancel={jest.fn()}
+      />,
+    );
+    expect(screen.getByTestId("confirm-popup-amount").props.children).toBe("120.000đ");
+    expect(screen.getByText("An đã trả bạn 150.000đ.")).toBeTruthy();
+  });
+
   it("cancel calls only onCancel", async () => {
     const { onConfirm, onCancel } = await setup();
     await fireEvent.press(screen.getByTestId("confirm-popup-cancel"));

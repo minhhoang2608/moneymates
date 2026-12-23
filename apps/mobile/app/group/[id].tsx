@@ -4,6 +4,8 @@ import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { PressableScale } from "@/components/PressableScale";
+import { useExpenseDelete } from "@/components/expense/useExpenseDelete";
+import { SwipeableRow } from "@/components/history/SwipeableRow";
 
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { GroupExpenseListRow, GroupWithMembers } from "@/db/repositories";
@@ -11,6 +13,7 @@ import { vi } from "@/i18n/vi";
 import { expenseLine } from "@/lib/group/expenseLine";
 import { groupByDay } from "@/lib/history";
 import { formatVnd } from "@/lib/money";
+import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { brand } from "@/theme/tokens";
@@ -33,10 +36,19 @@ export default function GroupDetailScreen() {
   const groupId = String(id);
   const { groups, groupExpenses, categories } = useRepositories();
   const [data, setData] = useState<Loaded | null>(null);
+  const version = useExpenseChanges((s) => s.version); // reload after delete / Hoàn tác
+
+  const { request: requestDelete, popup: deletePopup } = useExpenseDelete({
+    onDeleted: (row) =>
+      setData((d) =>
+        d ? { ...d, expenses: d.expenses.filter((e) => e.id !== row.id), total: d.total - row.amount } : d,
+      ),
+  });
 
   useFocusEffect(
     useCallback(() => {
       let alive = true;
+      void version;
       (async () => {
         let group: GroupWithMembers | null = null;
         try {
@@ -57,7 +69,7 @@ export default function GroupDetailScreen() {
       return () => {
         alive = false;
       };
-    }, [groups, groupExpenses, categories, groupId]),
+    }, [groups, groupExpenses, categories, groupId, version]),
   );
 
   const [confirming, setConfirming] = useState(false);
@@ -141,20 +153,36 @@ export default function GroupDetailScreen() {
                     const payer = memberName(row.paid_by_member_id);
                     const title = row.note || data?.categoryNames.get(row.category_id) || "";
                     return (
-                      <View key={row.id} style={styles.row} testID={`group-expense-${row.id}`}>
-                        <View style={styles.rowText}>
-                          <Text style={styles.rowTitle}>{title}</Text>
-                          <Text style={styles.rowMeta}>
-                            {expenseLine({
-                              payerName: payer.name,
-                              payerIsMe: payer.isMe,
-                              splitMode: row.split_mode,
-                              shareCount: row.share_count,
-                            })}
-                          </Text>
+                      <SwipeableRow
+                        key={row.id}
+                        id={row.id}
+                        testIDPrefix="group-expense"
+                        onEdit={() => router.push({ pathname: "/transaction/new", params: { transactionId: row.id } })}
+                        onDelete={() =>
+                          void requestDelete({
+                            id: row.id,
+                            group_id: groupId,
+                            title,
+                            amount: row.amount,
+                            caption: group?.name,
+                          })
+                        }
+                      >
+                        <View style={styles.row} testID={`group-expense-${row.id}`}>
+                          <View style={styles.rowText}>
+                            <Text style={styles.rowTitle}>{title}</Text>
+                            <Text style={styles.rowMeta}>
+                              {expenseLine({
+                                payerName: payer.name,
+                                payerIsMe: payer.isMe,
+                                splitMode: row.split_mode,
+                                shareCount: row.share_count,
+                              })}
+                            </Text>
+                          </View>
+                          <Text style={styles.rowAmount}>{formatVnd(row.amount)}</Text>
                         </View>
-                        <Text style={styles.rowAmount}>{formatVnd(row.amount)}</Text>
-                      </View>
+                      </SwipeableRow>
                     );
                   })}
                 </View>
@@ -182,6 +210,7 @@ export default function GroupDetailScreen() {
           </View>
         </>
       ) : null}
+      {deletePopup}
       <ConfirmPopup
         visible={confirming}
         testID="group-delete-popup"
@@ -246,6 +275,7 @@ const makeStyles = ({ colors }: Theme) =>
       gap: 12,
       borderTopWidth: 1,
       borderTopColor: colors.divider,
+      backgroundColor: colors.surface,
     },
     rowText: { flex: 1, gap: 2 },
     rowTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },

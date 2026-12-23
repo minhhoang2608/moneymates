@@ -3,8 +3,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { Alert } from "react-native";
-
 import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 
 import {
@@ -192,33 +190,37 @@ describe("Chi tiết giao dịch screen", () => {
   });
 
   describe("AC3: delete", () => {
-    const pressButton = (text: string) => {
-      const spy = jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => {
-        buttons?.find((b) => b.text === text)?.onPress?.();
-      });
-      return spy;
-    };
-    afterEach(() => jest.restoreAllMocks());
-
-    it("confirm soft-deletes and returns to History", async () => {
+    it("has Sửa and Xoá buttons", async () => {
       const t = await add(50_000, "2026-11-21T07:02:00Z", { note: "phở bò" });
       await open(t.id);
       await screen.findByText("−50.000đ");
-      pressButton("Xoá");
+      expect(screen.getByTestId("detail-edit")).toBeTruthy();
+      expect(screen.getByTestId("detail-delete")).toBeTruthy();
+    });
+
+    it("confirm soft-deletes, returns to History and offers Hoàn tác", async () => {
+      const t = await add(50_000, "2026-11-21T07:02:00Z", { note: "phở bò" });
+      await open(t.id);
+      await screen.findByText("−50.000đ");
       await fireEvent.press(screen.getByTestId("detail-delete"));
+      expect(await screen.findByText("Xoá khoản chi này?")).toBeTruthy();
+      expect(screen.getByTestId("expense-delete-popup-amount").props.children).toBe("50.000đ");
+      await fireEvent.press(screen.getByTestId("expense-delete-popup-confirm"));
       await screen.findByTestId("screen-history");
       await waitFor(() => expect(screen.queryByText("phở bò")).toBeNull());
       expect(await repo().list()).toEqual([]);
       expect(await repo().getById(t.id)).toBeNull();
+      await fireEvent.press(await screen.findByTestId("app-toast-action"));
+      await screen.findByText("phở bò");
+      expect((await repo().getById(t.id))?.deleted_at).toBeNull();
     });
 
     it("cancel leaves the transaction untouched", async () => {
       const t = await add(50_000, "2026-11-21T07:02:00Z", { note: "phở bò" });
       await open(t.id);
       await screen.findByText("−50.000đ");
-      const spy = pressButton("Huỷ");
       await fireEvent.press(screen.getByTestId("detail-delete"));
-      expect(spy).toHaveBeenCalled();
+      await fireEvent.press(await screen.findByTestId("expense-delete-popup-cancel"));
       expect(screen.getByTestId("screen-transaction-detail")).toBeTruthy();
       expect((await repo().getById(t.id))?.deleted_at).toBeNull();
     });
@@ -285,13 +287,10 @@ describe("Chi tiết giao dịch screen", () => {
       const { t } = await groupExpense();
       await open(t.id);
       await screen.findByTestId("detail-split");
-      jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => {
-        buttons?.find((b) => b.text === "Xoá")?.onPress?.();
-      });
       await fireEvent.press(screen.getByTestId("detail-delete"));
+      await fireEvent.press(await screen.findByTestId("expense-delete-popup-confirm"));
       await screen.findByTestId("screen-history");
       expect(await repo().getById(t.id)).toBeNull();
-      jest.restoreAllMocks();
     });
   });
 });

@@ -1,20 +1,41 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, PanResponder, StyleSheet, Text, View } from "react-native";
+
 import { PressableScale } from "@/components/PressableScale";
-
 import { vi } from "@/i18n/vi";
-import { colors, fontFamily, fontSize } from "@/theme";
+import { fontFamily } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
-const ACTION_WIDTH = 88;
+const ACTION_WIDTH = 72;
+const REVEAL = ACTION_WIDTH * 2;
 const FULL_SWIPE = 200;
 
-/** Swipe left to reveal a red "Xoá" button; a full swipe or a tap on it calls `onDelete`. */
-export function SwipeableRow({ id, onDelete, children }: { id: string; onDelete: () => void; children: ReactNode }) {
+/**
+ * Swipe left to reveal "Sửa" and "Xoá" (design: 144px, two actions). A full swipe only asks to delete
+ * (`onDelete` opens the confirm popup), it never deletes by itself. The slide uses the native driver.
+ */
+function SwipeableRowBase({
+  id,
+  onEdit,
+  onDelete,
+  testIDPrefix = "history",
+  children,
+}: {
+  id: string;
+  onEdit?: () => void;
+  onDelete: () => void;
+  testIDPrefix?: string;
+  children: ReactNode;
+}) {
+  const styles = useThemedStyles(makeStyles);
   // Mutable state lives in a plain object created once, so gesture callbacks can read it.
   const [st] = useState(() => ({ x: new Animated.Value(0), open: false }));
   const deleteRef = useRef(onDelete);
+  const editRef = useRef(onEdit);
   useEffect(() => {
     deleteRef.current = onDelete;
+    editRef.current = onEdit;
   });
 
   // Handlers only read refs inside gesture callbacks, never during render.
@@ -27,54 +48,71 @@ export function SwipeableRow({ id, onDelete, children }: { id: string; onDelete:
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy),
       onPanResponderMove: (_e, g) => {
-        st.x.setValue(Math.min(0, (st.open ? -ACTION_WIDTH : 0) + g.dx));
+        st.x.setValue(Math.min(0, (st.open ? -REVEAL : 0) + g.dx));
       },
       onPanResponderRelease: (_e, g) => {
-        const pos = (st.open ? -ACTION_WIDTH : 0) + g.dx;
+        const pos = (st.open ? -REVEAL : 0) + g.dx;
         if (pos < -FULL_SWIPE) {
           snap(0);
           deleteRef.current();
-        } else snap(pos < -ACTION_WIDTH / 2 ? -ACTION_WIDTH : 0);
+        } else snap(pos < -REVEAL / 2 ? -REVEAL : 0);
       },
-      onPanResponderTerminate: () => snap(st.open ? -ACTION_WIDTH : 0),
+      onPanResponderTerminate: () => snap(st.open ? -REVEAL : 0),
     });
   });
-  const x = st.x;
+
+  const actions = [{ name: "delete", label: vi.expenseDelete.delete }];
+  if (onEdit) actions.unshift({ name: "edit", label: vi.expenseDelete.edit });
 
   return (
     <View
       accessible
-      accessibilityActions={[{ name: "delete", label: vi.history.delete }]}
+      accessibilityActions={actions}
       onAccessibilityAction={(e) => {
         if (e.nativeEvent.actionName === "delete") deleteRef.current();
+        if (e.nativeEvent.actionName === "edit") editRef.current?.();
       }}
     >
-      <PressableScale
-        testID={`history-delete-${id}`}
-        accessibilityRole="button"
-        accessibilityLabel={vi.history.delete}
-        onPress={() => deleteRef.current()}
-        style={styles.action}
-      >
-        <Text style={styles.actionText}>{vi.history.delete}</Text>
-      </PressableScale>
-      <Animated.View style={{ transform: [{ translateX: x }] }} {...pan.panHandlers}>
+      <View style={styles.actions}>
+        {onEdit ? (
+          <PressableScale
+            testID={`${testIDPrefix}-edit-${id}`}
+            accessibilityRole="button"
+            accessibilityLabel={vi.expenseDelete.edit}
+            onPress={() => editRef.current?.()}
+            style={[styles.action, styles.edit]}
+          >
+            <Text style={styles.editText}>{vi.expenseDelete.edit}</Text>
+          </PressableScale>
+        ) : (
+          <View style={styles.action} />
+        )}
+        <PressableScale
+          testID={`${testIDPrefix}-delete-${id}`}
+          accessibilityRole="button"
+          accessibilityLabel={vi.expenseDelete.delete}
+          onPress={() => deleteRef.current()}
+          style={[styles.action, styles.delete]}
+        >
+          <Text style={styles.deleteText}>{vi.expenseDelete.delete}</Text>
+        </PressableScale>
+      </View>
+      <Animated.View style={[styles.front, { transform: [{ translateX: st.x }] }]} {...pan.panHandlers}>
         {children}
       </Animated.View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  action: {
-    position: "absolute",
-    right: 0,
-    top: 0,
-    bottom: 0,
-    width: ACTION_WIDTH,
-    backgroundColor: colors.expense,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  actionText: { fontFamily: fontFamily.bold, fontSize: fontSize.body, color: colors.onPrimary },
-});
+export const SwipeableRow = memo(SwipeableRowBase);
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    actions: { position: "absolute", right: 0, top: 0, bottom: 0, width: REVEAL, flexDirection: "row" },
+    action: { width: ACTION_WIDTH, alignItems: "center", justifyContent: "center" },
+    edit: { backgroundColor: colors.primarySoft },
+    editText: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.primary },
+    delete: { backgroundColor: colors.dangerFill },
+    deleteText: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.onPrimary },
+    front: { backgroundColor: colors.background },
+  });
