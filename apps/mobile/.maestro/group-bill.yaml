@@ -1,4 +1,4 @@
-# Group bill entry (E2E mode, fake image source + fixture AI): group -> Thêm chi tiêu -> Chụp bill -> prefilled group form -> save.
+# Group bill entry (E2E mode, fake image source + fixture AI): group -> Thêm chi tiêu -> Chụp bill -> capture -> prefilled form with "Kiểm tra lại" -> save.
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -35,38 +35,37 @@ appId: com.moneymates.app
 - tapOn:
     id: "entry-mode-bill"
 - tapOn:
-    id: "mode-open-bill"
-- tapOn:
     id: "bill-accept"
+- assertVisible:
+    id: "bill-camera"
+- takeScreenshot: BillScan
+- tapOn:
+    id: "bill-capture"
 - extendedWaitUntil:
     visible:
-      id: "bill-done"
+      id: "bill-photo-card"
     timeout: 10000
 - assertVisible: "345.000đ"
 - assertVisible: "Bánh căn Nhà Chung"
-- tapOn:
-    id: "bill-fill-form"
 - assertVisible:
     id: "payer-picker"
-- assertVisible: "Tôi"
 - scrollUntilVisible:
     element:
-      id: "note-input"
+      id: "check-date"
     direction: DOWN
     timeout: 10000
-- assertVisible: "Bánh căn Nhà Chung"
-- scrollUntilVisible:
-    element:
-      id: "split-mode-amount"
-    direction: UP
-    timeout: 10000
+- assertVisible: "Kiểm tra lại"
+- takeScreenshot: BillForm
+- tapOn:
+    id: "split-row"
 - tapOn:
     id: "split-mode-amount"
+- assertVisible:
+    id: "split-sheet-ok"
 - tapOn:
     id: "split-mode-equal"
-- scrollUntilVisible:
-    element:
-      id: "save-button"
+- tapOn:
+    id: "split-sheet-done"
 - tapOn:
     id: "save-button"
 - assertVisible:

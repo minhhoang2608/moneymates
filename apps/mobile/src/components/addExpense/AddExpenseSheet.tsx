@@ -18,6 +18,7 @@ import { EQUAL_SPLIT, splitFromStored, splitProblem, viewSplit } from "@/lib/gro
 import { interpretPadInput } from "@/lib/money";
 import { durations, useReduceMotion } from "@/lib/motion";
 import { haptics } from "@/lib/haptics";
+import { persistAttachment } from "@/lib/photoPicker";
 import { isGroupEnded, systemClock, type Clock, type Target } from "@/lib/target";
 import { buildGroupExpenseInput, validateForm } from "@/lib/transaction/form";
 import { useAddExpenseDraft } from "@/stores/addExpenseDraft";
@@ -30,6 +31,8 @@ import { sheetScrim } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 import { AmountPad } from "./AmountPad";
+import { BillPane } from "./BillPane";
+import { BillPhotoCard } from "./BillPhotoCard";
 import { ManualPane } from "./ManualPane";
 import { ModePlaceholder } from "./ModePlaceholder";
 import { ModeSwitcher } from "./ModeSwitcher";
@@ -37,6 +40,15 @@ import { SplitSheet } from "./SplitSheet";
 
 const OFFSCREEN = 700;
 const NO_MEMBERS: GroupMember[] = [];
+
+/** Copies the bill photo out of the cache; a failed copy must not lose the expense. */
+function keepPhoto(uri: string): string | null {
+  try {
+    return persistAttachment(uri);
+  } catch {
+    return null;
+  }
+}
 
 type Props = {
   /** Edit mode: opens this group expense prefilled (no mode switcher, Xoá + Lưu lại footer). */
@@ -46,12 +58,11 @@ type Props = {
   startAt?: Date;
   onClose: () => void;
   onVoice?: (groupId?: string) => void;
-  onBill?: (groupId?: string) => void;
   clock?: Clock;
 };
 
 /** "Thêm chi tiêu" / "Sửa khoản chi" bottom sheet: group card, mode switcher (add only) and the Nhập tay form. */
-export function AddExpenseSheet({ expenseId, groupId, startAt, onClose, onVoice, onBill, clock }: Props) {
+export function AddExpenseSheet({ expenseId, groupId, startAt, onClose, onVoice, clock }: Props) {
   // Fresh draft every time the sheet opens: reset synchronously, before the first render reads the store.
   useState(() => useAddExpenseDraft.getState().reset());
   const styles = useThemedStyles(makeStyles);
@@ -76,6 +87,9 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, onClose, onVoice,
   const payerMemberId = useAddExpenseDraft((s) => s.payerMemberId);
   const occurredAtDraft = useAddExpenseDraft((s) => s.occurredAt);
   const split = useAddExpenseDraft((s) => s.split);
+  const photoUri = useAddExpenseDraft((s) => s.photoUri);
+  const toCheck = useAddExpenseDraft((s) => s.toCheck);
+  const billNotice = useAddExpenseDraft((s) => s.billNotice);
   const setField = useAddExpenseDraft((s) => s.setField);
 
   const [list, setList] = useState<CategoryRow[]>([]);
@@ -185,7 +199,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, onClose, onVoice,
       categoryId: effectiveCategoryId,
       note: name,
       occurredAt,
-      photoUri: null,
+      photoUri: photoUri ? keepPhoto(photoUri) : null,
       groupId: targetGroupId,
     });
     if (!result.ok) {
@@ -216,7 +230,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, onClose, onVoice,
         buildGroupExpenseInput(
           { ...result.input, group_id: targetGroupId },
           { payerMemberId: payerId, splitMode: split.mode, shares: draft.shares },
-          "manual",
+          photoUri ? "bill" : "manual",
         ),
       );
     } catch {
@@ -273,6 +287,16 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, onClose, onVoice,
         <View style={styles.pane}>
           {mode === "manual" ? (
             <ManualPane
+              top={
+                photoUri ? (
+                  <BillPhotoCard
+                    uri={photoUri}
+                    notice={billNotice}
+                    onRetake={() => useAddExpenseDraft.getState().setMode("bill")}
+                  />
+                ) : null
+              }
+              toCheck={toCheck}
               amountText={amountText}
               amountVnd={amountVnd}
               onAmountText={setAmountText}
@@ -298,8 +322,10 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, onClose, onVoice,
               onOpenTime={() => setTimeOpen(true)}
               error={error}
             />
+          ) : mode === "bill" ? (
+            <BillPane categories={list} />
           ) : (
-            <ModePlaceholder kind={mode} onOpen={() => (mode === "voice" ? onVoice : onBill)?.(targetGroupId)} />
+            <ModePlaceholder onOpen={() => onVoice?.(targetGroupId)} />
           )}
         </View>
 

@@ -11,11 +11,14 @@ describe("e2e regression maestro flows (#454)", () => {
     expect(read(f)).not.toMatch(/launchApp:\s*\n\s*clearState/);
   });
 
-  it("group-bill scrolls UP to split-mode-amount after reaching note-input", () => {
+  it("group-bill waits for the filled form, then changes the split in its sheet before saving", () => {
     const src = read("group-bill");
-    const i = src.indexOf('id: "split-mode-amount"');
-    expect(i).toBeGreaterThan(src.indexOf('id: "note-input"'));
-    expect(src.slice(i, i + 80)).toMatch(/direction: UP/);
+    const at = ["bill-capture", "bill-photo-card", "check-date", "split-row", "split-mode-amount", "save-button"].map(
+      (id) => src.indexOf(`id: "${id}"`),
+    );
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(src).toMatch(/extendedWaitUntil:\s*\n\s*visible:\s*\n\s*id: "bill-photo-card"\s*\n\s*timeout: 10000/);
   });
 
   it("receipt-share waits for e2e-share-receipt after the relaunch", () => {

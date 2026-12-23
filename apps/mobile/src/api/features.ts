@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 import { e2eFeatures } from "@/e2e/fixtures";
@@ -77,6 +77,11 @@ export function useRefreshFeatures(): (force?: boolean) => void {
     },
     [client],
   );
+}
+
+/** True while /me/features is being asked, so a tap on "re-check" can show that something happens. */
+export function useCheckingFeatures(): boolean {
+  return useIsFetching({ queryKey: FEATURES_KEY }) > 0;
 }
 
 /** Always yields a Features value; never throws. */

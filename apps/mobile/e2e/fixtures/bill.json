@@ -6,13 +6,14 @@
     "imageName": "bill.jpg",
     "imageType": "image/jpeg",
     "headers": ["X-App-Secret", "X-Device-Id"],
-    "responseKeys": ["amount", "currency", "shop", "date", "category"]
+    "responseKeys": ["amount", "currency", "shop", "date", "category", "uncertain"]
   },
   "response": {
     "amount": 345000,
     "currency": "VND",
     "shop": "Bánh căn Nhà Chung",
     "date": "2026-11-22",
-    "category": "Ăn uống"
+    "category": "Ăn uống",
+    "uncertain": ["date"]
   }
 }

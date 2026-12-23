@@ -29,7 +29,14 @@ describe("parseBill", () => {
     expect(form).toBeInstanceOf(FormData);
     expect(append).toHaveBeenCalledWith("image", expect.any(File));
     append.mockRestore();
-    expect(res).toEqual({ amount: 345000, currency: "VND", shop: "Quán", date: "2026-11-22", category: "Ăn uống" });
+    expect(res).toEqual({
+      amount: 345000,
+      currency: "VND",
+      shop: "Quán",
+      date: "2026-11-22",
+      category: "Ăn uống",
+      uncertain: [],
+    });
   });
   it("sends the image as a part Expo's fetch can encode (not a { uri } object)", async () => {
     // The jest File mock has no body; give it the one method Expo's multipart encoder reads.
@@ -59,6 +66,19 @@ describe("parseBill", () => {
       shop: null,
       date: null,
       category: null,
+      uncertain: [],
     });
+  });
+
+  it.each([
+    [
+      ["date", "tax", "amount", 1, "date"],
+      ["amount", "date"],
+    ],
+    ["date", []],
+    [undefined, []],
+  ])("uncertain %j becomes %j", async (uncertain, expected) => {
+    adapterReturning({ amount: 1000, currency: "VND", shop: null, date: null, category: null, uncertain });
+    expect((await parseBill("u", ["Khác"])).uncertain).toEqual(expected);
   });
 });

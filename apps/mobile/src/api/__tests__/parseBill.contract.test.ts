@@ -69,6 +69,7 @@ describe("parseBill contract", () => {
       shop: null,
       date: null,
       category: null,
+      uncertain: [],
     });
   });
 

@@ -115,6 +115,12 @@ export const ImageIcon = (p: IconProps) => (
   </Base>
 );
 
+export const FlashIcon = (p: IconProps) => (
+  <Base {...p}>
+    <Path d="M13 2 4 14h7l-1 8 9-12h-7z" />
+  </Base>
+);
+
 export const CloseIcon = (p: IconProps) => (
   <Base {...p}>
     <Path d="M6 6l12 12M18 6 6 18" />
