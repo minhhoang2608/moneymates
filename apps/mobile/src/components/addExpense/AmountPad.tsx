@@ -23,7 +23,7 @@ type Props = {
   text: string;
   onChange: (text: string) => void;
   onDone: () => void;
-  /** Height left for the pad in the sheet. */
+  /** Height of the sheet below its header. The pad takes all of it. */
   available: number;
 };
 
@@ -39,7 +39,7 @@ export function AmountPad({ text, onChange, onDone, available }: Props) {
     else onChange(text + k);
   };
   return (
-    <View testID="amount-pad" style={{ maxHeight: available }}>
+    <View testID="amount-pad" style={[styles.root, { height: available }]}>
       {/* With large system text this part scrolls, so the keys and "Tiếp tục" are never cut off. */}
       <ScrollView
         style={styles.top}
@@ -114,6 +114,8 @@ export function AmountPad({ text, onChange, onDone, available }: Props) {
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
+    // The amount stays under the header and the keys at the bottom, also on a tall phone.
+    root: { justifyContent: "space-between", backgroundColor: colors.background },
     top: { flexGrow: 0, flexShrink: 1, backgroundColor: colors.background },
     topContent: { paddingHorizontal: 20 },
     pad: { flexShrink: 0, paddingHorizontal: 12, backgroundColor: colors.segmentBg },

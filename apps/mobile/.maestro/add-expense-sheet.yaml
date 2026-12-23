@@ -11,6 +11,9 @@ appId: com.moneymates.app
     id: "add-expense-sheet"
 - tapOn:
     id: "amount-input"
+- assertNotVisible:
+    id: "note-input"
+- takeScreenshot: AmountPad
 - tapOn:
     id: "pad-key-2"
 - tapOn:

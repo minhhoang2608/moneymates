@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -116,6 +116,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
   const windowHeight = useWindowDimensions().height;
   const [rootHeight, setRootHeight] = useState<number | null>(null);
   const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
+  const padShown = mode === "manual" && padOpen;
   const paneHeight = Math.floor((rootHeight ?? windowHeight) * SHEET_SHARE - headerHeight);
   const [splitOpen, setSplitOpen] = useState(false);
   const [itemsOpen, setItemsOpen] = useState(false);
@@ -346,7 +347,14 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
           {isEdit ? null : <ModeSwitcher mode={mode} onChange={(m) => useAddExpenseDraft.getState().setMode(m)} />}
         </View>
 
-        <View style={styles.pane}>
+        {/* The form stays mounted behind the pad: its amount field keeps the focus, so a hardware keyboard still types. */}
+        <View
+          testID="add-expense-pane"
+          style={padShown ? [styles.hiddenPane, { top: headerHeight, height: paneHeight }] : styles.pane}
+          pointerEvents={padShown ? "none" : "auto"}
+          accessibilityElementsHidden={padShown}
+          importantForAccessibility={padShown ? "no-hide-descendants" : "auto"}
+        >
           {mode === "manual" ? (
             <ManualPane
               top={
@@ -400,11 +408,15 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
           )}
         </View>
 
-        {mode === "manual" && padOpen ? (
+        {padShown ? (
           <AmountPad
             text={amountText}
             onChange={setAmountText}
-            onDone={() => setPadOpen(false)}
+            onDone={() => {
+              // Drops the focus, so the next tap on the amount opens the pad again.
+              Keyboard.dismiss();
+              setPadOpen(false);
+            }}
             available={paneHeight}
           />
         ) : null}
@@ -523,6 +535,7 @@ const makeStyles = ({ colors }: Theme) =>
       justifyContent: "center",
     },
     pane: { flexShrink: 1 },
+    hiddenPane: { position: "absolute", left: 0, right: 0, opacity: 0 },
     footer: {
       flexDirection: "row",
       gap: 10,
