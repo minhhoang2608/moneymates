@@ -1,0 +1,25 @@
+{
+  "name": "Chuyến Đà Lạt: ai còn nợ mình",
+  "input": {
+    "question": "Ai còn nợ mình?",
+    "members": [
+      { "name": "Tôi", "is_me": true },
+      { "name": "An" },
+      { "name": "Bình" },
+      { "name": "Chi" }
+    ],
+    "expenses": [
+      { "paid_by": "Tôi", "amount": 1000000, "splits": { "Tôi": 250000, "An": 250000, "Bình": 250000, "Chi": 250000 } },
+      { "paid_by": "Bình", "amount": 200000, "splits": { "Tôi": 50000, "An": 50000, "Bình": 50000, "Chi": 50000 } },
+      { "paid_by": "An", "amount": 345000, "splits": { "Tôi": 115000, "An": 115000, "Bình": 115000 } }
+    ]
+  },
+  "expected": {
+    "total": 585000,
+    "rows": [
+      { "name": "Chi", "amount": 300000 },
+      { "name": "Bình", "amount": 215000 },
+      { "name": "An", "amount": 70000 }
+    ]
+  }
+}
