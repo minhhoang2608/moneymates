@@ -11,39 +11,63 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#0E7C66}a:hover{color:#0A5E4D}
+a{color:#08705F}a:hover{color:#08705F}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes float{50%{transform:translateY(-4px)}}
+@keyframes wave{50%{transform:scaleY(.35)}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes coinL{from{transform:translateX(-46px)}}
+@keyframes coinR{from{transform:translateX(46px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes arc{0%,8%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}18%{opacity:1;transform:scale(1.08)}22%,82%{opacity:1;transform:none}92%,100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+@keyframes turn{0%,8%{transform:rotate(0)}18%,84%{transform:rotate(135deg)}94%,100%{transform:rotate(0)}}
+@keyframes dim{0%,8%{opacity:0}16%,84%{opacity:1}94%,100%{opacity:0}}
+.arc{animation:arc 5s cubic-bezier(.2,.9,.3,1.2) infinite both}.a2{animation-delay:70ms}.a3{animation-delay:140ms}.a4{animation-delay:210ms}.turn{animation:turn 5s infinite}.dim{animation:dim 5s infinite}
+@keyframes scan{0%{top:4%}50%{top:95%}100%{top:4%}}
+.scanl{animation:scan 2.4s ease-in-out infinite}
+@keyframes dot{50%{transform:translateY(-5px)}}
+@keyframes m1{0%{opacity:0;transform:translateY(16px)}5%,100%{opacity:1;transform:none}}
+@keyframes m2{0%,9%{opacity:0}12%,34%{opacity:1}37%,100%{opacity:0}}
+@keyframes m3{0%,37%{opacity:0;transform:translateY(12px) scale(.94)}43%{opacity:1;transform:scale(1.02)}46%,100%{opacity:1;transform:none}}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}.float{animation:float 3s ease-in-out infinite}.wave{animation:wave .9s ease-in-out infinite}
+.pop{animation:pop .38s cubic-bezier(.2,.9,.3,1.2) backwards}.pop+.pop{animation-delay:80ms}.sheet{animation:sheet .25s ease-out}
+.coinL{animation:coinL .7s cubic-bezier(.2,.9,.3,1.2)}.coinR{animation:coinR .7s cubic-bezier(.2,.9,.3,1.2)}.meet{animation:fade .2s .6s backwards}.rise{animation:pop .4s .7s backwards}
+.dot{animation:dot .8s infinite}.m1{animation:m1 7s infinite}.m2{animation:m2 7s infinite}.m3{animation:m3 7s infinite}
+a:active,button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #6B7079; font-family: Inter, sans-serif; color: #111827">
-  <section role="dialog" aria-label="Chọn nơi ghi" style="position: absolute; left: 0; right: 0; bottom: 0; height: 640px; background: #FFFFFF; border-radius: 24px 24px 0 0; padding: 10px 20px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+  <section class="sheet" role="dialog" aria-label="Chọn nhóm" style="position: absolute; left: 0; right: 0; bottom: 0; height: 640px; background: #FFFFFF; border-radius: 24px 24px 0 0; padding: 10px 20px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
     <span aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #D5D9DF"></span>
     <div style="display: flex; justify-content: space-between; align-items: center">
-      <h1 style="margin: 0; font-size: 17px; font-weight: 600">Ghi vào</h1>
+      <h1 style="margin: 0; font-size: 17px; font-weight: 600">Ghi vào nhóm nào?</h1>
       <a href="PayConfirm.dc.html" aria-label="Đóng" style="width: 40px; height: 40px; border-radius: 20px; background: #F1F3F5; display: flex; align-items: center; justify-content: center; color: #111827"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
     </div>
-    <label style="height: 44px; border-radius: 12px; background: #F6F7F9; border: 1px solid #E6E8EC; display: flex; align-items: center; gap: 8px; padding: 0 12px; color: #5B6472">
+    <label style="height: 44px; border-radius: 12px; background: #F6FAFD; border: 1px solid #E1E9F1; display: flex; align-items: center; gap: 8px; padding: 0 12px; color: #5B6472">
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input aria-label="Tìm nhóm" placeholder="Tìm nhóm" style="flex: 1; border: 0; font-family: Inter, sans-serif; font-size: 14px; background: transparent; color: #111827">
     </label>
 
     <div style="display: flex; flex-direction: column">
-      <button style="min-height: 60px; display: flex; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid #EEF0F3; background: #FFFFFF; font-family: Inter, sans-serif; text-align: left; padding: 0">
-        <span style="width: 40px; height: 40px; border-radius: 12px; background: #EEF0F3; color: #4B5563; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
-        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #111827">Cá nhân</span><span style="font-size: 12px; color: #5B6472">Chi tiêu của riêng bạn</span></span>
-      </button>
+      <a href="GroupEdit.dc.html" style="min-height: 60px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #ECF1F6; text-decoration: none">
+        <span style="width: 40px; height: 40px; box-sizing: border-box; border-radius: 12px; border: 1.5px dashed #08705F; color: #08705F; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+        <span style="font-size: 15px; font-weight: 600; color: #08705F">Tạo nhóm mới</span>
+      </a>
 
       <h2 style="margin: 14px 0 4px; font-size: 12px; font-weight: 600; color: #5B6472">Nhóm · dùng gần nhất trước</h2>
-      <button style="min-height: 60px; display: flex; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid #EEF0F3; background: #FFFFFF; font-family: Inter, sans-serif; text-align: left; padding: 0">
-        <span style="width: 40px; height: 40px; border-radius: 12px; background: #E7F4F0; color: #0E7C66; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 9 9l4 6 3-4 5 9z"/></svg></span>
+      <button style="min-height: 60px; display: flex; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid #ECF1F6; background: #FFFFFF; font-family: Inter, sans-serif; text-align: left; padding: 0">
+        <span style="width: 40px; height: 40px; border-radius: 12px; background: #DDF6EC; color: #08705F; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 9 9l4 6 3-4 5 9z"/></svg></span>
         <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #111827">Đà Lạt 12/2026</span><span style="font-size: 12px; color: #5B6472">4 người · ghi lần cuối 2 giờ trước</span></span>
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E7C66" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#08705F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
       </button>
-      <button style="min-height: 60px; display: flex; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid #EEF0F3; background: #FFFFFF; font-family: Inter, sans-serif; text-align: left; padding: 0">
-        <span style="width: 40px; height: 40px; border-radius: 12px; background: #FDF0E3; color: #A0561A; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16M5 11a7 7 0 0 0 14 0M8 4v3M12 3v4M16 4v3"/></svg></span>
+      <button style="min-height: 60px; display: flex; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid #ECF1F6; background: #FFFFFF; font-family: Inter, sans-serif; text-align: left; padding: 0">
+        <span style="width: 40px; height: 40px; border-radius: 12px; background: #FFE8D6; color: #8A3F00; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16M5 11a7 7 0 0 0 14 0M8 4v3M12 3v4M16 4v3"/></svg></span>
         <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #111827">Ăn trưa văn phòng</span><span style="font-size: 12px; color: #5B6472">6 người · ghi lần cuối 3 ngày trước</span></span>
       </button>
-      <button style="min-height: 60px; display: flex; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid #EEF0F3; background: #FFFFFF; font-family: Inter, sans-serif; text-align: left; padding: 0">
-        <span style="width: 40px; height: 40px; border-radius: 12px; background: #FCE7F3; color: #9D174D; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></span>
+      <button style="min-height: 60px; display: flex; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid #ECF1F6; background: #FFFFFF; font-family: Inter, sans-serif; text-align: left; padding: 0">
+        <span style="width: 40px; height: 40px; border-radius: 12px; background: #FFE1EC; color: #9D174D; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></span>
         <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #111827">Nhà trọ Q.3</span><span style="font-size: 12px; color: #5B6472">3 người · ghi lần cuối 1 tuần trước</span></span>
       </button>
 
@@ -54,7 +78,7 @@ a{color:#0E7C66}a:hover{color:#0A5E4D}
       </button>
     </div>
 
-    <span style="margin-top: auto; font-size: 12px; color: #5B6472; line-height: 1.45">Mặc định lấy nơi ghi gần nhất. Nhóm đã qua ngày kết thúc hoặc hơn 24 giờ chưa ghi thì tự về Cá nhân.</span>
+    <span style="margin-top: auto; font-size: 12px; color: #5B6472; line-height: 1.45">Mặc định là nhóm ghi gần nhất. Nhóm đã kết thúc không tự được chọn.</span>
   </section>
 </div>
 </x-dc>

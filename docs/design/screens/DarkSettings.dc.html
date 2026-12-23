@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Tối – Cài đặt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6FE0C2}a:hover{color:#6FE0C2}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes float{50%{transform:translateY(-4px)}}
+@keyframes wave{50%{transform:scaleY(.35)}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes coinL{from{transform:translateX(-46px)}}
+@keyframes coinR{from{transform:translateX(46px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes arc{0%,8%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}18%{opacity:1;transform:scale(1.08)}22%,82%{opacity:1;transform:none}92%,100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+@keyframes turn{0%,8%{transform:rotate(0)}18%,84%{transform:rotate(135deg)}94%,100%{transform:rotate(0)}}
+@keyframes dim{0%,8%{opacity:0}16%,84%{opacity:1}94%,100%{opacity:0}}
+.arc{animation:arc 5s cubic-bezier(.2,.9,.3,1.2) infinite both}.a2{animation-delay:70ms}.a3{animation-delay:140ms}.a4{animation-delay:210ms}.turn{animation:turn 5s infinite}.dim{animation:dim 5s infinite}
+@keyframes scan{0%{top:4%}50%{top:95%}100%{top:4%}}
+.scanl{animation:scan 2.4s ease-in-out infinite}
+@keyframes dot{50%{transform:translateY(-5px)}}
+@keyframes m1{0%{opacity:0;transform:translateY(16px)}5%,100%{opacity:1;transform:none}}
+@keyframes m2{0%,9%{opacity:0}12%,34%{opacity:1}37%,100%{opacity:0}}
+@keyframes m3{0%,37%{opacity:0;transform:translateY(12px) scale(.94)}43%{opacity:1;transform:scale(1.02)}46%,100%{opacity:1;transform:none}}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}.float{animation:float 3s ease-in-out infinite}.wave{animation:wave .9s ease-in-out infinite}
+.pop{animation:pop .38s cubic-bezier(.2,.9,.3,1.2) backwards}.pop+.pop{animation-delay:80ms}.sheet{animation:sheet .25s ease-out}
+.coinL{animation:coinL .7s cubic-bezier(.2,.9,.3,1.2)}.coinR{animation:coinR .7s cubic-bezier(.2,.9,.3,1.2)}.meet{animation:fade .2s .6s backwards}.rise{animation:pop .4s .7s backwards}
+.dot{animation:dot .8s infinite}.m1{animation:m1 7s infinite}.m2{animation:m2 7s infinite}.m3{animation:m3 7s infinite}
+a:active,button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #0F1726; font-family: Inter, sans-serif; color: #F1F5FB">
+  <header style="height: 64px; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+    <a href="DarkProfile.dc.html" aria-label="Quay lại" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #F1F5FB"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; font-size: 17px; font-weight: 600">Cài đặt</h1>
+  </header>
+
+  <div style="padding: 0 20px; display: flex; flex-direction: column; gap: 10px">
+    <div role="status" style="background: #143A35; border: 1px solid #1F5A4E; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 13px; line-height: 1.45; color: #6FE0C2">Đặt <b>MB Bank</b> làm app thanh toán mặc định? App này tự điền sẵn thông tin chuyển khoản.</span>
+      <div style="display: flex; gap: 8px; justify-content: flex-end">
+        <button style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #1F5A4E; background: #1A2436; color: #6FE0C2; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600">Bỏ qua</button>
+        <button style="height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: linear-gradient(135deg, #00836B, #3E63E6); color: #FFFFFF; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600">Đặt mặc định</button>
+      </div>
+    </div>
+    <h2 style="margin: 4px 0 0; font-size: 13px; font-weight: 600; color: #A9B5C7">Thanh toán</h2>
+    <section style="background: #1A2436; border-radius: 16px; padding: 0 16px">
+      <a href="PaymentApps.dc.html" style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #263349; text-decoration: none; color: #F1F5FB"><span style="font-size: 14px">App thanh toán</span><span style="font-size: 13px; color: #A9B5C7">4 đang bật ›</span></a>
+      <div style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">Khi app không tự điền</span><span style="font-size: 12px; color: #A9B5C7">iOS · “Không lưu ảnh” = copy STK để dán</span></span><span style="flex: none; font-size: 13px; color: #A9B5C7">Ảnh QR, tự xoá ›</span></div>
+    </section>
+
+    <h2 style="margin: 8px 0 0; font-size: 13px; font-weight: 600; color: #A9B5C7">Giao diện</h2><section style="background: #1A2436; border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px"><div role="radiogroup" aria-label="Giao diện" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #0F1726; border-radius: 12px; padding: 4px"><button role="radio" aria-checked="false" style="min-height: 44px; border: 0; border-radius: 9px; font-family: Inter, sans-serif; font-size: 13px; background: transparent; color: #A9B5C7">Sáng</button><button role="radio" aria-checked="true" style="min-height: 44px; border: 0; border-radius: 9px; font-family: Inter, sans-serif; font-size: 13px; background: #1A2436; color: #6FE0C2; font-weight: 600; box-shadow: 0 1px 2px rgba(17,24,39,0.10)">Tối</button><button role="radio" aria-checked="false" style="min-height: 44px; border: 0; border-radius: 9px; font-family: Inter, sans-serif; font-size: 13px; background: transparent; color: #A9B5C7">Tự động</button></div><span style="font-size: 12px; color: #A9B5C7">Tự động: theo chế độ sáng hoặc tối của điện thoại.</span></section><h2 style="margin: 8px 0 0; font-size: 13px; font-weight: 600; color: #A9B5C7">Chung</h2>
+    <section style="background: #1A2436; border-radius: 16px; padding: 0 16px">
+      <a href="Backup.dc.html" style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #263349; text-decoration: none; color: #F1F5FB"><span style="font-size: 14px">Sao lưu và khôi phục</span><span style="font-size: 13px; color: #A9B5C7">15/12 ›</span></a>
+      <div style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #263349"><span style="font-size: 14px">Tiền tệ mặc định</span><span style="font-size: 13px; color: #A9B5C7">VND ›</span></div>
+      <div style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #263349"><span style="font-size: 14px">Cảnh báo khi chi vượt tháng trước</span><span style="font-size: 13px; color: #A9B5C7">20% ›</span></div>
+      <label style="min-height: 52px; display: flex; align-items: center; justify-content: space-between"><span style="font-size: 14px">Khoá app bằng Face ID / vân tay</span>
+        <span style="position: relative; width: 48px; height: 28px; border-radius: 14px; background: linear-gradient(135deg, #00836B, #3E63E6); display: inline-block"><input type="checkbox" checked aria-label="Khoá app" style="position: absolute; inset: 0; opacity: 0; margin: 0"><span style="position: absolute; right: 3px; top: 3px; width: 22px; height: 22px; border-radius: 11px; background: #FFFFFF"></span></span>
+      </label>
+    </section>
+
+    <span style="font-size: 12px; color: #A9B5C7; text-align: center; padding-top: 8px">Dữ liệu chỉ lưu trên máy này · Phiên bản 1.0.1</span>
+  </div>
+<a href="DarkChat.dc.html" aria-label="Nhắn Mate, trợ lý ghi chi tiêu" style="position: absolute; right: 20px; bottom: 100px; width: 60px; height: 60px; border-radius: 30px; background: #1A2436; box-shadow: 0 8px 22px rgba(45,100,200,0.30); display: flex; align-items: center; justify-content: center"><span class="float" style="display: flex"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 32 32" fill="none" style="flex: none"><defs><linearGradient id="mate" gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="28" y2="28"><stop stop-color="#00A284"/><stop offset="1" stop-color="#3E63E6"/></linearGradient></defs><rect x="14.9" y="4" width="2.2" height="5" fill="url(#mate)"/><circle cx="16" cy="3.6" r="2.6" fill="#FFC27A"/><rect x="1.5" y="14" width="4" height="8" rx="2" fill="url(#mate)"/><rect x="26.5" y="14" width="4" height="8" rx="2" fill="url(#mate)"/><rect x="4.5" y="8" width="23" height="20" rx="7" fill="url(#mate)"/><rect x="7.5" y="11.5" width="17" height="13" rx="5" fill="#10264F"/><g class="blink"><circle cx="12.5" cy="16.5" r="1.9" fill="#8CF0D2"/><circle cx="19.5" cy="16.5" r="1.9" fill="#8CF0D2"/></g><path d="M13 20.6c1.8 1.5 4.2 1.5 6 0" stroke="#8CF0D2" stroke-width="1.7" stroke-linecap="round"/></svg></span></a>
+  <nav aria-label="Điều hướng chính" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: #1A2436; border-top: 1px solid #2C3A51; display: flex; justify-content: space-around; align-items: flex-start; padding: 8px 8px 0; box-sizing: border-box">
+    <a href="DarkMain.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 68px; font-size: 11px; font-weight: 500; color: #A9B5C7; text-decoration: none"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
+    <a href="DarkHistory.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 68px; font-size: 11px; font-weight: 500; color: #A9B5C7; text-decoration: none"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lịch sử</a>
+    <a href="PlusMenu.dc.html" aria-label="Thêm chi tiêu: nhập tay, voice, chụp bill, quét QR" style="width: 60px; height: 60px; margin-top: -26px; border-radius: 30px; background: linear-gradient(135deg, #00836B, #3E63E6); color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(45,100,200,0.32)"><span class="plus" style="display: flex"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span></a>
+    <a href="DarkGroups.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 68px; font-size: 11px; font-weight: 500; color: #A9B5C7; text-decoration: none"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Nhóm</a>
+    <a href="DarkProfile.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 68px; font-size: 11px; font-weight: 600; color: #6FE0C2; text-decoration: none"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Hồ sơ</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

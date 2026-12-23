@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Mate – chưa có nhóm</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#08705F}a:hover{color:#08705F}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes float{50%{transform:translateY(-4px)}}
+@keyframes wave{50%{transform:scaleY(.35)}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes coinL{from{transform:translateX(-46px)}}
+@keyframes coinR{from{transform:translateX(46px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes arc{0%,8%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}18%{opacity:1;transform:scale(1.08)}22%,82%{opacity:1;transform:none}92%,100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+@keyframes turn{0%,8%{transform:rotate(0)}18%,84%{transform:rotate(135deg)}94%,100%{transform:rotate(0)}}
+@keyframes dim{0%,8%{opacity:0}16%,84%{opacity:1}94%,100%{opacity:0}}
+.arc{animation:arc 5s cubic-bezier(.2,.9,.3,1.2) infinite both}.a2{animation-delay:70ms}.a3{animation-delay:140ms}.a4{animation-delay:210ms}.turn{animation:turn 5s infinite}.dim{animation:dim 5s infinite}
+@keyframes scan{0%{top:4%}50%{top:95%}100%{top:4%}}
+.scanl{animation:scan 2.4s ease-in-out infinite}
+@keyframes dot{50%{transform:translateY(-5px)}}
+@keyframes m1{0%{opacity:0;transform:translateY(16px)}5%,100%{opacity:1;transform:none}}
+@keyframes m2{0%,9%{opacity:0}12%,34%{opacity:1}37%,100%{opacity:0}}
+@keyframes m3{0%,37%{opacity:0;transform:translateY(12px) scale(.94)}43%{opacity:1;transform:scale(1.02)}46%,100%{opacity:1;transform:none}}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}.float{animation:float 3s ease-in-out infinite}.wave{animation:wave .9s ease-in-out infinite}
+.pop{animation:pop .38s cubic-bezier(.2,.9,.3,1.2) backwards}.pop+.pop{animation-delay:80ms}.sheet{animation:sheet .25s ease-out}
+.coinL{animation:coinL .7s cubic-bezier(.2,.9,.3,1.2)}.coinR{animation:coinR .7s cubic-bezier(.2,.9,.3,1.2)}.meet{animation:fade .2s .6s backwards}.rise{animation:pop .4s .7s backwards}
+.dot{animation:dot .8s infinite}.m1{animation:m1 7s infinite}.m2{animation:m2 7s infinite}.m3{animation:m3 7s infinite}
+a:active,button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F6FAFD; font-family: Inter, sans-serif; color: #111827"><div aria-hidden="true" style="height: 64px; padding: 0 20px; display: flex; align-items: center; font-size: 17px; font-weight: 600">Xin chào, Hoàng</div><div style="position: absolute; inset: 0; background: rgba(17,24,39,0.5)"></div><section class="sheet" role="dialog" aria-label="Chat với Mate" style="position: absolute; left: 0; right: 0; top: 56px; bottom: 0; border-radius: 24px 24px 0 0; overflow: hidden; background: #F6FAFD"><header style="background: linear-gradient(135deg, #00836B, #3E63E6); color: #FFFFFF; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 8px"><span style="display: flex; margin-left: 8px"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 32 32" fill="none" style="flex: none"><rect x="14.9" y="4" width="2.2" height="5" fill="#FFFFFF"/><circle cx="16" cy="3.6" r="2.6" fill="#FFC27A"/><rect x="1.5" y="14" width="4" height="8" rx="2" fill="#FFFFFF"/><rect x="26.5" y="14" width="4" height="8" rx="2" fill="#FFFFFF"/><rect x="4.5" y="8" width="23" height="20" rx="7" fill="#FFFFFF"/><rect x="7.5" y="11.5" width="17" height="13" rx="5" fill="#10264F"/><g class="blink"><circle cx="12.5" cy="16.5" r="1.9" fill="#8CF0D2"/><circle cx="19.5" cy="16.5" r="1.9" fill="#8CF0D2"/></g><path d="M13 20.6c1.8 1.5 4.2 1.5 6 0" stroke="#8CF0D2" stroke-width="1.7" stroke-linecap="round"/></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><h1 style="margin: 0; font-size: 17px; font-weight: 700">Mate</h1><span style="font-size: 12px">Trợ lý chi tiêu nhóm</span></span><a href="Main.dc.html" aria-label="Đóng Mate" style="width: 44px; height: 44px; border-radius: 22px; background: rgba(9,30,66,0.30); color: #FFFFFF; display: flex; align-items: center; justify-content: center; margin-right: 8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></a></div>
+    <a href="GroupEdit.dc.html" aria-label="Cần nhóm để ghi chi tiêu Chưa có nhóm nào. Tạo nhóm" style="margin: 0 8px; min-height: 60px; box-sizing: border-box; border-radius: 16px; background: #FFFFFF; color: #111827; padding: 8px 10px 8px 12px; display: flex; align-items: center; gap: 10px; text-decoration: none"><span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 12px; background: #DDF6EC; color: #08705F; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 13.9c2.1.7 3.5 2.6 3.5 5.1"/></svg></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 12px; color: #5B6472">Cần nhóm để ghi chi tiêu</span><b style="font-size: 17px; line-height: 1.25; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Chưa có nhóm nào</b></span><span style="flex: none; height: 36px; padding: 0 12px; border-radius: 18px; border: 1.5px solid #08705F; color: #08705F; font-size: 13px; font-weight: 600; display: flex; align-items: center">Tạo nhóm</span></a>
+  </header><div style="padding: 14px 16px 0; display: flex; flex-direction: column; gap: 12px"><div style="align-self: flex-end; max-width: 270px; box-sizing: border-box; background: linear-gradient(135deg, #00836B, #3E63E6); color: #FFFFFF; border-radius: 18px 18px 4px 18px; padding: 10px 14px; font-size: 14px; line-height: 1.45; display: flex; gap: 8px; align-items: center"><span>An trả lẩu 800k</span></div>
+    <div style="display: flex; gap: 8px; align-items: flex-end"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none" style="flex: none"><defs><linearGradient id="mate" gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="28" y2="28"><stop stop-color="#00A284"/><stop offset="1" stop-color="#3E63E6"/></linearGradient></defs><rect x="14.9" y="4" width="2.2" height="5" fill="url(#mate)"/><circle cx="16" cy="3.6" r="2.6" fill="#FFC27A"/><rect x="1.5" y="14" width="4" height="8" rx="2" fill="url(#mate)"/><rect x="26.5" y="14" width="4" height="8" rx="2" fill="url(#mate)"/><rect x="4.5" y="8" width="23" height="20" rx="7" fill="url(#mate)"/><rect x="7.5" y="11.5" width="17" height="13" rx="5" fill="#10264F"/><g class="blink"><circle cx="12.5" cy="16.5" r="1.9" fill="#8CF0D2"/><circle cx="19.5" cy="16.5" r="1.9" fill="#8CF0D2"/></g><path d="M13 20.6c1.8 1.5 4.2 1.5 6 0" stroke="#8CF0D2" stroke-width="1.7" stroke-linecap="round"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px"><span style="background: #FFFFFF; border-radius: 18px 18px 18px 4px; padding: 10px 14px; font-size: 14px; line-height: 1.45">Bạn chưa có nhóm nào. Tạo nhóm trước, rồi mình ghi khoản này vào đó.</span><span style="display: flex; flex-wrap: wrap; gap: 8px"><button style="min-height: 44px; border-radius: 22px; border: 1.5px solid #08705F; background: #FFFFFF; color: #08705F; padding: 0 14px; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600">Tạo nhóm</button></span></div></div></div><div style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #E1E9F1; padding: 12px 16px 28px; display: flex; align-items: center; gap: 10px"><input aria-label="Tin nhắn" placeholder="Nhắn cho Mate…" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 1px solid #E1E9F1; border-radius: 24px; background: #F6FAFD; padding: 0 16px; font-family: Inter, sans-serif; font-size: 14px; color: #111827"><a href="ChatVoice.dc.html" aria-label="Nói với Mate" style="flex: none; width: 48px; height: 48px; border-radius: 24px; background: linear-gradient(135deg, #00836B, #3E63E6); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></a></div></section></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
