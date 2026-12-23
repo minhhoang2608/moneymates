@@ -107,4 +107,16 @@ describe("home calendar queries (#541)", () => {
     expect(await createSettlementRepository(s.d).totalReceivable()).toBe(750000);
     expect((await s.exp.getMonthSummary(2026, 12)).receivable).toBe(750000);
   });
+
+  it("getYearMonthTotals sums my share per VN month and skips deleted rows", async () => {
+    const s = await setup();
+    await s.add(200000, "2026-01-05T03:00:00Z");
+    await s.add(400000, "2026-12-31T17:30:00Z"); // 00:30 VN on 1 Jan 2027
+    await s.add(600000, "2026-12-10T03:00:00Z");
+    const gone = await s.add(800000, "2026-12-11T03:00:00Z");
+    await s.db.update(transactions).set({ deleted_at: "2026-12-12T00:00:00.000Z" }).where(eq(transactions.id, gone.id));
+    expect(await s.exp.getYearMonthTotals(2026)).toEqual({ 1: 100000, 12: 300000 });
+    expect(await s.exp.getYearMonthTotals(2027)).toEqual({ 1: 200000 });
+    expect(await s.exp.getYearMonthTotals(2025)).toEqual({});
+  });
 });

@@ -141,3 +141,21 @@ export const PencilIcon = (p: IconProps) => (
     <Path d="M13.5 6.5l4 4" />
   </Base>
 );
+
+export const ChevronLeftIcon = (p: IconProps) => (
+  <Base {...p}>
+    <Path d="M15 18l-6-6 6-6" />
+  </Base>
+);
+
+export const ChevronRightIcon = (p: IconProps) => (
+  <Base {...p}>
+    <Path d="M9 6l6 6-6 6" />
+  </Base>
+);
+
+export const ChevronDownIcon = (p: IconProps) => (
+  <Base {...p}>
+    <Path d="M6 9l6 6 6-6" />
+  </Base>
+);
