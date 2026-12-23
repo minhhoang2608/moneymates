@@ -22,6 +22,11 @@ def test_valid_bill(post_bill, fake):
         "shop": "Bánh căn Nhà Chung",
         "date": "2026-11-22",
         "category": "Ăn uống",
+        "items": [],
+        "service_fee": None,
+        "tax": None,
+        "discount": None,
+        "uncertain": [],
     }
 
 
@@ -41,6 +46,11 @@ def test_all_null(post_bill, fake):
         "shop": None,
         "date": None,
         "category": None,
+        "items": [],
+        "service_fee": None,
+        "tax": None,
+        "discount": None,
+        "uncertain": [],
     }
 
 

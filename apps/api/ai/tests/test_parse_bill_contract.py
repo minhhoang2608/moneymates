@@ -12,6 +12,8 @@ DATA = json.loads(FIXTURE.read_text(encoding="utf-8"))
 CONTRACT = DATA["contract"]
 RESPONSE = DATA["response"]
 CATEGORIES = [RESPONSE["category"], "Khác"]
+# Added in v1.1 (#575); the mobile fixture keeps the v1.0 keys.
+NEW_KEYS = ["items", "service_fee", "tax", "discount", "uncertain"]
 
 
 def _model_output():
@@ -39,14 +41,15 @@ def test_missing_device_or_secret_rejected(post_bill, which):
 def test_view_response_keys_match_fixture(post_bill, fake):
     fake.script["m1"] = reply(_model_output())
     body = post_bill(categories=json.dumps(CATEGORIES)).json()
-    assert body == RESPONSE
-    assert sorted(body) == sorted(CONTRACT["responseKeys"])
+    assert {k: body[k] for k in RESPONSE} == RESPONSE
+    assert sorted(set(body) - set(CONTRACT["responseKeys"])) == sorted(NEW_KEYS)
     assert isinstance(body["amount"], int)
 
 
 def test_all_null_matches_nullable_contract(post_bill, fake):
     fake.script["m1"] = reply({"amount": None, "shop": None, "date": None, "category": None})
     body = post_bill(categories=json.dumps(CATEGORIES)).json()
-    assert sorted(body) == sorted(CONTRACT["responseKeys"])
+    assert sorted(body) == sorted([*CONTRACT["responseKeys"], *NEW_KEYS])
     assert body["currency"] == "VND"
-    assert all(v is None for k, v in body.items() if k != "currency")
+    assert body["items"] == [] and body["uncertain"] == []
+    assert all(v is None for k, v in body.items() if k not in ("currency", "items", "uncertain"))
