@@ -1,0 +1,110 @@
+# Gửi tổng kết: account and group with An and Bình -> 900.000 expense -> Tổng kết -> Gửi tổng kết -> QR switch -> share.
+# In E2E mode the share sheet is replaced by a toast (src/e2e/shareSheet.ts).
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- tapOn:
+    id: "bottom-tab-profile"
+- tapOn:
+    id: "row-bank-accounts"
+- tapOn:
+    id: "account-add"
+- tapOn:
+    id: "account-bank"
+- tapOn:
+    id: "bank-option-TPB"
+- tapOn:
+    id: "account-no"
+- inputText: "0123456789"
+- tapOn:
+    id: "account-no-label"
+- waitForAnimationToEnd
+- tapOn:
+    id: "account-save"
+- assertVisible: "Mặc định"
+- tapOn:
+    id: "bank-accounts-back"
+- assertVisible:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "group-empty-create"
+- tapOn:
+    id: "group-name"
+- inputText: "Đà Lạt"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "member-add-input"
+- inputText: "An"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "member-add-input"
+- inputText: "Bình"
+- pressKey: Enter
+- waitForAnimationToEnd
+- assertVisible:
+    id: "screen-group-edit"
+- scrollUntilVisible:
+    element:
+      id: "member-name-2"
+- assertVisible:
+    id: "member-name-1"
+    text: "An"
+- assertVisible:
+    id: "member-name-2"
+    text: "Bình"
+- scrollUntilVisible:
+    element:
+      id: "group-save"
+- tapOn:
+    id: "group-save"
+- tapOn:
+    id: "group-card-.*"
+- tapOn:
+    id: "group-add-expense"
+- tapOn:
+    id: "amount-input"
+- inputText: "900000"
+- tapOn:
+    id: "amount-preview"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "category-row"
+- tapOn:
+    id: "category-row"
+- tapOn: "Ăn uống"
+- tapOn:
+    id: "save-button"
+- tapOn:
+    id: "group-summary"
+- assertVisible:
+    id: "screen-group-summary"
+- tapOn:
+    id: "summary-send"
+- assertVisible:
+    id: "screen-share-summary"
+- assertVisible: "3 người · mỗi người 300.000đ"
+- assertVisible: "TPBank"
+- takeScreenshot: ShareSummary
+- scrollUntilVisible:
+    element:
+      id: "share-summary-with-qr"
+- tapOn:
+    id: "share-summary-with-qr"
+- assertNotVisible:
+    id: "summary-image-qr"
+- tapOn:
+    id: "share-summary-with-qr"
+- extendedWaitUntil:
+    visible:
+      id: "summary-image-qr"
+    timeout: 10000
+- tapOn:
+    id: "share-summary-share"
+- extendedWaitUntil:
+    visible: "Đã mở bảng chia sẻ \\(E2E\\)"
+    timeout: 10000

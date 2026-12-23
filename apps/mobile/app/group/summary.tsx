@@ -2,6 +2,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { GradientButton } from "@/components/GradientButton";
+import { ShareIcon } from "@/components/icons";
 import { PressableScale } from "@/components/PressableScale";
 
 import { QrPopup, type QrMode } from "@/components/group/QrPopup";
@@ -34,6 +36,7 @@ const EMPTY_VIEW: SummaryView = { rows: [], items: [], toCollect: 0 };
 export default function GroupSummaryScreen() {
   const onFooterLayout = useMateFooter();
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -207,15 +210,24 @@ export default function GroupSummaryScreen() {
             </View>
           </ScrollView>
           <View style={styles.footer} onLayout={onFooterLayout}>
-            <PressableScale
-              testID="qr-group"
-              accessibilityRole="button"
-              style={styles.outlineBtn}
-              onPress={() => setQr({ memberId: null, mode: "group" })}
-            >
-              <Text style={styles.outlineText}>{t.qrGroup}</Text>
-            </PressableScale>
-            <Text style={styles.footerHint}>{t.qrGroupHint}</Text>
+            <View style={styles.footerButtons}>
+              <PressableScale
+                testID="qr-group"
+                accessibilityRole="button"
+                style={styles.outlineBtn}
+                onPress={() => setQr({ memberId: null, mode: "group" })}
+              >
+                <Text style={styles.outlineText}>{t.qrGroup}</Text>
+              </PressableScale>
+              <GradientButton
+                testID="summary-send"
+                label={t.sendSummary}
+                icon={<ShareIcon color={colors.onPrimary} size={18} />}
+                onPress={() => router.push({ pathname: "/group/share-summary", params: { id: groupId } })}
+                style={styles.sendBtn}
+              />
+            </View>
+            <Text style={styles.footerHint}>{t.sendHint}</Text>
           </View>
         </>
       ) : null}
@@ -311,7 +323,10 @@ const makeStyles = ({ colors }: Theme) =>
       paddingBottom: 28,
       gap: 6,
     },
+    footerButtons: { flexDirection: "row", gap: 10 },
+    sendBtn: { flex: 1.5 },
     outlineBtn: {
+      flex: 1,
       height: 52,
       borderRadius: radii.button,
       borderWidth: 1.5,
