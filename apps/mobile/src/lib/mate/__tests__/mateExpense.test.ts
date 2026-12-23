@@ -245,7 +245,7 @@ describe("AC6, AC8, AC9: the AI answer", () => {
     expect(path).toBe("/ai/mate");
     expect(Object.keys(body as object).sort()).toEqual(["categories", "members", "sentence"]);
     expect((body as MateAiRequest).sentence).toBe("ăn tối 200k 300k");
-    expect((body as MateAiRequest).members).toEqual(w.longAn.members.map((m) => m.displayName));
+    expect((body as MateAiRequest).members).toEqual(["Tôi", "An", "Bình", "Chi"]);
     expect(JSON.stringify(body)).not.toMatch(/Long An|Đà Lạt|Nhà trọ|Khoa/);
   });
 

@@ -1,0 +1,14 @@
+{
+  "path": "/ai/mate",
+  "headers": ["X-Device-Id", "X-App-Secret", "Content-Type"],
+  "requestKeys": ["sentence", "categories", "members"],
+  "limits": {
+    "sentence": 300,
+    "categories": 50,
+    "members": 20,
+    "name": 100
+  },
+  "intents": ["add_expense", "query", "refuse"],
+  "queryTypes": ["owed_to_me", "i_owe", "group_total", "by_category", "by_person", "by_day", "recent"],
+  "expenseKeys": ["amount", "name", "payer", "category", "split", "date"]
+}

@@ -1,4 +1,5 @@
 import { isLocalDate } from "@/lib/stats/dayPopup";
+import { normalizeToken } from "@/lib/voice/numberWords";
 
 import { apiPost } from "./client";
 
@@ -30,7 +31,22 @@ export type MateQueryType = (typeof MATE_QUERY_TYPES)[number];
 export type MateAiAnswer =
   { intent: "add_expense"; expense: MateAiExpense } | { intent: "query"; type: MateQueryType } | { intent: "refuse" };
 
-export const MATE_SENTENCE_MAX = 300;
+/** What the server accepts (`MateRequestSerializer`); a longer list or text is a 400 for the whole sentence. */
+export const MATE_LIMITS = { sentence: 300, categories: 50, members: 20, name: 100 } as const;
+
+/** The server tries several models for up to 20 s before it gives up, so the default 5 s would cut it off. */
+export const MATE_TIMEOUT_MS = 22_000;
+
+const usable = (names: string[]) => names.filter((n) => n.trim() && n.length <= MATE_LIMITS.name);
+
+/** Members named in the sentence come first, so a large group still sends the ones that matter. */
+function pickMembers(members: string[], sentence: string): string[] {
+  const all = usable(members);
+  if (all.length <= MATE_LIMITS.members) return all;
+  const words = new Set(sentence.split(/\s+/).map(normalizeToken).filter(Boolean));
+  const named = all.filter((m) => m.split(/\s+/).some((part) => words.has(normalizeToken(part))));
+  return [...new Set([...named, ...all])].slice(0, MATE_LIMITS.members);
+}
 
 const REFUSE: MateAiAnswer = { intent: "refuse" };
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -54,6 +70,10 @@ export function readMateAnswer(raw: unknown): MateAiAnswer {
 
 /** Throws an ApiError when the server can't answer; the caller then offers "Thử lại" / "Nhập tay". */
 export async function askMate({ sentence, categories, members }: MateAiRequest): Promise<MateAiAnswer> {
-  const body: MateAiRequest = { sentence: sentence.slice(0, MATE_SENTENCE_MAX), categories, members };
-  return readMateAnswer(await apiPost<unknown>("/ai/mate", body));
+  const body: MateAiRequest = {
+    sentence: sentence.slice(0, MATE_LIMITS.sentence),
+    categories: usable(categories).slice(0, MATE_LIMITS.categories),
+    members: pickMembers(members, sentence),
+  };
+  return readMateAnswer(await apiPost<unknown>("/ai/mate", body, { timeoutMs: MATE_TIMEOUT_MS }));
 }
