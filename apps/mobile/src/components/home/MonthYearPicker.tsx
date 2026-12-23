@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { AnimatedSheet } from "@/components/AnimatedSheet";
@@ -32,13 +32,21 @@ export function MonthYearPicker({
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const [shownYear, setShownYear] = useState(year);
-  useEffect(() => {
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) setShownYear(year);
-  }, [visible, year]);
+  }
   const totals = useHomeYearTotals(shownYear, visible).data ?? {};
 
   return (
-    <AnimatedSheet visible={visible} onClose={onClose} variant="sheet" testID="month-picker">
+    <AnimatedSheet
+      visible={visible}
+      onClose={onClose}
+      variant="sheet"
+      testID="month-picker"
+      backdropLabel={vi.home.picker.close}
+    >
       <View style={styles.sheet}>
         <View style={styles.head}>
           <Text style={styles.title} accessibilityRole="header">

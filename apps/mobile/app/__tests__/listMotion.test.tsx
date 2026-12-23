@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 
@@ -107,6 +108,12 @@ describe("overview", () => {
     hasAny: true,
   };
 
+  let queryClient: QueryClient;
+  beforeEach(() => {
+    queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: 0, retry: false } } });
+  });
+  afterEach(() => queryClient.clear());
+
   const setup = () => {
     const d = deferred<unknown>();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -114,27 +121,41 @@ describe("overview", () => {
     mockRepos.current = {
       profile: { getProfile: async () => ({ display_name: "Hoàng" }) },
       preferences: { getAlertOverLastMonth: async () => true },
-      groupExpenses: { mySharesInMonth: jest.fn() },
+      groups: { listGroups: async () => [] },
+      groupExpenses: {
+        mySharesInMonth: jest.fn(),
+        getDayTotals: async () => ({}),
+        getMonthSummary: async () => ({ total: 0, previousTotal: 0, receivable: 0, changeBp: null, alert: "none" }),
+        getYearMonthTotals: async () => ({}),
+      },
     };
     return d;
   };
 
   it("AC2: shows a skeleton, then the data", async () => {
     const d = setup();
-    await render(<OverviewScreen />);
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <OverviewScreen />
+      </QueryClientProvider>,
+    );
     expect(screen.getByTestId("overview-skeleton")).toBeTruthy();
-    expect(screen.queryByTestId("overview-expense")).toBeNull();
+    expect(screen.queryByTestId("overview-top")).toBeNull();
     d.resolve(data);
-    await screen.findByTestId("overview-expense");
+    await screen.findByTestId("overview-top");
     expect(screen.queryByTestId("overview-skeleton")).toBeNull();
   });
 
   it("AC3: cards and the banner fade in", async () => {
     const d = setup();
-    await render(<OverviewScreen />);
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <OverviewScreen />
+      </QueryClientProvider>,
+    );
     d.resolve(data);
-    await screen.findByTestId("overview-expense");
-    for (const id of ["overview-hero", "overview-banner", "overview-top", "overview-recent"]) {
+    await screen.findByTestId("overview-top");
+    for (const id of ["overview-banner", "overview-top", "overview-recent"]) {
       expect(screen.getByTestId(id).props.entering).toBeDefined();
     }
   });
@@ -142,10 +163,14 @@ describe("overview", () => {
   it("AC4: no fade with reduce motion", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
     const d = setup();
-    await render(<OverviewScreen />);
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <OverviewScreen />
+      </QueryClientProvider>,
+    );
     d.resolve(data);
-    await screen.findByTestId("overview-expense");
-    await waitFor(() => expect(screen.getByTestId("overview-hero").props.entering).toBeUndefined());
+    await screen.findByTestId("overview-top");
+    await waitFor(() => expect(screen.getByTestId("overview-top").props.entering).toBeUndefined());
     expect(screen.getByTestId("overview-banner").props.entering).toBeUndefined();
   });
 });

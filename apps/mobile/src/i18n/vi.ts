@@ -422,14 +422,9 @@ export const vi = {
   },
   overview: {
     add: "Thêm giao dịch",
-    changeMonth: "Đổi tháng",
     recent: "Giao dịch gần đây",
     empty: "Chưa có giao dịch nào",
     greeting: (name: string) => (name ? `Xin chào, ${name}` : "Xin chào"),
-    monthTitle: (month: string) => `Tháng ${month.slice(5)}/${month.slice(0, 4)}`,
-    spentThisMonth: "Đã chi tháng này",
-    groupShareNote: (amount: string) => `Gồm ${amount} phần của bạn trong nhóm`,
-    lastMonthSpent: "Tháng trước đã chi",
     bannerUpParts: (percent: number) => ({
       before: "Chi tiêu tháng này đang cao hơn tháng trước ",
       percent: `${percent}%`,

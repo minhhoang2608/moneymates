@@ -75,7 +75,6 @@ export const CalendarGrid = memo(function CalendarGrid(props: Props) {
     swipeRef.current = props.onSwipe;
   });
 
-  // eslint-disable-next-line react-hooks/refs -- handlers only read the ref inside gesture callbacks
   const [pan] = useState(() =>
     PanResponder.create({
       onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
