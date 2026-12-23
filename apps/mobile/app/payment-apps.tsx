@@ -1,4 +1,3 @@
-import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { usePayApps } from "@/api/bankApps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -50,7 +49,7 @@ export default function PaymentAppsScreen() {
   const onToggle = (id: string, on: boolean) => void toggle(id, on);
 
   return (
-    <KeyboardInsetView style={styles.root} testID="screen-payment-apps">
+    <View style={styles.root} testID="screen-payment-apps">
       <View testID="payment-apps-header" style={[styles.header, { paddingTop: insets.top, height: 64 + insets.top }]}>
         <PressableScale
           testID="payment-apps-back"
@@ -63,7 +62,7 @@ export default function PaymentAppsScreen() {
         </PressableScale>
         <Text style={styles.title}>{vi.paymentApps.title}</Text>
       </View>
-      <KeyboardScrollView contentContainerStyle={styles.body}>
+      <KeyboardScrollView page contentContainerStyle={styles.body}>
         <Text style={styles.intro}>{vi.paymentApps.intro}</Text>
         <View style={styles.search}>
           <TextInput
@@ -108,7 +107,7 @@ export default function PaymentAppsScreen() {
           </>
         )}
       </KeyboardScrollView>
-    </KeyboardInsetView>
+    </View>
   );
 }
 

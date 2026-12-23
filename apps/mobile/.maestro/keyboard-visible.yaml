@@ -37,6 +37,12 @@ appId: com.moneymates.app
 - inputText: "Đà Lạt"
 - pressKey: Enter
 - waitForAnimationToEnd
+# The save button is hidden while the keyboard is open, so this fails when the page still counts it as open.
+- extendedWaitUntil:
+    visible:
+      id: "group-save"
+    timeout: 10000
+- takeScreenshot: KeyboardGroupClosed
 - tapOn:
     id: "member-add-input"
 - inputText: "An"

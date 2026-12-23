@@ -11,11 +11,11 @@ const SCROLL_HEIGHT = 200;
 type Measure = (cb: (x: number, y: number, w: number, h: number) => void) => void;
 
 /** The scroll view shows y 100 to 300; the focused input is 40 high and starts at `inputTop`. */
-function layOut(inputTop: number) {
+function layOut(inputTop: number, height = SCROLL_HEIGHT) {
   const scrollTo = jest.fn();
   const methods = ScrollView.prototype as unknown as Record<string, () => unknown>;
   const scrollNode: { measureInWindow: Measure } = {
-    measureInWindow: (cb) => cb(0, SCROLL_TOP, 320, SCROLL_HEIGHT),
+    measureInWindow: (cb) => cb(0, SCROLL_TOP, 320, height),
   };
   jest.spyOn(methods, "getNativeScrollRef").mockReturnValue(scrollNode);
   jest.spyOn(methods, "scrollTo").mockImplementation(scrollTo);
@@ -23,7 +23,7 @@ function layOut(inputTop: number) {
   jest.spyOn(TextInput.State, "currentlyFocusedInput").mockReturnValue(input as never);
   return scrollTo;
 }
-const nextFrame = () => act(async () => new Promise((r) => setTimeout(r, 40)));
+const nextFrame = (ms = 40) => act(async () => new Promise((r) => setTimeout(r, ms)));
 const form = (
   <KeyboardInsetView testID="page">
     <KeyboardScrollView testID="scroll">
@@ -88,5 +88,36 @@ describe("KeyboardScrollView", () => {
     await keyboard.show(300);
     await nextFrame();
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  describe.each(["android", "ios"] as const)("page on %s", (os) => {
+    // The jest window is 1334 high; a page this tall reaches its bottom.
+    const page = (
+      <KeyboardScrollView page testID="scroll">
+        <TextInput testID="field" />
+      </KeyboardScrollView>
+    );
+    async function openWith(inputTop: number) {
+      const keyboard = mockKeyboard(os);
+      const scrollTo = layOut(inputTop, 1234);
+      await render(page);
+      await keyboard.show(300);
+      await nextFrame(160);
+      return { keyboard, scrollTo };
+    }
+
+    it("scrolls a field behind the keyboard to just above it", async () => {
+      const { scrollTo } = await openWith(1100);
+      // The keyboard starts at 1034; the field ends at 1140 and needs 12 of room.
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 118, animated: true });
+    });
+
+    it("leaves a visible field where it is, and has no space left after the keyboard closes", async () => {
+      const { keyboard, scrollTo } = await openWith(900);
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(screen.getByTestId("keyboard-space").props.style).toEqual({ height: 300 });
+      await keyboard.hide();
+      expect(screen.queryByTestId("keyboard-space")).toBeNull();
+    });
   });
 });
