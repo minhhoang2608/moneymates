@@ -3,6 +3,7 @@ import { haptics } from "@/lib/haptics";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { PressableScale } from "@/components/PressableScale";
 
 import { AccountQrPreview } from "@/components/bankAccounts/AccountQrPreview";
@@ -94,7 +95,10 @@ export default function BankAccountsScreen() {
     await reload();
   }
 
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
   async function remove() {
+    setConfirmingDelete(false);
     if (!mode || mode === "new") return;
     await bankAccounts.deleteAccount(mode);
     setMode(null);
@@ -240,7 +244,7 @@ export default function BankAccountsScreen() {
         {qrPayload && <AccountQrPreview payload={qrPayload} />}
 
         {editingRow && (
-          <PressableScale testID="account-delete" style={styles.outlineBtn} onPress={remove}>
+          <PressableScale testID="account-delete" style={styles.outlineBtn} onPress={() => setConfirmingDelete(true)}>
             <Text style={styles.deleteText}>{t.delete}</Text>
           </PressableScale>
         )}
@@ -262,6 +266,22 @@ export default function BankAccountsScreen() {
           setPicking(false);
           setErrors((e) => ({ ...e, bank_required: undefined }));
         }}
+      />
+      <ConfirmPopup
+        visible={confirmingDelete}
+        testID="account-delete-popup"
+        title={t.deleteTitle}
+        itemName={
+          editingRow
+            ? `${findBankByBin(editingRow.bank_bin)?.shortName ?? ""} ${formatAccountNo(editingRow.account_no)}`.trim()
+            : ""
+        }
+        itemCaption={editingRow?.account_name}
+        message={t.deleteMessage}
+        confirmLabel={t.confirmDelete}
+        cancelLabel={t.cancel}
+        onConfirm={remove}
+        onCancel={() => setConfirmingDelete(false)}
       />
     </View>
   );

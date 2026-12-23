@@ -283,9 +283,22 @@ describe("Tạo/sửa nhóm", () => {
     const g = await groupsRepo().createGroup({ name: "Đà Lạt", members: ["An", "Bình"] });
     await renderEdit(g.id);
     await fireEvent.press(await screen.findByTestId("member-remove-1"));
+    expect(await screen.findByText(vi.groups.removeMemberTitle)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("member-remove-popup-confirm"));
     await fireEvent.press(screen.getByTestId("group-save"));
     await waitFor(async () => expect((await groupsRepo().getGroup(g.id)).members).toHaveLength(2));
     expect((await groupsRepo().getGroup(g.id)).members.map((m) => m.displayName)).toEqual(["", "Bình"]);
+  });
+
+  it("AC2: cancelling the remove popup keeps the member", async () => {
+    freshFile();
+    const g = await groupsRepo().createGroup({ name: "Đà Lạt", members: ["An", "Bình"] });
+    await renderEdit(g.id);
+    await fireEvent.press(await screen.findByTestId("member-remove-1"));
+    await fireEvent.press(await screen.findByTestId("member-remove-popup-cancel"));
+    expect(screen.getByTestId("member-remove-1")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("group-save"));
+    await waitFor(async () => expect((await groupsRepo().getGroup(g.id)).members).toHaveLength(3));
   });
 
   it("AC4: member with a transaction has no remove action but can be renamed", async () => {

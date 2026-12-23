@@ -46,5 +46,7 @@ appId: com.moneymates.app
     text: "0đ"
 - tapOn:
     id: "group-delete"
-- tapOn: "Xoá"
+- assertVisible: "Xoá nhóm?"
+- tapOn:
+    id: "group-delete-popup-confirm"
 - assertVisible: "Chưa có nhóm nào"

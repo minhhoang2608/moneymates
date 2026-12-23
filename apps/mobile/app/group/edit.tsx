@@ -4,6 +4,7 @@ import { haptics } from "@/lib/haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { PressableScale } from "@/components/PressableScale";
 
 import { Avatar } from "@/components/group/Avatar";
@@ -57,6 +58,7 @@ export default function GroupEditScreen() {
   const [accountId, setAccountId] = useState<string | null>(null);
   const [accountSheet, setAccountSheet] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
+  const [confirmItem, setConfirmItem] = useState<Item | null>(null);
   const [removed, setRemoved] = useState<string[]>([]);
   const [newName, setNewName] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -125,6 +127,7 @@ export default function GroupEditScreen() {
   }
 
   function removeMember(item: Item) {
+    setConfirmItem(null);
     setItems((cur) => cur.filter((m) => m.key !== item.key));
     if (item.id) setRemoved((cur) => [...cur, item.id as string]);
   }
@@ -331,7 +334,7 @@ export default function GroupEditScreen() {
                     <PressableScale
                       testID={`member-remove-${i}`}
                       style={styles.smallBtn}
-                      onPress={() => removeMember(m)}
+                      onPress={() => setConfirmItem(m)}
                     >
                       <Text style={styles.smallBtnText}>{t.remove}</Text>
                     </PressableScale>
@@ -396,6 +399,17 @@ export default function GroupEditScreen() {
           setAccountSheet(false);
         }}
         onClose={() => setAccountSheet(false)}
+      />
+      <ConfirmPopup
+        visible={confirmItem !== null}
+        testID="member-remove-popup"
+        title={t.removeMemberTitle}
+        itemName={confirmItem?.name ?? ""}
+        message={t.removeMemberMessage}
+        onConfirm={() => {
+          if (confirmItem) removeMember(confirmItem);
+        }}
+        onCancel={() => setConfirmItem(null)}
       />
     </View>
   );
