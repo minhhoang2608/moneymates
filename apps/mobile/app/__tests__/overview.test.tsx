@@ -57,14 +57,34 @@ afterEach(() => jest.useRealTimers());
 
 const repo = () => createTransactionRepository(global.__OVERVIEW_TEST_DB__ as unknown as AnyDb);
 
-const add = (amount: number, occurred_at: string, type: "expense" | "income" = "expense", cat?: string) =>
-  repo().create({
-    type,
-    amount,
-    occurred_at,
-    note: "",
-    category_id: catId(cat ?? (type === "expense" ? "Ăn uống" : "Lương"), type),
+let groupMemo: { id: string; ids: string[] } | null = null;
+beforeEach(() => {
+  groupMemo = null;
+});
+async function theGroup() {
+  if (!groupMemo) {
+    const g = await createGroupRepository(global.__OVERVIEW_TEST_DB__ as unknown as AnyDb).createGroup({
+      name: "Đà Lạt",
+      members: ["An", "Bình", "Chi"],
+    });
+    groupMemo = { id: g.id, ids: g.members.map((m) => m.id) };
+  }
+  return groupMemo;
+}
+
+/** Group expense of 4 × `share` split equally between me and 3 others, so MY share is `share`. */
+const add = async (share: number, occurredAt: string, cat = "Ăn uống") => {
+  const g = await theGroup();
+  return createGroupExpenseRepository(global.__OVERVIEW_TEST_DB__ as unknown as AnyDb).createGroupExpense({
+    groupId: g.id,
+    amount: share * 4,
+    payerMemberId: g.ids[1],
+    splitMode: "equal",
+    shares: g.ids.map((memberId) => ({ memberId })),
+    occurredAt,
+    categoryId: catId(cat, "expense"),
   });
+};
 
 const text = (id: string) => screen.getByTestId(id).props.children;
 
@@ -88,10 +108,17 @@ describe("Tổng quan screen", () => {
   it("AC1: shows monthly expense and income", async () => {
     await add(50_000, "2026-11-05T03:00:00Z");
     await add(150_000, "2026-11-06T03:00:00Z");
-    await add(25_000_000, "2026-11-01T03:00:00Z", "income");
+    await repo().create({
+      type: "income",
+      amount: 25_000_000,
+      occurred_at: "2026-11-01T03:00:00Z",
+      note: "",
+      category_id: catId("Lương", "income"),
+    });
     await renderOverview();
     await waitFor(() => expect(text("overview-expense")).toBe("200.000đ"));
-    expect(text("overview-income")).toBe("25.000.000đ");
+    // Personal income is hidden in v1.1 and never counted.
+    expect(text("overview-income")).toBe("0đ");
     expect(screen.getByText("Tháng 11/2026")).toBeTruthy();
   });
 
@@ -142,9 +169,9 @@ describe("Tổng quan screen", () => {
   });
 
   it("AC4: legend ordered by amount", async () => {
-    await add(300_000, "2026-11-02T03:00:00Z", "expense", "Mua sắm");
-    await add(500_000, "2026-11-03T03:00:00Z", "expense", "Ăn uống");
-    await add(400_000, "2026-11-04T03:00:00Z", "expense", "Di chuyển");
+    await add(300_000, "2026-11-02T03:00:00Z", "Mua sắm");
+    await add(500_000, "2026-11-03T03:00:00Z", "Ăn uống");
+    await add(400_000, "2026-11-04T03:00:00Z", "Di chuyển");
     await renderOverview();
     await screen.findByTestId("overview-top-0");
     const legend = screen.getAllByTestId(/^overview-top-\d/);
@@ -177,7 +204,13 @@ describe("Tổng quan screen", () => {
   });
 
   it("a month with only income still shows the Thống kê link", async () => {
-    await add(25_000_000, "2026-11-01T03:00:00Z", "income");
+    await repo().create({
+      type: "income",
+      amount: 25_000_000,
+      occurred_at: "2026-11-01T03:00:00Z",
+      note: "",
+      category_id: catId("Lương", "income"),
+    });
     await renderOverview();
     await screen.findByTestId("overview-top-empty");
     expect(screen.getByTestId("overview-stats-link")).toBeTruthy();
@@ -345,10 +378,10 @@ describe("Tổng quan screen", () => {
   });
 
   it("design: card titles 15px, legend 2-column grid with compact amounts, recent rows with top dividers", async () => {
-    await add(3_200_000, "2026-11-02T03:00:00Z", "expense", "Ăn uống");
-    await add(1_800_000, "2026-11-03T03:00:00Z", "expense", "Mua sắm");
-    await add(1_450_000, "2026-11-04T03:00:00Z", "expense", "Di chuyển");
-    await add(950_000, "2026-11-05T03:00:00Z", "expense", "Lưu trú");
+    await add(3_200_000, "2026-11-02T03:00:00Z", "Ăn uống");
+    await add(1_800_000, "2026-11-03T03:00:00Z", "Mua sắm");
+    await add(1_450_000, "2026-11-04T03:00:00Z", "Di chuyển");
+    await add(950_000, "2026-11-05T03:00:00Z", "Lưu trú");
     await renderOverview();
     await screen.findByTestId("overview-top-0");
     const flat = (el: { props: { style?: unknown } }) =>

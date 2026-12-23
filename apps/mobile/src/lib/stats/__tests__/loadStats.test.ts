@@ -49,47 +49,45 @@ async function setup() {
 }
 
 describe("loadStats", () => {
-  it("AC1/AC2: breakdown includes my equal share of a group expense", async () => {
+  it("breakdown holds only my equal share of group expenses; personal rows are ignored", async () => {
     const s = await setup();
     await s.add(300_000, "2026-11-05T03:00:00Z");
     await s.group(1_000_000, "2026-11-20T08:00:00Z");
     const r = await loadCategoryBreakdown(s.repos, "2026-11", "expense");
-    expect(r.total).toBe(550_000);
+    expect(r.total).toBe(250_000);
     expect(r.groupShareTotal).toBe(250_000);
-    expect(r.items).toEqual([{ categoryId: food, category: "Ăn uống", amount: 550_000 }]);
+    expect(r.items).toEqual([{ categoryId: food, category: "Ăn uống", amount: 250_000 }]);
   });
 
-  it("AC5: soft-deleted rows excluded, other months excluded", async () => {
+  it("soft-deleted rows and other months are excluded", async () => {
     const s = await setup();
-    const a = await s.add(100_000, "2026-11-05T03:00:00Z");
-    await s.transactions.softDelete(a.id);
     const ge = await s.group(1_000_000, "2026-11-20T08:00:00Z");
     await s.transactions.softDelete(ge.id);
-    await s.add(70_000, "2026-10-05T03:00:00Z");
+    await s.group(280_000, "2026-10-05T03:00:00Z");
     expect((await loadCategoryBreakdown(s.repos, "2026-11", "expense")).total).toBe(0);
     expect((await loadCategoryBreakdown(s.repos, "2026-10", "expense")).total).toBe(70_000);
   });
 
-  it("income breakdown ignores group shares", async () => {
+  it("income breakdown is empty", async () => {
     const s = await setup();
     await s.add(25_000_000, "2026-11-01T03:00:00Z", "income");
     await s.group(1_000_000, "2026-11-20T08:00:00Z");
     const r = await loadCategoryBreakdown(s.repos, "2026-11", "income");
-    expect(r.total).toBe(25_000_000);
-    expect(r.items.map((i) => i.category)).toEqual(["Lương"]);
+    expect(r.total).toBe(0);
+    expect(r.items).toEqual([]);
   });
 
-  it("AC4: trend over the DB with group share in its month", async () => {
+  it("trend uses my group share per month and ignores personal rows", async () => {
     const s = await setup();
     await s.add(100_000, "2026-06-05T03:00:00Z");
     await s.group(1_000_000, "2026-10-20T08:00:00Z");
-    await s.add(40_000, "2026-11-05T03:00:00Z");
-    await s.add(999, "2026-05-31T03:00:00Z"); // out of window
+    await s.group(160_000, "2026-11-05T03:00:00Z");
+    await s.group(999_000, "2026-05-31T03:00:00Z"); // out of window
     const r = await loadMonthlyTrend(s.repos, "2026-11");
-    expect(r.map((p) => p.total)).toEqual([100_000, 0, 0, 0, 250_000, 40_000]);
+    expect(r.map((p) => p.total)).toEqual([0, 0, 0, 0, 250_000, 40_000]);
   });
 
-  it("AC6: empty DB", async () => {
+  it("empty DB", async () => {
     const s = await setup();
     expect(await loadCategoryBreakdown(s.repos, "2026-11", "expense")).toEqual({
       total: 0,

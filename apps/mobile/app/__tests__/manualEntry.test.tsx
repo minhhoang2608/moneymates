@@ -1,5 +1,8 @@
 import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 
+import { db } from "@/db/client";
+import { createTransactionRepository } from "@/db/repositories";
+import type { AnyDb } from "@/db/seed";
 import { catId } from "@/testing/repoTestUtils";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
@@ -7,8 +10,15 @@ jest.mock("@/db/DatabaseProvider", () => ({
   DatabaseProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+/** v1.1: personal rows are saved but hidden, so Home shows no row for them. */
+async function expectSavedButHidden() {
+  const rows = await createTransactionRepository(db as unknown as AnyDb).list();
+  expect(rows.map((r) => r.amount)).toContain(50_000);
+  expect(screen.queryByText("−50.000đ")).toBeNull();
+}
+
 describe("manual entry flow (mirrors .maestro/manual-entry.yaml)", () => {
-  it("AC1/AC6: + → Nhập tay → 50k Ăn uống → saved row on Tổng quan", async () => {
+  it("AC1/AC6: + → Nhập tay → 50k Ăn uống → saved (hidden from Tổng quan)", async () => {
     await renderRouter("./app", { initialUrl: "/" });
     await fireEvent.press(screen.getByTestId("overview-add-button"));
     await fireEvent.press(await screen.findByTestId("entry-menu-manual"));
@@ -18,8 +28,7 @@ describe("manual entry flow (mirrors .maestro/manual-entry.yaml)", () => {
     await fireEvent.press(await screen.findByTestId(`category-item-${catId("Ăn uống")}`));
     await fireEvent.press(screen.getByTestId("save-button"));
     await waitFor(() => expect(screen.getByTestId("screen-overview")).toBeTruthy());
-    expect(await screen.findByText("−50.000đ")).toBeTruthy();
-    expect(screen.getByTestId("overview-recent-list")).toBeTruthy();
+    await expectSavedButHidden();
   });
 
   it("AC5: manual entry works with AI unavailable (offline)", async () => {
@@ -36,7 +45,7 @@ describe("manual entry flow (mirrors .maestro/manual-entry.yaml)", () => {
       await fireEvent.press(await screen.findByTestId(`category-item-${catId("Ăn uống")}`));
       await fireEvent.press(screen.getByTestId("save-button"));
       await waitFor(() => expect(screen.getByTestId("screen-overview")).toBeTruthy());
-      expect((await screen.findAllByText("−50.000đ")).length).toBeGreaterThan(0);
+      await expectSavedButHidden();
     } finally {
       global.fetch = original;
     }
@@ -57,7 +66,7 @@ describe("manual entry flow (mirrors .maestro/manual-entry.yaml)", () => {
       await fireEvent.press(await screen.findByTestId(`category-item-${catId("Ăn uống")}`));
       await fireEvent.press(screen.getByTestId("save-button"));
       await waitFor(() => expect(screen.getByTestId("screen-overview")).toBeTruthy());
-      expect((await screen.findAllByText("−50.000đ")).length).toBeGreaterThan(0);
+      await expectSavedButHidden();
     } finally {
       global.fetch = original;
     }

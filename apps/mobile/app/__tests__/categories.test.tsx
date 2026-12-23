@@ -3,7 +3,12 @@ import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testi
 import { router } from "expo-router";
 import * as safeArea from "react-native-safe-area-context";
 
-import { createCategoryRepository, createTransactionRepository } from "@/db/repositories";
+import {
+  createCategoryRepository,
+  createGroupExpenseRepository,
+  createGroupRepository,
+  createTransactionRepository,
+} from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { catId } from "@/testing/repoTestUtils";
@@ -23,6 +28,20 @@ declare global {
 
 let db: AnyDb;
 const repo = () => createCategoryRepository(db);
+/** Totals and Home rows now come from group expenses only. */
+async function addGroupExpense(categoryId: string) {
+  const g = await createGroupRepository(db).createGroup({ name: "Nhóm", members: ["An"] });
+  const ids = g.members.map((m) => m.id);
+  return createGroupExpenseRepository(db).createGroupExpense({
+    groupId: g.id,
+    amount: 30000,
+    payerMemberId: ids[0],
+    splitMode: "equal",
+    shares: ids.map((memberId) => ({ memberId })),
+    occurredAt: new Date().toISOString(),
+    categoryId,
+  });
+}
 
 beforeEach(() => {
   db = openTestDb().db as unknown as AnyDb;
@@ -105,12 +124,7 @@ describe("Danh mục screen", () => {
   it("AC4: deleting moves transactions to Khác and removes the category", async () => {
     const cf = await repo().create({ name: "Cà phê", kind: "expense", icon: "CF", color: "#6B4423" });
     const txns = createTransactionRepository(db);
-    const t = await txns.create({
-      type: "expense",
-      amount: 30000,
-      category_id: cf.id,
-      occurred_at: new Date().toISOString(),
-    } as never);
+    const t = await addGroupExpense(cf.id);
     await open();
     const alert = jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => {
       buttons?.find((b) => b.style === "destructive")?.onPress?.();
@@ -127,12 +141,7 @@ describe("Danh mục screen", () => {
 
   it("AC5: renaming shows the new name where categories are resolved by id", async () => {
     const cf = await repo().create({ name: "Cà phê", kind: "expense", icon: "CF", color: "#6B4423" });
-    await createTransactionRepository(db).create({
-      type: "expense",
-      amount: 30000,
-      category_id: cf.id,
-      occurred_at: new Date().toISOString(),
-    } as never);
+    await addGroupExpense(cf.id);
     await open();
     await fireEvent.press(await screen.findByTestId(`category-edit-${cf.id}`));
     await fireEvent.changeText(await screen.findByTestId("category-name-input"), "Cafe");

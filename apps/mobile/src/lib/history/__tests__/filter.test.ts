@@ -7,10 +7,11 @@ describe("history filters", () => {
   });
 
   it("maps filters to a repository filter and skips empty ones", () => {
-    expect(toTransactionFilter(emptyFilters)).toEqual({});
+    expect(toTransactionFilter(emptyFilters)).toEqual({ groupOnly: true });
     expect(
       toTransactionFilter({ month: "2026-11", categoryId: "c", moneySource: "Thẻ", type: "expense", search: "phở" }),
     ).toEqual({
+      groupOnly: true,
       from: "2026-10-31T17:00:00.000Z",
       to: "2026-11-30T17:00:00.000Z",
       categoryId: "c",

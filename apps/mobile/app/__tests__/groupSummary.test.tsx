@@ -92,7 +92,11 @@ const rowTexts = (testID: string) =>
     .getAllByText(/.*/)
     .map((n) => String(([] as unknown[]).concat(n.props.children).join("")));
 const overviewTotals = async () => {
-  const repos = { transactions: createTransactionRepository(d()), categories: createCategoryRepository(d()) };
+  const repos = {
+    transactions: createTransactionRepository(d()),
+    categories: createCategoryRepository(d()),
+    groupExpenses: createGroupExpenseRepository(d()),
+  };
   const o = (await loadOverview(repos as never, { now: new Date("2026-11-22T05:00:00Z") })).overview;
   return { expense: o.expenseTotal, income: o.incomeTotal };
 };

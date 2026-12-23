@@ -36,7 +36,7 @@ export function monthBounds(month: string): { from: string; to: string } {
 }
 
 export function toTransactionFilter(f: HistoryFilters): TransactionFilter {
-  const out: TransactionFilter = {};
+  const out: TransactionFilter = { groupOnly: true };
   if (f.month) Object.assign(out, monthBounds(f.month));
   if (f.categoryId) out.categoryId = f.categoryId;
   if (f.moneySource) out.moneySource = f.moneySource;

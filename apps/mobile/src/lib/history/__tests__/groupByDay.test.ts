@@ -35,4 +35,17 @@ describe("groupByDay", () => {
   it("returns [] for no rows", () => {
     expect(groupByDay([], today)).toEqual([]);
   });
+
+  it("day expense total uses my_share when present and the amount as fallback", () => {
+    const [day] = groupByDay(
+      [
+        { ...row("2026-11-22T03:00:00Z", "expense", 1_000_000), my_share: 250_000 },
+        row("2026-11-22T02:00:00Z", "expense", 45_000),
+        { ...row("2026-11-22T01:00:00Z", "expense", 90_000), my_share: 0 },
+      ],
+      today,
+    );
+    expect(day.expenseTotal).toBe(295_000);
+    expect(day.incomeTotal).toBe(0);
+  });
 });

@@ -41,6 +41,10 @@ export type TransactionFilter = {
   search?: string;
   /** Only personal rows (`group_id IS NULL`), e.g. for the Tổng quan totals. */
   personalOnly?: boolean;
+  /** Only live group expenses (`group_id IS NOT NULL AND type = 'expense'`). */
+  groupOnly?: boolean;
+  /** Max rows returned (applied in SQL unless `search` is set). */
+  limit?: number;
 };
 
 const TYPES = ["expense", "income"];
@@ -48,7 +52,7 @@ const SOURCES: readonly string[] = TRANSACTION_SOURCES;
 
 const live = isNull(transactions.deleted_at);
 
-export type TransactionWithReceiptFlag = TransactionRow & { hasReceipt: boolean };
+export type TransactionWithReceiptFlag = TransactionRow & { hasReceipt: boolean; my_share: number };
 
 /** A transaction "has a receipt" when it has its own attachment or a live hand-off with a receipt. */
 export function hasReceipt(
@@ -66,6 +70,7 @@ function listConditions(filter: TransactionFilter) {
   if (filter.type !== undefined) conds.push(eq(transactions.type, filter.type));
   if (filter.moneySource !== undefined) conds.push(eq(transactions.money_source, filter.moneySource));
   if (filter.personalOnly) conds.push(isNull(transactions.group_id));
+  if (filter.groupOnly) conds.push(isNotNull(transactions.group_id), eq(transactions.type, "expense"));
   return conds;
 }
 
@@ -210,28 +215,35 @@ export function createTransactionRepository(db: AnyDb) {
     },
 
     async list(filter: TransactionFilter = {}): Promise<TransactionRow[]> {
-      const rows = await db
+      const q = filter.search?.trim().toLocaleLowerCase("vi");
+      const query = db
         .select()
         .from(transactions)
         .where(and(...listConditions(filter)))
         .orderBy(desc(transactions.occurred_at), desc(transactions.created_at), desc(transactions.id));
-      const q = filter.search?.trim().toLocaleLowerCase("vi");
-      // SQLite LIKE/lower() don't case-fold Vietnamese diacritics, so match in JS.
-      return rows.filter((r) => matchesSearch(r.note, q));
+      // SQLite LIKE/lower() don't case-fold Vietnamese diacritics, so match in JS (no SQL limit then).
+      const rows = filter.limit !== undefined && !q ? await query.limit(filter.limit) : await query;
+      const matched = rows.filter((r) => matchesSearch(r.note, q));
+      return filter.limit !== undefined ? matched.slice(0, filter.limit) : matched;
     },
 
     /** Same rows and order as `list`, plus `hasReceipt` (own attachment or a live hand-off receipt). */
     async listWithReceiptFlag(filter: TransactionFilter = {}): Promise<TransactionWithReceiptFlag[]> {
       const handOffReceipt = sql<number>`exists (select 1 from hand_offs h where h.transaction_id = transactions.id and h.receipt_uri is not null and h.deleted_at is null)`;
+      const myShare = sql<number>`coalesce((select sum(s.amount) from expense_shares s inner join group_members m on m.id = s.member_id where s.transaction_id = transactions.id and s.deleted_at is null and m.is_me = 1), 0)`;
       const rows = await db
-        .select({ t: transactions, handOffReceipt })
+        .select({ t: transactions, handOffReceipt, myShare })
         .from(transactions)
         .where(and(...listConditions(filter)))
         .orderBy(desc(transactions.occurred_at), desc(transactions.created_at), desc(transactions.id));
       const q = filter.search?.trim().toLocaleLowerCase("vi");
       return rows
         .filter((r) => matchesSearch(r.t.note, q))
-        .map((r) => ({ ...r.t, hasReceipt: hasReceipt(r.t, r.handOffReceipt ? "x" : null) }));
+        .map((r) => ({
+          ...r.t,
+          hasReceipt: hasReceipt(r.t, r.handOffReceipt ? "x" : null),
+          my_share: Number(r.myShare),
+        }));
     },
   };
 }

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
 
 import { DEFAULT_CATEGORIES } from "../../lib/category/defaults";
 import { GroupError } from "../../lib/group/types";
@@ -153,8 +153,7 @@ export function createGroupExpenseRepository(db: AnyDb) {
     return rows.sort((a, b) => Number(b.is_me) - Number(a.is_me)).map((r) => r.share);
   }
 
-  async function mySharesInMonth(month: string): Promise<MyShare[]> {
-    const { from, to } = monthBounds(month);
+  async function mySharesInRange(from: string, to: string): Promise<MyShare[]> {
     const rows = await db
       .select({
         amount: expenseShares.amount,
@@ -164,10 +163,12 @@ export function createGroupExpenseRepository(db: AnyDb) {
       .from(expenseShares)
       .innerJoin(transactions, eq(transactions.id, expenseShares.transaction_id))
       .innerJoin(groupMembers, eq(groupMembers.id, expenseShares.member_id))
+      .innerJoin(groups, and(eq(groups.id, transactions.group_id), isNull(groups.deleted_at)))
       .where(
         and(
           liveShare,
           liveTxn,
+          isNotNull(transactions.group_id),
           eq(groupMembers.is_me, true),
           eq(transactions.type, "expense"),
           gte(transactions.occurred_at, from),
@@ -176,6 +177,11 @@ export function createGroupExpenseRepository(db: AnyDb) {
       )
       .orderBy(asc(transactions.occurred_at));
     return rows.map((r) => ({ amount: Number(r.amount), occurredAt: r.occurredAt, categoryId: r.categoryId }));
+  }
+
+  async function mySharesInMonth(month: string): Promise<MyShare[]> {
+    const { from, to } = monthBounds(month);
+    return mySharesInRange(from, to);
   }
 
   return {
@@ -300,6 +306,7 @@ export function createGroupExpenseRepository(db: AnyDb) {
     },
 
     mySharesInMonth,
+    mySharesInRange,
   };
 }
 

@@ -57,19 +57,41 @@ afterEach(() => jest.useRealTimers());
 const repo = () => createTransactionRepository(global.__HISTORY_TEST_DB__ as unknown as AnyDb);
 const reopened = () => createTransactionRepository(openTestDb(file).db as unknown as AnyDb);
 
+let groupMemo: { id: string; ids: string[] } | null = null;
+beforeEach(() => {
+  groupMemo = null;
+});
+
+/** Expenses are group expenses (split equally with one other member); income stays a hidden personal row. */
 async function add(
   amount: number,
   occurred_at: string,
-  extra: { note?: string; type?: "expense" | "income"; cat?: string; money_source?: string } = {},
+  extra: { note?: string; type?: "expense" | "income"; cat?: string } = {},
 ) {
   const type = extra.type ?? "expense";
-  return repo().create({
-    type,
+  const db = global.__HISTORY_TEST_DB__ as unknown as AnyDb;
+  if (type === "income") {
+    return repo().create({
+      type,
+      amount,
+      occurred_at,
+      note: extra.note ?? "",
+      category_id: catId(extra.cat ?? "Lương", type),
+    });
+  }
+  if (!groupMemo) {
+    const g = await createGroupRepository(db).createGroup({ name: "Nhóm", members: ["An"] });
+    groupMemo = { id: g.id, ids: g.members.map((m) => m.id) };
+  }
+  return createGroupExpenseRepository(db).createGroupExpense({
+    groupId: groupMemo.id,
     amount,
-    occurred_at,
+    payerMemberId: groupMemo.ids[0],
+    splitMode: "equal",
+    shares: groupMemo.ids.map((memberId) => ({ memberId })),
+    occurredAt: occurred_at,
     note: extra.note ?? "",
-    money_source: extra.money_source,
-    category_id: catId(extra.cat ?? (type === "expense" ? "Ăn uống" : "Lương"), type),
+    categoryId: catId(extra.cat ?? "Ăn uống", "expense"),
   });
 }
 
@@ -85,11 +107,11 @@ describe("Lịch sử screen", () => {
     await add(30_000, "2026-11-20T03:00:00Z", { note: "xăng", cat: "Di chuyển" });
     await renderHistory();
     await screen.findByText("−55.000đ");
-    expect(screen.getByText("+25.000.000đ")).toBeTruthy();
+    // Personal income is hidden in v1.1, so its day has no header either.
+    expect(screen.queryByText("+25.000.000đ")).toBeNull();
     const headers = screen.getAllByTestId(/^history-day-/).map((n) => n.props.testID);
-    expect(headers).toEqual(["history-day-2026-11-22", "history-day-2026-11-21", "history-day-2026-11-20"]);
+    expect(headers).toEqual(["history-day-2026-11-22", "history-day-2026-11-20"]);
     expect(screen.getByText("Hôm nay, 22/11")).toBeTruthy();
-    expect(screen.getByText("Hôm qua, 21/11")).toBeTruthy();
   });
 
   it("AC2: Tháng 11 + Ăn uống + Chi shows only the match; clearing shows all", async () => {
@@ -110,7 +132,7 @@ describe("Lịch sử screen", () => {
     await fireEvent.press(screen.getByTestId("history-clear-filters"));
     await screen.findByText("october");
     expect(screen.getByText("other cat")).toBeTruthy();
-    expect(screen.getByText("income")).toBeTruthy();
+    expect(screen.queryByText("income")).toBeNull();
     expect(screen.queryByTestId("history-clear-filters")).toBeNull();
   });
 
@@ -167,7 +189,7 @@ describe("Lịch sử screen", () => {
     expect(await screen.findByText("Không có giao dịch phù hợp")).toBeTruthy();
   });
 
-  it("AC5: a group row shows the group name and the full amount; personal rows don't", async () => {
+  it("AC5: a group row shows the group name and the full amount; personal rows are hidden", async () => {
     const db = global.__HISTORY_TEST_DB__ as unknown as AnyDb;
     const g = await createGroupRepository(db).createGroup({ name: "Đà Lạt", members: ["An"] });
     const [me, an] = g.members.map((m) => m.id);
@@ -180,11 +202,18 @@ describe("Lịch sử screen", () => {
       occurredAt: "2026-11-22T03:00:00Z",
       note: "khách sạn",
     });
-    const p = await add(30_000, "2026-11-22T04:00:00Z", { note: "xăng" });
+    const p = await repo().create({
+      type: "expense",
+      amount: 30_000,
+      occurred_at: "2026-11-22T04:00:00Z",
+      note: "xăng",
+      category_id: catId("Ăn uống", "expense"),
+    });
     await renderHistory();
     expect((await screen.findByTestId(`history-group-label-${t.id}`)).props.children).toContain("Nhóm Đà Lạt");
     expect(screen.getByText("−1.000.000đ")).toBeTruthy();
-    expect(screen.queryByTestId(`history-group-label-${p.id}`)).toBeNull();
+    expect(screen.queryByText("xăng")).toBeNull();
+    expect(screen.queryByTestId(`history-delete-${p.id}`)).toBeNull();
   });
 
   it("AC1/AC3: spacing matches the design (no extra gaps)", async () => {
