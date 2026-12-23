@@ -197,11 +197,15 @@ describe("Cài đặt screen", () => {
 
   it("AC5: the alert toggle persists", async () => {
     const view = await open();
-    await waitFor(() => expect(screen.getByTestId("settings-alert-toggle").props.value).toBe(true));
-    await fireEvent(screen.getByTestId("settings-alert-toggle"), "valueChange", false);
+    await waitFor(() =>
+      expect(screen.getByTestId("settings-alert-toggle").props.accessibilityState.checked).toBe(true),
+    );
+    await fireEvent.press(screen.getByTestId("settings-alert-toggle"));
     await waitFor(async () => expect(await createPreferencesRepository(fresh()).getAlertOverLastMonth()).toBe(false));
     view.unmount();
     await open();
-    await waitFor(() => expect(screen.getByTestId("settings-alert-toggle").props.value).toBe(false));
+    await waitFor(() =>
+      expect(screen.getByTestId("settings-alert-toggle").props.accessibilityState.checked).toBe(false),
+    );
   });
 });

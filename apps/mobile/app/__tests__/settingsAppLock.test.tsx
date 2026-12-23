@@ -64,26 +64,28 @@ describe("app lock toggle", () => {
     mockAuth(true, true);
     await open();
     const sw = screen.getByTestId("settings-applock-toggle");
-    expect(sw.props.value).toBe(false);
+    expect(sw.props.accessibilityState.checked).toBe(false);
     expect(sw.props.disabled).toBeFalsy();
   });
 
   it("AC2: turns on after successful authentication", async () => {
     const authenticate = mockAuth(true, true);
     await open();
-    await fireEvent(screen.getByTestId("settings-applock-toggle"), "valueChange", true);
+    await fireEvent.press(screen.getByTestId("settings-applock-toggle"));
     await waitFor(async () => expect(await enabled()).toBe(true));
     expect(authenticate).toHaveBeenCalledTimes(1);
     expect(useAppLock.getState().enabled).toBe(true);
-    expect(screen.getByTestId("settings-applock-toggle").props.value).toBe(true);
+    expect(screen.getByTestId("settings-applock-toggle").props.accessibilityState.checked).toBe(true);
   });
 
   it.each([[false], ["throw" as const]])("AC3: reverts to off when authentication is %s", async (result) => {
     const authenticate = mockAuth(true, result);
     await open();
-    await fireEvent(screen.getByTestId("settings-applock-toggle"), "valueChange", true);
+    await fireEvent.press(screen.getByTestId("settings-applock-toggle"));
     await waitFor(() => expect(authenticate).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByTestId("settings-applock-toggle").props.value).toBe(false));
+    await waitFor(() =>
+      expect(screen.getByTestId("settings-applock-toggle").props.accessibilityState.checked).toBe(false),
+    );
     expect(await enabled()).toBe(false);
     expect(useAppLock.getState().enabled).toBe(false);
   });
@@ -93,7 +95,7 @@ describe("app lock toggle", () => {
     await open();
     await screen.findByTestId("settings-applock-unavailable");
     expect(screen.getByText("Hãy cài đặt Face ID, vân tay hoặc mật khẩu cho điện thoại trước.")).toBeTruthy();
-    expect(screen.getByTestId("settings-applock-toggle").props.disabled).toBe(true);
+    expect(screen.getByTestId("settings-applock-toggle").props.accessibilityState.disabled).toBe(true);
     expect(authenticate).not.toHaveBeenCalled();
   });
 
@@ -101,12 +103,14 @@ describe("app lock toggle", () => {
     await createPreferencesRepository(fresh()).setAppLockEnabled(true);
     const authenticate = mockAuth(true, true);
     await open();
-    await waitFor(() => expect(screen.getByTestId("settings-applock-toggle").props.value).toBe(true));
+    await waitFor(() =>
+      expect(screen.getByTestId("settings-applock-toggle").props.accessibilityState.checked).toBe(true),
+    );
     const calls = authenticate.mock.calls.length;
-    await fireEvent(screen.getByTestId("settings-applock-toggle"), "valueChange", false);
+    await fireEvent.press(screen.getByTestId("settings-applock-toggle"));
     await waitFor(async () => expect(await enabled()).toBe(false));
     expect(useAppLock.getState().enabled).toBe(false);
     expect(authenticate.mock.calls.length).toBe(calls);
-    expect(screen.getByTestId("settings-applock-toggle").props.value).toBe(false);
+    expect(screen.getByTestId("settings-applock-toggle").props.accessibilityState.checked).toBe(false);
   });
 });

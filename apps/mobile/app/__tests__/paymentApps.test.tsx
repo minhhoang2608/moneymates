@@ -82,7 +82,7 @@ describe("App thanh toán page", () => {
 
   it("AC3: toggling an app off moves it back under its group", async () => {
     await open();
-    await fireEvent(screen.getByTestId("payment-app-switch-momo"), "valueChange", false);
+    await fireEvent.press(screen.getByTestId("payment-app-switch-momo"));
     await waitFor(() => expect(screen.getByText("Đang bật · 3 · kéo để sắp xếp")).toBeTruthy());
     expect(enabledIds()).not.toContain("momo");
     expect(await repo().getEnabledApps()).not.toContain("momo");
@@ -162,7 +162,7 @@ describe("App thanh toán page", () => {
 
   it("AC3: enabling an app adds it to Đang bật and persists", async () => {
     await open();
-    await fireEvent(screen.getByTestId("payment-app-switch-vcb"), "valueChange", true);
+    await fireEvent.press(screen.getByTestId("payment-app-switch-vcb"));
     await waitFor(() => expect(screen.getByText("Đang bật · 5 · kéo để sắp xếp")).toBeTruthy());
     expect(enabledIds()).toContain("vcb");
     expect(await repo().getEnabledApps()).toEqual(["mb", "tpb", "tcb", "momo", "vcb"]);

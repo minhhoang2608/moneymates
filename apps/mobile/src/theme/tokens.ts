@@ -13,6 +13,8 @@ export type ThemeColors = {
   divider: string;
   segmentBg: string;
   neutral: string;
+  /** Track of a switch that is off. */
+  switchOff: string;
   danger: string;
   warningBg: string;
   warningText: string;
@@ -39,6 +41,7 @@ export const lightColors: ThemeColors = {
   divider: "#ECF1F6",
   segmentBg: "#E9ECF0",
   neutral: "#A5ABB5",
+  switchOff: "#D5D9DF",
   danger: "#B3261E",
   warningBg: "#FFF1C2",
   warningText: "#6B3D00",
@@ -61,6 +64,7 @@ export const darkColors: ThemeColors = {
   divider: "#263349",
   segmentBg: "#0F1726",
   neutral: "#8592A6",
+  switchOff: "#8592A6",
   danger: "#FFA29A",
   warningBg: "#40371A",
   warningText: "#FFDF9A",

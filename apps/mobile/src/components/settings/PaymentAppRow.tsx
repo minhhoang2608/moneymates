@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { PillSwitch } from "@/components/PillSwitch";
+import { StyleSheet, Text, View } from "react-native";
 
 import { GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
@@ -74,11 +75,10 @@ export function PaymentAppRow({ app, on, last, onToggle, handle, control = "swit
           {auto ? vi.paymentApps.autofill : vi.paymentApps.scanQr}
         </Text>
       </View>
-      <Switch
+      <PillSwitch
         testID={`payment-app-switch-${app.id}`}
         accessibilityLabel={app.name}
         value={on}
-        trackColor={{ true: colors.primary, false: colors.neutral }}
         onValueChange={onToggle}
       />
     </View>
