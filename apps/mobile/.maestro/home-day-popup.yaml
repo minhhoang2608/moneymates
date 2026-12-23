@@ -25,6 +25,23 @@ appId: com.moneymates.app
 - assertVisible:
     id: "screen-group-detail"
 - tapOn:
+    id: "group-add-expense"
+- tapOn:
+    id: "amount-input"
+- tapOn:
+    id: "pad-key-2"
+- tapOn:
+    id: "pad-key-000"
+- tapOn:
+    id: "pad-key-000"
+- tapOn:
+    id: "amount-continue"
+- tapOn: "Ăn uống"
+- tapOn:
+    id: "save-button"
+- assertVisible:
+    id: "screen-group-detail"
+- tapOn:
     id: "bottom-tab-home"
 - tapOn:
     text: "Ngày .*phần của bạn.*"
@@ -32,7 +49,13 @@ appId: com.moneymates.app
     id: "day-sheet"
 - assertVisible:
     id: "day-sheet-summary"
-    text: "Phần bạn .* · 1 khoản"
+    text: "Phần bạn .* · 2 khoản"
+- assertVisible:
+    id: "day-sheet-row-.*"
+    index: 0
+- assertVisible:
+    id: "day-sheet-row-.*"
+    index: 1
 - tapOn:
     id: "day-sheet-next"
 - assertVisible:

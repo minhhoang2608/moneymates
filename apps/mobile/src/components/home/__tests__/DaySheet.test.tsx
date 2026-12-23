@@ -1,8 +1,9 @@
+import { Dimensions, StyleSheet } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import type { TransactionWithReceiptFlag } from "@/db/repositories/transactionRepository";
 
-import { DaySheet } from "../DaySheet";
+import { DaySheet, daySheetMaxHeight } from "../DaySheet";
 
 jest.mock("react-native-svg", () => {
   const React = require("react");
@@ -70,5 +71,24 @@ describe("DaySheet (#547)", () => {
     expect(screen.getByTestId("day-sheet-empty")).toHaveTextContent("Chưa có khoản chi trong ngày này.");
     await fireEvent.press(screen.getByTestId("day-sheet-add"));
     expect(p.onAdd).toHaveBeenCalledWith("2026-12-31");
+  });
+
+  it("caps the panel with a pixel height and lets the list grow then shrink (#708)", async () => {
+    expect(daySheetMaxHeight(800)).toBe(640);
+    expect(daySheetMaxHeight(891)).toBe(713);
+    await setup([row("a", 200000, 100000, "Bún bò"), row("b", 300000, 150000, "Cà phê")]);
+    const panel = StyleSheet.flatten(screen.getByTestId("day-sheet-panel").props.style);
+    expect(panel.maxHeight).toBe(daySheetMaxHeight(Dimensions.get("window").height));
+    expect(typeof panel.maxHeight).toBe("number");
+    expect(panel.marginBottom).toBeUndefined();
+    const list = StyleSheet.flatten(screen.getByTestId("day-sheet-list").props.style);
+    expect(list).toMatchObject({ flexGrow: 0, flexShrink: 1 });
+  });
+
+  it.each([1, 2, 10])("renders every row and the history button for %i expenses", async (n) => {
+    const rows = Array.from({ length: n }, (_, i) => row(`r${i}`, 100000, 50000, `Khoản ${i}`));
+    await setup(rows);
+    for (const r of rows) expect(screen.getByTestId(`day-sheet-row-${r.id}`)).toBeTruthy();
+    expect(screen.getByTestId("day-sheet-history")).toBeTruthy();
   });
 });
