@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { PressableScale } from "@/components/PressableScale";
@@ -11,6 +11,11 @@ import { daySummary, formatDayTitle, shiftLocalDate } from "@/lib/stats/dayPopup
 import { fontFamily, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
+
+/** Pixel cap: a percentage maxHeight resolves against the auto-height sheet wrapper and squeezes the list to one row. */
+export function daySheetMaxHeight(windowHeight: number): number {
+  return Math.round(windowHeight * 0.8);
+}
 
 /** Bottom sheet with the group expenses of one day (my share), prev/next day, and links to History / add. */
 export function DaySheet({
@@ -43,6 +48,7 @@ export function DaySheet({
 }) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
+  const { height } = useWindowDimensions();
   const { colors } = theme;
   // Keep the last date while the exit animation runs.
   const shown = date ?? "1970-01-01";
@@ -58,7 +64,12 @@ export function DaySheet({
       testID="day-sheet"
       backdropLabel={vi.daySheet.close}
     >
-      <View style={styles.sheet} accessibilityViewIsModal accessibilityLabel={vi.daySheet.dialog(title)}>
+      <View
+        testID="day-sheet-panel"
+        style={[styles.sheet, { maxHeight: daySheetMaxHeight(height) }]}
+        accessibilityViewIsModal
+        accessibilityLabel={vi.daySheet.dialog(title)}
+      >
         <View style={styles.head}>
           <View style={styles.titleBox}>
             <Text style={styles.title} accessibilityRole="header" testID="day-sheet-title">
@@ -115,7 +126,7 @@ export function DaySheet({
           </View>
         ) : (
           <>
-            <ScrollView style={styles.list}>
+            <ScrollView style={styles.list} testID="day-sheet-list">
               {rows.map((r) => {
                 const category = categoryNames[r.category_id] ?? "";
                 const group = r.group_id ? groupNames[r.group_id] : undefined;
@@ -179,7 +190,6 @@ const makeStyles = ({ colors }: Theme) =>
       paddingHorizontal: 20,
       paddingBottom: 28,
       gap: 12,
-      maxHeight: "80%",
     },
     head: { flexDirection: "row", alignItems: "center", gap: 8 },
     titleBox: { flex: 1, gap: 2 },
@@ -193,7 +203,7 @@ const makeStyles = ({ colors }: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    list: { flexGrow: 0 },
+    list: { flexGrow: 0, flexShrink: 1 },
     row: {
       minHeight: 62,
       flexDirection: "row",
