@@ -18,20 +18,12 @@ import { HandOffReturnWatcher } from "@/components/payConfirm/HandOffReturnWatch
 import { QueryProvider } from "@/api/QueryProvider";
 import { DatabaseProvider } from "@/db/DatabaseProvider";
 import { RepositoriesProvider } from "@/db/RepositoriesProvider";
-import { E2eNotificationInjector } from "@/e2e/NotificationInjector";
-import { isE2E } from "@/e2e/isE2E";
-import { useBankNotificationSubscriber } from "@/hooks/useBankNotificationSubscriber";
 import { useQrLeftoverSweep } from "@/lib/qrImage/useQrLeftoverSweep";
 import { setCurrentPath } from "@/lib/receipt/currentPath";
 import { stackScreenOptions, useReduceMotion } from "@/lib/motion";
 
 /** Screens with a dark background; every other screen is light. */
 const DARK_SCREENS = ["/scan", "/bill"];
-
-function BankNotificationWiring() {
-  useBankNotificationSubscriber();
-  return null;
-}
 
 function QrLeftoverSweep() {
   useQrLeftoverSweep();
@@ -58,7 +50,6 @@ export default function RootLayout() {
     <QueryProvider>
       <DatabaseProvider>
         <RepositoriesProvider>
-          <BankNotificationWiring />
           <QrLeftoverSweep />
           <OnboardingGate />
           <AppLockGate>
@@ -74,7 +65,6 @@ export default function RootLayout() {
               <Stack.Screen name="onboarding/permissions" options={{ gestureEnabled: false }} />
               <Stack.Screen name="onboarding/account" options={{ gestureEnabled: false }} />
               <Stack.Screen name="payment-apps" />
-              <Stack.Screen name="notif-access" />
               <Stack.Screen name="stats" />
               <Stack.Screen name="group/[id]" />
               <Stack.Screen name="group/summary" />
@@ -85,7 +75,6 @@ export default function RootLayout() {
             <HandOffReturnWatcher />
             <Toast />
             <ReceiptShareHandler />
-            {isE2E() ? <E2eNotificationInjector /> : null}
           </AppLockGate>
         </RepositoriesProvider>
       </DatabaseProvider>
