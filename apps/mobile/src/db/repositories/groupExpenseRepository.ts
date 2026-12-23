@@ -3,13 +3,21 @@ import { and, asc, desc, eq, gte, isNotNull, isNull, lt, sql } from "drizzle-orm
 import { DEFAULT_CATEGORIES } from "../../lib/category/defaults";
 import { GroupError } from "../../lib/group/types";
 import { monthBounds } from "../../lib/history/filter";
+import {
+  buildMonthSummary,
+  dayBounds,
+  monthKeyFor,
+  previousMonthKey,
+  type HomeMonthSummary,
+} from "../../lib/stats/homeCalendar";
 import { splitByAmount, splitByPercent, splitEqual, type SplitResult } from "../../lib/split";
 import type { MyShare } from "../../lib/stats/monthTotals";
 import { nowUtc } from "../columns";
 import { newId } from "../ids";
 import { expenseShares, groupMembers, groups, transactions } from "../schema";
 import type { AnyDb } from "../seed";
-import type { TransactionSource } from "./transactionRepository";
+import { createSettlementRepository } from "./settlementRepository";
+import { createTransactionRepository, type TransactionSource } from "./transactionRepository";
 
 export type ExpenseShareRow = typeof expenseShares.$inferSelect;
 export type GroupExpenseListRow = typeof transactions.$inferSelect & { share_count: number };
@@ -184,6 +192,30 @@ export function createGroupExpenseRepository(db: AnyDb) {
     return mySharesInRange(from, to);
   }
 
+  /** Where-clause shared by the Home aggregates: my live share of live group expenses in [from, to). */
+  const myShareWhere = (from: string, to: string) =>
+    and(
+      liveShare,
+      liveTxn,
+      isNotNull(transactions.group_id),
+      eq(groupMembers.is_me, true),
+      eq(transactions.type, "expense"),
+      gte(transactions.occurred_at, from),
+      lt(transactions.occurred_at, to),
+    );
+
+  async function myShareSum(month: string): Promise<number> {
+    const { from, to } = monthBounds(month);
+    const rows = await db
+      .select({ total: sql<number>`coalesce(sum(${expenseShares.amount}), 0)` })
+      .from(expenseShares)
+      .innerJoin(transactions, eq(transactions.id, expenseShares.transaction_id))
+      .innerJoin(groupMembers, eq(groupMembers.id, expenseShares.member_id))
+      .innerJoin(groups, and(eq(groups.id, transactions.group_id), isNull(groups.deleted_at)))
+      .where(myShareWhere(from, to));
+    return Number(rows[0]?.total ?? 0);
+  }
+
   return {
     async createGroupExpense(input: NewGroupExpense) {
       const amount = checkAmount(input.amount);
@@ -307,6 +339,44 @@ export function createGroupExpenseRepository(db: AnyDb) {
 
     mySharesInMonth,
     mySharesInRange,
+
+    /** My share per Vietnam-local day of a month (`month` is 1-12). Days with nothing are omitted. */
+    async getDayTotals(year: number, month: number): Promise<Record<number, number>> {
+      const { from, to } = monthBounds(monthKeyFor(year, month));
+      const rows = await db
+        .select({
+          day: sql<string>`strftime('%d', ${transactions.occurred_at}, '+7 hours')`,
+          total: sql<number>`sum(${expenseShares.amount})`,
+        })
+        .from(expenseShares)
+        .innerJoin(transactions, eq(transactions.id, expenseShares.transaction_id))
+        .innerJoin(groupMembers, eq(groupMembers.id, expenseShares.member_id))
+        .innerJoin(groups, and(eq(groups.id, transactions.group_id), isNull(groups.deleted_at)))
+        .where(myShareWhere(from, to))
+        .groupBy(sql`strftime('%d', ${transactions.occurred_at}, '+7 hours')`);
+      const out: Record<number, number> = {};
+      for (const r of rows) {
+        const total = Number(r.total);
+        if (total > 0) out[Number(r.day)] = total;
+      }
+      return out;
+    },
+
+    /** My total this month, the previous month, "Còn được nhận" and the month-over-month change. */
+    async getMonthSummary(year: number, month: number): Promise<HomeMonthSummary> {
+      const key = monthKeyFor(year, month);
+      const [total, previousTotal, receivable] = await Promise.all([
+        myShareSum(key),
+        myShareSum(previousMonthKey(key)),
+        createSettlementRepository(db).totalReceivable(),
+      ]);
+      return buildMonthSummary(total, previousTotal, receivable);
+    },
+
+    /** Group expenses of a Vietnam-local day `YYYY-MM-DD` with my share, newest first. */
+    async getExpensesForDay(date: string) {
+      return createTransactionRepository(db).listWithReceiptFlag({ groupOnly: true, ...dayBounds(date) });
+    },
   };
 }
 
