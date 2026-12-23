@@ -1,0 +1,246 @@
+import { suggestCategory } from "../category";
+import { parseAmount } from "../money";
+import { normalizeToken, parseNumberWords } from "../voice/numberWords";
+import { parseDayWords } from "./dayWords";
+import { findBareMentions, matchGroupsByName, splitGroupPrefix } from "./groupDetect";
+import type { MateGroup, MateMember } from "./groupDetect";
+import {
+  NO_GROUP_REPLY,
+  CREATE_GROUP_ACTION,
+  OTHER_GROUP_LABEL,
+  addMemberLabel,
+  ambiguousGroupReply,
+  createGroupLabel,
+  needsAmountReply,
+  needsPayerReply,
+  switchedReply,
+  unknownGroupReply,
+} from "./replies";
+
+export type MateCategory = { id: string; name: string; type: string };
+export type MateCtx = {
+  groups: readonly MateGroup[];
+  currentGroupId: string | null;
+  categories: readonly MateCategory[];
+  now: Date;
+};
+
+export type MateDraft = {
+  groupId: string;
+  name: string;
+  amount: number;
+  currency: "VND";
+  payerId: string;
+  split: { mode: "equal"; memberIds: string[] };
+  categoryId: string | null;
+  date: string;
+  groupSwitched: boolean;
+};
+
+export type MatePartial = Omit<MateDraft, "amount" | "payerId"> & { amount: number | null; payerId: string | null };
+
+export type MateResult =
+  | { kind: "ready"; draft: MateDraft; reply: string | null }
+  | { kind: "needs_amount"; partial: MatePartial; reply: string }
+  | {
+      kind: "needs_payer";
+      partial: MatePartial;
+      name: string;
+      options: MateMember[];
+      addLabel: string;
+      reply: string;
+    }
+  | { kind: "ambiguous_group"; options: MateGroup[]; reply: string }
+  | { kind: "unknown_group"; mentioned: string; reply: string; createLabel: string; otherLabel: string }
+  | { kind: "no_group"; reply: string; actionLabel: string }
+  | { kind: "needs_ai" };
+
+const PAY_VERBS = new Set(["tra", "chi", "bao"]);
+const SELF_WORDS = new Set(["toi", "minh"]);
+const MAX_NAME_TOKENS = 4;
+
+type Phrase = { start: number; len: number; vnd: number };
+const strip = (t: string) => t.replace(/[.,;!?]+$/, "");
+
+/** Bare digits are only an amount from 1 000 up ("2 người" is not money). */
+function digitAmount(tokens: string[], i: number): { vnd: number; len: number } | null {
+  const first = strip(tokens[i]);
+  if (!/^\d/.test(first)) return null;
+  if (i + 1 < tokens.length) {
+    const r = parseAmount(`${first} ${strip(tokens[i + 1])}`);
+    if (r.ok) return { vnd: r.vnd, len: 2 };
+  }
+  const r = parseAmount(first);
+  if (!r.ok) return null;
+  if (/^\d+$/.test(first) && r.vnd < 1000) return null;
+  return { vnd: r.vnd, len: 1 };
+}
+
+function findAmounts(tokens: string[], shadow: string[]): Phrase[] {
+  const found: Phrase[] = [];
+  for (let i = 0; i < tokens.length;) {
+    const d = digitAmount(tokens, i);
+    if (d) {
+      found.push({ start: i, len: d.len, vnd: d.vnd });
+      i += d.len;
+      continue;
+    }
+    const w = parseNumberWords(shadow.slice(i));
+    if (w) {
+      found.push({ start: i, len: w.consumed, vnd: w.vnd });
+      i += w.consumed;
+      continue;
+    }
+    i++;
+  }
+  return found;
+}
+
+type Payer = { clauseLen: number; self: boolean; name: string; hits: MateMember[] };
+
+/** "<X> trả|chi|bao" at the start: X is me, one member, no member or several members. */
+function findPayer(tokens: string[], shadow: string[], members: readonly MateMember[]): Payer | null {
+  let verbAt = -1;
+  for (let j = 1; j <= MAX_NAME_TOKENS && j < shadow.length; j++) {
+    if (PAY_VERBS.has(shadow[j])) {
+      verbAt = j;
+      break;
+    }
+  }
+  if (verbAt < 0) return null;
+  const phraseShadow = shadow.slice(0, verbAt);
+  const name = tokens.slice(0, verbAt).join(" ");
+  const clauseLen = verbAt + 1;
+  if (phraseShadow.length === 1 && SELF_WORDS.has(phraseShadow[0])) return { clauseLen, self: true, name, hits: [] };
+
+  const hitsFor = (phrase: string[]) =>
+    members.filter((m) => {
+      if (m.isMe) return false;
+      const parts = m.name.split(/\s+/).map(normalizeToken).filter(Boolean);
+      for (let s = 0; s + phrase.length <= parts.length; s++) {
+        if (phrase.every((t, k) => parts[s + k] === t)) return true;
+      }
+      return false;
+    });
+  // An honorific may precede the name: try the trailing sub-phrases, longest first.
+  let hits = hitsFor(phraseShadow);
+  let nameStart = 0;
+  for (let from = 1; hits.length === 0 && from < phraseShadow.length; from++) {
+    hits = hitsFor(phraseShadow.slice(from));
+    if (hits.length > 0) nameStart = from;
+  }
+  return { clauseLen, self: false, name: tokens.slice(nameStart, verbAt).join(" "), hits };
+}
+
+const cleanName = (s: string) => s.replace(/^[\s.,;!?]+|[\s.,;!?]+$/g, "").replace(/\s+/g, " ");
+
+/**
+ * Parses a Mate sentence into an expense draft, or tells the caller what to ask next. Offline rules
+ * only; pure (no I/O, `ctx.now` is injected). The name keeps the user's own wording.
+ */
+export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
+  if (ctx.groups.length === 0) return { kind: "no_group", reply: NO_GROUP_REPLY, actionLabel: CREATE_GROUP_ACTION };
+
+  // 1. Group.
+  const current = ctx.groups.find((g) => g.id === ctx.currentGroupId) ?? null;
+  const prefix = splitGroupPrefix(text);
+  let body = prefix ? prefix.rest : text;
+  let group: MateGroup;
+  if (prefix) {
+    const matches = matchGroupsByName(ctx.groups, prefix.mentioned);
+    if (matches.length === 0) {
+      return {
+        kind: "unknown_group",
+        mentioned: prefix.mentioned,
+        reply: unknownGroupReply(prefix.mentioned),
+        createLabel: createGroupLabel(prefix.mentioned),
+        otherLabel: OTHER_GROUP_LABEL,
+      };
+    }
+    if (matches.length > 1) return { kind: "ambiguous_group", options: matches, reply: ambiguousGroupReply(matches) };
+    group = matches[0];
+  } else if (current) {
+    const others = findBareMentions(
+      ctx.groups.filter((g) => g.id !== current.id),
+      body,
+    );
+    if (others.length > 0) {
+      const options = [current, ...others];
+      return { kind: "ambiguous_group", options, reply: ambiguousGroupReply(options) };
+    }
+    group = current;
+  } else if (ctx.groups.length === 1) {
+    group = ctx.groups[0];
+  } else {
+    const options = [...ctx.groups];
+    return { kind: "ambiguous_group", options, reply: ambiguousGroupReply(options) };
+  }
+  const groupSwitched = group.id !== ctx.currentGroupId;
+  body = body.normalize("NFC");
+
+  // 2. Day words, then amount and payer on the remaining tokens.
+  const allTokens = body.trim().split(/\s+/).filter(Boolean);
+  const day = parseDayWords(allTokens, ctx.now);
+  const tokens = allTokens.filter((_, i) => !day.consumed.has(i));
+  const shadow = tokens.map(normalizeToken);
+
+  const amounts = findAmounts(tokens, shadow);
+  if (amounts.length > 1) return { kind: "needs_ai" };
+
+  const payer = findPayer(tokens, shadow, group.members);
+  const drop = new Set<number>();
+  for (let i = 0; i < (payer?.clauseLen ?? 0); i++) drop.add(i);
+  for (const a of amounts) for (let i = 0; i < a.len; i++) drop.add(a.start + i);
+  const name = cleanName(tokens.filter((_, i) => !drop.has(i)).join(" "));
+  if (!name) return { kind: "needs_ai" };
+
+  const suggested = suggestCategory(null, name);
+  const categoryRow = suggested
+    ? ctx.categories.find((c) => c.type === "expense" && c.name === suggested.name)
+    : undefined;
+  const categoryId = categoryRow?.id ?? null;
+  const me = group.members.find((m) => m.isMe) ?? null;
+  const base = {
+    groupId: group.id,
+    name,
+    currency: "VND" as const,
+    split: { mode: "equal" as const, memberIds: group.members.map((m) => m.id) },
+    categoryId,
+    date: day.date,
+    groupSwitched,
+  };
+  const reply = groupSwitched ? switchedReply(group.name) : null;
+
+  // 3. Amount missing: only a sentence we recognise (a category matched) is worth asking about.
+  if (amounts.length === 0) {
+    if (!categoryRow) return { kind: "needs_ai" };
+    return {
+      kind: "needs_amount",
+      partial: {
+        ...base,
+        amount: null,
+        payerId: payer?.self === false && payer.hits.length === 1 ? payer.hits[0].id : (me?.id ?? null),
+      },
+      reply: needsAmountReply(name),
+    };
+  }
+  const amount = amounts[0].vnd;
+
+  // 4. Payer.
+  let payerId = me?.id ?? null;
+  if (payer && !payer.self) {
+    if (payer.hits.length !== 1) {
+      return {
+        kind: "needs_payer",
+        partial: { ...base, amount, payerId: null },
+        name: payer.name,
+        options: payer.hits.length > 1 ? payer.hits : [...group.members],
+        addLabel: addMemberLabel(payer.name),
+        reply: needsPayerReply(payer.name),
+      };
+    }
+    payerId = payer.hits[0].id;
+  }
+  if (!payerId) return { kind: "needs_ai" };
+  return { kind: "ready", draft: { ...base, amount, payerId }, reply };
+}

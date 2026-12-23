@@ -1,0 +1,144 @@
+import type { MateGroup } from "../groupDetect";
+import { parseMateExpense } from "../parseExpense";
+import type { MateCtx } from "../parseExpense";
+
+const mk = (id: string, name: string, names: string[]): MateGroup => ({
+  id,
+  name,
+  members: names.map((n, i) => ({ id: `${id}-${i}`, name: n, isMe: i === 0 })),
+});
+const dalat = mk("g1", "Đà Lạt 12/2026", ["Tôi", "An", "Bình", "Chi"]);
+const longan = mk("g2", "Long An 01/2027", ["Tôi", "An", "Hà"]);
+const categories = [
+  { id: "c-food", name: "Ăn uống", type: "expense" },
+  { id: "c-cafe", name: "Cà phê", type: "expense" },
+];
+const ctx = (over: Partial<MateCtx> = {}): MateCtx => ({
+  groups: [dalat, longan],
+  currentGroupId: "g1",
+  categories,
+  now: new Date(2026, 11, 23, 10, 0, 0),
+  ...over,
+});
+
+describe("parseMateExpense", () => {
+  it("AC1: payer, amount, name and equal split", () => {
+    const r = parseMateExpense("An trả lẩu 800k", ctx());
+    expect(r.kind).toBe("ready");
+    if (r.kind !== "ready") return;
+    expect(r.draft).toMatchObject({
+      amount: 800000,
+      name: "lẩu",
+      payerId: "g1-1",
+      groupId: "g1",
+      currency: "VND",
+      groupSwitched: false,
+      date: "2026-12-23",
+    });
+    expect(r.draft.split).toEqual({ mode: "equal", memberIds: ["g1-0", "g1-1", "g1-2", "g1-3"] });
+    expect(r.reply).toBeNull();
+  });
+
+  it("defaults the payer to me and parses 1tr2", () => {
+    const a = parseMateExpense("phở 50k", ctx());
+    expect(a.kind === "ready" && a.draft.payerId).toBe("g1-0");
+    const b = parseMateExpense("Mình trả khách sạn 1tr2", ctx());
+    expect(b.kind === "ready" && b.draft.amount).toBe(1200000);
+    expect(b.kind === "ready" && b.draft.payerId).toBe("g1-0");
+  });
+
+  it("AC2: group prefix switches group", () => {
+    const r = parseMateExpense("Trip Long An, An trả lẩu 800k", ctx());
+    expect(r.kind).toBe("ready");
+    if (r.kind !== "ready") return;
+    expect(r.draft.groupId).toBe("g2");
+    expect(r.draft.groupSwitched).toBe(true);
+    expect(r.draft.name).toBe("lẩu");
+    expect(r.reply).toBe("Đã chuyển sang Long An 01/2027");
+  });
+
+  it("AC2: same-group prefix gives no switch reply", () => {
+    const r = parseMateExpense("Nhóm Đà Lạt, phở 50k", ctx());
+    expect(r.kind === "ready" && r.reply).toBeNull();
+    expect(r.kind === "ready" && r.draft.groupSwitched).toBe(false);
+  });
+
+  it("AC2: bare mention of another group is ambiguous", () => {
+    const r = parseMateExpense("Mình đổ xăng đi Long An 200k", ctx());
+    expect(r.kind).toBe("ambiguous_group");
+    if (r.kind !== "ambiguous_group") return;
+    expect(r.reply).toBe("Bạn muốn ghi vào nhóm Đà Lạt hay Long An?");
+    expect(r.options.map((g) => g.id)).toEqual(["g1", "g2"]);
+  });
+
+  it("AC2: unknown group", () => {
+    const r = parseMateExpense("Trip Vũng Tàu, An trả lẩu 800k", ctx());
+    expect(r).toMatchObject({
+      kind: "unknown_group",
+      createLabel: "Tạo nhóm Vũng Tàu",
+      otherLabel: "Chọn nhóm khác",
+      reply: "Bạn chưa có nhóm Vũng Tàu. Ghi khoản này vào đâu?",
+    });
+  });
+
+  it("AC3: needs_amount keeps the user's wording", () => {
+    const r = parseMateExpense("Cà phê Tùng", ctx());
+    expect(r.kind).toBe("needs_amount");
+    if (r.kind !== "needs_amount") return;
+    expect(r.reply).toBe("Cà phê Tùng hết bao nhiêu vậy bạn?");
+  });
+
+  it("AC3: payer not in the group", () => {
+    const r = parseMateExpense("Dũng trả lẩu 800k", ctx());
+    expect(r.kind).toBe("needs_payer");
+    if (r.kind !== "needs_payer") return;
+    expect(r.addLabel).toBe("Thêm Dũng");
+    expect(r.reply).toBe("Nhóm này chưa có Dũng. Ai là người trả?");
+    expect(r.options).toEqual(dalat.members);
+    expect(r.partial.amount).toBe(800000);
+  });
+
+  it("AC4: no group", () => {
+    const r = parseMateExpense("phở 50k", ctx({ groups: [], currentGroupId: null }));
+    expect(r).toMatchObject({
+      kind: "no_group",
+      reply: "Bạn chưa có nhóm nào. Tạo nhóm trước, rồi mình ghi khoản này vào đó.",
+      actionLabel: "Tạo nhóm",
+    });
+  });
+
+  it("AC5: sentences the rules cannot parse", () => {
+    for (const s of ["lẩu 200k 300k", "abc", "", "800k"]) {
+      expect(parseMateExpense(s, ctx()).kind).toBe("needs_ai");
+    }
+  });
+
+  it("AC5: parses in under 50 ms", () => {
+    for (let i = 0; i < 20; i++) parseMateExpense("An trả lẩu 800k", ctx());
+    let max = 0;
+    for (let i = 0; i < 100; i++) {
+      const t = performance.now();
+      parseMateExpense("An trả lẩu 800k", ctx());
+      max = Math.max(max, performance.now() - t);
+    }
+    expect(max).toBeLessThanOrEqual(50);
+  });
+
+  it("AC7: day words are not part of the name", () => {
+    const cases: [string, string][] = [
+      ["hôm qua An trả lẩu 800k", "2026-12-22"],
+      ["An trả lẩu 800k hôm nay", "2026-12-23"],
+      ["hôm kia An trả lẩu 800k", "2026-12-21"],
+      ["ngày 20/12 An trả lẩu 800k", "2026-12-20"],
+      ["ngày 25/12 An trả lẩu 800k", "2026-12-23"],
+      ["An trả lẩu 800k", "2026-12-23"],
+    ];
+    for (const [s, date] of cases) {
+      const r = parseMateExpense(s, ctx());
+      expect(r.kind).toBe("ready");
+      if (r.kind !== "ready") continue;
+      expect(r.draft.name).toBe("lẩu");
+      expect(r.draft.date).toBe(date);
+    }
+  });
+});
