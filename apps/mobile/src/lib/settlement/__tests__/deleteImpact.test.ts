@@ -101,6 +101,51 @@ describe("describeDeleteImpact", () => {
     expect(impactMessage("An", an, "edit")).toContain("Sau khi sửa");
   });
 
+  describe("edit warnings (#689)", () => {
+    const edited = (amount: number): GroupExpense => {
+      const share = amount / 4;
+      return { paidBy: "me", amount, shares: { me: share, an: share, binh: share, chi: share } };
+    };
+    // An owes 600.000 for the hotel and has paid 150.000 of it.
+    const partlyPaid = state({ expenses: [hotel] });
+    const messages = (e: GroupExpense, s = partlyPaid) =>
+      describeEditImpact("hotel", e, s).warnings.map((w) => [w.memberId, impactMessage("An", w, "edit")]);
+
+    it.each([
+      [400_000, "bạn sẽ cần trả lại An 50.000đ"],
+      [600_000, "bạn và An không còn nợ nhau"],
+      [2_000_000, "An sẽ cần trả bạn thêm 350.000đ"],
+      [3_200_000, "An sẽ cần trả bạn thêm 650.000đ"],
+    ])("An paid me, new amount %i", (amount, after) => {
+      expect(messages(edited(amount))).toEqual([["an", `An đã trả bạn 150.000đ. Sau khi sửa, ${after}.`]]);
+    });
+
+    it.each([
+      [600_000, "bạn sẽ cần trả An thêm 150.000đ"],
+      [300_000, "bạn và An không còn nợ nhau"],
+      [200_000, "An sẽ cần trả lại bạn 50.000đ"],
+    ])("I paid An, new amount %i", (amount, after) => {
+      const lunch = { id: "hotel", paidBy: "an", amount: 400_000, shares: { an: 200_000, me: 200_000 } };
+      const s = state({
+        expenses: [lunch],
+        payments: [{ from: "me", to: "an", amount: 150_000, paidAt: "2026-11-21T00:00:00Z" }],
+      });
+      const e = { paidBy: "an", amount, shares: { an: amount / 2, me: amount / 2 } };
+      expect(messages(e, s)).toEqual([["an", `Bạn đã trả An 150.000đ. Sau khi sửa, ${after}.`]]);
+    });
+
+    it("nothing to say when no paid member's balance changes", () => {
+      expect(messages(edited(2_400_000))).toEqual([]);
+      expect(messages(edited(400_000), state({ expenses: [hotel], payments: [] }))).toEqual([]);
+      expect(messages(edited(400_000), state({ expenses: [hotel], payments: [{ ...anPays, paidAt: null }] }))).toEqual(
+        [],
+      );
+      // Only Bình and Chi change, and they have not paid.
+      const shifted = { ...hotel, shares: { ...hotel.shares, binh: 700_000, chi: 500_000 } };
+      expect(messages(shifted)).toEqual([]);
+    });
+  });
+
   it("rejects floats and unknown ids", () => {
     const bad = { ...hotel, amount: 1.5 };
     expect(() => describeEditImpact("hotel", bad, state())).toThrow(RangeError);

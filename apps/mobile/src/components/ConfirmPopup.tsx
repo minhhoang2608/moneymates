@@ -2,13 +2,14 @@ import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { AnimatedSheet } from "@/components/AnimatedSheet";
+import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 import { vi } from "@/i18n/vi";
 import { fontFamily, fontSize } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
-/** Shared "are you sure?" popup for deletes (design: DeleteConfirm.dc.html). */
+/** Shared "are you sure?" popup (design: DeleteConfirm.dc.html, DeletePaid.dc.html). */
 export function ConfirmPopup({
   visible,
   title,
@@ -19,6 +20,7 @@ export function ConfirmPopup({
   message,
   confirmLabel = vi.confirmPopup.confirm,
   cancelLabel = vi.confirmPopup.cancel,
+  tone = "danger",
   onConfirm,
   onCancel,
   testID = "confirm-popup",
@@ -34,6 +36,8 @@ export function ConfirmPopup({
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** "danger" (red) for deletes, "primary" (gradient) for a confirmation that removes nothing. */
+  tone?: "danger" | "primary";
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;
   testID?: string;
@@ -86,16 +90,26 @@ export function ConfirmPopup({
           >
             <Text style={styles.cancelText}>{cancelLabel}</Text>
           </PressableScale>
-          <PressableScale
-            testID={`${testID}-confirm`}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: busy }}
-            disabled={busy}
-            style={[styles.btn, styles.confirm]}
-            onPress={confirm}
-          >
-            <Text style={styles.confirmText}>{confirmLabel}</Text>
-          </PressableScale>
+          {tone === "primary" ? (
+            <GradientButton
+              testID={`${testID}-confirm`}
+              label={confirmLabel}
+              disabled={busy}
+              style={styles.btn}
+              onPress={confirm}
+            />
+          ) : (
+            <PressableScale
+              testID={`${testID}-confirm`}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy }}
+              disabled={busy}
+              style={[styles.btn, styles.confirm]}
+              onPress={confirm}
+            >
+              <Text style={styles.confirmText}>{confirmLabel}</Text>
+            </PressableScale>
+          )}
         </View>
       </View>
     </AnimatedSheet>

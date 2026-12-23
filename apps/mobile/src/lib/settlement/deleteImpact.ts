@@ -67,7 +67,11 @@ export function describeDeleteImpact(expenseId: string, state: GroupState): Edit
   return impactOf(expenseId, state, null);
 }
 
-/** Same rules for replacing an expense with its edited version. */
+/**
+ * Per-member balance impact of replacing an expense with its edited version. `warnings` = members who already
+ * paid and whose balance changes, also when only the remaining amount does.
+ */
 export function describeEditImpact(expenseId: string, edited: GroupExpense, state: GroupState): EditImpact {
-  return impactOf(expenseId, state, edited);
+  const { impacts } = impactOf(expenseId, state, edited);
+  return { impacts, warnings: impacts.filter((i) => i.paidByMember > 0 && i.newBalance !== i.oldBalance) };
 }

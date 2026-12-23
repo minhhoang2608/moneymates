@@ -1,0 +1,80 @@
+# Edit after a payment: 900.000 expense -> An pays 300.000 -> Sửa to 600.000 -> warning -> Huỷ -> Lưu lại -> confirm -> new amount.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- runFlow: subflows/create-group.yaml
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "group-card-.*"
+- tapOn:
+    id: "group-add-expense"
+- tapOn:
+    id: "amount-input"
+- inputText: "900000"
+- tapOn:
+    id: "amount-continue"
+- tapOn: "Ăn uống"
+- tapOn:
+    id: "save-button"
+- tapOn:
+    id: "group-summary"
+- assertVisible: "An trả Tôi 300.000đ"
+- scrollUntilVisible:
+    element:
+      id: "mark-paid-.*"
+- tapOn:
+    id: "mark-paid-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "partial-pay-sheet"
+    timeout: 10000
+- tapOn:
+    id: "partial-pay-save"
+- extendedWaitUntil:
+    visible:
+      id: "undo-paid-.*"
+    timeout: 10000
+- tapOn:
+    id: "summary-back"
+- assertVisible:
+    id: "screen-group-detail"
+- scrollUntilVisible:
+    element:
+      id: "group-expense-.*"
+- swipe:
+    from:
+      id: "group-expense-.*"
+    direction: LEFT
+- tapOn:
+    id: "group-expense-edit-.*"
+- assertVisible: "Sửa khoản chi"
+- tapOn:
+    id: "amount-input"
+- eraseText: 10
+- inputText: "600000"
+- tapOn:
+    id: "amount-continue"
+- tapOn:
+    id: "save-button"
+- extendedWaitUntil:
+    visible:
+      id: "expense-edit-popup"
+    timeout: 10000
+- assertVisible: "An đã trả bạn 300.000đ. Sau khi sửa, bạn sẽ cần trả lại An 100.000đ."
+- takeScreenshot: EditPaid
+- tapOn:
+    id: "expense-edit-popup-cancel"
+- assertVisible:
+    id: "amount-preview"
+    text: "600.000đ"
+- tapOn:
+    id: "save-button"
+- tapOn:
+    id: "expense-edit-popup-confirm"
+- assertVisible:
+    id: "screen-group-detail"
+- assertVisible:
+    id: "group-total"
+    text: "600.000đ"

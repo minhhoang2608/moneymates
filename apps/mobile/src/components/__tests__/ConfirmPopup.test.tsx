@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { tokensFor } from "@/theme/tokens";
@@ -64,6 +65,30 @@ describe("ConfirmPopup", () => {
     const card = (await screen.findByText("Xoá nhóm?", { includeHiddenElements: true })).parent!;
     expect(JSON.stringify(card.props.style)).toContain(tokensFor("dark").colors.surface);
     mockScheme = "light";
+  });
+
+  it("the confirm button is red by default and has the brand gradient with the primary tone", async () => {
+    const confirmStyle = () => StyleSheet.flatten(screen.getByTestId("confirm-popup-confirm").props.style);
+    await setup();
+    expect(confirmStyle().backgroundColor).toBe(tokensFor("light").colors.dangerFill);
+    await screen.unmount();
+    const onConfirm = jest.fn();
+    await render(
+      <ConfirmPopup
+        visible
+        tone="primary"
+        title="Lưu thay đổi này?"
+        itemName="Cà phê"
+        message="m"
+        confirmLabel="Lưu lại"
+        onConfirm={onConfirm}
+        onCancel={jest.fn()}
+      />,
+    );
+    expect(confirmStyle()).toMatchObject({ flex: 1, height: 48 });
+    expect(confirmStyle().backgroundColor).toBeUndefined();
+    await fireEvent.press(screen.getByText("Lưu lại"));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
   it("confirm runs once even when tapped twice", async () => {

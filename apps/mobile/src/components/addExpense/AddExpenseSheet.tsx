@@ -10,8 +10,9 @@ import { GroupCardPicker } from "@/components/target/GroupCardPicker";
 import { useTargetDefault } from "@/components/target/useTargetDefault";
 import { DateTimeField } from "@/components/transaction/DateTimeField";
 import { useExpenseDelete } from "@/components/expense/useExpenseDelete";
+import { useExpenseEditCheck } from "@/components/expense/useExpenseEditCheck";
 import { useRepositories } from "@/db/RepositoriesProvider";
-import type { CategoryRow, ExpenseBillInput, GroupMember, TransactionRow } from "@/db/repositories";
+import type { CategoryRow, ExpenseBillInput, GroupExpensePatch, GroupMember, TransactionRow } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import { itemsFromStored, NO_ITEMS, splitFromItems, type ItemForm } from "@/lib/bill/itemSplit";
 import { suggestCategory } from "@/lib/category";
@@ -206,9 +207,11 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
     amountVnd,
   );
   const { draft } = splitView;
+  const expenseTitle = name.trim() || list.find((c) => c.id === effectiveCategoryId)?.name || vi.addExpense.editTitle;
   const canSave = !!targetGroupId && !!payerId && draft.ok;
 
   const { request: requestDelete, popup: deletePopup } = useExpenseDelete({ onDeleted: () => onClose() });
+  const { check: checkEdit, popup: editPopup } = useExpenseEditCheck();
 
   const setAmountText = (t: string) => {
     setField("amountText", t);
@@ -243,24 +246,42 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
     if (!draft.ok) return;
     haptics.light();
     setError(null);
-    try {
-      if (isEdit && expenseId) {
-        await groupExpenses.updateGroupExpense(expenseId, {
+    if (isEdit && expenseId) {
+      const patch: GroupExpensePatch = {
+        amount: result.input.amount,
+        categoryId: result.input.category_id,
+        note: result.input.note,
+        occurredAt: result.input.occurred_at,
+        payerMemberId: payerId,
+        splitMode: split.mode,
+        shares: draft.shares,
+        // Left out while it is unchanged: the repository then keeps the stored items.
+        ...(itemBill !== edit?.itemBill ? { bill: itemBill } : {}),
+      };
+      await checkEdit({
+        id: expenseId,
+        groupId: targetGroupId,
+        title: expenseTitle,
+        edited: {
+          paidBy: payerId,
           amount: result.input.amount,
-          categoryId: result.input.category_id,
-          note: result.input.note,
-          occurredAt: result.input.occurred_at,
-          payerMemberId: payerId,
-          splitMode: split.mode,
-          shares: draft.shares,
-          // Left out while it is unchanged: the repository then keeps the stored items.
-          ...(itemBill !== edit?.itemBill ? { bill: itemBill } : {}),
-        });
-        useExpenseChanges.getState().bump();
-        useToast.getState().show(vi.addExpense.updated);
-        onClose();
-        return;
-      }
+          shares: Object.fromEntries(draft.preview.map((s) => [s.memberId, s.amount])),
+        },
+        save: async () => {
+          try {
+            await groupExpenses.updateGroupExpense(expenseId, patch);
+          } catch {
+            setError("save");
+            return;
+          }
+          useExpenseChanges.getState().bump();
+          useToast.getState().show(vi.addExpense.updated);
+          onClose();
+        },
+      });
+      return;
+    }
+    try {
       await groupExpenses.createGroupExpense(
         buildGroupExpenseInput(
           { ...result.input, group_id: targetGroupId },
@@ -419,8 +440,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
                   void requestDelete({
                     id: edit.row.id,
                     group_id: edit.row.group_id,
-                    title:
-                      name.trim() || list.find((c) => c.id === effectiveCategoryId)?.name || vi.addExpense.editTitle,
+                    title: expenseTitle,
                     amount: edit.row.amount,
                   });
                 }}
@@ -471,6 +491,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
         onClose={() => setSplitOpen(false)}
       />
       {deletePopup}
+      {editPopup}
       <BillItemsSheet
         visible={itemsOpen}
         amount={amountVnd}
