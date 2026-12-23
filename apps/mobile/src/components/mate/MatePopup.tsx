@@ -1,0 +1,260 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  AppState,
+  FlatList,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
+
+import { useRepositories } from "@/db/RepositoriesProvider";
+import { PressableScale } from "../PressableScale";
+import { vi } from "@/i18n/vi";
+import { useIsOnline } from "@/lib/network/useIsOnline";
+import { useReduceMotion } from "@/lib/motion";
+import { useMate } from "@/stores/mate";
+import { fontFamily, fontSize } from "@/theme";
+import { brand } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
+
+import { MateMessage } from "./MateMessage";
+import { MateRobot } from "./MateRobot";
+import { MateVoiceInput } from "./MateVoiceInput";
+import { TypingDots } from "./TypingDots";
+
+type Props = {
+  /** Where the "Đang ghi vào nhóm" card goes (plugged in by the add-expense ticket). */
+  groupCardSlot?: ReactNode;
+};
+
+function useAppActive(): boolean {
+  const [active, setActive] = useState(AppState.currentState !== "background" && AppState.currentState !== "inactive");
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => setActive(s === "active"));
+    return () => sub.remove();
+  }, []);
+  return active;
+}
+
+/** The popup shell. It is mounted lazily on first open and reads nothing from the database. */
+export function MatePopup({ groupCardSlot }: Props) {
+  const open = useMate((s) => s.open);
+  const [everOpened, setEverOpened] = useState(open);
+  if (open && !everOpened) setEverOpened(true);
+  if (!everOpened) return null;
+  return <PopupBody open={open} groupCardSlot={groupCardSlot} />;
+}
+
+function PopupBody({ open, groupCardSlot }: { open: boolean; groupCardSlot?: ReactNode }) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const online = useIsOnline();
+  const appActive = useAppActive();
+  const { profile } = useRepositories();
+  const [name, setName] = useState("");
+  const messages = useMate((s) => s.messages);
+  const draft = useMate((s) => s.draft);
+  const status = useMate((s) => s.status);
+  const setDraft = useMate((s) => s.setDraft);
+  const submit = useMate((s) => s.submit);
+  const closePopup = useMate((s) => s.closePopup);
+  const list = useRef<FlatList>(null);
+  const animate = open && appActive && !reduceMotion;
+
+  // The display name is one small row; it is read once the popup shows, never on the button.
+  useEffect(() => {
+    let alive = true;
+    void profile
+      .getProfile()
+      .then((p) => alive && setName(p.display_name.trim()))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [profile]);
+
+  const processing = status === "processing";
+  const canSend = draft.trim().length > 0 && !processing;
+  const send = () => {
+    if (canSend) void submit(draft);
+  };
+
+  const empty = (
+    <View style={styles.empty}>
+      <View style={[styles.hero, { backgroundColor: colors.primarySoft }]}>
+        <MateRobot size={84} active={animate} />
+      </View>
+      <Text style={[styles.hello, { color: colors.text }]}>{name ? vi.mate.greeting(name) : vi.mate.greetingAnon}</Text>
+      <Text style={[styles.intro, { color: colors.textMuted }]}>{vi.mate.intro}</Text>
+      <Text style={[styles.tryOne, { color: colors.textMuted }]}>{vi.mate.tryOne}</Text>
+      <View style={styles.chips}>
+        {vi.mate.suggestions.map((s) => (
+          <PressableScale
+            key={s}
+            accessibilityRole="button"
+            onPress={() => setDraft(s)}
+            style={[styles.chip, { borderColor: colors.primary, backgroundColor: colors.surface }]}
+          >
+            <Text style={[styles.chipText, { color: colors.primary }]}>{s}</Text>
+          </PressableScale>
+        ))}
+      </View>
+    </View>
+  );
+
+  return (
+    <Modal visible={open} animationType="slide" transparent onRequestClose={closePopup} statusBarTranslucent>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={[styles.sheet, { backgroundColor: colors.background, marginTop: insets.top + 12 }]}
+        testID="mate-popup"
+      >
+        <View style={styles.header}>
+          <View style={styles.headerRow}>
+            <MateRobot size={40} variant="white" active={animate} />
+            <View style={styles.headerText}>
+              <Text style={styles.title}>{vi.mate.title}</Text>
+              <Text style={styles.subtitle}>{vi.mate.subtitle}</Text>
+            </View>
+            <PressableScale
+              testID="mate-close"
+              accessibilityRole="button"
+              accessibilityLabel={vi.mate.close}
+              onPress={closePopup}
+              style={styles.close}
+            >
+              <Svg
+                width={20}
+                height={20}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth={2}
+                strokeLinecap="round"
+              >
+                <Path d="M6 6l12 12M18 6 6 18" />
+              </Svg>
+            </PressableScale>
+          </View>
+          {groupCardSlot}
+        </View>
+        {online ? null : (
+          <View testID="mate-offline" style={[styles.offline, { backgroundColor: colors.warningBg }]}>
+            <Text style={[styles.offlineText, { color: colors.warningText }]}>{vi.mate.offline}</Text>
+          </View>
+        )}
+        <FlatList
+          ref={list}
+          testID="mate-list"
+          data={messages}
+          keyExtractor={(m) => String(m.id)}
+          renderItem={({ item }) => <MateMessage message={item} reduceMotion={reduceMotion} />}
+          ListEmptyComponent={empty}
+          ListFooterComponent={processing ? <TypingDots reduceMotion={reduceMotion} /> : undefined}
+          contentContainerStyle={styles.listContent}
+          onContentSizeChange={() => list.current?.scrollToEnd({ animated: !reduceMotion })}
+          keyboardShouldPersistTaps="handled"
+        />
+        <View
+          style={[
+            styles.inputRow,
+            {
+              backgroundColor: colors.surface,
+              borderTopColor: colors.border,
+              paddingBottom: Math.max(insets.bottom, 12),
+            },
+          ]}
+        >
+          <TextInput
+            testID="mate-input"
+            accessibilityLabel={vi.mate.inputLabel}
+            placeholder={vi.mate.placeholder}
+            placeholderTextColor={colors.textMuted}
+            value={draft}
+            onChangeText={setDraft}
+            onSubmitEditing={send}
+            returnKeyType="send"
+            style={[
+              styles.input,
+              { borderColor: colors.border, backgroundColor: colors.background, color: colors.text },
+            ]}
+          />
+          {draft.trim() ? (
+            <PressableScale
+              testID="mate-send"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canSend }}
+              onPress={send}
+              style={[styles.send, { backgroundColor: canSend ? brand.gradient.from : colors.neutral }]}
+            >
+              <Text style={styles.sendText}>{vi.mate.send}</Text>
+            </PressableScale>
+          ) : (
+            <MateVoiceInput onText={setDraft} />
+          )}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheet: { flex: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden" },
+  header: { backgroundColor: brand.gradient.from, padding: 12, gap: 10 },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  headerText: { flex: 1, gap: 1, marginLeft: 4 },
+  title: { color: "#FFFFFF", fontFamily: fontFamily.bold, fontSize: fontSize.title },
+  subtitle: { color: "#FFFFFF", fontFamily: fontFamily.regular, fontSize: fontSize.caption },
+  close: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(9,30,66,0.30)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  offline: { paddingVertical: 8, alignItems: "center" },
+  offlineText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary },
+  listContent: { padding: 16, gap: 10, flexGrow: 1 },
+  empty: { alignItems: "center", gap: 12, paddingTop: 16 },
+  hero: { width: 120, height: 120, borderRadius: 40, alignItems: "center", justifyContent: "center" },
+  hello: { marginTop: 8, fontFamily: fontFamily.bold, fontSize: 20 },
+  intro: { textAlign: "center", fontFamily: fontFamily.regular, fontSize: fontSize.body, lineHeight: 21 },
+  tryOne: { marginTop: 12, fontFamily: fontFamily.semibold, fontSize: fontSize.secondary },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" },
+  chip: { minHeight: 44, borderRadius: 22, borderWidth: 1.5, paddingHorizontal: 14, justifyContent: "center" },
+  chipText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary },
+  inputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+  },
+  input: {
+    flex: 1,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.body,
+  },
+  send: {
+    height: 48,
+    minWidth: 64,
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sendText: { color: "#FFFFFF", fontFamily: fontFamily.semibold, fontSize: fontSize.body },
+});

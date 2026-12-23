@@ -1,0 +1,69 @@
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet } from "react-native";
+import Svg, { Path, Rect } from "react-native-svg";
+
+import { PressableScale } from "../PressableScale";
+import { vi } from "@/i18n/vi";
+import { brand } from "@/theme/tokens";
+import { getSpeechRecognizer, VOICE_LANG } from "@/voice/speech";
+
+type Props = {
+  /** Called with each transcript; the parent puts it in the input. Nothing is sent from here. */
+  onText: (text: string) => void;
+};
+
+/** Mic button. Speech only fills the input as editable text; "Gửi" is the only thing that runs it. */
+export function MateVoiceInput({ onText }: Props) {
+  const [listening, setListening] = useState(false);
+  const live = useRef(false);
+  useEffect(
+    () => () => {
+      if (live.current) getSpeechRecognizer().stop();
+    },
+    [],
+  );
+
+  const toggle = async () => {
+    const rec = getSpeechRecognizer();
+    if (live.current) {
+      rec.stop();
+      return;
+    }
+    if (!(await rec.requestPermission())) return;
+    live.current = true;
+    setListening(true);
+    const done = () => {
+      live.current = false;
+      setListening(false);
+    };
+    rec.start(VOICE_LANG, { onText, onEnd: done, onError: done });
+  };
+
+  return (
+    <PressableScale
+      testID="mate-mic"
+      accessibilityRole="button"
+      accessibilityLabel={listening ? vi.mate.micStop : vi.mate.mic}
+      accessibilityState={{ selected: listening }}
+      onPress={() => void toggle()}
+      style={[styles.btn, { backgroundColor: listening ? brand.mateFace : brand.gradient.from }]}
+    >
+      <Svg
+        width={22}
+        height={22}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+      >
+        <Rect x="9" y="3" width="6" height="11" rx="3" />
+        <Path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+      </Svg>
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  btn: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+});

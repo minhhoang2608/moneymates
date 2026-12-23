@@ -83,8 +83,11 @@ export const layout = {
   screenPadding: 20,
   tabBarHeight: 84,
   qrButtonSize: 60,
-  /** Bottom padding for scroll content: the "+" rises 26 above the bar, plus a 24 gap. */
-  bottomBarClearance: 26 + 24,
+  /** The round Mate button (60 px) plus its 16 px gap, so list rows and actions are never covered. */
+  mateButtonSize: 60,
+  mateClearance: 76,
+  /** Bottom padding for scroll content: the "+" rises 26 above the bar, a 24 gap, and the Mate button (76). */
+  bottomBarClearance: 26 + 24 + 76,
 } as const;
 
 /** Category tile pairs from the Danh mục design: `fg` is stored on the category, `bg` is its tint. */
