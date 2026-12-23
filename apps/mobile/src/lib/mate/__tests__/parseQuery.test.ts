@@ -170,3 +170,19 @@ it.each([
 ])("%s is not a spending question", (text) => {
   expect(ask(text)).toBeNull();
 });
+
+it.each([
+  "tốn 200k ăn trưa",
+  "mình trả năm chục tiền nước",
+  "mình tra nam chuc tien nuoc",
+  "ứng hai trăm ba chục ngàn",
+  "mua cà phê 50k",
+  "hết triệu hai",
+])("#731 AC5: %s has an amount and a spending verb, so it is not a question", (text) => {
+  expect(ask(text)).toBeNull();
+});
+
+it("#731 AC5: pure questions are still answered", () => {
+  expect(ask("hôm qua ăn uống hết bao nhiêu")?.kind).toBe("answer");
+  expect(ask("Ai còn nợ mình?")?.kind).toBe("answer");
+});

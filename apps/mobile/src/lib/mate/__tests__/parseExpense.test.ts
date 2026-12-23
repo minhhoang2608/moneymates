@@ -142,3 +142,25 @@ describe("parseMateExpense", () => {
     }
   });
 });
+
+describe("amounts in words (#731)", () => {
+  it.each([
+    "hôm bữa ăn sáng ở quán góc đường tốn hai trăm ba chục ngàn mình ứng trước",
+    "hom bua an sang o quan goc duong ton hai tram ba chuc ngan minh ung truoc",
+  ])("AC4: %s → ready draft paid by me", (text) => {
+    const r = parseMateExpense(text, ctx());
+    expect(r.kind).toBe("ready");
+    if (r.kind !== "ready") return;
+    expect(r.draft.amount).toBe(230000);
+    expect(r.draft.payerId).toBe("g1-0");
+    expect(r.draft.name).not.toMatch(/ung|ứng|ton|tốn|chuc|chục/);
+  });
+
+  it("AC3: an ambiguous amount asks and never guesses", () => {
+    for (const s of ["ăn sáng hai trăm", "ăn sáng hai trăm ba"]) {
+      const r = parseMateExpense(s, ctx());
+      expect(r.kind).toBe("needs_ai");
+      expect(JSON.stringify(r)).not.toContain("200000");
+    }
+  });
+});

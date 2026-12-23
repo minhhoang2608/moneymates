@@ -3,7 +3,7 @@ import { isLocalDate, shiftLocalDate } from "../stats/dayPopup";
 import { normalizeToken } from "../voice/numberWords";
 import { toLocalDate } from "./dayWords";
 import { shortGroupName, type MateGroup } from "./groupDetect";
-import { hasAmount, type MateCategory, type MateCtx } from "./parseExpense";
+import { hasAmount, hasSpendVerb, type MateCategory, type MateCtx } from "./parseExpense";
 
 /** What a question narrows the expenses down to. `date` is a local day `YYYY-MM-DD`. */
 export type MateQueryFilter = { categoryId?: string; memberId?: string; date?: string };
@@ -349,6 +349,8 @@ function unknownGroup(tokens: Token[], items: Item[]): { mentioned: string; rest
  * to be understood, so a question is never answered with numbers it did not ask for. Pure: `ctx.now` is injected.
  */
 export function parseMateQuery(text: string, ctx: MateCtx): MateQueryResult | null {
+  // An amount with a spending verb ("tốn 200k ăn trưa") is an expense, never a question.
+  if (hasSpendVerb(text) && hasAmount(text)) return null;
   const all = tokenize(text);
   const today = toLocalDate(ctx.now);
   const current = ctx.groups.find((g) => g.id === ctx.currentGroupId) ?? null;

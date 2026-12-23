@@ -372,3 +372,17 @@ it("AC7: answers a simple sentence within the target on 5.000 expenses", async (
   }
   expect(times.sort((a, b) => a - b)[2]).toBeLessThanOrEqual(PERF_TARGET_MS.mateRules);
 }, 60_000);
+
+describe("#731: amounts in words are an expense, never a summary", () => {
+  it.each([
+    "hôm bữa ăn sáng ở quán góc đường tốn hai trăm ba chục ngàn mình ứng trước",
+    "hom bua an sang o quan goc duong ton hai tram ba chuc ngan minh ung truoc",
+  ])("%s saves 230.000đ paid by Tôi without the AI", async (text) => {
+    const w = await trips();
+    const replies = await w.mate.submit(text);
+    const [row] = await w.rows();
+    expect(row).toMatchObject({ amount: 230_000, group_id: w.daLat.id });
+    expect(replies[0].card).toMatchObject({ amount: 230_000, payerName: "Tôi" });
+    expect(post).not.toHaveBeenCalled();
+  });
+});
