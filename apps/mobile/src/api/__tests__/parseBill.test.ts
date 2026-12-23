@@ -36,6 +36,10 @@ describe("parseBill", () => {
       date: "2026-11-22",
       category: "Ăn uống",
       uncertain: [],
+      items: [],
+      service_fee: null,
+      tax: null,
+      discount: null,
     });
   });
   it("sends the image as a part Expo's fetch can encode (not a { uri } object)", async () => {
@@ -67,6 +71,10 @@ describe("parseBill", () => {
       date: null,
       category: null,
       uncertain: [],
+      items: [],
+      service_fee: null,
+      tax: null,
+      discount: null,
     });
   });
 
@@ -80,5 +88,22 @@ describe("parseBill", () => {
   ])("uncertain %j becomes %j", async (uncertain, expected) => {
     adapterReturning({ amount: 1000, currency: "VND", shop: null, date: null, category: null, uncertain });
     expect((await parseBill("u", ["Khác"])).uncertain).toEqual(expected);
+  });
+
+  it("keeps the readable items and amounts only", async () => {
+    adapterReturning({
+      items: [{ name: " Phở ", amount: 50000 }, { name: "", amount: 1 }, { name: "Trà", amount: 1.5 }, null, "x"],
+      service_fee: 5000,
+      tax: -1,
+      discount: "20000",
+    });
+    expect(await parseBill("u", ["Khác"])).toMatchObject({
+      items: [{ name: "Phở", amount: 50000 }],
+      service_fee: 5000,
+      tax: null,
+      discount: null,
+    });
+    adapterReturning({ items: "none" });
+    expect((await parseBill("u", ["Khác"])).items).toEqual([]);
   });
 });

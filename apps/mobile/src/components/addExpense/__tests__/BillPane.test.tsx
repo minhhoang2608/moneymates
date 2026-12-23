@@ -259,14 +259,13 @@ describe("Chụp bill", () => {
     expect(await screen.findByTestId("bill-photo-card")).toBeTruthy();
   });
 
-  it("Lưu, thêm tiếp starts without the photo", async () => {
+  it("the bill form offers Chia theo món in place of Lưu, thêm tiếp", async () => {
     await openBill();
+    expect(screen.getByTestId("save-another-button")).toBeTruthy();
     await capture();
     await screen.findByTestId("bill-photo-card");
-    await fireEvent.press(screen.getByTestId("save-another-button"));
-    await waitFor(() => expect(screen.getByTestId("amount-input").props.value).toBe(""));
-    expect(screen.queryByTestId("bill-photo-card")).toBeNull();
-    expect(screen.queryByTestId(/^check-/)).toBeNull();
+    expect(screen.getByTestId("bill-items-button")).toHaveTextContent("Chia theo món");
+    expect(screen.queryByTestId("save-another-button")).toBeNull();
   });
 
   it.each(["light", "dark"] as const)("AC6: uses the %s tokens", async (scheme) => {

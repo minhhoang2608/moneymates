@@ -8,6 +8,10 @@ const full = {
   date: "2026-11-22",
   category: "Ăn uống",
   uncertain: [],
+  items: [],
+  service_fee: null,
+  tax: null,
+  discount: null,
 };
 
 describe("billResult", () => {
@@ -21,7 +25,18 @@ describe("billResult", () => {
   });
   it("shows a dash for null fields", () => {
     expect(
-      toBillCard({ amount: null, currency: "VND", shop: null, date: null, category: null, uncertain: [] }),
+      toBillCard({
+        amount: null,
+        currency: "VND",
+        shop: null,
+        date: null,
+        category: null,
+        uncertain: [],
+        items: [],
+        service_fee: null,
+        tax: null,
+        discount: null,
+      }),
     ).toEqual({
       amount: "—",
       shop: "—",

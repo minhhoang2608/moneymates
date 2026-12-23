@@ -1,0 +1,134 @@
+# Chia theo món (E2E mode, fake image source + fixture AI): group of 4 -> Chụp bill -> Chia theo món -> people per item -> use the split -> save -> Sửa shows the items again.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "group-empty-create"
+- tapOn:
+    id: "group-name"
+- inputText: "Đà Lạt"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "member-add-input"
+- inputText: "An"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "member-add-input"
+- inputText: "Bình"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "member-add-input"
+- inputText: "Chi"
+- pressKey: Enter
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "group-save"
+- tapOn:
+    id: "group-save"
+- tapOn:
+    text: "Đà Lạt"
+- tapOn:
+    id: "group-add-expense"
+- assertVisible:
+    id: "entry-mode-manual"
+- tapOn:
+    id: "entry-mode-bill"
+- tapOn:
+    id: "bill-accept"
+- assertVisible:
+    id: "bill-camera"
+- tapOn:
+    id: "bill-capture"
+- extendedWaitUntil:
+    visible:
+      id: "bill-photo-card"
+    timeout: 10000
+- tapOn:
+    id: "bill-items-button"
+- assertVisible:
+    id: "bill-items-sheet"
+- assertVisible:
+    id: "bill-item-name-0"
+    text: "Bánh căn hải sản"
+# Seafood for Tôi and An, egg for Bình and Chi, the rest for everybody.
+- tapOn:
+    id: "bill-item-0-member-2"
+- tapOn:
+    id: "bill-item-0-member-3"
+- tapOn:
+    id: "bill-item-1-member-0"
+- tapOn:
+    id: "bill-item-1-member-1"
+# Nobody had the egg: highlighted until someone is picked again.
+- tapOn:
+    id: "bill-item-1-member-2"
+- tapOn:
+    id: "bill-item-1-member-3"
+- assertVisible:
+    id: "bill-item-nobody-1"
+- tapOn:
+    id: "bill-item-1-member-2"
+- tapOn:
+    id: "bill-item-1-member-3"
+- assertNotVisible:
+    id: "bill-item-nobody-1"
+- scrollUntilVisible:
+    element: "78.409đ"
+    timeout: 10000
+- assertVisible: "94.091đ"
+- assertVisible: "78.409đ"
+- takeScreenshot: BillItems
+- assertVisible: "Dùng cách chia này · 345.000đ"
+- tapOn:
+    id: "bill-items-use"
+- scrollUntilVisible:
+    element:
+      id: "split-summary"
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: "split-summary"
+    text: "Theo món · 4 người"
+- tapOn:
+    id: "save-button"
+- assertVisible:
+    id: "screen-group-detail"
+- assertVisible:
+    id: "group-total"
+    text: "345.000đ"
+# Reopen the saved expense: the items are there with their people.
+- tapOn:
+    id: "group-back"
+- tapOn:
+    id: "bottom-tab-history"
+- tapOn:
+    id: "history-open-.*"
+- assertVisible:
+    id: "screen-transaction-detail"
+- tapOn:
+    id: "detail-edit"
+- assertVisible: "Sửa khoản chi"
+- scrollUntilVisible:
+    element:
+      id: "split-row"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "split-row"
+- assertVisible:
+    id: "bill-item-name-0"
+    text: "Bánh căn hải sản"
+# A higher price no longer matches the total.
+- tapOn:
+    id: "bill-item-price-0"
+- eraseText: 10
+- inputText: "130k"
+- assertVisible:
+    id: "bill-items-problem"
+    text: "Các món dư 10.000đ so với tổng 345.000đ"

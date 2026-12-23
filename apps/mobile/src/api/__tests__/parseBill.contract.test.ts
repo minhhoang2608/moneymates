@@ -70,6 +70,10 @@ describe("parseBill contract", () => {
       date: null,
       category: null,
       uncertain: [],
+      items: [],
+      service_fee: null,
+      tax: null,
+      discount: null,
     });
   });
 

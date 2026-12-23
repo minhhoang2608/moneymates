@@ -1,6 +1,8 @@
 import { create } from "zustand";
 
 import { BILL_FIELDS, type BillField, type ParseBillResponse } from "@/api/parseBill";
+import type { ExpenseBillInput } from "@/db/repositories";
+import { forgetPeople, itemsFromBill, type ItemForm } from "@/lib/bill/itemSplit";
 import { EQUAL_SPLIT, type SplitForm } from "@/lib/group/splitForm";
 import { isLocalDate, localDateToDate } from "@/lib/stats/dayPopup";
 
@@ -23,20 +25,28 @@ export type AddExpenseFields = {
   toCheck: BillField[];
   /** Why the bill could not be read. */
   billNotice: string | null;
+  /** "Chia theo món" as the user left it, also while it is not used yet. */
+  items: ItemForm | null;
+  /** The item list behind the current split, saved with the expense; null when it is not split by item. */
+  itemBill: ExpenseBillInput | null;
 };
 
 type State = AddExpenseFields & {
   mode: AddExpenseMode;
   setMode: (m: AddExpenseMode) => void;
   setField: <K extends keyof AddExpenseFields>(key: K, value: AddExpenseFields[K]) => void;
+  /** A split the user chose: with `itemBill` when it comes from the items, which replaces or drops an earlier one. */
+  setSplit: (split: SplitForm, itemBill?: ExpenseBillInput | null) => void;
+  /** Another group has other people: the split starts over, the items keep their names and prices. */
+  groupChanged: () => void;
   /** Fills the form from a bill and goes back to Nhập tay. What the AI could not read keeps its value. */
   applyBill: (photoUri: string, bill: ParseBillResponse, categoryId: string | null) => void;
   /** The bill could not be read: keeps the photo and the draft, says why, and goes back to Nhập tay. */
   billFailed: (photoUri: string, notice: string) => void;
   /** After "Lưu, thêm tiếp": clears the entry. The group card lives in useTargetDefault, so it stays. */
   resetKeepGroup: () => void;
-  /** Edit mode: seeds every field in one update, without anything left from a bill. */
-  loadForEdit: (fields: Omit<AddExpenseFields, "photoUri" | "toCheck" | "billNotice">) => void;
+  /** Edit mode: seeds the form in one update, without anything left from an earlier entry. */
+  loadForEdit: (fields: Partial<AddExpenseFields>) => void;
   reset: () => void;
 };
 
@@ -52,6 +62,8 @@ const empty: AddExpenseFields = {
   photoUri: null,
   toCheck: [],
   billNotice: null,
+  items: null,
+  itemBill: null,
 };
 
 /** Which bill field an edit settles. */
@@ -68,18 +80,23 @@ export const useAddExpenseDraft = create<State>((set) => ({
   setMode: (mode) => set({ mode }),
   setField: (key, value) =>
     set((s) => ({ [key]: value, toCheck: s.toCheck.filter((f) => f !== BILL_FIELD[key]) }) as Partial<State>),
+  setSplit: (split, itemBill = null) => set({ split, itemBill }),
+  groupChanged: () => set((s) => ({ split: EQUAL_SPLIT, itemBill: null, items: s.items && forgetPeople(s.items) })),
   applyBill: (photoUri, bill, categoryId) => {
     const day = bill.date?.slice(0, 10);
-    set({
+    set((s) => ({
       mode: "manual",
       photoUri,
       billNotice: null,
+      items: itemsFromBill(bill),
+      // The items of the previous photo no longer explain the split.
+      ...(s.itemBill ? { split: EQUAL_SPLIT, itemBill: null } : {}),
       toCheck: bill.uncertain,
       ...(bill.amount ? { amountText: String(bill.amount), amountVnd: bill.amount } : {}),
       ...(bill.shop ? { name: bill.shop } : {}),
       ...(isLocalDate(day) ? { occurredAt: localDateToDate(day) } : {}),
       ...(categoryId ? { categoryId, categoryTouched: true } : {}),
-    });
+    }));
   },
   billFailed: (photoUri, billNotice) =>
     set((s) => ({

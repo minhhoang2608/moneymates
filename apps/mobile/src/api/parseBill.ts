@@ -14,9 +14,17 @@ export type ParseBillResponse = {
   category: string | null;
   /** Fields the AI is not sure about; empty from an older server. */
   uncertain: BillField[];
+  /** Line items in bill order; empty when the AI could not read them. */
+  items: { name: string; amount: number }[];
+  service_fee: number | null;
+  tax: number | null;
+  /** Positive amount taken off the bill. */
+  discount: number | null;
 };
 
-/** Uploads the compressed bill image. Amount must be a non-negative integer and category one of `categories`, else null. */
+const money = (v: unknown) => (Number.isSafeInteger(v) && (v as number) >= 0 ? (v as number) : null);
+
+/** Uploads the compressed bill image. Amounts must be non-negative integers and category one of `categories`, else null. */
 export async function parseBill(imageUri: string, categories: string[]): Promise<ParseBillResponse> {
   const form = new FormData();
   // Expo's global fetch cannot send React Native's `{ uri, name, type }` file object ("Unsupported FormDataPart
@@ -28,11 +36,19 @@ export async function parseBill(imageUri: string, categories: string[]): Promise
   const unsure: unknown[] = Array.isArray(raw?.uncertain) ? raw.uncertain : [];
   const category = str(raw?.category);
   return {
-    amount: typeof raw?.amount === "number" && Number.isInteger(raw.amount) && raw.amount >= 0 ? raw.amount : null,
+    amount: money(raw?.amount),
     currency: str(raw?.currency) ?? "VND",
     shop: str(raw?.shop),
     date: str(raw?.date),
     category: category && categories.includes(category) ? category : null,
     uncertain: BILL_FIELDS.filter((f) => unsure.includes(f)),
+    items: (Array.isArray(raw?.items) ? raw.items : []).flatMap((it) => {
+      const name = str(it?.name);
+      const amount = money(it?.amount);
+      return name !== null && amount !== null ? [{ name, amount }] : [];
+    }),
+    service_fee: money(raw?.service_fee),
+    tax: money(raw?.tax),
+    discount: money(raw?.discount),
   };
 }

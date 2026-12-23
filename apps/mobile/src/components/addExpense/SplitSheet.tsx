@@ -2,6 +2,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, useWindo
 
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { GradientButton, GradientFill } from "@/components/GradientButton";
+import { MemberAvatar, memberName } from "@/components/group/MemberAvatar";
 import { CheckIcon, CloseIcon } from "@/components/icons";
 import { PressableScale } from "@/components/PressableScale";
 import type { GroupMember } from "@/db/repositories";
@@ -12,7 +13,6 @@ import { haptics } from "@/lib/haptics";
 import { formatVnd } from "@/lib/money";
 import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
-import { memberColors } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.splitSheet;
@@ -41,8 +41,6 @@ export function SplitSheet({ visible, amount, members, form, view, onChange, onC
   const { draft, ticked } = view;
   const problem = amount ? splitProblem(draft) : null;
   const shareOf = (id: string) => draft.preview.find((s) => s.memberId === id)?.amount;
-  // Colours follow the member order; "Tôi" uses the gradient.
-  const others = members.filter((m) => !m.isMe).map((m) => m.id);
 
   return (
     <AnimatedSheet
@@ -99,7 +97,7 @@ export function SplitSheet({ visible, amount, members, form, view, onChange, onC
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
             {members.map((m) => {
               const on = ticked.has(m.id);
-              const name = m.isMe ? vi.groups.me : m.displayName;
+              const name = memberName(m);
               const share = shareOf(m.id);
               return (
                 <View key={m.id} style={styles.row} testID={`split-row-${m.id}`}>
@@ -122,15 +120,7 @@ export function SplitSheet({ visible, amount, members, form, view, onChange, onC
                         </>
                       ) : null}
                     </View>
-                    <View
-                      style={[
-                        styles.avatar,
-                        !m.isMe && { backgroundColor: memberColors[others.indexOf(m.id) % memberColors.length] },
-                      ]}
-                    >
-                      {m.isMe ? <GradientFill id={`split-avatar-${m.id}`} /> : null}
-                      <Text style={styles.avatarText}>{(name.trim()[0] ?? "?").toLocaleUpperCase("vi")}</Text>
-                    </View>
+                    <MemberAvatar member={m} members={members} gradientId={`split-avatar-${m.id}`} />
                     <Text style={[styles.name, !on && styles.nameOff]} numberOfLines={1}>
                       {name}
                     </Text>
@@ -246,17 +236,6 @@ const makeStyles = ({ colors }: Theme) =>
       justifyContent: "center",
     },
     boxOff: { borderWidth: 1.5, borderColor: colors.neutral },
-    avatar: {
-      width: 28,
-      height: 28,
-      borderRadius: 14,
-      borderWidth: 2,
-      borderColor: colors.surface,
-      overflow: "hidden",
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    avatarText: { fontFamily: fontFamily.bold, fontSize: fontSize.tab, color: colors.onPrimary },
     name: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.text },
     nameOff: { color: colors.textMuted },
     share: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
