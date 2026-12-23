@@ -1,8 +1,8 @@
 import { catId } from "@/testing/repoTestUtils";
 
-import { newId } from "../ids";
 import { createGroupExpenseRepository, createGroupRepository } from "../repositories";
 import type { AnyDb } from "../seed";
+import { seedGroupExpenses } from "../testing/seedExpenses";
 import { openTestDb } from "../testing/testDb";
 
 const food = catId("Ăn uống", "expense");
@@ -12,34 +12,7 @@ describe("Thêm chi tiêu save at 5.000 expenses (#552 AC4)", () => {
     const { sqlite, db } = openTestDb();
     const a = db as unknown as AnyDb;
     const g = await createGroupRepository(a).createGroup({ name: "Đà Lạt", members: ["An", "Bình"] });
-    const now = "2026-11-01T00:00:00.000Z";
-    const insertTxn = sqlite.prepare(
-      "insert into transactions (id, created_at, updated_at, type, amount, currency, category_id, note, occurred_at, money_source, source, group_id) values (?,?,?,?,?,?,?,?,?,?,?,?)",
-    );
-    const insertShare = sqlite.prepare(
-      "insert into expense_shares (id, created_at, updated_at, transaction_id, member_id, amount) values (?,?,?,?,?,?)",
-    );
-    sqlite.transaction(() => {
-      for (let i = 0; i < 5000; i++) {
-        const id = newId();
-        const day = String((i % 28) + 1).padStart(2, "0");
-        insertTxn.run(
-          id,
-          now,
-          now,
-          "expense",
-          300_000,
-          "VND",
-          food,
-          "",
-          `2026-11-${day}T03:00:00.000Z`,
-          "",
-          "manual",
-          g.id,
-        );
-        for (const m of g.members) insertShare.run(newId(), now, now, id, m.id, 100_000);
-      }
-    })();
+    seedGroupExpenses(sqlite, { groupId: g.id, memberIds: g.members.map((m) => m.id), categoryId: food, count: 5000 });
 
     const repo = createGroupExpenseRepository(a);
     const t0 = performance.now();

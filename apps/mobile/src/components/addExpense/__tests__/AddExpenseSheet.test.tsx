@@ -1,7 +1,10 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { AddExpenseSheet } from "../AddExpenseSheet";
+import { RepositoriesProvider } from "@/db/RepositoriesProvider";
 import { createGroupRepository } from "@/db/repositories";
+import { seedGroupExpenses } from "@/db/testing/seedExpenses";
+import { openTestDb } from "@/db/testing/testDb";
 import { expenseShares, transactions } from "@/db/schema";
 import type { AnyDb } from "@/db/seed";
 import { shouldShowBottomBar } from "@/components/bottomBarVisibility";
@@ -110,12 +113,44 @@ describe("AddExpenseSheet", () => {
     expect(screen.getByTestId("note-input").props.value).toBe("");
   });
 
-  it("AC4: opening reads only categories and the group, no expense-table scan", async () => {
-    const s = setup(() => <AddExpenseSheet onClose={jest.fn()} />);
-    await createGroupRepository(s.db as unknown as AnyDb).createGroup({ name: "Nhóm test", members: ["An", "Bình"] });
-    const t0 = performance.now();
-    await s.mount();
-    await screen.findByTestId("add-expense-sheet");
-    expect(performance.now() - t0).toBeLessThan(1000);
+  it("AC4: with 5.000 expenses the sheet mounts fast and opening reads no expense_shares and only aggregate transaction queries", async () => {
+    const { sqlite, db } = openTestDb();
+    const g = await createGroupRepository(db as unknown as AnyDb).createGroup({
+      name: "Nhóm test",
+      members: ["An", "Bình"],
+    });
+    seedGroupExpenses(sqlite, {
+      groupId: g.id,
+      memberIds: g.members.map((m) => m.id),
+      categoryId: catId("Ăn uống", "expense"),
+      count: 5000,
+    });
+    const prepared: string[] = [];
+    const proto = Object.getPrototypeOf(sqlite) as { prepare: (sql: string, ...a: unknown[]) => unknown };
+    const original = proto.prepare;
+    const spy = jest.spyOn(proto, "prepare").mockImplementation(function (this: unknown, sql: string, ...a: unknown[]) {
+      prepared.push(sql);
+      return original.call(this, sql, ...a);
+    });
+    try {
+      const t0 = performance.now();
+      await render(
+        <RepositoriesProvider db={db}>
+          <AddExpenseSheet onClose={jest.fn()} />
+        </RepositoriesProvider>,
+      );
+      await screen.findByTestId("add-expense-sheet");
+      await screen.findByTestId("payer-picker");
+      expect(performance.now() - t0).toBeLessThan(500);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(prepared.length).toBeGreaterThan(0);
+    // Opening never reads the share rows. The only transactions reads are the default-target lookup
+    // (latest expense, per-group aggregates), which are SQL aggregates or limited, never a row scan.
+    expect(prepared.filter((q) => /\bexpense_shares\b/.test(q))).toEqual([]);
+    const txnReads = prepared.filter((q) => /\bfrom "transactions"/.test(q));
+    expect(txnReads.length).toBeLessThanOrEqual(6);
+    expect(txnReads.filter((q) => !/group by|limit \?/i.test(q))).toEqual([]);
   });
 });
