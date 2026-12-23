@@ -164,3 +164,76 @@ describe("amounts in words (#731)", () => {
     }
   });
 });
+
+describe("who shares (#712)", () => {
+  const run = (t: string) => parseMateExpense(t, ctx());
+  const [me, an, binh, chi] = dalat.members.map((m) => m.id);
+
+  it("unaccented sentence from the report splits between Bình and Chi", () => {
+    const r = run("hom qua Binh tra tien taxi het 240 nghin chia cho Binh va Chi thoi");
+    expect(r.kind).toBe("ready");
+    if (r.kind !== "ready") return;
+    expect(r.draft).toMatchObject({ amount: 240000, payerId: binh, name: "tien taxi", date: "2026-12-22" });
+    expect(r.draft.split.memberIds).toEqual([binh, chi]);
+  });
+
+  it.each([
+    ["Bình trả taxi 240k chia cho Bình và Chi", binh, [binh, chi], "taxi"],
+    ["An trả lẩu 300k chỉ mình và An thôi", an, [me, an], "lẩu"],
+    ["An trả taxi 90k chia cho Bình và Chi", an, [binh, chi], "taxi"],
+    ["An trả lẩu 300k chia cho Bình, Chi", an, [binh, chi], "lẩu"],
+  ])("%s", (text, payerId, ids, name) => {
+    const r = run(text);
+    expect(r.kind).toBe("ready");
+    if (r.kind !== "ready") return;
+    expect(r.draft.payerId).toBe(payerId);
+    expect(r.draft.split.memberIds).toEqual(ids);
+    expect(r.draft.name).toBe(name);
+  });
+
+  it("opens the form when a named sharer is not a member", () => {
+    expect(run("taxi 100k chia cho Bình, Chi và Dũng").kind).toBe("needs_form");
+  });
+
+  it("splits between the members named after mỗi", () => {
+    const r = run("An trả lẩu 60k mỗi Bình và Chi");
+    expect(r.kind).toBe("ready");
+    if (r.kind === "ready") expect(r.draft.split.memberIds).toEqual([binh, chi]);
+  });
+
+  it("does not read mỗi người or mới as a share clause", () => {
+    for (const t of ["ăn trưa mỗi người 50k", "taxi mới ra 100k"]) {
+      const r = run(t);
+      expect(r.kind).toBe("ready");
+      if (r.kind !== "ready") continue;
+      expect(r.draft.split.memberIds).toHaveLength(4);
+      expect(r.draft.name).not.toBe("");
+    }
+  });
+
+  it("treats group-wide chia clauses as the default split and drops them from the name", () => {
+    for (const t of [
+      "ăn lẩu 300k chia 3 người",
+      "taxi 90k chia đều cả nhóm",
+      "taxi 90k chia đều mọi người",
+      "taxi 90k chia nhau",
+    ]) {
+      const r = run(t);
+      expect(r.kind).toBe("ready");
+      if (r.kind !== "ready") continue;
+      expect(r.draft.split.memberIds).toHaveLength(4);
+      expect(r.draft.name).not.toMatch(/chia|nhóm|người|nhau/i);
+      expect(r.draft.name).not.toBe("");
+    }
+  });
+
+  it("keeps the equal split for everyone when nobody is named", () => {
+    for (const t of ["Chi trả cà phê 60k", "phở 50k", "Tôi chỉ ăn phở 50k"]) {
+      const r = run(t);
+      expect(r.kind).toBe("ready");
+      if (r.kind === "ready") expect(r.draft.split.memberIds).toHaveLength(4);
+    }
+    const chiPays = run("Chi trả cà phê 60k");
+    if (chiPays.kind === "ready") expect(chiPays.draft.payerId).toBe(chi);
+  });
+});

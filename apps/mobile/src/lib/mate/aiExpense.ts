@@ -61,7 +61,7 @@ export function draftFromAi(
     amount: ai.amount,
     currency: "VND",
     payerId,
-    split: { mode: "equal", memberIds: group.members.map((m) => m.id) },
+    split: { mode: "equal", memberIds: hints.shareIds ?? group.members.map((m) => m.id) },
     categoryId,
     date: hints.date ?? aiDate ?? today,
   };

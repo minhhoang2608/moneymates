@@ -1,4 +1,4 @@
-import { nameFromSentence } from "../aiExpense";
+import { draftFromAi, nameFromSentence } from "../aiExpense";
 import { parseAmountAnswer } from "..";
 
 describe("nameFromSentence", () => {
@@ -26,5 +26,28 @@ describe("parseAmountAnswer", () => {
     ["không nhớ", null],
   ])("%s → %s", (text, want) => {
     expect(parseAmountAnswer(text)).toBe(want);
+  });
+});
+
+describe("draftFromAi shares", () => {
+  const group = {
+    id: "g",
+    name: "G",
+    members: [
+      { id: "m0", name: "Tôi", isMe: true },
+      { id: "m1", name: "An", isMe: false },
+      { id: "m2", name: "Bình", isMe: false },
+    ],
+  };
+  const ai = { amount: 90000, name: "taxi", payer: null, category: null, date: null, split: "equal" } as never;
+  const hints = { groupId: "g", sentence: "taxi 90k", name: "taxi", payerId: null, payerQuestion: null, date: null };
+
+  it("keeps the shares the rules found over the AI's equal split", () => {
+    const d = draftFromAi(ai, { ...hints, shareIds: ["m1", "m2"] }, group, [], new Date(2026, 11, 23));
+    expect(d.split.memberIds).toEqual(["m1", "m2"]);
+  });
+  it("splits among everyone without named shares", () => {
+    const d = draftFromAi(ai, hints, group, [], new Date(2026, 11, 23));
+    expect(d.split.memberIds).toEqual(["m0", "m1", "m2"]);
   });
 });

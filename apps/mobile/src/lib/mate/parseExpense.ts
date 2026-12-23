@@ -13,6 +13,7 @@ import {
   createGroupLabel,
   needsAmountReply,
   needsPayerReply,
+  SPLIT_FORM_REPLY,
   switchedReply,
   unknownGroupReply,
 } from "./replies";
@@ -46,6 +47,7 @@ export type MateResult =
   | { kind: "ambiguous_group"; options: MateGroup[]; reply: string }
   | { kind: "unknown_group"; mentioned: string; reply: string; createLabel: string; otherLabel: string }
   | { kind: "no_group"; reply: string; actionLabel: string }
+  | { kind: "needs_form"; groupId: string; reply: string }
   | { kind: "needs_ai"; hints: MateHints };
 
 /** "Nhóm này chưa có <name>. Ai là người trả?" with the members to choose from. */
@@ -64,6 +66,8 @@ export type MateHints = {
   payerQuestion: PayerQuestion | null;
   /** Set only when the sentence has a day word. */
   date: string | null;
+  /** The members the sentence names as sharing; null when it names nobody (everyone shares). */
+  shareIds?: string[] | null;
 };
 
 const PAY_VERBS = new Set(["tra", "chi", "bao"]);
@@ -133,6 +137,18 @@ function selfPayerTail(shadow: string[]): number {
   return 0;
 }
 
+/** The members (never me) whose name holds the accent-free phrase as consecutive words. */
+function membersMatching(members: readonly MateMember[], phrase: string[]): MateMember[] {
+  return members.filter((m) => {
+    if (m.isMe) return false;
+    const parts = m.name.split(/\s+/).map(normalizeToken).filter(Boolean);
+    for (let s = 0; s + phrase.length <= parts.length; s++) {
+      if (phrase.every((t, k) => parts[s + k] === t)) return true;
+    }
+    return false;
+  });
+}
+
 type Payer = { clauseLen: number; self: boolean; name: string; hits: MateMember[] };
 
 /** "<X> trả|chi|bao" at the start: X is me, one member, no member or several members. */
@@ -150,15 +166,7 @@ function findPayer(tokens: string[], shadow: string[], members: readonly MateMem
   const clauseLen = verbAt + 1;
   if (phraseShadow.length === 1 && SELF_WORDS.has(phraseShadow[0])) return { clauseLen, self: true, name, hits: [] };
 
-  const hitsFor = (phrase: string[]) =>
-    members.filter((m) => {
-      if (m.isMe) return false;
-      const parts = m.name.split(/\s+/).map(normalizeToken).filter(Boolean);
-      for (let s = 0; s + phrase.length <= parts.length; s++) {
-        if (phrase.every((t, k) => parts[s + k] === t)) return true;
-      }
-      return false;
-    });
+  const hitsFor = (phrase: string[]) => membersMatching(members, phrase);
   // An honorific may precede the name: try the trailing sub-phrases, longest first.
   let hits = hitsFor(phraseShadow);
   let nameStart = 0;
@@ -167,6 +175,81 @@ function findPayer(tokens: string[], shadow: string[], members: readonly MateMem
     if (hits.length > 0) nameStart = from;
   }
   return { clauseLen, self: false, name: tokens.slice(nameStart, verbAt).join(" "), hits };
+}
+
+const SHARE_MARKERS = new Set(["chia", "chi", "moi"]);
+const SHARE_SKIP = new Set(["cho", "deu"]);
+const SHARE_FILLERS = new Set(["thoi", "nhe", "nha"]);
+const GROUP_WORDS = new Set("ca nhom moi nguoi tat nhau ban cac moi nguoi".split(" "));
+const SHARE_JOINERS = new Set(["va", "voi", "&"]);
+
+type ShareClause = { start: number; len: number; ids: string[]; unresolved: string[] };
+
+/**
+ * "chia cho Bình và Chi thôi", "chỉ mình và An thôi": who shares the expense. Names resolve to me or one
+ * member; the rest are returned as unresolved. Null when the sentence names nobody.
+ */
+function findShareClause(
+  tokens: string[],
+  shadow: string[],
+  members: readonly MateMember[],
+  amounts: Phrase[],
+  from: number,
+): ShareClause | null {
+  const amountAt = new Set<number>();
+  for (const a of amounts) for (let i = 0; i < a.len; i++) amountAt.add(a.start + i);
+  const me = members.find((m) => m.isMe);
+  for (let at = from; at < shadow.length; at++) {
+    if (!SHARE_MARKERS.has(shadow[at])) continue;
+    const bare = shadow[at] === "chi";
+    let i = at + 1;
+    if (shadow[at] === "chia") while (i < shadow.length && SHARE_SKIP.has(shadow[i])) i++;
+    let end = i;
+    while (end < shadow.length && !amountAt.has(end)) end++;
+    let last = end;
+    let fillers = 0;
+    while (last > i && SHARE_FILLERS.has(shadow[last - 1])) {
+      last--;
+      fillers++;
+    }
+    const segments: number[][] = [[]];
+    for (let k = i; k < last; k++) {
+      if (SHARE_JOINERS.has(shadow[k])) {
+        segments.push([]);
+        continue;
+      }
+      segments[segments.length - 1].push(k);
+      if (/,$/.test(tokens[k])) segments.push([]);
+    }
+    const named = segments.filter((seg) => seg.length > 0);
+    if (named.length === 0) continue;
+    // A bare "chi" is also the pay verb or a member's name: only "chi <a> và <b>" or "chi <a> thôi" counts.
+    if (bare && named.length < 2 && !(fillers > 0 && shadow[end - 1] === "thoi")) continue;
+    const ids: string[] = [];
+    const unresolved: string[] = [];
+    // "chia 3 người", "chia đều cả nhóm", "chia nhau": the default split among everyone, no named sharers.
+    const groupWide = named.every((seg) => seg.every((k) => GROUP_WORDS.has(shadow[k]) || /^\d+$/.test(shadow[k])));
+    if (groupWide) {
+      if (shadow[at] !== "chia") continue;
+      return { start: at, len: end - at, ids, unresolved };
+    }
+    for (const seg of named) {
+      const phrase = seg.map((k) => shadow[k]);
+      const text = seg.map((k) => strip(tokens[k])).join(" ");
+      if (phrase.length === 1 && SELF_WORDS.has(phrase[0])) {
+        if (me) ids.push(me.id);
+        else unresolved.push(text);
+        continue;
+      }
+      const hits = membersMatching(members, phrase);
+      if (hits.length === 1) ids.push(hits[0].id);
+      else unresolved.push(text);
+    }
+    // "mỗi người", "mới": a non-"chia" marker only counts when it names me or a member.
+    if (shadow[at] !== "chia" && ids.length === 0) continue;
+    return { start: at, len: end - at, ids, unresolved };
+  }
+  return null;
 }
 
 const ANSWER_FILLERS = new Set("het la khoang tam tong cong dong d thoi nhe nha a".split(" "));
@@ -237,8 +320,17 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
 
   const amounts = findAmounts(tokens, shadow);
   const payer = findPayer(tokens, shadow, group.members);
+  const share = findShareClause(tokens, shadow, group.members, amounts, payer?.clauseLen ?? 1);
+  if (share && share.unresolved.length > 0) {
+    return { kind: "needs_form", groupId: group.id, reply: SPLIT_FORM_REPLY };
+  }
   const drop = new Set<number>();
   for (let i = 0; i < (payer?.clauseLen ?? 0); i++) drop.add(i);
+  if (share) {
+    for (let i = 0; i < share.len; i++) drop.add(share.start + i);
+    const before = shadow[share.start - 1];
+    if (before === "het" || before === "ton") drop.add(share.start - 1);
+  }
   for (const a of amounts) for (let i = 0; i < a.len; i++) drop.add(a.start + i);
   const tail = selfPayerTail(shadow);
   if (
@@ -252,6 +344,8 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
   if (first && first.start > 0 && (shadow[first.start - 1] === "ton" || shadow[first.start - 1] === "het")) {
     drop.add(first.start - 1);
   }
+  const shareIds =
+    share && share.ids.length > 0 ? group.members.filter((m) => share.ids.includes(m.id)).map((m) => m.id) : null;
   const name = cleanName(tokens.filter((_, i) => !drop.has(i)).join(" "));
   const me = group.members.find((m) => m.isMe) ?? null;
   const payerQuestion: PayerQuestion | null =
@@ -272,6 +366,7 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
       payerId: payer?.self ? (me?.id ?? null) : payer?.hits.length === 1 ? payer.hits[0].id : null,
       payerQuestion,
       date: day.consumed.size > 0 ? day.date : null,
+      shareIds: shareIds,
     },
   };
   if (amounts.length > 1 || !name) return needsAi;
@@ -285,7 +380,7 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
     groupId: group.id,
     name,
     currency: "VND" as const,
-    split: { mode: "equal" as const, memberIds: group.members.map((m) => m.id) },
+    split: { mode: "equal" as const, memberIds: shareIds ?? group.members.map((m) => m.id) },
     categoryId,
     date: day.date,
     groupSwitched,
