@@ -291,6 +291,14 @@ export const vi = {
     today: "Hôm nay",
     yesterday: "Hôm qua",
   },
+  expenseDelete: {
+    title: "Xoá khoản chi này?",
+    recalc: "Số tiền mỗi người trong nhóm cần trả sẽ được tính lại.",
+    edit: "Sửa",
+    delete: "Xoá",
+    deleted: "Đã xoá khoản chi",
+    undo: "Hoàn tác",
+  },
   history: {
     title: "Lịch sử",
     groupLabel: (name: string) => `Nhóm ${name}`,

@@ -1,8 +1,9 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { PressableScale } from "@/components/PressableScale";
+import { useExpenseDelete } from "@/components/expense/useExpenseDelete";
 
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { TransactionRow } from "@/db/repositories";
@@ -61,19 +62,15 @@ export default function TransactionDetailScreen() {
     }, [transactions, categories, groups, groupExpenses, id]),
   );
 
-  const confirmDelete = (txn: TransactionRow) => {
-    Alert.alert(vi.detail.deleteTitle, vi.detail.deleteMessage, [
-      { text: vi.detail.cancel, style: "cancel" },
-      {
-        text: vi.detail.confirmDelete,
-        style: "destructive",
-        onPress: async () => {
-          await transactions.softDelete(txn.id);
-          router.back();
-        },
-      },
-    ]);
-  };
+  const { request: requestDelete, popup: deletePopup } = useExpenseDelete({ onDeleted: () => router.back() });
+  const confirmDelete = (txn: TransactionRow, title: string) =>
+    void requestDelete({
+      id: txn.id,
+      group_id: txn.group_id,
+      title,
+      amount: txn.amount,
+      caption: data?.split?.groupName,
+    });
 
   const txn = data?.txn ?? null;
   const split = data?.split ?? null;
@@ -187,7 +184,7 @@ export default function TransactionDetailScreen() {
             <PressableScale
               testID="detail-delete"
               accessibilityRole="button"
-              onPress={() => confirmDelete(txn)}
+              onPress={() => confirmDelete(txn, title)}
               style={styles.delete}
             >
               <Text style={styles.deleteText}>{vi.detail.delete}</Text>
@@ -195,6 +192,7 @@ export default function TransactionDetailScreen() {
           </View>
         </>
       ) : null}
+      {deletePopup}
     </View>
   );
 }

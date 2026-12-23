@@ -14,6 +14,8 @@ export function ConfirmPopup({
   title,
   itemName,
   itemCaption,
+  amount,
+  warning,
   message,
   confirmLabel = vi.confirmPopup.confirm,
   cancelLabel = vi.confirmPopup.cancel,
@@ -25,6 +27,10 @@ export function ConfirmPopup({
   title: string;
   itemName: string;
   itemCaption?: string;
+  /** Formatted amount shown bold on the right of the item box. */
+  amount?: string;
+  /** Consequence note (warning colours), e.g. a settled payment that flips direction. */
+  warning?: string[];
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
@@ -53,11 +59,23 @@ export function ConfirmPopup({
       <View accessibilityRole="alert" accessibilityLabel={title} style={styles.card}>
         <Text style={styles.title}>{title}</Text>
         <View style={styles.item}>
-          <Text style={styles.itemName} numberOfLines={2}>
-            {itemName}
-          </Text>
-          {itemCaption ? <Text style={styles.itemCaption}>{itemCaption}</Text> : null}
+          <View style={styles.itemText}>
+            <Text style={styles.itemName} numberOfLines={2}>
+              {itemName}
+            </Text>
+            {itemCaption ? <Text style={styles.itemCaption}>{itemCaption}</Text> : null}
+          </View>
+          {amount ? (
+            <Text style={styles.itemAmount} testID={`${testID}-amount`}>
+              {amount}
+            </Text>
+          ) : null}
         </View>
+        {warning?.map((w) => (
+          <View key={w} accessibilityRole="text" style={styles.warning} testID={`${testID}-warning`}>
+            <Text style={styles.warningText}>{w}</Text>
+          </View>
+        ))}
         <Text style={styles.message}>{message}</Text>
         <View style={styles.row}>
           <PressableScale
@@ -88,7 +106,20 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     card: { backgroundColor: colors.surface, borderRadius: 20, padding: 20, gap: 8 },
     title: { fontFamily: fontFamily.semibold, fontSize: 17, color: colors.text },
-    item: { backgroundColor: colors.background, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14, gap: 2 },
+    item: {
+      backgroundColor: colors.background,
+      borderRadius: 12,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 12,
+    },
+    itemText: { flex: 1, gap: 2 },
+    itemAmount: { fontFamily: fontFamily.bold, fontSize: 16, color: colors.text },
+    warning: { backgroundColor: colors.warningBg, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
+    warningText: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, color: colors.warningText },
     itemName: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
     itemCaption: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     message: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted },

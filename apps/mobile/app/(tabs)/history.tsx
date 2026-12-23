@@ -8,7 +8,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import { FilterChips, type Chip } from "@/components/history/FilterChips";
 import { HistoryRow } from "@/components/history/HistoryRow";
 import { SwipeableRow } from "@/components/history/SwipeableRow";
-import { UndoSnackbar } from "@/components/history/UndoSnackbar";
+import { useExpenseDelete, type DeletableExpense } from "@/components/expense/useExpenseDelete";
 import { SheetPicker, type SheetOption } from "@/components/transaction/SheetPicker";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { HistoryCursor, HistoryRowData } from "@/db/repositories";
@@ -27,6 +27,7 @@ import {
 } from "@/lib/history";
 import { formatVnd } from "@/lib/money";
 import { motionProps, useReduceMotion } from "@/lib/motion";
+import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -68,8 +69,7 @@ export default function HistoryScreen() {
   const [groupNames, setGroupNames] = useState<Record<string, string>>({});
   const [allCategories, setAllCategories] = useState<{ id: string; name: string }[]>([]);
   const [picker, setPicker] = useState<Picker>(null);
-  const [deleted, setDeleted] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
+  const version = useExpenseChanges((s) => s.version); // reload after delete / undo
   const token = useRef(0);
   const loadingMore = useRef(false);
 
@@ -121,19 +121,26 @@ export default function HistoryScreen() {
 
   const items = useMemo(() => flatten(rows), [rows]);
   const patch = (p: Partial<HistoryFilters>) => setFilters((f) => ({ ...f, ...p }));
-  const hideSnackbar = useCallback(() => setDeleted(null), []);
-
-  const remove = async (id: string) => {
-    await transactions.softDelete(id);
-    setDeleted(id);
-    setVersion((v) => v + 1);
-  };
-  const undo = async () => {
-    if (!deleted) return;
-    await transactions.restore(deleted);
-    setDeleted(null);
-    setVersion((v) => v + 1);
-  };
+  const { request: requestDelete, popup: deletePopup } = useExpenseDelete({
+    onDeleted: (row) => setRows((r) => r.filter((x) => x.id !== row.id)), // optimistic: gone at once
+  });
+  const askDelete = useCallback(
+    (t: HistoryRowData) => {
+      const row: DeletableExpense = {
+        id: t.id,
+        group_id: t.group_id,
+        title: t.note || names[t.category_id] || "",
+        amount: t.amount,
+        caption: t.group_id ? groupNames[t.group_id] : undefined,
+      };
+      void requestDelete(row);
+    },
+    [requestDelete, names, groupNames],
+  );
+  const edit = useCallback(
+    (id: string) => router.push({ pathname: "/transaction/new", params: { transactionId: id } }),
+    [router],
+  );
 
   const now = new Date();
   const customized = JSON.stringify(filters) !== JSON.stringify(defaultFilters(now));
@@ -261,7 +268,7 @@ export default function HistoryScreen() {
             const t = item.txn;
             return (
               <Animated.View testID={`history-row-anim-${t.id}`} {...motionProps(reduceMotion)}>
-                <SwipeableRow id={t.id} onDelete={() => void remove(t.id)}>
+                <SwipeableRow id={t.id} onEdit={() => edit(t.id)} onDelete={() => askDelete(t)}>
                   <PressableScale testID={`history-open-${t.id}`} onPress={() => router.push(`/transaction/${t.id}`)}>
                     <HistoryRow
                       txn={t}
@@ -278,7 +285,7 @@ export default function HistoryScreen() {
           }}
         />
       )}
-      {deleted ? <UndoSnackbar token={deleted} onUndo={() => void undo()} onHide={hideSnackbar} /> : null}
+      {deletePopup}
       <SheetPicker
         visible={active !== null}
         title={active?.title ?? ""}

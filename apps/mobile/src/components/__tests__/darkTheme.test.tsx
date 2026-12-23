@@ -3,7 +3,6 @@ import { render, screen } from "@testing-library/react-native";
 
 import { AccountQrPreview } from "@/components/bankAccounts/AccountQrPreview";
 import { FilterChips } from "@/components/history/FilterChips";
-import { UndoSnackbar } from "@/components/history/UndoSnackbar";
 import { GradientButton, GradientFill } from "@/components/GradientButton";
 import { Toast } from "@/components/Toast";
 import { useToast } from "@/stores/toast";
@@ -42,11 +41,6 @@ describe("dark theme components", () => {
     await render(<Toast />);
     expect(flat("app-toast").backgroundColor).toBe(lightColors.text);
     useToast.getState().hide();
-  });
-
-  it("UndoSnackbar follows the theme", async () => {
-    await render(<UndoSnackbar token="a" onUndo={jest.fn()} onHide={jest.fn()} />);
-    expect(flat("undo-snackbar").backgroundColor).toBe(darkColors.surface);
   });
 
   it("FilterChips use primarySoft for the active chip", async () => {

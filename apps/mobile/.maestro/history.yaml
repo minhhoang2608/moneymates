@@ -1,4 +1,4 @@
-# History flow: add via manual entry -> Lịch sử -> swipe-delete -> Hoàn tác restores it.
+# History flow: create a group, add via manual entry -> Lịch sử -> swipe-delete -> confirm popup -> Hoàn tác restores it.
 appId: com.moneymates.app
 ---
 - launchApp:
@@ -6,6 +6,7 @@ appId: com.moneymates.app
 - extendedWaitUntil:
     visible: "Tổng quan"
     timeout: 30000
+- runFlow: subflows/create-group.yaml
 - tapOn:
     id: "bottom-bar-plus"
 - tapOn:
@@ -28,8 +29,12 @@ appId: com.moneymates.app
     from:
       id: "history-row-.*"
     direction: LEFT
-- tapOn: "Xoá"
+- tapOn:
+    id: "history-delete-.*"
+- assertVisible: "Xoá khoản chi này?"
+- tapOn:
+    id: "expense-delete-popup-confirm"
 - assertNotVisible: "−50.000đ"
 - tapOn:
-    id: "undo"
+    id: "app-toast-action"
 - assertVisible: "−50.000đ"
