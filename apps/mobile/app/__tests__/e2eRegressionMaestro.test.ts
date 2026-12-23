@@ -57,19 +57,14 @@ describe("launch-fresh subflow (#498)", () => {
 });
 
 describe("e2e regression maestro flows (#456)", () => {
-  it.each(["add-fab-tabs", "settings-effects", "notif-auto-paid"])("%s starts with the launch-fresh subflow", (f) => {
+  it.each(["add-fab-tabs", "settings-effects"])("%s starts with the launch-fresh subflow", (f) => {
     expect(body(f).startsWith("- runFlow: subflows/launch-fresh.yaml\n")).toBe(true);
     expect(read(f)).not.toMatch(/launchApp:\s*\n\s*clearState/);
-  });
-
-  it("notif-auto-paid waits for e2e-notif-enable before tapping it", () => {
-    const src = read("notif-auto-paid");
-    expect(src.indexOf('id: "e2e-notif-enable"')).toBeLessThan(src.indexOf('tapOn:\n    id: "e2e-notif-enable"'));
   });
 });
 
 describe("e2e regression maestro flows (#474)", () => {
-  it.each(["scan-pay", "notif-auto-paid"])("%s scrolls to pay-category-more before tapping it", (f) => {
+  it.each(["scan-pay"])("%s scrolls to pay-category-more before tapping it", (f) => {
     const src = read(f);
     const scroll = src.search(/scrollUntilVisible:\s*\n\s*element:\s*\n\s*id: "pay-category-more"/);
     expect(scroll).toBeGreaterThan(-1);

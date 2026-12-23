@@ -7,6 +7,7 @@ import * as safeArea from "react-native-safe-area-context";
 import { fireEvent, renderRouter, screen, waitFor, act } from "expo-router/testing-library";
 
 import {
+  createAppSettingRepository,
   createMoneySourceRepository,
   createPaymentAppPrefsRepository,
   createPreferencesRepository,
@@ -169,6 +170,15 @@ describe("Cài đặt screen", () => {
     await fireEvent.press(screen.getByTestId("settings-non-autofill-row"));
     await fireEvent.press(await screen.findByTestId("non-autofill-option-qr_image"));
     await waitFor(async () => expect(await createPreferencesRepository(fresh()).getNonAutofillMode()).toBe("qr_image"));
+  });
+
+  it("#527: has no auto-detect row, even with a stale auto_detect_transfers setting", async () => {
+    await createAppSettingRepository(fresh()).set("auto_detect_transfers", true);
+    await open();
+    expect(screen.queryByText("Tự nhận biết chuyển khoản")).toBeNull();
+    expect(screen.queryByTestId("settings-auto-detect-row")).toBeNull();
+    expect(screen.queryByTestId("settings-auto-detect-toggle")).toBeNull();
+    expect(screen.getByTestId("settings-non-autofill-row")).toBeTruthy();
   });
 
   it("AC5: the alert toggle persists", async () => {
