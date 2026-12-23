@@ -13,7 +13,7 @@ import { useRepositories } from "@/db/RepositoriesProvider";
 import type { CategoryRow, GroupMember } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import { suggestCategory } from "@/lib/category";
-import { evaluateSplitDraft } from "@/lib/group/splitDraft";
+import { EQUAL_SPLIT, splitProblem, viewSplit } from "@/lib/group/splitForm";
 import { interpretPadInput } from "@/lib/money";
 import { durations, useReduceMotion } from "@/lib/motion";
 import { haptics } from "@/lib/haptics";
@@ -31,6 +31,7 @@ import { AmountPad } from "./AmountPad";
 import { ManualPane } from "./ManualPane";
 import { ModePlaceholder } from "./ModePlaceholder";
 import { ModeSwitcher } from "./ModeSwitcher";
+import { SplitSheet } from "./SplitSheet";
 
 const OFFSCREEN = 700;
 const NO_MEMBERS: GroupMember[] = [];
@@ -43,7 +44,7 @@ type Props = {
   clock?: Clock;
 };
 
-/** "Thêm chi tiêu" bottom sheet: group card, mode switcher and the Nhập tay form (equal split). */
+/** "Thêm chi tiêu" bottom sheet: group card, mode switcher and the Nhập tay form. */
 export function AddExpenseSheet({ groupId, onClose, onVoice, onBill, clock }: Props) {
   // Fresh draft every time the sheet opens: reset synchronously, before the first render reads the store.
   useState(() => useAddExpenseDraft.getState().reset());
@@ -64,6 +65,7 @@ export function AddExpenseSheet({ groupId, onClose, onVoice, onBill, clock }: Pr
   const categoryTouched = useAddExpenseDraft((s) => s.categoryTouched);
   const payerMemberId = useAddExpenseDraft((s) => s.payerMemberId);
   const occurredAtDraft = useAddExpenseDraft((s) => s.occurredAt);
+  const split = useAddExpenseDraft((s) => s.split);
   const setField = useAddExpenseDraft((s) => s.setField);
 
   const [list, setList] = useState<CategoryRow[]>([]);
@@ -71,6 +73,7 @@ export function AddExpenseSheet({ groupId, onClose, onVoice, onBill, clock }: Pr
   // Members of the current target only: a stale list from a previously picked group is ignored.
   const members = loaded && loaded.groupId === targetGroupId ? loaded.members : NO_MEMBERS;
   const [padOpen, setPadOpen] = useState(false);
+  const [splitOpen, setSplitOpen] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
   const [error, setError] = useState<"amount" | "category" | "save" | null>(null);
   const [now] = useState(() => new Date());
@@ -103,14 +106,12 @@ export function AddExpenseSheet({ groupId, onClose, onVoice, onBill, clock }: Pr
 
   const payerId =
     members.find((m) => m.id === payerMemberId)?.id ?? (members.find((m) => m.isMe) ?? members[0])?.id ?? null;
-  const draft = evaluateSplitDraft({
-    amount: amountVnd,
-    mode: "equal",
-    members: members.map((m) => m.id),
-    ticked: new Set(members.map((m) => m.id)),
-    amountInputs: {},
-    percentInputs: {},
-  });
+  const splitView = viewSplit(
+    split,
+    members.map((m) => m.id),
+    amountVnd,
+  );
+  const { draft } = splitView;
   const canSave = !!targetGroupId && !!payerId && draft.ok;
 
   const setAmountText = (t: string) => {
@@ -150,7 +151,7 @@ export function AddExpenseSheet({ groupId, onClose, onVoice, onBill, clock }: Pr
       await groupExpenses.createGroupExpense(
         buildGroupExpenseInput(
           { ...result.input, group_id: targetGroupId },
-          { payerMemberId: payerId, splitMode: "equal", shares: draft.shares },
+          { payerMemberId: payerId, splitMode: split.mode, shares: draft.shares },
           "manual",
         ),
       );
@@ -192,7 +193,11 @@ export function AddExpenseSheet({ groupId, onClose, onVoice, onBill, clock }: Pr
         <View style={styles.groupCard}>
           <GroupCardPicker
             value={target}
-            onChange={(t) => targetState.choose(t)}
+            onChange={(t) => {
+              // The split belongs to the members of the group it was made for.
+              if (t.kind !== "group" || t.groupId !== targetGroupId) setField("split", EQUAL_SPLIT);
+              targetState.choose(t);
+            }}
             groups={targetState.groups}
             lastUsedByGroup={targetState.lastUsedByGroup}
             memberCounts={targetState.memberCounts}
@@ -219,8 +224,11 @@ export function AddExpenseSheet({ groupId, onClose, onVoice, onBill, clock }: Pr
               members={members}
               payerId={payerId}
               onPayer={(id) => setField("payerMemberId", id)}
-              splitCount={members.length}
+              splitMode={split.mode}
+              splitCount={splitView.ticked.size}
               perPerson={draft.ok ? (draft.preview[0]?.amount ?? null) : null}
+              splitProblem={amountVnd && members.length > 0 ? splitProblem(draft) : null}
+              onOpenSplit={() => setSplitOpen(true)}
               occurredAt={occurredAt}
               onOpenTime={() => setTimeOpen(true)}
               error={error}
@@ -256,6 +264,15 @@ export function AddExpenseSheet({ groupId, onClose, onVoice, onBill, clock }: Pr
           </View>
         ) : null}
       </Animated.View>
+      <SplitSheet
+        visible={splitOpen}
+        amount={amountVnd}
+        members={members}
+        form={split}
+        view={splitView}
+        onChange={(next) => setField("split", next)}
+        onClose={() => setSplitOpen(false)}
+      />
       {timeOpen ? (
         <DateTimeField
           value={occurredAt}

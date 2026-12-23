@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { EQUAL_SPLIT, type SplitForm } from "@/lib/group/splitForm";
+
 export type AddExpenseMode = "manual" | "voice" | "bill";
 
 export type AddExpenseFields = {
@@ -12,6 +14,7 @@ export type AddExpenseFields = {
   categoryTouched: boolean;
   payerMemberId: string | null;
   occurredAt: Date | null;
+  split: SplitForm;
 };
 
 type State = AddExpenseFields & {
@@ -31,6 +34,7 @@ const empty: AddExpenseFields = {
   categoryTouched: false,
   payerMemberId: null,
   occurredAt: null,
+  split: EQUAL_SPLIT,
 };
 
 export const useAddExpenseDraft = create<State>((set) => ({

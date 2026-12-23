@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { PressableScale } from "@/components/PressableScale";
 import type { CategoryRow, GroupMember } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
+import type { DraftMode } from "@/lib/group/splitDraft";
 import { formatVnd } from "@/lib/money";
 import { formatTxnDateLabel } from "@/lib/transaction/form";
 import { colors as staticColors, fontFamily, fontSize, radii } from "@/theme";
@@ -22,9 +23,13 @@ type Props = {
   members: GroupMember[];
   payerId: string | null;
   onPayer: (id: string) => void;
-  /** Equal split: how many people share and what each pays (null while the amount is invalid). */
+  splitMode: DraftMode;
+  /** How many people share, and what each pays in an equal split (null while the amount is invalid). */
   splitCount: number;
   perPerson: number | null;
+  /** Shown in place of the summary while the split does not match the amount. */
+  splitProblem: string | null;
+  onOpenSplit: () => void;
   occurredAt: Date;
   onOpenTime: () => void;
   error?: "amount" | "category" | "save" | null;
@@ -35,6 +40,11 @@ const memberLabel = (m: GroupMember) => (m.isMe ? vi.groups.me : m.displayName);
 /** The Nhập tay form: amount card, name, category chips, "Ai trả?" grid, split summary and time. */
 export function ManualPane(p: Props) {
   const styles = useThemedStyles(makeStyles);
+  const splitText =
+    p.splitProblem ??
+    (p.splitMode === "equal"
+      ? vi.addExpense.splitEqual(p.splitCount, formatVnd(p.perPerson ?? 0))
+      : vi.addExpense.splitOther(vi.splitSheet[p.splitMode], p.splitCount));
   return (
     <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
       <View style={styles.card}>
@@ -112,12 +122,25 @@ export function ManualPane(p: Props) {
       </View>
 
       <View style={[styles.card, styles.rows]}>
-        <View style={styles.row}>
+        <PressableScale
+          testID="split-row"
+          accessibilityRole="button"
+          accessibilityLabel={`${vi.addExpense.splitLabel}, ${splitText}`}
+          onPress={p.onOpenSplit}
+          style={styles.row}
+        >
           <Text style={styles.rowLabel}>{vi.addExpense.splitLabel}</Text>
-          <Text testID="split-summary" style={styles.rowValue}>
-            {vi.addExpense.splitEqual(p.splitCount, formatVnd(p.perPerson ?? 0))}
-          </Text>
-        </View>
+          <View style={styles.rowEnd}>
+            <Text
+              testID={p.splitProblem ? "split-problem" : "split-summary"}
+              numberOfLines={1}
+              style={[styles.rowValue, styles.shrink, !!p.splitProblem && styles.warning]}
+            >
+              {splitText}
+            </Text>
+            <Text style={[styles.rowValue, !!p.splitProblem && styles.warning]}>›</Text>
+          </View>
+        </PressableScale>
         <PressableScale
           testID="datetime-row"
           accessibilityRole="button"
@@ -200,6 +223,9 @@ const makeStyles = ({ colors }: Theme) =>
       borderBottomColor: colors.divider,
     },
     lastRow: { borderBottomWidth: 0 },
+    rowEnd: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 4, marginLeft: 12 },
+    shrink: { flexShrink: 1 },
+    warning: { color: colors.warningText },
     rowLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
     rowValue: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
   });

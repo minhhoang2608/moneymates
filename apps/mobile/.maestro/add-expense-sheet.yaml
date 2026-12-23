@@ -1,4 +1,4 @@
-# Thêm chi tiêu sheet: + -> Nhập tay -> pad 200 -> suggestion -> name -> switch Voice and back -> Lưu, thêm tiếp -> Lưu chi tiêu.
+# Thêm chi tiêu sheet: + -> Nhập tay -> pad 200 -> suggestion -> name -> switch Voice and back -> Đổi cách chia -> Lưu, thêm tiếp -> Lưu chi tiêu.
 appId: com.moneymates.app
 ---
 - launchApp:
@@ -43,6 +43,19 @@ appId: com.moneymates.app
 - assertVisible:
     id: "note-input"
     text: "Ăn tối"
+- tapOn:
+    id: "split-row"
+- assertVisible:
+    id: "split-sheet-ok"
+- takeScreenshot: SplitSheet
+- tapOn:
+    id: "split-mode-percent"
+- assertVisible:
+    id: "split-sheet-ok"
+- tapOn:
+    id: "split-mode-equal"
+- tapOn:
+    id: "split-sheet-done"
 - tapOn:
     id: "save-another-button"
 - assertVisible:
