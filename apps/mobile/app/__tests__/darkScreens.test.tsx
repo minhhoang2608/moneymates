@@ -35,6 +35,7 @@ const THEMED: [string, string][] = [
   ["/payment-apps", "screen-payment-apps"],
   ["/bank-accounts", "screen-bank-accounts"],
   ["/group/summary", "screen-group-summary"],
+  ["/group/share-summary", "screen-share-summary"],
   ["/group/missing-id", "screen-group-detail"],
   ["/transaction/missing-id", "screen-transaction-detail"],
 ];

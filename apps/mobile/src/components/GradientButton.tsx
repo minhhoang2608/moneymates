@@ -31,6 +31,7 @@ export function GradientButton({
   testID,
   style,
   disabled = false,
+  icon,
   children,
 }: {
   label: string;
@@ -38,6 +39,8 @@ export function GradientButton({
   testID?: string;
   style?: StyleProp<ViewStyle>;
   disabled?: boolean;
+  /** Shown before the label. */
+  icon?: ReactNode;
   children?: ReactNode;
 }) {
   const { colors } = useTheme();
@@ -53,6 +56,7 @@ export function GradientButton({
     >
       {disabled ? null : <GradientFill />}
       <View style={styles.content}>
+        {icon}
         <Text style={[styles.text, { color: colors.onPrimary }]}>{label}</Text>
         {children}
       </View>

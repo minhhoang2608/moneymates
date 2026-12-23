@@ -65,6 +65,8 @@ jest.mock("expo-sharing", () => ({
   isAvailableAsync: jest.fn(async () => true),
   shareAsync: jest.fn(async () => undefined),
 }));
+// react-native-view-shot has no native module under Jest.
+jest.mock("react-native-view-shot", () => ({ captureRef: jest.fn(async () => "file:///cache/capture.png") }));
 jest.mock("expo-media-library/legacy", () => ({
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
   getPermissionsAsync: jest.fn(async () => ({ granted: true })),

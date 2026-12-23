@@ -234,7 +234,7 @@ describe("Tổng kết nhóm", () => {
     expect(await screen.findByTestId("qr-popup")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("qr-popup-close"));
     await fireEvent.press(screen.getByTestId("qr-group"));
-    expect(await screen.findByText("QR chung")).toBeTruthy();
+    expect(within(await screen.findByTestId("qr-popup")).getByText("QR chung")).toBeTruthy();
     expect(alertSpy).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
   });

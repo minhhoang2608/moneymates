@@ -142,6 +142,15 @@ export const PencilIcon = (p: IconProps) => (
   </Base>
 );
 
+export const ShareIcon = (p: IconProps) => (
+  <Base {...p}>
+    <Circle cx="18" cy="5" r="2.5" />
+    <Circle cx="6" cy="12" r="2.5" />
+    <Circle cx="18" cy="19" r="2.5" />
+    <Path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4" />
+  </Base>
+);
+
 export const ChevronLeftIcon = (p: IconProps) => (
   <Base {...p}>
     <Path d="M15 18l-6-6 6-6" />
