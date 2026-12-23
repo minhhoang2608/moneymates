@@ -3,7 +3,7 @@ import { vi } from "@/i18n/vi";
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export type DayRow = { type: "expense" | "income"; amount: number; occurred_at: string };
+export type DayRow = { type: "expense" | "income"; amount: number; occurred_at: string; my_share?: number };
 
 export type DayGroup<T extends DayRow> = {
   dayKey: string;
@@ -49,7 +49,8 @@ export function groupByDay<T extends DayRow>(rows: T[], today: Date = new Date()
       map.set(key, g);
     }
     g.rows.push(r);
-    if (r.type === "expense") g.expenseTotal += r.amount;
+    // History rows carry my share of the group expense; group-detail rows have none and show the full amount.
+    if (r.type === "expense") g.expenseTotal += r.my_share ?? r.amount;
     else g.incomeTotal += r.amount;
   }
   return [...map.values()].sort((a, b) => (a.dayKey < b.dayKey ? 1 : a.dayKey > b.dayKey ? -1 : 0));

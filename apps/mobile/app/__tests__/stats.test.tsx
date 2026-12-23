@@ -51,13 +51,42 @@ afterEach(() => jest.useRealTimers());
 
 const repo = () => createTransactionRepository(global.__STATS_TEST_DB__ as unknown as AnyDb);
 
-const add = (amount: number, occurred_at: string, type: "expense" | "income" = "expense", cat?: string) =>
+/** A group of 4 (me + 3), created once per test, so my equal share of a group expense is a quarter. */
+let groupMemo: { id: string; ids: string[] } | null = null;
+async function theGroup() {
+  const db = global.__STATS_TEST_DB__ as unknown as AnyDb;
+  if (!groupMemo) {
+    const g = await createGroupRepository(db).createGroup({ name: "Đà Lạt", members: ["An", "Bình", "Chi"] });
+    groupMemo = { id: g.id, ids: g.members.map((m) => m.id) };
+  }
+  return groupMemo;
+}
+beforeEach(() => {
+  groupMemo = null;
+});
+
+/** Adds a group expense whose total is 4 × `share`, so MY share is exactly `share`. */
+const add = async (share: number, occurredAt: string, _type: "expense" = "expense", cat = "Ăn uống") => {
+  const g = await theGroup();
+  return createGroupExpenseRepository(global.__STATS_TEST_DB__ as unknown as AnyDb).createGroupExpense({
+    groupId: g.id,
+    amount: share * 4,
+    payerMemberId: g.ids[1],
+    splitMode: "equal",
+    shares: g.ids.map((memberId) => ({ memberId })),
+    occurredAt,
+    categoryId: catId(cat, "expense"),
+  });
+};
+
+/** Personal rows are hidden in v1.1: they must not reach any total. */
+const addPersonal = (amount: number, occurred_at: string, type: "expense" | "income" = "expense") =>
   repo().create({
     type,
     amount,
     occurred_at,
     note: "",
-    category_id: catId(cat ?? (type === "expense" ? "Ăn uống" : "Lương"), type),
+    category_id: catId(type === "expense" ? "Ăn uống" : "Lương", type),
   });
 
 const text = (id: string) => screen.getByTestId(id).props.children;
@@ -65,21 +94,6 @@ const text = (id: string) => screen.getByTestId(id).props.children;
 async function renderStats() {
   await renderRouter("./app", { initialUrl: "/stats" });
   await screen.findByTestId("screen-stats");
-}
-
-async function seedGroupShare() {
-  const db = global.__STATS_TEST_DB__ as unknown as AnyDb;
-  const g = await createGroupRepository(db).createGroup({ name: "Đà Lạt", members: ["An", "Bình", "Chi"] });
-  const ids = g.members.map((m) => m.id);
-  await createGroupExpenseRepository(db).createGroupExpense({
-    groupId: g.id,
-    amount: 1_000_000,
-    payerMemberId: ids[1],
-    splitMode: "equal",
-    shares: ids.map((memberId) => ({ memberId })),
-    occurredAt: "2025-11-10T03:00:00Z",
-    categoryId: catId("Ăn uống", "expense"),
-  });
 }
 
 describe("Thống kê screen", () => {
@@ -100,23 +114,21 @@ describe("Thống kê screen", () => {
     expect(screen.getByTestId("stats-category-1")).toHaveTextContent(/Di chuyển/);
   });
 
-  it("AC2: includes my group share", async () => {
-    await add(300_000, "2025-11-05T03:00:00Z");
-    await add(200_000, "2025-11-06T03:00:00Z", "expense", "Di chuyển");
-    await seedGroupShare();
+  it("AC2: counts only my group share and ignores personal rows", async () => {
+    await addPersonal(300_000, "2025-11-05T03:00:00Z");
+    await add(250_000, "2025-11-10T03:00:00Z");
     await renderStats();
-    await waitFor(() => expect(text("stats-total")).toBe("750.000đ"));
-    expect(screen.getByTestId("stats-category-0")).toHaveTextContent(/550\.000đ/);
-    expect(screen.getByText("Đã gồm phần của bạn trong các nhóm (250.000đ).")).toBeTruthy();
+    await waitFor(() => expect(text("stats-total")).toBe("250.000đ"));
+    expect(screen.getByTestId("stats-category-0")).toHaveTextContent(/250\.000đ/);
   });
 
-  it("AC3: Thu switch shows Lương 25.000.000đ and hides the group note", async () => {
-    await add(25_000_000, "2025-11-01T03:00:00Z", "income");
-    await seedGroupShare();
+  it("AC3: Thu switch is empty because income is hidden", async () => {
+    await addPersonal(25_000_000, "2025-11-01T03:00:00Z", "income");
+    await add(250_000, "2025-11-10T03:00:00Z");
     await renderStats();
-    await screen.findByTestId("stats-group-share");
+    await waitFor(() => expect(text("stats-total")).toBe("250.000đ"));
     await fireEvent.press(screen.getByTestId("stats-kind-income"));
-    await waitFor(() => expect(screen.getByTestId("stats-category-0")).toHaveTextContent(/Lương.*25\.000\.000đ/));
+    await waitFor(() => expect(screen.queryByText(/25\.000\.000đ/)).toBeNull());
     expect(screen.queryByTestId("stats-group-share")).toBeNull();
   });
 
