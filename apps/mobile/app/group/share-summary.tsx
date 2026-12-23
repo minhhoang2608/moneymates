@@ -1,6 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { PillSwitch } from "@/components/PillSwitch";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GradientButton } from "@/components/GradientButton";
@@ -133,11 +134,10 @@ export default function ShareSummaryScreen() {
                   <Text style={styles.cardTitle}>{t.withQr}</Text>
                   <Text style={styles.cardHint}>{t.withQrHint}</Text>
                 </View>
-                <Switch
+                <PillSwitch
                   testID="share-summary-with-qr"
                   accessibilityLabel={t.withQr}
                   value={withQr}
-                  trackColor={{ true: colors.primary }}
                   onValueChange={setWithQr}
                 />
               </View>

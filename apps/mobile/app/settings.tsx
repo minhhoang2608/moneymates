@@ -3,7 +3,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { PillSwitch } from "@/components/PillSwitch";
 import { PressableScale } from "@/components/PressableScale";
 
 import { DefaultBankSuggestion } from "@/components/settings/DefaultBankSuggestion";
@@ -230,11 +231,10 @@ export default function SettingsScreen() {
               <Text style={styles.label}>{vi.settings.alert}</Text>
               <Text style={styles.hint}>{vi.settings.alertHint}</Text>
             </View>
-            <Switch
+            <PillSwitch
               testID="settings-alert-toggle"
               accessibilityLabel={vi.settings.alert}
               value={alertOn}
-              trackColor={{ true: colors.primary }}
               onValueChange={(v) => {
                 setAlertOn(v);
                 void preferences.setAlertOverLastMonth(v);
@@ -250,12 +250,11 @@ export default function SettingsScreen() {
                 </Text>
               ) : null}
             </View>
-            <Switch
+            <PillSwitch
               testID="settings-applock-toggle"
               accessibilityLabel={vi.settings.appLock}
               value={lockOn}
               disabled={!lockAvailable || lockBusy}
-              trackColor={{ true: colors.primary }}
               onValueChange={(v) => void onLockChange(v)}
             />
           </View>

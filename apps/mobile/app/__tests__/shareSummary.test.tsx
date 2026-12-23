@@ -136,14 +136,14 @@ describe("Gửi tổng kết (#579)", () => {
   it("AC2: the switch removes QR, account number and holder, and restores them", async () => {
     const { group } = await daLat();
     await open(group.id);
-    await fireEvent(screen.getByTestId("share-summary-with-qr"), "valueChange", false);
+    await fireEvent.press(screen.getByTestId("share-summary-with-qr"));
     expect(screen.queryByTestId("summary-image-qr")).toBeNull();
     expect(screen.queryByTestId("qr-svg")).toBeNull();
     expect(screen.queryByText("HOANG LE")).toBeNull();
     expect(screen.queryByText("1903 4567 6789")).toBeNull();
     await fireEvent.press(screen.getByTestId("share-summary-share"));
     await waitFor(() => expect(shareAsync).toHaveBeenCalledTimes(1));
-    await fireEvent(screen.getByTestId("share-summary-with-qr"), "valueChange", true);
+    await fireEvent.press(screen.getByTestId("share-summary-with-qr"));
     expect(image().getByText("HOANG LE")).toBeTruthy();
     expect(image().getByText("1903 4567 6789")).toBeTruthy();
     expect(image().getByTestId("qr-svg")).toBeTruthy();

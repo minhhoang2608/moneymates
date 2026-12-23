@@ -151,7 +151,15 @@ describe.each<ThemeScheme>(["dark", "light"])("#657 shared components in the %s 
     });
     expect(styleOfText("TPBank").color).toBe(colors.text);
     expect(styleOfText("Tự điền").color).toBe(colors.primary);
+    expect(styleOf("payment-app-switch-tpb").backgroundColor).toBe(colors.primary);
     expect(Object.values(pastels).map((p) => p.fg)).toContain(styleOfText("TP").color);
+  });
+
+  it("PaymentAppRow with the switch off uses the switchOff track", async () => {
+    await renderThemed(
+      <PaymentAppRow app={{ ...app, supportsAutofill: true }} on={false} last={false} onToggle={jest.fn()} />,
+    );
+    expect(styleOf("payment-app-switch-tpb").backgroundColor).toBe(colors.switchOff);
   });
 
   it("PaymentAppRow with a checkbox: gradient tick when on, neutral outline when off", async () => {
