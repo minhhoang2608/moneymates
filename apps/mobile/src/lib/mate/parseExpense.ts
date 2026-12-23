@@ -180,6 +180,7 @@ function findPayer(tokens: string[], shadow: string[], members: readonly MateMem
 const SHARE_MARKERS = new Set(["chia", "chi", "moi"]);
 const SHARE_SKIP = new Set(["cho", "deu"]);
 const SHARE_FILLERS = new Set(["thoi", "nhe", "nha"]);
+const GROUP_WORDS = new Set("ca nhom moi nguoi tat nhau ban cac moi nguoi".split(" "));
 const SHARE_JOINERS = new Set(["va", "voi", "&"]);
 
 type ShareClause = { start: number; len: number; ids: string[]; unresolved: string[] };
@@ -226,6 +227,12 @@ function findShareClause(
     if (bare && named.length < 2 && !(fillers > 0 && shadow[end - 1] === "thoi")) continue;
     const ids: string[] = [];
     const unresolved: string[] = [];
+    // "chia 3 người", "chia đều cả nhóm", "chia nhau": the default split among everyone, no named sharers.
+    const groupWide = named.every((seg) => seg.every((k) => GROUP_WORDS.has(shadow[k]) || /^\d+$/.test(shadow[k])));
+    if (groupWide) {
+      if (shadow[at] !== "chia") continue;
+      return { start: at, len: end - at, ids, unresolved };
+    }
     for (const seg of named) {
       const phrase = seg.map((k) => shadow[k]);
       const text = seg.map((k) => strip(tokens[k])).join(" ");
@@ -314,7 +321,7 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
   const amounts = findAmounts(tokens, shadow);
   const payer = findPayer(tokens, shadow, group.members);
   const share = findShareClause(tokens, shadow, group.members, amounts, payer?.clauseLen ?? 1);
-  if (share && (share.unresolved.length > 0 || share.ids.length === 0)) {
+  if (share && share.unresolved.length > 0) {
     return { kind: "needs_form", groupId: group.id, reply: SPLIT_FORM_REPLY };
   }
   const drop = new Set<number>();
@@ -337,7 +344,8 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
   if (first && first.start > 0 && (shadow[first.start - 1] === "ton" || shadow[first.start - 1] === "het")) {
     drop.add(first.start - 1);
   }
-  const shareIds = share ? group.members.filter((m) => share.ids.includes(m.id)).map((m) => m.id) : null;
+  const shareIds =
+    share && share.ids.length > 0 ? group.members.filter((m) => share.ids.includes(m.id)).map((m) => m.id) : null;
   const name = cleanName(tokens.filter((_, i) => !drop.has(i)).join(" "));
   const me = group.members.find((m) => m.isMe) ?? null;
   const payerQuestion: PayerQuestion | null =

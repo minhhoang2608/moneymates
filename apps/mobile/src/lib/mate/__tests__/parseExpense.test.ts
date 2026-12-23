@@ -211,6 +211,22 @@ describe("who shares (#712)", () => {
     }
   });
 
+  it("treats group-wide chia clauses as the default split and drops them from the name", () => {
+    for (const t of [
+      "ăn lẩu 300k chia 3 người",
+      "taxi 90k chia đều cả nhóm",
+      "taxi 90k chia đều mọi người",
+      "taxi 90k chia nhau",
+    ]) {
+      const r = run(t);
+      expect(r.kind).toBe("ready");
+      if (r.kind !== "ready") continue;
+      expect(r.draft.split.memberIds).toHaveLength(4);
+      expect(r.draft.name).not.toMatch(/chia|nhóm|người|nhau/i);
+      expect(r.draft.name).not.toBe("");
+    }
+  });
+
   it("keeps the equal split for everyone when nobody is named", () => {
     for (const t of ["Chi trả cà phê 60k", "phở 50k", "Tôi chỉ ăn phở 50k"]) {
       const r = run(t);
