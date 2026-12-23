@@ -1,6 +1,7 @@
-import { AppState } from "react-native";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AppState, ScrollView, StyleSheet } from "react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
+import { mockKeyboard } from "@/testing/keyboard";
 import { setSpeechRecognizer, type SpeechHandlers } from "@/voice/speech";
 import { setSubmitHandler, useMate } from "@/stores/mate";
 
@@ -48,6 +49,25 @@ describe("MatePopup", () => {
     expect(Date.now() - t0).toBeLessThan(1000);
     expect(screen.getByTestId("mate-popup")).toBeTruthy();
     expect(await screen.findByText("Chào Hoàng, mình là Mate")).toBeTruthy();
+  });
+
+  it("keeps the input row and the newest message above the Android keyboard (#705)", async () => {
+    const keyboard = mockKeyboard("android");
+    const toEnd = jest
+      .spyOn(ScrollView.prototype as unknown as { scrollToEnd: () => void }, "scrollToEnd")
+      .mockImplementation(() => {});
+    useMate.setState({ open: true });
+    await render(<MatePopup />);
+    await act(async () => useMate.getState().submit("An trả lẩu 800k"));
+    const margin = () => StyleSheet.flatten(screen.getByTestId("mate-popup").props.style).marginBottom;
+    expect(margin()).toBeUndefined();
+    await keyboard.show(300);
+    expect(margin()).toBe(300);
+    toEnd.mockClear();
+    await fireEvent(screen.getByTestId("mate-list"), "layout", { nativeEvent: { layout: { height: 160 } } });
+    await waitFor(() => expect(toEnd).toHaveBeenCalled());
+    await keyboard.hide();
+    expect(margin()).toBeUndefined();
   });
 
   it("shows the offline banner only without network", async () => {

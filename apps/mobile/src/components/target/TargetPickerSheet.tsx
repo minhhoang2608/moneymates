@@ -2,16 +2,7 @@ import { haptics } from "@/lib/haptics";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { router } from "expo-router";
 import { useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { PressableScale } from "@/components/PressableScale";
 
@@ -118,79 +109,77 @@ export function TargetPickerSheet({
       testID="target-modal"
       backdropLabel={vi.target.close}
     >
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <View style={[styles.sheet, { maxHeight: targetSheetMaxHeight(height) }]} testID="target-sheet">
-          <View style={styles.handle} />
-          <View style={styles.header}>
-            <Text style={styles.title}>{vi.target.pickerTitle}</Text>
-            <PressableScale
-              testID="target-close"
-              accessibilityRole="button"
-              accessibilityLabel={vi.target.close}
-              onPress={close}
-              hitSlop={8}
-            >
-              <View style={styles.closeBtn}>
-                <Svg
-                  testID="target-close-icon"
-                  width={18}
-                  height={18}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke={colors.text}
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                >
-                  <Path d="M6 6l12 12M18 6 6 18" />
-                </Svg>
-              </View>
-            </PressableScale>
-          </View>
-          <View style={styles.searchField}>
-            <Svg
-              testID="target-search-icon"
-              width={18}
-              height={18}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke={colors.textMuted}
-              strokeWidth={1.8}
-              strokeLinecap="round"
-            >
-              <Circle cx={11} cy={11} r={7} />
-              <Path d="m20 20-3.5-3.5" />
-            </Svg>
-            <TextInput
-              testID="target-search"
-              style={styles.search}
-              value={query}
-              onChangeText={setQuery}
-              placeholder={vi.target.search}
-              placeholderTextColor={colors.textMuted}
-              autoCorrect={false}
-            />
-          </View>
-          <ScrollView testID="target-list" style={styles.list} keyboardShouldPersistTaps="handled">
-            <PressableScale
-              testID="target-create-group"
-              accessibilityRole="button"
-              onPress={createGroup}
-              style={styles.createRow}
-            >
-              <View style={styles.createTile}>
-                <Text style={styles.createPlus}>+</Text>
-              </View>
-              <Text style={styles.createText}>{vi.target.createGroupNew}</Text>
-            </PressableScale>
-            {active.length > 0 && <Text style={styles.section}>{vi.target.sectionGroups}</Text>}
-            {groups.length === 0 && <Text style={styles.empty}>{vi.target.empty}</Text>}
-            {active.map(groupRow)}
-            {ended.length > 0 && <Text style={styles.section}>{vi.target.sectionEnded}</Text>}
-            {ended.map(groupRow)}
-            <Text style={styles.hint}>{vi.target.hint}</Text>
-          </ScrollView>
+      <View style={[styles.sheet, { maxHeight: targetSheetMaxHeight(height) }]} testID="target-sheet">
+        <View style={styles.handle} />
+        <View style={styles.header}>
+          <Text style={styles.title}>{vi.target.pickerTitle}</Text>
+          <PressableScale
+            testID="target-close"
+            accessibilityRole="button"
+            accessibilityLabel={vi.target.close}
+            onPress={close}
+            hitSlop={8}
+          >
+            <View style={styles.closeBtn}>
+              <Svg
+                testID="target-close-icon"
+                width={18}
+                height={18}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke={colors.text}
+                strokeWidth={2}
+                strokeLinecap="round"
+              >
+                <Path d="M6 6l12 12M18 6 6 18" />
+              </Svg>
+            </View>
+          </PressableScale>
         </View>
-      </KeyboardAvoidingView>
+        <View style={styles.searchField}>
+          <Svg
+            testID="target-search-icon"
+            width={18}
+            height={18}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={colors.textMuted}
+            strokeWidth={1.8}
+            strokeLinecap="round"
+          >
+            <Circle cx={11} cy={11} r={7} />
+            <Path d="m20 20-3.5-3.5" />
+          </Svg>
+          <TextInput
+            testID="target-search"
+            style={styles.search}
+            value={query}
+            onChangeText={setQuery}
+            placeholder={vi.target.search}
+            placeholderTextColor={colors.textMuted}
+            autoCorrect={false}
+          />
+        </View>
+        <ScrollView testID="target-list" style={styles.list} keyboardShouldPersistTaps="handled">
+          <PressableScale
+            testID="target-create-group"
+            accessibilityRole="button"
+            onPress={createGroup}
+            style={styles.createRow}
+          >
+            <View style={styles.createTile}>
+              <Text style={styles.createPlus}>+</Text>
+            </View>
+            <Text style={styles.createText}>{vi.target.createGroupNew}</Text>
+          </PressableScale>
+          {active.length > 0 && <Text style={styles.section}>{vi.target.sectionGroups}</Text>}
+          {groups.length === 0 && <Text style={styles.empty}>{vi.target.empty}</Text>}
+          {active.map(groupRow)}
+          {ended.length > 0 && <Text style={styles.section}>{vi.target.sectionEnded}</Text>}
+          {ended.map(groupRow)}
+          <Text style={styles.hint}>{vi.target.hint}</Text>
+        </ScrollView>
+      </View>
     </AnimatedSheet>
   );
 }
@@ -235,6 +224,7 @@ const makeStyles = ({ colors }: Theme) =>
     flex: { flex: 1 },
     list: { flexGrow: 0, flexShrink: 1 },
     sheet: {
+      flexShrink: 1,
       backgroundColor: colors.surface,
       borderTopLeftRadius: radii.sheet,
       borderTopRightRadius: radii.sheet,

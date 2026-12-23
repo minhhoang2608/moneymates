@@ -1,8 +1,10 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
+import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { haptics } from "@/lib/haptics";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 
@@ -243,7 +245,7 @@ export default function PayConfirmScreen() {
   };
 
   return (
-    <View style={styles.root} testID="screen-pay-confirm">
+    <KeyboardInsetView style={styles.root} testID="screen-pay-confirm">
       <View testID="screen-header" style={[styles.header, { paddingTop: insets.top, height: 64 + insets.top }]}>
         <PressableScale
           testID="pay-back"
@@ -257,7 +259,7 @@ export default function PayConfirmScreen() {
         <Text style={styles.title}>{vi.payConfirm.title}</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={styles.body}>
         <View style={styles.card}>
           {model.kind === "vietqr" ? (
             <View style={styles.recipient}>
@@ -346,7 +348,7 @@ export default function PayConfirmScreen() {
             {vi.payConfirm.saveFailed}
           </Text>
         ) : null}
-      </ScrollView>
+      </KeyboardScrollView>
 
       <View style={styles.footer} onLayout={onFooterLayout}>
         <GradientButton
@@ -416,7 +418,7 @@ export default function PayConfirmScreen() {
         }}
         onClose={() => setPicker(false)}
       />
-    </View>
+    </KeyboardInsetView>
   );
 }
 

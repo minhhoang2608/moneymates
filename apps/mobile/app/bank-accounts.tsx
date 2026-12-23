@@ -1,8 +1,11 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useKeyboardVisible } from "@/lib/useKeyboardVisible";
+import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
+import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { haptics } from "@/lib/haptics";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
@@ -29,6 +32,7 @@ export default function BankAccountsScreen() {
   const theme = useTheme();
   const { colors } = theme;
   const insets = useSafeAreaInsets();
+  const keyboardOpen = useKeyboardVisible();
   const router = useRouter();
   const { bankAccounts } = useRepositories();
   const [accounts, setAccounts] = useState<BankAccountRow[]>([]);
@@ -122,7 +126,7 @@ export default function BankAccountsScreen() {
       : null;
 
   return (
-    <View style={styles.root} testID="screen-bank-accounts">
+    <KeyboardInsetView style={styles.root} testID="screen-bank-accounts">
       <View testID="screen-header" style={[styles.header, { marginTop: insets.top }]}>
         <PressableScale
           testID="bank-accounts-back"
@@ -135,7 +139,7 @@ export default function BankAccountsScreen() {
         <Text style={styles.title}>{mode === "new" ? t.add : editing ? t.edit : vi.profile.rows.bankAccounts}</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.body}>
+      <KeyboardScrollView contentContainerStyle={styles.body}>
         <Text style={styles.caption}>{t.caption}</Text>
 
         {!editing && accounts.length > 0 && (
@@ -256,10 +260,10 @@ export default function BankAccountsScreen() {
             <Text style={styles.deleteText}>{t.delete}</Text>
           </PressableScale>
         )}
-      </ScrollView>
+      </KeyboardScrollView>
 
       {editing && (
-        <View style={styles.footer} onLayout={onFooterLayout}>
+        <View style={[styles.footer, keyboardOpen && styles.footerInFlow]} onLayout={onFooterLayout}>
           <GradientButton
             testID="account-save"
             label={t.save}
@@ -295,7 +299,7 @@ export default function BankAccountsScreen() {
         onConfirm={remove}
         onCancel={() => setConfirmingDelete(false)}
       />
-    </View>
+    </KeyboardInsetView>
   );
 }
 
@@ -376,6 +380,8 @@ const makeStyles = ({ colors }: Theme) =>
     },
     boxOn: { backgroundColor: brand.gradient.from, borderColor: colors.primary },
     tick: { color: colors.onPrimary, fontSize: 13 },
+    // Above the keyboard it takes its own room, so it can't cover the field being typed in.
+    footerInFlow: { position: "relative" },
     footer: {
       position: "absolute",
       left: 0,

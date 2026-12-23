@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { GradientButton } from "@/components/GradientButton";
@@ -66,9 +66,7 @@ export function PartialPaySheet({
       backdropTestID="partial-pay-scrim"
       backdropLabel={t.close}
     >
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        {target ? <Form target={target} onClose={onClose} onSave={onSave} /> : null}
-      </KeyboardAvoidingView>
+      {target ? <Form target={target} onClose={onClose} onSave={onSave} /> : null}
     </AnimatedSheet>
   );
 }
@@ -188,6 +186,7 @@ function Form({
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     sheet: {
+      flexShrink: 1,
       backgroundColor: colors.surface,
       borderTopLeftRadius: 24,
       borderTopRightRadius: 24,

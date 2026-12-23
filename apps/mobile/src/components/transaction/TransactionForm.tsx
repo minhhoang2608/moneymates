@@ -1,7 +1,9 @@
+import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
+import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { haptics } from "@/lib/haptics";
 import { useEffect, useMemo, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, StyleSheet, Text, TextInput, View } from "react-native";
 import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 
@@ -253,7 +255,7 @@ export function TransactionForm({
   if (!loaded || !targetState.loaded) return null;
 
   return (
-    <View style={styles.root} testID="transaction-form">
+    <KeyboardInsetView style={styles.root} testID="transaction-form">
       <View style={[styles.header, { paddingTop: insets.top, height: 64 + insets.top }]}>
         <PressableScale
           testID="close-button"
@@ -267,7 +269,7 @@ export function TransactionForm({
         <Text style={styles.headerTitle}>{transactionId ? vi.txn.editTitle : vi.txn.addTitle}</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={styles.body}>
         {isGroup && source === "manual" && !initial && onVoice && onBill ? (
           <EntryModeSwitch onVoice={onVoice} onBill={onBill} />
         ) : null}
@@ -387,7 +389,7 @@ export function TransactionForm({
             {vi.txn.saveError}
           </Text>
         ) : null}
-      </ScrollView>
+      </KeyboardScrollView>
 
       <View style={styles.footer}>
         <GradientButton
@@ -414,7 +416,7 @@ export function TransactionForm({
       {sheet === "time" ? (
         <DateTimeField value={occurredAt} onChange={setOccurredAt} onClose={() => setSheet(null)} />
       ) : null}
-    </View>
+    </KeyboardInsetView>
   );
 }
 

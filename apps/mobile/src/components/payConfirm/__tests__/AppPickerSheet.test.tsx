@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
+import { mockKeyboard } from "@/testing/keyboard";
 import { PAY_APPS } from "@/lib/payConfirm/apps";
 import { AppPickerSheet, appSheetMaxHeight } from "../AppPickerSheet";
 
@@ -70,11 +71,14 @@ describe("AppPickerSheet", () => {
     const list = StyleSheet.flatten(screen.getByTestId("pay-app-list").props.style);
     expect(list).toMatchObject({ flexGrow: 0, flexShrink: 1 });
   });
-  it("wraps the panel in a KeyboardAvoidingView with padding", async () => {
+  it("moves up with the keyboard and gets shorter instead of leaving the screen", async () => {
+    const keyboard = mockKeyboard("android");
     await setup();
-    // KeyboardAvoidingView is the only wrapper that attaches onLayout to the panel's parent view.
-    const wrapper = screen.getByLabelText("Chọn app thanh toán").parent;
-    expect(typeof wrapper?.props.onLayout).toBe("function");
+    await keyboard.show(300);
+    const panel = screen.getByLabelText("Chọn app thanh toán");
+    expect(StyleSheet.flatten(panel.props.style).flexShrink).toBe(1);
+    expect(StyleSheet.flatten(screen.getByTestId("pay-app-sheet-layer").props.style).marginBottom).toBe(300);
+    jest.restoreAllMocks();
   });
   it("typing 'vietcom' renders the Vietcombank row inside the list and selects it", async () => {
     const { props } = await setup();

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
+import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { GradientButton, GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
@@ -137,125 +138,128 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
   const showAccount = parsed.accountNumber;
   return (
     <View style={styles.sheet} accessibilityViewIsModal>
-      <View style={styles.handle} />
-      <View style={styles.head}>
-        <ReceiptThumb />
-        <View style={styles.headText}>
-          <Text style={styles.title}>{vi.receipt.sheetTitle}</Text>
-          <Text style={styles.sub} testID="receipt-sheet-from">
-            {parsed.bankName ? vi.receipt.from(parsed.bankName) : vi.receipt.fromUnknown}
-          </Text>
+      <KeyboardScrollView contentContainerStyle={styles.content} alwaysBounceVertical={false}>
+        <View style={styles.handle} />
+        <View style={styles.head}>
+          <ReceiptThumb />
+          <View style={styles.headText}>
+            <Text style={styles.title}>{vi.receipt.sheetTitle}</Text>
+            <Text style={styles.sub} testID="receipt-sheet-from">
+              {parsed.bankName ? vi.receipt.from(parsed.bankName) : vi.receipt.fromUnknown}
+            </Text>
+          </View>
         </View>
-      </View>
-      <View>
-        <Row label={vi.receipt.amount}>
-          {amountEditable ? (
-            <TextInput
-              testID="receipt-amount-input"
-              style={styles.input}
-              value={amountText}
-              onChangeText={setAmountText}
-              placeholder={vi.receipt.amountPlaceholder}
-              placeholderTextColor={colors.textMuted}
-              keyboardType="numbers-and-punctuation"
-            />
-          ) : (
-            <Text style={styles.amount} testID="receipt-amount">
-              {formatVnd(draft.amount as number)}
-            </Text>
-          )}
-        </Row>
-        <Row label={vi.receipt.recipient}>
-          {parsed.recipient ? (
-            <Text style={styles.valueText} testID="receipt-recipient">
-              {parsed.recipient}
-            </Text>
-          ) : (
-            <TextInput
-              testID="receipt-recipient-input"
-              style={styles.input}
-              value={recipient}
-              onChangeText={setRecipient}
-              placeholder={vi.receipt.recipientPlaceholder}
-              placeholderTextColor={colors.textMuted}
-            />
-          )}
-        </Row>
-        {showAccount ? (
-          <Row label={vi.receipt.account}>
-            <Text style={styles.valueText} testID="receipt-account">
-              {[parsed.bankName, groupAccount(showAccount)].filter(Boolean).join(" · ")}
+        <View>
+          <Row label={vi.receipt.amount}>
+            {amountEditable ? (
+              <TextInput
+                testID="receipt-amount-input"
+                style={styles.input}
+                value={amountText}
+                onChangeText={setAmountText}
+                placeholder={vi.receipt.amountPlaceholder}
+                placeholderTextColor={colors.textMuted}
+                keyboardType="numbers-and-punctuation"
+              />
+            ) : (
+              <Text style={styles.amount} testID="receipt-amount">
+                {formatVnd(draft.amount as number)}
+              </Text>
+            )}
+          </Row>
+          <Row label={vi.receipt.recipient}>
+            {parsed.recipient ? (
+              <Text style={styles.valueText} testID="receipt-recipient">
+                {parsed.recipient}
+              </Text>
+            ) : (
+              <TextInput
+                testID="receipt-recipient-input"
+                style={styles.input}
+                value={recipient}
+                onChangeText={setRecipient}
+                placeholder={vi.receipt.recipientPlaceholder}
+                placeholderTextColor={colors.textMuted}
+              />
+            )}
+          </Row>
+          {showAccount ? (
+            <Row label={vi.receipt.account}>
+              <Text style={styles.valueText} testID="receipt-account">
+                {[parsed.bankName, groupAccount(showAccount)].filter(Boolean).join(" · ")}
+              </Text>
+            </Row>
+          ) : null}
+          <Row label={vi.receipt.message}>
+            {parsed.message ? (
+              <Text style={styles.valueText} testID="receipt-message">
+                {parsed.message}
+              </Text>
+            ) : (
+              <TextInput
+                testID="receipt-message-input"
+                style={styles.input}
+                value={message}
+                onChangeText={setMessage}
+                placeholder={vi.receipt.messagePlaceholder}
+                placeholderTextColor={colors.textMuted}
+              />
+            )}
+          </Row>
+          <Row label={vi.receipt.time} last>
+            <Text style={styles.valueText} testID="receipt-time">
+              {formatReceiptTime(draft.occurredAt)}
             </Text>
           </Row>
-        ) : null}
-        <Row label={vi.receipt.message}>
-          {parsed.message ? (
-            <Text style={styles.valueText} testID="receipt-message">
-              {parsed.message}
-            </Text>
-          ) : (
-            <TextInput
-              testID="receipt-message-input"
-              style={styles.input}
-              value={message}
-              onChangeText={setMessage}
-              placeholder={vi.receipt.messagePlaceholder}
-              placeholderTextColor={colors.textMuted}
-            />
-          )}
-        </Row>
-        <Row label={vi.receipt.time} last>
-          <Text style={styles.valueText} testID="receipt-time">
-            {formatReceiptTime(draft.occurredAt)}
+        </View>
+        <ReceiptTargetRow target={targetState} categoryName={categoryName} />
+        <View style={styles.notice} accessibilityRole="summary">
+          <Text style={styles.noticeText} testID="receipt-no-match">
+            {vi.receipt.noMatch}
+            <Text style={styles.bold}>{categoryName}</Text>.
           </Text>
-        </Row>
-      </View>
-      <ReceiptTargetRow target={targetState} categoryName={categoryName} />
-      <View style={styles.notice} accessibilityRole="summary">
-        <Text style={styles.noticeText} testID="receipt-no-match">
-          {vi.receipt.noMatch}
-          <Text style={styles.bold}>{categoryName}</Text>.
-        </Text>
-      </View>
-      {error ? (
-        <Text style={styles.error} testID="receipt-error">
-          {vi.receipt.saveError}
-        </Text>
-      ) : null}
-      <View style={styles.buttons}>
-        <PressableScale
-          testID="receipt-edit"
-          accessibilityRole="button"
-          style={[styles.btn, styles.ghost]}
-          onPress={edit}
-        >
-          <Text style={styles.ghostText}>{vi.receipt.edit}</Text>
+        </View>
+        {error ? (
+          <Text style={styles.error} testID="receipt-error">
+            {vi.receipt.saveError}
+          </Text>
+        ) : null}
+        <View style={styles.buttons}>
+          <PressableScale
+            testID="receipt-edit"
+            accessibilityRole="button"
+            style={[styles.btn, styles.ghost]}
+            onPress={edit}
+          >
+            <Text style={styles.ghostText}>{vi.receipt.edit}</Text>
+          </PressableScale>
+          <GradientButton
+            testID="receipt-save"
+            label={target.kind === "group" ? vi.receipt.save : vi.txn.pickGroupToContinue}
+            disabled={target.kind !== "group"}
+            style={styles.flex}
+            onPress={() => void save()}
+          />
+        </View>
+        <PressableScale testID="receipt-skip" accessibilityRole="button" style={styles.skip} onPress={close}>
+          <Text style={styles.skipText}>{vi.receipt.skip}</Text>
         </PressableScale>
-        <GradientButton
-          testID="receipt-save"
-          label={target.kind === "group" ? vi.receipt.save : vi.txn.pickGroupToContinue}
-          disabled={target.kind !== "group"}
-          style={styles.flex}
-          onPress={() => void save()}
-        />
-      </View>
-      <PressableScale testID="receipt-skip" accessibilityRole="button" style={styles.skip} onPress={close}>
-        <Text style={styles.skipText}>{vi.receipt.skip}</Text>
-      </PressableScale>
+      </KeyboardScrollView>
     </View>
   );
 }
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
+    content: { gap: 14 },
     sheet: {
+      flexShrink: 1,
       backgroundColor: colors.surface,
       borderTopLeftRadius: 24,
       borderTopRightRadius: 24,
       paddingTop: 10,
       paddingHorizontal: 20,
       paddingBottom: 28,
-      gap: 14,
     },
     handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border },
     head: { flexDirection: "row", alignItems: "center", gap: 12 },

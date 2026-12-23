@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useKeyboardInset } from "@/lib/useKeyboardInset";
 import { durations, useReduceMotion } from "@/lib/motion";
 import { popupScrim, sheetScrim } from "@/theme/tokens";
 
@@ -11,7 +13,8 @@ const OFFSCREEN = 600;
 
 /**
  * Modal wrapper with enter/exit motion: dimmed backdrop fade plus slide-up (sheet, fullscreen) or
- * fade + scale (popup). Callbacks are never delayed; the exit animation is purely visual.
+ * fade + scale (popup). The content stays above the soft keyboard. Callbacks are never delayed; the exit
+ * animation is purely visual.
  */
 export function AnimatedSheet({
   visible,
@@ -31,6 +34,8 @@ export function AnimatedSheet({
   children: ReactNode;
 }) {
   const reduceMotion = useReduceMotion();
+  const keyboard = useKeyboardInset();
+  const { top } = useSafeAreaInsets();
   const instantExit = reduceMotion;
   const [mounted, setMounted] = useState(visible);
   const progress = useSharedValue(visible && reduceMotion ? 1 : 0);
@@ -89,10 +94,14 @@ export function AnimatedSheet({
       )}
       <View
         testID={testID ? `${testID}-layer` : undefined}
-        style={[styles.layer, fullscreen ? null : popup ? styles.popup : styles.sheet]}
+        style={[
+          styles.layer,
+          fullscreen ? null : popup ? styles.popup : styles.sheet,
+          keyboard > 0 && { marginBottom: keyboard, paddingTop: fullscreen ? 0 : top },
+        ]}
         pointerEvents={closing ? "none" : "box-none"}
       >
-        <Animated.View style={[fullscreen ? styles.fill : null, contentStyle]} testID={testID}>
+        <Animated.View style={[fullscreen ? styles.fill : styles.shrink, contentStyle]} testID={testID}>
           {children}
         </Animated.View>
       </View>
@@ -107,4 +116,6 @@ const styles = StyleSheet.create({
   sheet: { justifyContent: "flex-end" },
   popup: { justifyContent: "center", padding: 20 },
   fill: { flex: 1 },
+  // With the keyboard open a tall sheet gets shorter instead of growing past the top; its own body scrolls.
+  shrink: { flexShrink: 1 },
 });

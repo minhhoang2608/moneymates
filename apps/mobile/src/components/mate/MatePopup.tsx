@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { FlatList, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Modal, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
+import { useFooterPadding } from "@/lib/useKeyboardInset";
+import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "../PressableScale";
@@ -40,6 +42,7 @@ export function MatePopup({ groupCardSlot, onFix, onOpenSummary }: Props) {
 function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open: boolean }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const footerPadding = useFooterPadding(12);
   const reduceMotion = useReduceMotion();
   const online = useIsOnline();
   const appActive = useAppActive();
@@ -104,8 +107,7 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
 
   return (
     <Modal visible={open} animationType="slide" transparent onRequestClose={closePopup} statusBarTranslucent>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      <KeyboardInsetView
         style={[styles.sheet, { backgroundColor: colors.background, marginTop: insets.top + 12 }]}
         testID="mate-popup"
       >
@@ -156,6 +158,8 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
           ListFooterComponent={processing ? <TypingDots reduceMotion={reduceMotion} /> : undefined}
           contentContainerStyle={styles.listContent}
           onContentSizeChange={showNewest}
+          // The keyboard makes the list shorter: the newest message moves up with the input.
+          onLayout={showNewest}
           keyboardShouldPersistTaps="handled"
         />
         <View
@@ -164,7 +168,7 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
             {
               backgroundColor: colors.surface,
               borderTopColor: colors.border,
-              paddingBottom: Math.max(insets.bottom, 12),
+              paddingBottom: footerPadding,
             },
           ]}
         >
@@ -197,7 +201,7 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
             <MateVoiceInput onText={setDraft} />
           )}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardInsetView>
     </Modal>
   );
 }

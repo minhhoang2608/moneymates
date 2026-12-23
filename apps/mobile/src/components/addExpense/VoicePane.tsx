@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } 
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useFooterPadding } from "@/lib/useKeyboardInset";
+import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { useAiAvailable } from "@/api/features";
 import { parseText } from "@/api/parseText";
 import { GradientButton, GradientFill } from "@/components/GradientButton";
@@ -51,6 +53,7 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
   const insetBottom = useSafeAreaInsets().bottom;
+  const footerPadding = useFooterPadding(24);
   const layout = voiceListenLayout(available, insetBottom, useWindowDimensions().fontScale);
   const transcript = useRef<ComponentRef<typeof ScrollView>>(null);
   const { groupExpenses, transactions } = useRepositories();
@@ -259,7 +262,7 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
 
   return (
     <View style={styles.review} testID="voice-review">
-      <ScrollView contentContainerStyle={styles.reviewBody} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={styles.reviewBody}>
         <Text style={styles.label}>{vi.addExpense.voiceSaid}</Text>
         <TextInput
           testID="voice-text-input"
@@ -288,8 +291,8 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
             {error}
           </Text>
         ) : null}
-      </ScrollView>
-      <View style={[styles.footer, { paddingBottom: Math.max(insetBottom, 24) }]}>
+      </KeyboardScrollView>
+      <View style={[styles.footer, { paddingBottom: footerPadding }]}>
         <PressableScale testID="voice-again" accessibilityRole="button" onPress={again} style={styles.ghost}>
           <MicIcon color={colors.primary} size={18} />
           <Text style={styles.ghostText}>{vi.addExpense.voiceAgain}</Text>

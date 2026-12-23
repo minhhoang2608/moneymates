@@ -1,5 +1,6 @@
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
+import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { GradientButton, GradientFill } from "@/components/GradientButton";
 import { MemberAvatar, memberName } from "@/components/group/MemberAvatar";
@@ -51,142 +52,140 @@ export function SplitSheet({ visible, amount, members, form, view, onChange, onC
       backdropTestID="split-sheet-backdrop"
       backdropLabel={t.close}
     >
-      <KeyboardAvoidingView behavior="padding">
-        <View
-          style={[styles.sheet, { maxHeight: Math.round(height * 0.85) }]}
-          testID="split-sheet"
-          accessibilityViewIsModal
-          accessibilityLabel={t.dialog}
-        >
-          <View style={styles.head}>
-            <Text style={styles.title} accessibilityRole="header" testID="split-sheet-title">
-              {amount ? t.title(formatVnd(amount)) : t.titleNoAmount}
-            </Text>
-            <PressableScale
-              testID="split-sheet-close"
-              accessibilityRole="button"
-              accessibilityLabel={t.close}
-              onPress={onClose}
-              style={styles.close}
-            >
-              <CloseIcon color={colors.text} size={18} />
-            </PressableScale>
-          </View>
+      <View
+        style={[styles.sheet, { maxHeight: Math.round(height * 0.85) }]}
+        testID="split-sheet"
+        accessibilityViewIsModal
+        accessibilityLabel={t.dialog}
+      >
+        <View style={styles.head}>
+          <Text style={styles.title} accessibilityRole="header" testID="split-sheet-title">
+            {amount ? t.title(formatVnd(amount)) : t.titleNoAmount}
+          </Text>
+          <PressableScale
+            testID="split-sheet-close"
+            accessibilityRole="button"
+            accessibilityLabel={t.close}
+            onPress={onClose}
+            style={styles.close}
+          >
+            <CloseIcon color={colors.text} size={18} />
+          </PressableScale>
+        </View>
 
-          <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel={t.modes}>
-            {MODES.map(({ mode, label }) => {
-              const checked = form.mode === mode;
-              return (
+        <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel={t.modes}>
+          {MODES.map(({ mode, label }) => {
+            const checked = form.mode === mode;
+            return (
+              <PressableScale
+                key={mode}
+                testID={`split-mode-${mode}`}
+                accessibilityRole="radio"
+                accessibilityState={{ checked }}
+                onPress={() => {
+                  haptics.selection();
+                  onChange({ ...form, mode });
+                }}
+                style={[styles.segmentItem, checked && styles.segmentItemOn]}
+              >
+                <Text style={[styles.segmentText, checked && styles.segmentTextOn]}>{label}</Text>
+              </PressableScale>
+            );
+          })}
+        </View>
+
+        <KeyboardScrollView style={styles.list}>
+          {members.map((m) => {
+            const on = ticked.has(m.id);
+            const name = memberName(m);
+            const share = shareOf(m.id);
+            return (
+              <View key={m.id} style={styles.row} testID={`split-row-${m.id}`}>
                 <PressableScale
-                  key={mode}
-                  testID={`split-mode-${mode}`}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked }}
+                  testID={`member-tick-${m.id}`}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={name}
+                  accessibilityState={{ checked: on }}
                   onPress={() => {
                     haptics.selection();
-                    onChange({ ...form, mode });
+                    onChange(toggleSplitMember(form, m.id));
                   }}
-                  style={[styles.segmentItem, checked && styles.segmentItemOn]}
+                  style={styles.person}
                 >
-                  <Text style={[styles.segmentText, checked && styles.segmentTextOn]}>{label}</Text>
+                  <View style={[styles.box, !on && styles.boxOff]}>
+                    {on ? (
+                      <>
+                        <GradientFill id={`split-tick-${m.id}`} />
+                        <CheckIcon color={colors.onPrimary} size={16} />
+                      </>
+                    ) : null}
+                  </View>
+                  <MemberAvatar member={m} members={members} gradientId={`split-avatar-${m.id}`} />
+                  <Text style={[styles.name, !on && styles.nameOff]} numberOfLines={1}>
+                    {name}
+                  </Text>
                 </PressableScale>
-              );
-            })}
-          </View>
-
-          <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
-            {members.map((m) => {
-              const on = ticked.has(m.id);
-              const name = memberName(m);
-              const share = shareOf(m.id);
-              return (
-                <View key={m.id} style={styles.row} testID={`split-row-${m.id}`}>
-                  <PressableScale
-                    testID={`member-tick-${m.id}`}
-                    accessibilityRole="checkbox"
-                    accessibilityLabel={name}
-                    accessibilityState={{ checked: on }}
-                    onPress={() => {
-                      haptics.selection();
-                      onChange(toggleSplitMember(form, m.id));
-                    }}
-                    style={styles.person}
-                  >
-                    <View style={[styles.box, !on && styles.boxOff]}>
-                      {on ? (
-                        <>
-                          <GradientFill id={`split-tick-${m.id}`} />
-                          <CheckIcon color={colors.onPrimary} size={16} />
-                        </>
-                      ) : null}
-                    </View>
-                    <MemberAvatar member={m} members={members} gradientId={`split-avatar-${m.id}`} />
-                    <Text style={[styles.name, !on && styles.nameOff]} numberOfLines={1}>
-                      {name}
-                    </Text>
-                  </PressableScale>
-                  {on && form.mode === "amount" ? (
+                {on && form.mode === "amount" ? (
+                  <TextInput
+                    testID={`split-amount-${m.id}`}
+                    accessibilityLabel={t.amountOf(name)}
+                    value={view.amountInputs[m.id] ?? ""}
+                    onChangeText={(text) => onChange(typeSplitValue(form, view, m.id, text))}
+                    placeholder="0"
+                    placeholderTextColor={colors.neutral}
+                    autoCapitalize="none"
+                    selectTextOnFocus
+                    style={styles.input}
+                  />
+                ) : null}
+                {on && form.mode === "percent" ? (
+                  <>
+                    {share !== undefined ? (
+                      <Text style={styles.percentShare} testID={`split-share-${m.id}`}>
+                        {formatVnd(share)}
+                      </Text>
+                    ) : null}
                     <TextInput
-                      testID={`split-amount-${m.id}`}
-                      accessibilityLabel={t.amountOf(name)}
-                      value={view.amountInputs[m.id] ?? ""}
+                      testID={`split-percent-${m.id}`}
+                      accessibilityLabel={t.percentOf(name)}
+                      value={view.percentInputs[m.id] ?? ""}
                       onChangeText={(text) => onChange(typeSplitValue(form, view, m.id, text))}
                       placeholder="0"
                       placeholderTextColor={colors.neutral}
-                      autoCapitalize="none"
+                      keyboardType="decimal-pad"
                       selectTextOnFocus
-                      style={styles.input}
+                      style={[styles.input, styles.percentInput]}
                     />
-                  ) : null}
-                  {on && form.mode === "percent" ? (
-                    <>
-                      {share !== undefined ? (
-                        <Text style={styles.percentShare} testID={`split-share-${m.id}`}>
-                          {formatVnd(share)}
-                        </Text>
-                      ) : null}
-                      <TextInput
-                        testID={`split-percent-${m.id}`}
-                        accessibilityLabel={t.percentOf(name)}
-                        value={view.percentInputs[m.id] ?? ""}
-                        onChangeText={(text) => onChange(typeSplitValue(form, view, m.id, text))}
-                        placeholder="0"
-                        placeholderTextColor={colors.neutral}
-                        keyboardType="decimal-pad"
-                        selectTextOnFocus
-                        style={[styles.input, styles.percentInput]}
-                      />
-                      <Text style={styles.unit}>%</Text>
-                    </>
-                  ) : null}
-                  {on && form.mode === "equal" && share !== undefined ? (
-                    <Text style={styles.share} testID={`split-share-${m.id}`}>
-                      {formatVnd(share)}
-                    </Text>
-                  ) : null}
-                </View>
-              );
-            })}
-          </ScrollView>
+                    <Text style={styles.unit}>%</Text>
+                  </>
+                ) : null}
+                {on && form.mode === "equal" && share !== undefined ? (
+                  <Text style={styles.share} testID={`split-share-${m.id}`}>
+                    {formatVnd(share)}
+                  </Text>
+                ) : null}
+              </View>
+            );
+          })}
+        </KeyboardScrollView>
 
-          {problem ? (
-            <View style={[styles.banner, styles.bannerBad]} accessibilityRole="alert" testID="split-sheet-problem">
-              <Text style={[styles.bannerStrong, styles.bannerBadText]}>{problem}</Text>
-            </View>
-          ) : amount ? (
-            <View style={[styles.banner, styles.bannerOk]} testID="split-sheet-ok">
-              <Text style={styles.bannerOkText}>{t.complete}</Text>
-              <Text style={[styles.bannerStrong, styles.bannerOkText]}>{formatVnd(amount)}</Text>
-            </View>
-          ) : (
-            <View style={[styles.banner, styles.bannerOk]} testID="split-sheet-no-amount">
-              <Text style={styles.bannerOkText}>{t.needAmount}</Text>
-            </View>
-          )}
+        {problem ? (
+          <View style={[styles.banner, styles.bannerBad]} accessibilityRole="alert" testID="split-sheet-problem">
+            <Text style={[styles.bannerStrong, styles.bannerBadText]}>{problem}</Text>
+          </View>
+        ) : amount ? (
+          <View style={[styles.banner, styles.bannerOk]} testID="split-sheet-ok">
+            <Text style={styles.bannerOkText}>{t.complete}</Text>
+            <Text style={[styles.bannerStrong, styles.bannerOkText]}>{formatVnd(amount)}</Text>
+          </View>
+        ) : (
+          <View style={[styles.banner, styles.bannerOk]} testID="split-sheet-no-amount">
+            <Text style={styles.bannerOkText}>{t.needAmount}</Text>
+          </View>
+        )}
 
-          <GradientButton testID="split-sheet-done" label={t.done} disabled={problem !== null} onPress={onClose} />
-        </View>
-      </KeyboardAvoidingView>
+        <GradientButton testID="split-sheet-done" label={t.done} disabled={problem !== null} onPress={onClose} />
+      </View>
     </AnimatedSheet>
   );
 }
@@ -194,6 +193,7 @@ export function SplitSheet({ visible, amount, members, form, view, onChange, onC
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     sheet: {
+      flexShrink: 1,
       backgroundColor: colors.surface,
       borderTopLeftRadius: 24,
       borderTopRightRadius: 24,
