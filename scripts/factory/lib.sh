@@ -145,6 +145,11 @@ tech_lead_status() { # sha -> success|failure|pending|""
 dispatch() {
   local wf="$1"
   shift
+  # Claude Duet works outside GitHub Actions: it looks for its own tickets, so there is no Dev run to start.
+  if [[ "$wf" == dev.yml && " $* " == *" role=claude-duet "* ]]; then
+    log "ticket belongs to Claude Duet; no Dev run: $*"
+    return 0
+  fi
   gh workflow run "$wf" --ref "${FACTORY_REF:-dev}" "$@"
   log "dispatched $wf $*"
 }
