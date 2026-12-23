@@ -27,9 +27,8 @@ appId: com.moneymates.app
 - tapOn:
     id: "group-summary"
 - assertVisible: "An trả Tôi 300.000đ"
-- scrollUntilVisible:
-    element:
-      id: "mark-paid-.*"
+# Go to the end of the page, where no row lies behind the footer or the Mate button (#680).
+- scroll
 - tapOn:
     id: "mark-paid-.*"
     index: 0
@@ -49,10 +48,11 @@ appId: com.moneymates.app
     id: "screen-group-detail"
 - scrollUntilVisible:
     element:
-      id: "group-expense-.*"
+      id: "group-expense-[0-9a-f-]+"
+- scroll
 - swipe:
     from:
-      id: "group-expense-.*"
+      id: "group-expense-[0-9a-f-]+"
     direction: LEFT
 - tapOn:
     id: "group-expense-edit-.*"
@@ -91,6 +91,12 @@ appId: com.moneymates.app
     id: "expense-edit-popup-confirm"
 - assertVisible:
     id: "screen-group-detail"
+# The page is still scrolled down to the expense.
+- scrollUntilVisible:
+    element:
+      id: "group-total"
+    direction: UP
+    timeout: 20000
 - assertVisible:
     id: "group-total"
     text: "600.000đ"

@@ -21,6 +21,11 @@ appId: com.moneymates.app
 - assertVisible:
     id: "overview-expense"
     text: "20.000đ"
+- scrollUntilVisible:
+    element:
+      id: "overview-stats-link"
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: "overview-stats-link"
 - assertVisible: "Thống kê"

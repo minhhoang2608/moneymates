@@ -84,9 +84,10 @@ appId: com.moneymates.app
 - assertVisible:
     id: "screen-group-summary"
 - assertVisible: "An trả Tôi 300.000đ"
-- scrollUntilVisible:
-    element:
-      id: "settle-item-.*"
+# Go to the end of the page, where no row lies behind the footer or the Mate button (#680).
+- scroll
+- assertVisible:
+    id: "settle-item-.*"
 - tapOn:
     id: "qr-[0-9a-f-]+"
     index: 0

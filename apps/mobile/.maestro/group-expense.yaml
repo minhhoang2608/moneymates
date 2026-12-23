@@ -59,10 +59,15 @@ appId: com.moneymates.app
     id: "pad-key-000"
 - tapOn:
     id: "amount-continue"
+- tapOn: "Ăn uống"
+- scrollUntilVisible:
+    element:
+      id: "split-summary"
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: "split-summary"
     text: "Đều 3 người.*333.334đ"
-- tapOn: "Ăn uống"
 - tapOn:
     id: "save-button"
 - assertVisible:
@@ -70,7 +75,15 @@ appId: com.moneymates.app
 - assertVisible:
     id: "group-total"
     text: "1.000.000đ"
-- assertVisible: "Tôi trả · chia đều 3"
+- scrollUntilVisible:
+    element: "Tôi trả · chia đều 3"
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "group-recap"
+    direction: UP
+    timeout: 20000
 - tapOn:
     id: "group-recap"
 - extendedWaitUntil:
