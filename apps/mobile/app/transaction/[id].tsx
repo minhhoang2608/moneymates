@@ -12,6 +12,7 @@ import { formatVnd } from "@/lib/money";
 import { formatDetailDateTime, qrDetails } from "@/lib/transaction/detail";
 import { buildGroupSplitView, type GroupSplitView } from "@/lib/transaction/groupDetail";
 import { signedAmountLabel } from "@/lib/transaction/form";
+import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -38,6 +39,7 @@ export default function TransactionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { transactions, categories, groups, groupExpenses } = useRepositories();
   const [data, setData] = useState<Loaded>(null);
+  const version = useExpenseChanges((s) => s.version); // reload after Hoàn tác of a delete made in the edit sheet
 
   useFocusEffect(
     useCallback(() => {
@@ -59,7 +61,8 @@ export default function TransactionDetailScreen() {
       return () => {
         alive = false;
       };
-    }, [transactions, categories, groups, groupExpenses, id]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [transactions, categories, groups, groupExpenses, id, version]),
   );
 
   const { request: requestDelete, popup: deletePopup } = useExpenseDelete({ onDeleted: () => router.back() });
