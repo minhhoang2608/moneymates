@@ -1,6 +1,7 @@
 import { router } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAiAvailable } from "@/api/features";
 import { parseText } from "@/api/parseText";
@@ -23,8 +24,12 @@ import { fontFamily, fontSize, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
+import { TRANSCRIPT_LINE, voiceListenLayout } from "./voiceListenLayout";
+
 const STOP_GRACE_MS = 1500;
 const BARS = [14, 26, 40, 30, 48, 34, 44, 22, 32, 16];
+const BARS_HEIGHT = 48;
+const EXAMPLES = [vi.addExpense.voiceExample1, vi.addExpense.voiceExample2];
 
 type Phase = "idle" | "listening" | "review";
 
@@ -35,14 +40,19 @@ type Props = {
   categories: readonly CategoryRow[];
   /** Set when a day was picked for this expense (Home calendar, "Thời gian"); otherwise the time of "Gửi" is used. */
   occurredAt?: Date;
+  /** Height left for the pane in the sheet. */
+  available: number;
   onSaved: () => void;
 };
 
 /** Voice tab of the "Thêm chi tiêu" sheet: listen, review what Mate understood, then "Gửi". Nothing is saved before. */
-export function VoicePane({ groupId, groupName, members, categories, occurredAt, onSaved }: Props) {
+export function VoicePane({ groupId, groupName, members, categories, occurredAt, available, onSaved }: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
+  const insetBottom = useSafeAreaInsets().bottom;
+  const layout = voiceListenLayout(available, insetBottom, useWindowDimensions().fontScale);
+  const transcript = useRef<ComponentRef<typeof ScrollView>>(null);
   const { groupExpenses, transactions } = useRepositories();
   const ai = useAiAvailable("parse_text");
 
@@ -160,13 +170,24 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
 
   if (phase !== "review") {
     return (
-      <View style={styles.wrap} testID="voice-pane">
-        <View style={styles.hints}>
-          <Text style={styles.label}>{vi.addExpense.voiceCanSay}</Text>
-          <Text style={styles.example}>{vi.addExpense.voiceExample1}</Text>
-          <Text style={styles.example}>{vi.addExpense.voiceExample2}</Text>
-        </View>
-        <View style={styles.listenSheet} testID="voice-listening">
+      <View style={{ maxHeight: available }} testID="voice-pane">
+        {layout.examples > 0 ? (
+          <View style={styles.hints} testID="voice-hints">
+            <Text style={styles.label}>{vi.addExpense.voiceCanSay}</Text>
+            {EXAMPLES.slice(0, layout.examples).map((example) => (
+              <Text key={example} style={styles.example}>
+                {example}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+        <View
+          style={[
+            styles.listenSheet,
+            { paddingTop: layout.paddingTop, paddingBottom: layout.paddingBottom, gap: layout.gap },
+          ]}
+          testID="voice-listening"
+        >
           <GradientFill id="voice-listen-grad" />
           {phase === "listening" ? (
             <View style={styles.mateRow}>
@@ -174,16 +195,25 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
               <Text style={styles.listenLabel}>{vi.addExpense.voiceListening}</Text>
             </View>
           ) : null}
-          <Text testID="voice-transcript" style={styles.transcript}>
-            {text}
-          </Text>
-          <View style={styles.bars} accessibilityElementsHidden>
+          {/* A long sentence scrolls here, so the stop button and the caption are never cut off. */}
+          <ScrollView
+            ref={transcript}
+            testID="voice-transcript-scroll"
+            style={styles.transcriptBox}
+            onContentSizeChange={() => transcript.current?.scrollToEnd({ animated: false })}
+            alwaysBounceVertical={false}
+          >
+            <Text testID="voice-transcript" style={styles.transcript}>
+              {text}
+            </Text>
+          </ScrollView>
+          <View style={[styles.bars, { height: layout.bars }]} accessibilityElementsHidden>
             {BARS.map((h, i) => (
               <View
                 key={i}
                 style={[
                   styles.bar,
-                  { height: phase === "listening" ? h : 6 },
+                  { height: phase === "listening" ? (h * layout.bars) / BARS_HEIGHT : 6 },
                   { backgroundColor: ["#FFD9AE", "#8CF0D2", "#FFFFFF", "#FFC9DA"][i % 4] },
                 ]}
               />
@@ -259,7 +289,7 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
           </Text>
         ) : null}
       </ScrollView>
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: Math.max(insetBottom, 24) }]}>
         <PressableScale testID="voice-again" accessibilityRole="button" onPress={again} style={styles.ghost}>
           <MicIcon color={colors.primary} size={18} />
           <Text style={styles.ghostText}>{vi.addExpense.voiceAgain}</Text>
@@ -281,8 +311,7 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    wrap: { gap: 18, paddingTop: 6 },
-    hints: { paddingHorizontal: 20, gap: 8 },
+    hints: { flexShrink: 0, paddingTop: 6, paddingHorizontal: 20, paddingBottom: 18, gap: 8 },
     label: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
     example: {
       backgroundColor: colors.surface,
@@ -300,23 +329,22 @@ const makeStyles = ({ colors }: Theme) =>
       borderTopLeftRadius: 28,
       borderTopRightRadius: 28,
       overflow: "hidden",
+      flexShrink: 1,
       paddingHorizontal: 24,
-      paddingTop: 22,
-      paddingBottom: 26,
       alignItems: "center",
-      gap: 14,
     },
     mateRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     listenLabel: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.onPrimary },
+    transcriptBox: { flexGrow: 0, flexShrink: 1, minHeight: TRANSCRIPT_LINE, alignSelf: "stretch" },
     transcript: {
-      minHeight: 30,
+      minHeight: TRANSCRIPT_LINE,
       fontFamily: fontFamily.semibold,
       fontSize: 22,
-      lineHeight: 30,
+      lineHeight: TRANSCRIPT_LINE,
       color: colors.onPrimary,
       textAlign: "center",
     },
-    bars: { flexDirection: "row", alignItems: "center", gap: 7, height: 48 },
+    bars: { flexDirection: "row", alignItems: "center", gap: 7 },
     bar: { width: 6, borderRadius: 3 },
     micWrap: { alignItems: "center", justifyContent: "center" },
     stopBtn: {
@@ -374,7 +402,6 @@ const makeStyles = ({ colors }: Theme) =>
       gap: 10,
       paddingHorizontal: 20,
       paddingTop: 12,
-      paddingBottom: 24,
       backgroundColor: colors.surface,
       borderTopWidth: 1,
       borderTopColor: colors.border,
