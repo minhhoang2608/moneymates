@@ -1,3 +1,4 @@
+import type { ExpenseBillInput } from "../../db/repositories/expenseBill";
 import type { NewGroupExpense, ShareInput, SplitMode } from "../../db/repositories/groupExpenseRepository";
 import type { TransactionSource } from "../../db/repositories/transactionRepository";
 import { formatVnd, parseAmount } from "../money";
@@ -55,7 +56,7 @@ export function validateForm(s: FormState): ValidateResult {
 /** Arguments for `groupExpenses.createGroupExpense`: always a group expense, never a personal row. */
 export function buildGroupExpenseInput(
   input: FormInput & { group_id: string },
-  split: { payerMemberId: string; splitMode: SplitMode; shares: ShareInput[] },
+  split: { payerMemberId: string; splitMode: SplitMode; shares: ShareInput[]; bill?: ExpenseBillInput | null },
   source: TransactionSource,
 ): NewGroupExpense {
   return {
@@ -69,6 +70,7 @@ export function buildGroupExpenseInput(
     note: input.note,
     source,
     photoUri: input.photo_uri,
+    ...(split.bill ? { bill: split.bill } : {}),
   };
 }
 

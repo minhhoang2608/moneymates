@@ -33,6 +33,8 @@ type Props = {
   /** How many people share, and what each pays in an equal split (null while the amount is invalid). */
   splitCount: number;
   perPerson: number | null;
+  /** The split comes from the bill items. */
+  byItem?: boolean;
   /** Shown in place of the summary while the split does not match the amount. */
   splitProblem: string | null;
   onOpenSplit: () => void;
@@ -59,7 +61,9 @@ export function ManualPane(p: Props) {
     p.splitProblem ??
     (p.splitMode === "equal"
       ? vi.addExpense.splitEqual(p.splitCount, formatVnd(p.perPerson ?? 0))
-      : vi.addExpense.splitOther(vi.splitSheet[p.splitMode], p.splitCount));
+      : p.byItem
+        ? vi.billItems.summary(p.splitCount)
+        : vi.addExpense.splitOther(vi.splitSheet[p.splitMode], p.splitCount));
   return (
     <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
       {p.top}

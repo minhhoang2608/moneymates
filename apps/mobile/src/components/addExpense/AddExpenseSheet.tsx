@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,8 +11,9 @@ import { useTargetDefault } from "@/components/target/useTargetDefault";
 import { DateTimeField } from "@/components/transaction/DateTimeField";
 import { useExpenseDelete } from "@/components/expense/useExpenseDelete";
 import { useRepositories } from "@/db/RepositoriesProvider";
-import type { CategoryRow, GroupMember, TransactionRow } from "@/db/repositories";
+import type { CategoryRow, ExpenseBillInput, GroupMember, TransactionRow } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
+import { itemsFromStored, NO_ITEMS, splitFromItems, type ItemForm } from "@/lib/bill/itemSplit";
 import { suggestCategory } from "@/lib/category";
 import { EQUAL_SPLIT, splitFromStored, splitProblem, viewSplit } from "@/lib/group/splitForm";
 import { interpretPadInput } from "@/lib/money";
@@ -31,6 +32,7 @@ import { sheetScrim } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 import { AmountPad } from "./AmountPad";
+import { BillItemsSheet, type ItemSplitResult } from "./BillItemsSheet";
 import { BillPane } from "./BillPane";
 import { BillPhotoCard } from "./BillPhotoCard";
 import { ManualPane } from "./ManualPane";
@@ -77,7 +79,12 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
   const { categories, groups, groupExpenses, transactions } = useRepositories();
   const isEdit = !!expenseId;
   // Edit mode is locked to the expense's group (the repository can't move an expense between groups).
-  const [edit, setEdit] = useState<{ row: TransactionRow; target: Extract<Target, { kind: "group" }> } | null>(null);
+  const [edit, setEdit] = useState<{
+    row: TransactionRow;
+    target: Extract<Target, { kind: "group" }>;
+    /** The stored item list, to tell whether the form still uses it. */
+    itemBill: ExpenseBillInput | null;
+  } | null>(null);
   const [editMissing, setEditMissing] = useState(false);
   const targetState = useTargetDefault({ fromGroupId: groupId, clock });
   const target: Target = edit?.target ?? targetState.target;
@@ -95,6 +102,8 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
   const photoUri = useAddExpenseDraft((s) => s.photoUri);
   const toCheck = useAddExpenseDraft((s) => s.toCheck);
   const billNotice = useAddExpenseDraft((s) => s.billNotice);
+  const items = useAddExpenseDraft((s) => s.items);
+  const itemBill = useAddExpenseDraft((s) => s.itemBill);
   const setField = useAddExpenseDraft((s) => s.setField);
 
   const [list, setList] = useState<CategoryRow[]>([]);
@@ -103,6 +112,9 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
   const members = loaded && loaded.groupId === targetGroupId ? loaded.members : NO_MEMBERS;
   const [padOpen, setPadOpen] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
+  const [itemsOpen, setItemsOpen] = useState(false);
+  // The items as they were when the sheet opened: closing without using them undoes the edits of a split in use.
+  const itemsBefore = useRef<ItemForm | null>(null);
   const [timeOpen, setTimeOpen] = useState(false);
   const [error, setError] = useState<"amount" | "category" | "save" | null>(null);
   const [startTime] = useState(() => startAt ?? new Date());
@@ -114,7 +126,11 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
     (async () => {
       const row = await transactions.getById(expenseId);
       if (!row?.group_id) throw new Error("not a group expense");
-      const [group, shares] = await Promise.all([groups.getGroup(row.group_id), groupExpenses.getShares(expenseId)]);
+      const [group, shares, bill] = await Promise.all([
+        groups.getGroup(row.group_id),
+        groupExpenses.getShares(expenseId),
+        groupExpenses.getBill(expenseId),
+      ]);
       if (!alive) return;
       useAddExpenseDraft.getState().loadForEdit({
         amountText: String(row.amount),
@@ -129,9 +145,15 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
           shares.map((x) => ({ memberId: x.member_id, amount: x.amount, value: x.value })),
           group.members.map((m) => m.id),
         ),
+        items: bill && itemsFromStored(bill),
+        itemBill: bill,
       });
       const ended = isGroupEnded(group, (clock ?? systemClock)());
-      setEdit({ row, target: { kind: "group", groupId: group.id, name: group.name, icon: group.icon, ended } });
+      setEdit({
+        row,
+        target: { kind: "group", groupId: group.id, name: group.name, icon: group.icon, ended },
+        itemBill: bill,
+      });
     })().catch(() => alive && setEditMissing(true));
     return () => {
       alive = false;
@@ -225,6 +247,8 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
           payerMemberId: payerId,
           splitMode: split.mode,
           shares: draft.shares,
+          // Left out while it is unchanged: the repository then keeps the stored items.
+          ...(itemBill !== edit?.itemBill ? { bill: itemBill } : {}),
         });
         useExpenseChanges.getState().bump();
         useToast.getState().show(vi.addExpense.updated);
@@ -234,7 +258,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
       await groupExpenses.createGroupExpense(
         buildGroupExpenseInput(
           { ...result.input, group_id: targetGroupId },
-          { payerMemberId: payerId, splitMode: split.mode, shares: draft.shares },
+          { payerMemberId: payerId, splitMode: split.mode, shares: draft.shares, bill: itemBill },
           photoUri ? "bill" : "manual",
         ),
       );
@@ -246,6 +270,42 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
     if (another) useAddExpenseDraft.getState().resetKeepGroup();
     else onClose();
   };
+
+  const openItems = () => {
+    itemsBefore.current = items;
+    setItemsOpen(true);
+  };
+  const closeItems = () => {
+    if (itemBill) setField("items", itemsBefore.current);
+    setItemsOpen(false);
+  };
+  const applyItems = ({ bill, total, shares }: ItemSplitResult) => {
+    if (!amountVnd) setAmountText(String(total));
+    useAddExpenseDraft.getState().setSplit(
+      splitFromItems(
+        shares,
+        members.map((m) => m.id),
+      ),
+      bill,
+    );
+    setItemsOpen(false);
+  };
+
+  const groupCard = (
+    <GroupCardPicker
+      value={target}
+      onChange={(t) => {
+        // The split belongs to the members of the group it was made for.
+        if (t.kind !== "group" || t.groupId !== targetGroupId) useAddExpenseDraft.getState().groupChanged();
+        targetState.choose(t);
+      }}
+      groups={targetState.groups}
+      lastUsedByGroup={targetState.lastUsedByGroup}
+      memberCounts={targetState.memberCounts}
+      now={targetState.now}
+      disabled={isEdit}
+    />
+  );
 
   if (!targetState.loaded || (isEdit && !edit)) return null;
 
@@ -273,21 +333,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
           {isEdit ? null : <ModeSwitcher mode={mode} onChange={(m) => useAddExpenseDraft.getState().setMode(m)} />}
         </View>
 
-        <View style={styles.groupCard}>
-          <GroupCardPicker
-            value={target}
-            onChange={(t) => {
-              // The split belongs to the members of the group it was made for.
-              if (t.kind !== "group" || t.groupId !== targetGroupId) setField("split", EQUAL_SPLIT);
-              targetState.choose(t);
-            }}
-            groups={targetState.groups}
-            lastUsedByGroup={targetState.lastUsedByGroup}
-            memberCounts={targetState.memberCounts}
-            now={targetState.now}
-            disabled={isEdit}
-          />
-        </View>
+        <View style={styles.groupCard}>{groupCard}</View>
 
         <View style={styles.pane}>
           {mode === "manual" ? (
@@ -322,7 +368,8 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
               splitCount={splitView.ticked.size}
               perPerson={draft.ok ? (draft.preview[0]?.amount ?? null) : null}
               splitProblem={amountVnd && members.length > 0 ? splitProblem(draft) : null}
-              onOpenSplit={() => setSplitOpen(true)}
+              byItem={!!itemBill}
+              onOpenSplit={itemBill ? openItems : () => setSplitOpen(true)}
               occurredAt={occurredAt}
               onOpenTime={() => setTimeOpen(true)}
               error={error}
@@ -357,6 +404,17 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
               >
                 <Text style={styles.dangerText}>{vi.addExpense.delete}</Text>
               </PressableScale>
+            ) : photoUri ? (
+              <PressableScale
+                testID="bill-items-button"
+                accessibilityRole="button"
+                accessibilityState={{ disabled: members.length === 0 }}
+                disabled={members.length === 0}
+                onPress={openItems}
+                style={[styles.secondary, styles.byItem, members.length === 0 && styles.disabled]}
+              >
+                <Text style={[styles.secondaryText, styles.byItemText]}>{vi.billItems.title}</Text>
+              </PressableScale>
             ) : (
               <PressableScale
                 testID="save-another-button"
@@ -388,10 +446,28 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
         members={members}
         form={split}
         view={splitView}
-        onChange={(next) => setField("split", next)}
+        onChange={(next) => useAddExpenseDraft.getState().setSplit(next)}
         onClose={() => setSplitOpen(false)}
       />
       {deletePopup}
+      <BillItemsSheet
+        visible={itemsOpen}
+        amount={amountVnd}
+        members={members}
+        form={items ?? NO_ITEMS}
+        groupCard={groupCard}
+        onChange={(next) => setField("items", next)}
+        onUse={applyItems}
+        onStop={
+          itemBill
+            ? () => {
+                useAddExpenseDraft.getState().setSplit(EQUAL_SPLIT);
+                setItemsOpen(false);
+              }
+            : undefined
+        }
+        onClose={closeItems}
+      />
       {timeOpen ? (
         <DateTimeField
           value={occurredAt}
@@ -445,6 +521,8 @@ const makeStyles = ({ colors }: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
+    byItem: { borderWidth: 1.5, borderColor: colors.primary, backgroundColor: colors.surface },
+    byItemText: { fontSize: fontSize.body },
     secondaryText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.primary },
     danger: {
       flex: 1,

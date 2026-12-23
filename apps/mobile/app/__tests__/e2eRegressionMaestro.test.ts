@@ -6,10 +6,13 @@ const read = (f: string) => fs.readFileSync(path.join(dir, `${f}.yaml`), "utf8")
 const body = (f: string) => read(f).split("\n---\n")[1];
 
 describe("e2e regression maestro flows (#454)", () => {
-  it.each(["settlement", "receipt-share", "group-bill"])("%s starts with the launch-fresh subflow", (f) => {
-    expect(body(f).startsWith("- runFlow: subflows/launch-fresh.yaml\n")).toBe(true);
-    expect(read(f)).not.toMatch(/launchApp:\s*\n\s*clearState/);
-  });
+  it.each(["settlement", "receipt-share", "group-bill", "bill-items"])(
+    "%s starts with the launch-fresh subflow",
+    (f) => {
+      expect(body(f).startsWith("- runFlow: subflows/launch-fresh.yaml\n")).toBe(true);
+      expect(read(f)).not.toMatch(/launchApp:\s*\n\s*clearState/);
+    },
+  );
 
   it("group-bill waits for the filled form, then changes the split in its sheet before saving", () => {
     const src = read("group-bill");
@@ -19,6 +22,17 @@ describe("e2e regression maestro flows (#454)", () => {
     expect(at).not.toContain(-1);
     expect(at).toEqual([...at].sort((a, b) => a - b));
     expect(src).toMatch(/extendedWaitUntil:\s*\n\s*visible:\s*\n\s*id: "bill-photo-card"\s*\n\s*timeout: 10000/);
+  });
+
+  it("bill-items picks people, uses the split, saves, and reopens the items", () => {
+    const src = read("bill-items");
+    const at = ["bill-items-button", "bill-item-0-member-2", "bill-item-nobody-1", "bill-items-use", "save-button"].map(
+      (id) => src.indexOf(`id: "${id}"`),
+    );
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(src.indexOf("bill-items-problem")).toBeGreaterThan(src.indexOf("detail-edit"));
+    expect(src).toContain("takeScreenshot: BillItems");
   });
 
   it("receipt-share waits for e2e-share-receipt after the relaunch", () => {

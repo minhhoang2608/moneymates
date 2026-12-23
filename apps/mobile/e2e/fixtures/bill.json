@@ -6,7 +6,18 @@
     "imageName": "bill.jpg",
     "imageType": "image/jpeg",
     "headers": ["X-App-Secret", "X-Device-Id"],
-    "responseKeys": ["amount", "currency", "shop", "date", "category", "uncertain"]
+    "responseKeys": [
+      "amount",
+      "currency",
+      "shop",
+      "date",
+      "category",
+      "uncertain",
+      "items",
+      "service_fee",
+      "tax",
+      "discount"
+    ]
   },
   "response": {
     "amount": 345000,
@@ -14,6 +25,27 @@
     "shop": "Bánh căn Nhà Chung",
     "date": "2026-11-22",
     "category": "Ăn uống",
-    "uncertain": ["date"]
+    "uncertain": ["date"],
+    "items": [
+      {
+        "name": "Bánh căn hải sản",
+        "amount": 120000
+      },
+      {
+        "name": "Bánh căn trứng",
+        "amount": 90000
+      },
+      {
+        "name": "Xíu mại, 4 phần",
+        "amount": 60000
+      },
+      {
+        "name": "Nước uống",
+        "amount": 60000
+      }
+    ],
+    "service_fee": 15000,
+    "tax": null,
+    "discount": null
   }
 }
