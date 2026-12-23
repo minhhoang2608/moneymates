@@ -15,13 +15,34 @@ appId: com.moneymates.app
 - tapOn:
     id: "backup-password"
 - inputText: "matkhau123"
+# (#755) Close the keyboard so the confirm field is not behind it, then bring it into view.
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "backup-password-confirm"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn:
     id: "backup-password-confirm"
 - inputText: "matkhau123"
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "backup-create"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+# (#755) A password mismatch disables the button: fail here with a clear reason.
+- assertVisible:
+    id: "backup-create"
+    enabled: true
 - tapOn:
     id: "backup-create"
-- assertVisible: "Đã tạo file sao lưu"
+# (#755) The key derivation can be slow on the emulator.
+- extendedWaitUntil:
+    visible: "Đã tạo file sao lưu"
+    timeout: 60000
 - assertVisible: ".*Lần gần nhất.*"
 # Data created after the backup must be gone after the restore.
 - tapOn:
@@ -69,12 +90,17 @@ appId: com.moneymates.app
     centerElement: true
 - tapOn:
     id: "restore-unlock"
-- assertVisible: "Khôi phục từ file này?"
+# (#755)
+- extendedWaitUntil:
+    visible: "Khôi phục từ file này?"
+    timeout: 60000
 - assertVisible: "Bản ngày.*"
 - assertVisible: ".* nhóm · .* khoản chi"
 - tapOn:
     id: "restore-confirm-confirm"
-- assertVisible: "Đã khôi phục dữ liệu"
+- extendedWaitUntil:
+    visible: "Đã khôi phục dữ liệu"
+    timeout: 60000
 - tapOn:
     id: "bottom-tab-groups"
 - assertVisible: "Đà Lạt"
