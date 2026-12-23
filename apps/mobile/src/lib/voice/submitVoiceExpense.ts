@@ -1,0 +1,127 @@
+import type { ApiErrorCode } from "../../api/errors";
+import type { GroupExpenseRepository } from "../../db/repositories/groupExpenseRepository";
+import { evaluateSplitDraft } from "../group/splitDraft";
+import { buildGroupExpenseInput } from "../transaction/form";
+import type { AiParseResult } from "./resolveVoiceEntry";
+import type { VoicePreview } from "./voicePreview";
+
+const OTHER = "Khác";
+
+export type SubmitVoiceInput = {
+  text: string;
+  preview: VoicePreview;
+  groupId: string;
+  members: readonly { id: string; name: string; isMe: boolean }[];
+  categories: readonly { id: string; name: string }[];
+  groupExpenses: Pick<GroupExpenseRepository, "createGroupExpense" | "updateGroupExpense">;
+  aiAvailable: boolean;
+  parseTextFn: (text: string, categories: string[], members?: string[]) => Promise<AiParseResult>;
+  now?: Date;
+  /** Reads the saved row again, so a late AI answer never overwrites an edit the user made meanwhile. */
+  currentRow?: (id: string) => Promise<{ updated_at: string } | null>;
+};
+
+export type SubmitVoiceResult =
+  { ok: true; txnId: string } | { ok: false; error: "no_amount" | "ai_failed" | "save"; aiError?: ApiErrorCode };
+
+function aiCode(e: unknown): ApiErrorCode {
+  return (e as { code?: ApiErrorCode })?.code ?? "network";
+}
+
+/**
+ * "Gửi": saves the expense first (equal split over the group), then lets the AI fill only what the
+ * rules left unknown. The save never waits on the network when the amount is known.
+ */
+export async function submitVoiceExpense(i: SubmitVoiceInput): Promise<SubmitVoiceResult> {
+  const { preview, members, categories } = i;
+  const aiNames = () => ({ cats: categories.map((c) => c.name), people: members.map((m) => m.name) });
+  const useAi = i.aiAvailable && preview.needsAi;
+
+  let amount = preview.amount;
+  let aiTried: Promise<AiParseResult | null> | null = null;
+  const askAi = () => {
+    aiTried ??= (async () => {
+      const { cats, people } = aiNames();
+      return i.parseTextFn(i.text, cats, people);
+    })();
+    return aiTried;
+  };
+
+  if (amount === null) {
+    if (!useAi) return { ok: false, error: "no_amount" };
+    try {
+      const ai = await askAi();
+      if (ai && Number.isInteger(ai.amount) && (ai.amount as number) > 0) amount = ai.amount as number;
+    } catch (e) {
+      return { ok: false, error: "ai_failed", aiError: aiCode(e) };
+    }
+    if (amount === null) return { ok: false, error: "no_amount" };
+  }
+
+  const me = members.find((m) => m.isMe) ?? members[0];
+  const payerId = preview.payer.memberId ?? me?.id;
+  if (!payerId) return { ok: false, error: "save" };
+  const split = evaluateSplitDraft({
+    amount,
+    mode: "equal",
+    members: members.map((m) => m.id),
+    ticked: new Set(members.map((m) => m.id)),
+    amountInputs: {},
+    percentInputs: {},
+  });
+  if (!split.ok) return { ok: false, error: "save" };
+  const otherId = categories.find((c) => c.name === OTHER)?.id ?? null;
+  const categoryId = preview.category?.id ?? otherId;
+  if (!categoryId) return { ok: false, error: "save" };
+
+  let txnId: string;
+  let savedAt: string;
+  try {
+    const row = await i.groupExpenses.createGroupExpense(
+      buildGroupExpenseInput(
+        {
+          type: "expense",
+          amount,
+          category_id: categoryId,
+          note: preview.name,
+          occurred_at: (i.now ?? new Date()).toISOString(),
+          photo_uri: null,
+          group_id: i.groupId,
+        },
+        { payerMemberId: payerId, splitMode: "equal", shares: split.shares },
+        "voice",
+      ),
+    );
+    txnId = row.id;
+    savedAt = row.updated_at;
+  } catch {
+    return { ok: false, error: "save" };
+  }
+
+  // Background enrichment: patch only fields the rules left unknown. Failures keep what was saved.
+  const wantsCategory = !preview.category;
+  const wantsPayer = preview.unknown.has("payer");
+  const wantsName = !preview.name;
+  if (useAi && (wantsCategory || wantsPayer || wantsName)) {
+    void askAi()
+      .then(async (ai) => {
+        if (!ai) return;
+        const patch: { categoryId?: string; payerMemberId?: string; note?: string } = {};
+        if (wantsCategory) {
+          const id = categories.find((c) => c.name === ai.category)?.id;
+          if (id) patch.categoryId = id;
+        }
+        if (wantsPayer) {
+          const id = members.find((m) => m.name === ai.payer)?.id;
+          if (id) patch.payerMemberId = id;
+        }
+        const note = typeof ai.note === "string" ? ai.note.trim() : "";
+        if (wantsName && note) patch.note = note;
+        if (Object.keys(patch).length === 0) return;
+        if (i.currentRow && (await i.currentRow(txnId))?.updated_at !== savedAt) return;
+        await i.groupExpenses.updateGroupExpense(txnId, patch);
+      })
+      .catch(() => undefined);
+  }
+  return { ok: true, txnId };
+}

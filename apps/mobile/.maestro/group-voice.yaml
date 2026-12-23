@@ -1,4 +1,4 @@
-# Group voice entry (E2E mode, fixture recognizer "ăn phở 50 nghìn"): group -> Thêm chi tiêu -> Voice -> save.
+# Group voice entry (E2E mode, fixture recognizer "ăn phở 50 nghìn"): group -> Thêm chi tiêu -> Voice -> stop -> Gửi -> group total.
 appId: com.moneymates.app
 ---
 - launchApp:
@@ -35,22 +35,21 @@ appId: com.moneymates.app
     id: "entry-mode-manual"
 - tapOn:
     id: "entry-mode-voice"
-- tapOn:
-    id: "mode-open-voice"
-- tapOn:
-    id: "voice-mic"
-- assertVisible: "“ăn phở 50 nghìn”"
-- tapOn:
-    id: "voice-use-result"
 - assertVisible:
-    id: "payer-picker"
-- assertVisible:
-    id: "amount-input"
-- scrollUntilVisible:
-    element:
-      id: "save-button"
+    id: "voice-transcript"
+    text: "ăn phở 50 nghìn"
 - tapOn:
-    id: "save-button"
+    id: "voice-stop"
+- assertVisible:
+    id: "voice-preview-amount"
+    text: "50.000đ"
+- tapOn:
+    id: "voice-send"
+- extendedWaitUntil:
+    visible:
+      id: "screen-transaction-detail"
+    timeout: 10000
+- back
 - assertVisible:
     id: "screen-group-detail"
 - assertVisible:

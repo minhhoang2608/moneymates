@@ -148,6 +148,12 @@ export const PencilIcon = (p: IconProps) => (
   </Base>
 );
 
+export const SendIcon = (p: IconProps) => (
+  <Base {...p}>
+    <Path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" />
+  </Base>
+);
+
 export const ShareIcon = (p: IconProps) => (
   <Base {...p}>
     <Circle cx="18" cy="5" r="2.5" />

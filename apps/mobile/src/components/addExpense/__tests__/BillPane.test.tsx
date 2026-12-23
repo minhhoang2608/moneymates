@@ -196,7 +196,7 @@ describe("Chụp bill", () => {
       expect(screen.getByTestId("bill-unavailable-reason")).toHaveTextContent("Tính năng AI đang tắt trên máy chủ."),
     );
     await fireEvent.press(screen.getByTestId("entry-mode-voice"));
-    expect(screen.getByTestId("mode-pane-voice")).toBeTruthy();
+    expect(screen.getByTestId("voice-pane")).toBeTruthy();
     await toBill();
     getFeatures.mockResolvedValue(features(true));
     const asked = getFeatures.mock.calls.length;

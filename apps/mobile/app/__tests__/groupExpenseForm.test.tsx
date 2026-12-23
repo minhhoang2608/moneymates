@@ -9,6 +9,10 @@ import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { catId } from "@/testing/repoTestUtils";
 
+jest.mock("@/voice/speech", () => ({
+  VOICE_LANG: "vi-VN",
+  getSpeechRecognizer: () => ({ requestPermission: async () => true, start: () => undefined, stop: () => undefined }),
+}));
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
 jest.mock("@/db/DatabaseProvider", () => ({
   DatabaseProvider: ({ children }: { children: React.ReactNode }) => children,
@@ -85,11 +89,10 @@ describe("group expense form", () => {
     expect(screen.getByTestId("entry-mode-bill")).toBeTruthy();
   });
 
-  it("entry switch: Voice opens /voice for the same group", async () => {
+  it("entry switch: Voice shows the voice pane inside the sheet for the same group", async () => {
     await setup();
     await fireEvent.press(screen.getByTestId("entry-mode-voice"));
-    await fireEvent.press(screen.getByTestId("mode-open-voice"));
-    expect(await screen.findByTestId("screen-voice")).toBeTruthy();
+    expect(await screen.findByTestId("voice-pane")).toBeTruthy();
     expect(screen.getByText(/Đà Lạt/)).toBeTruthy();
   });
 
