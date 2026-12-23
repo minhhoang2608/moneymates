@@ -16,7 +16,9 @@ import { createMateExpense, toLocalDate } from "..";
 
 /** Mate through the real client and live adapter; only `fetch` is faked. */
 const NOW = new Date(2026, 11, 23, 19, 30);
-const OFFLINE = "Câu này mình cần mạng mới hiểu được. Bạn thử lại khi có mạng, hoặc nhập tay nhé.";
+const TIMEOUT = "Mình nghĩ lâu quá mà chưa ra. Bạn thử lại, hoặc nhập tay nhé.";
+const UNAVAILABLE = "AI đang tạm thời không trả lời được. Bạn thử lại sau ít phút, hoặc nhập tay nhé.";
+const RATE_LIMIT = "Bạn đã dùng hết lượt hỏi AI hôm nay. Bạn nhập tay giúp mình nhé.";
 const fetchMock = jest.fn();
 
 beforeEach(() => {
@@ -60,20 +62,35 @@ const respond = (status: number, body: unknown) => ({ ok: status < 400, status, 
 
 describe("AC3: the server can't answer", () => {
   it.each([
-    [429, { error: "quota_exceeded" }],
     [503, { error: "ai_unavailable" }],
     [503, { error: "ai_disabled" }],
     [404, "<html>an older server</html>"],
-  ])("%s %j → Thử lại / Nhập tay, nothing saved", async (status, body) => {
+  ])("%s %j → unavailable text with Thử lại / Nhập tay, nothing saved", async (status, body) => {
     const { mate, rows } = await world();
     fetchMock.mockResolvedValue(respond(status, body));
     const [reply] = await mate.submit("ăn tối 200k 300k");
-    expect(reply.text).toBe(OFFLINE);
+    expect(reply.text).toBe(UNAVAILABLE);
     expect(reply.actions?.map((a) => a.label)).toEqual(["Thử lại", "Nhập tay"]);
     expect(await rows()).toHaveLength(0);
   });
 
-  it("a request that never answers ends with the same reply after the timeout", async () => {
+  it("429 says the daily AI quota is used up, with no Thử lại", async () => {
+    const { mate, rows } = await world();
+    fetchMock.mockResolvedValue(respond(429, { error: "quota_exceeded" }));
+    const [reply] = await mate.submit("ăn tối 200k 300k");
+    expect(reply.text).toBe(RATE_LIMIT);
+    expect(reply.actions?.map((a) => a.label)).toEqual(["Nhập tay"]);
+    expect(await rows()).toHaveLength(0);
+  });
+
+  it("a request that fails while the phone is online is not the offline text", async () => {
+    const { mate } = await world();
+    fetchMock.mockRejectedValue(new Error("Network request failed"));
+    const [reply] = await mate.submit("ăn tối 200k 300k");
+    expect(reply.text).toBe(UNAVAILABLE);
+  });
+
+  it("a request that never answers ends with the timeout reply", async () => {
     const { mate, rows } = await world();
     let sent: () => void = () => {};
     const waiting = new Promise<void>((r) => (sent = r));
@@ -86,7 +103,8 @@ describe("AC3: the server can't answer", () => {
     await waiting;
     jest.advanceTimersByTime(MATE_TIMEOUT_MS);
     const [reply] = await answer;
-    expect(reply.text).toBe(OFFLINE);
+    expect(reply.text).toBe(TIMEOUT);
+    expect(reply.actions?.map((a) => a.label)).toEqual(["Thử lại", "Nhập tay"]);
     expect(await rows()).toHaveLength(0);
   });
 });

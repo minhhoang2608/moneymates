@@ -224,16 +224,28 @@ describe("AC5: offline", () => {
     expect((await press(ask, "Thử lại"))![0].card).toMatchObject({ amount: 300_000 });
   });
 
-  it.each(["timeout", "quota_exceeded", "ai_unavailable", "invalid_input"] as const)(
-    "a %s error falls back to the same choice",
-    async (code) => {
-      const w = await trips();
-      post.mockRejectedValue(new ApiError(code));
-      const [ask] = await w.mate.submit(HARD);
-      expect(ask.text).toBe(OFFLINE);
-      expect(await w.rows()).toHaveLength(0);
-    },
-  );
+  it.each([
+    ["timeout", "Mình nghĩ lâu quá mà chưa ra. Bạn thử lại, hoặc nhập tay nhé.", ["Thử lại", "Nhập tay"]],
+    ["quota_exceeded", "Bạn đã dùng hết lượt hỏi AI hôm nay. Bạn nhập tay giúp mình nhé.", ["Nhập tay"]],
+    [
+      "ai_unavailable",
+      "AI đang tạm thời không trả lời được. Bạn thử lại sau ít phút, hoặc nhập tay nhé.",
+      ["Thử lại", "Nhập tay"],
+    ],
+    [
+      "invalid_input",
+      "AI đang tạm thời không trả lời được. Bạn thử lại sau ít phút, hoặc nhập tay nhé.",
+      ["Thử lại", "Nhập tay"],
+    ],
+  ] as const)("a %s error while online has its own text and is never the offline text", async (code, text, buttons) => {
+    const w = await trips();
+    post.mockRejectedValue(new ApiError(code));
+    const [ask] = await w.mate.submit(HARD);
+    expect(ask.text).toBe(text);
+    expect(ask.text).not.toBe(OFFLINE);
+    expect(labels(ask)).toEqual(buttons);
+    expect(await w.rows()).toHaveLength(0);
+  });
 });
 
 describe("AC6, AC8, AC9: the AI answer", () => {

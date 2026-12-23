@@ -42,11 +42,14 @@ function pickMembers(members: string[], sentence: string): string[] {
 }
 
 /** Throws an ApiError when the server can't answer; the caller then offers "Thử lại" / "Nhập tay". */
-export async function askMate({ sentence, categories, members }: MateAiRequest): Promise<MateAiAnswer> {
+export async function askMate(
+  { sentence, categories, members }: MateAiRequest,
+  opts: { signal?: AbortSignal } = {},
+): Promise<MateAiAnswer> {
   const body: MateAiRequest = {
     sentence: sentence.slice(0, MATE_LIMITS.sentence),
     categories: usable(categories).slice(0, MATE_LIMITS.categories),
     members: pickMembers(members, sentence),
   };
-  return readMateAnswer(await apiPost<unknown>("/ai/mate", body, { timeoutMs: MATE_TIMEOUT_MS }));
+  return readMateAnswer(await apiPost<unknown>("/ai/mate", body, { timeoutMs: MATE_TIMEOUT_MS, signal: opts.signal }));
 }

@@ -87,6 +87,8 @@ function MateChat() {
       now: () => new Date(),
       isOnline: () => live.current.online,
       askAi: askMate,
+      onSlow: (reply) => useMate.getState().setSlow(reply),
+      onSlowEnd: () => useMate.getState().setSlow(null),
       currentGroupId: async () => {
         if (!live.current.target.loaded) await new Promise<void>((go) => waiters.current.push(go));
         const t = live.current.target.target;

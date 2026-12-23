@@ -36,6 +36,17 @@ const fail = (status: number, body: unknown) => ({ ok: false, status, json: asyn
 const lower = (h: Record<string, string>) =>
   Object.fromEntries(Object.entries(h).map(([k, v]) => [k.toLowerCase(), v]));
 
+const waitFor = async (check: () => void) => {
+  for (let i = 0; ; i++) {
+    try {
+      return check();
+    } catch (e) {
+      if (i > 50) throw e;
+      await new Promise((r) => setImmediate(r));
+    }
+  }
+};
+
 describe("api client", () => {
   it("AC1: apiPost sends JSON with auth headers", async () => {
     fetchMock.mockResolvedValue(ok({ amount: 50000 }));
@@ -146,6 +157,27 @@ describe("api client", () => {
       expect(err.code).toBe("timeout");
       expect(signal?.aborted).toBe(true);
       messages.add(err.message);
+    });
+
+    it("an external abort is cancelled, not timeout, and aborts the request", async () => {
+      let signal: AbortSignal | undefined;
+      fetchMock.mockImplementation((_u, init) => {
+        signal = init.signal;
+        return new Promise(() => undefined);
+      });
+      const controller = new AbortController();
+      const p = fails(apiPost("/x", {}, { signal: controller.signal }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      controller.abort();
+      expect((await p).code).toBe("cancelled");
+      expect(signal?.aborted).toBe(true);
+    });
+
+    it("an already aborted signal never sends the request", async () => {
+      const controller = new AbortController();
+      controller.abort();
+      expect((await fails(apiPost("/x", {}, { signal: controller.signal }))).code).toBe("cancelled");
+      expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("all 7 messages are distinct", () => {

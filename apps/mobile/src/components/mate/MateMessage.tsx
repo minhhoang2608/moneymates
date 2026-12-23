@@ -23,9 +23,11 @@ type Props = {
   onFix?: (txnId: string) => void;
   /** "Mở Tổng kết" on an answer card. */
   onOpenSummary?: (groupId: string) => void;
+  /** Handles the buttons itself, for a message that is not in the chat list yet. */
+  onAction?: (index: number, testID: string) => void;
 };
 
-export function MateMessage({ message, reduceMotion, onFix, onOpenSummary }: Props) {
+export function MateMessage({ message, reduceMotion, onFix, onOpenSummary, onAction }: Props) {
   const { colors, pastels } = useTheme();
   const mine = message.kind === "user";
   const enter = useSharedValue(reduceMotion || mine ? 1 : 0);
@@ -92,9 +94,9 @@ export function MateMessage({ message, reduceMotion, onFix, onOpenSummary }: Pro
             {message.actions.map((a, i) => (
               <PressableScale
                 key={`${i}-${a.label}`}
-                testID={`mate-action-${i}`}
+                testID={onAction ? `mate-slow-${i === 0 ? "cancel" : "manual"}` : `mate-action-${i}`}
                 accessibilityRole="button"
-                onPress={() => void useMate.getState().act(message.id, i)}
+                onPress={() => (onAction ? onAction(i, "") : void useMate.getState().act(message.id, i))}
                 style={[styles.action, { borderColor: colors.primary, backgroundColor: colors.surface }]}
               >
                 <Text style={[styles.actionText, { color: colors.primary }]}>{a.label}</Text>

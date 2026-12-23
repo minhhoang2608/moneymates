@@ -1,7 +1,8 @@
 import { ApiError } from "@/api/errors";
 import type { ApiAdapter } from "@/api/adapter";
+import type { RequestOptions } from "@/api/constants";
 
-type Fixture = unknown | ApiError | (() => unknown);
+type Fixture = unknown | ApiError | ((body: unknown, opts: RequestOptions) => unknown);
 
 const fixtures = new Map<string, Fixture>();
 
@@ -16,16 +17,18 @@ export function clearE2eApiFixtures(): void {
 
 /** Never touches the network: unknown routes fail like a network error. */
 export function createE2eApiAdapter(): ApiAdapter {
-  const answer = async <T>(method: string, path: string): Promise<T> => {
+  const answer = async <T>(method: string, path: string, body?: unknown, opts: RequestOptions = {}): Promise<T> => {
     const key = `${method} ${path}`;
     if (!fixtures.has(key)) throw new ApiError("network");
     const value = fixtures.get(key);
     if (value instanceof ApiError) throw value;
-    return (typeof value === "function" ? (value as () => unknown)() : value) as T;
+    const result =
+      typeof value === "function" ? (value as (b: unknown, o: RequestOptions) => unknown)(body, opts) : value;
+    return (await result) as T;
   };
   return {
     get: (path) => answer("GET", path),
-    post: (path) => answer("POST", path),
+    post: (path, body, opts) => answer("POST", path, body, opts),
     postMultipart: (path) => answer("POST", path),
   };
 }

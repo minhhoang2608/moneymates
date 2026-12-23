@@ -11,7 +11,7 @@ import { PressableScale } from "../PressableScale";
 import { vi } from "@/i18n/vi";
 import { useIsOnline } from "@/lib/network/useIsOnline";
 import { useAppActive, useReduceMotion } from "@/lib/motion";
-import { useMate } from "@/stores/mate";
+import { useMate, type MateChatMessage, type MateReply } from "@/stores/mate";
 import { fontFamily, fontSize } from "@/theme";
 import { headerButton } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -51,6 +51,8 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
   const messages = useMate((s) => s.messages);
   const draft = useMate((s) => s.draft);
   const status = useMate((s) => s.status);
+  const slow = useMate((s) => s.slow);
+  const actSlow = useMate((s) => s.actSlow);
   const setDraft = useMate((s) => s.setDraft);
   const submit = useMate((s) => s.submit);
   const closePopup = useMate((s) => s.closePopup);
@@ -155,7 +157,14 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
             <MateMessage message={item} reduceMotion={reduceMotion} onFix={onFix} onOpenSummary={onOpenSummary} />
           )}
           ListEmptyComponent={empty}
-          ListFooterComponent={processing ? <TypingDots reduceMotion={reduceMotion} /> : undefined}
+          ListFooterComponent={
+            processing ? (
+              <View style={styles.footer}>
+                <TypingDots reduceMotion={reduceMotion} />
+                {slow ? <SlowMessage slow={slow} onAct={actSlow} reduceMotion={reduceMotion} /> : null}
+              </View>
+            ) : undefined
+          }
           contentContainerStyle={styles.listContent}
           onContentSizeChange={showNewest}
           // The keyboard makes the list shorter: the newest message moves up with the input.
@@ -206,7 +215,25 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
   );
 }
 
+function SlowMessage({
+  slow,
+  onAct,
+  reduceMotion,
+}: {
+  slow: MateReply;
+  onAct: (index: number) => void;
+  reduceMotion: boolean;
+}) {
+  const message: MateChatMessage = { id: -1, kind: "mate", text: slow.text, actions: slow.actions };
+  return (
+    <View testID="mate-slow">
+      <MateMessage message={message} reduceMotion={reduceMotion} onAction={onAct} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  footer: { gap: 12 },
   sheet: { flex: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden" },
   header: { padding: 12, gap: 10 },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 8 },

@@ -85,3 +85,21 @@ describe("message buttons", () => {
     expect(buttons()).toEqual([0, 1, 0, 0, 0, 1]);
   });
 });
+
+describe("the slow state", () => {
+  it("actSlow runs a button while the request is pending, and the answer clears the message", async () => {
+    let release: (v: { text: string }[]) => void = () => {};
+    setSubmitHandler(() => new Promise((r) => (release = r)));
+    const run = jest.fn(async () => null);
+    const p = useMate.getState().submit("x");
+    useMate.getState().setSlow({ text: "Mình vẫn đang nghĩ", actions: [{ label: "Huỷ", run }] });
+    expect(useMate.getState().status).toBe("processing");
+    await useMate.getState().actSlow(0);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(useMate.getState().slow).toBeNull();
+    useMate.getState().setSlow({ text: "again" });
+    release([{ text: "ok" }]);
+    await p;
+    expect(useMate.getState().slow).toBeNull();
+  });
+});
