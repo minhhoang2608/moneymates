@@ -9,8 +9,21 @@ appId: com.moneymates.app
 - assertVisible:
     id: "overview-expense"
     text: "0đ"
+# Month calendar: ‹ › move the month, the month name opens the month/year picker.
 - assertVisible:
-    id: "overview-month-button"
+    id: "home-month-title"
+- tapOn:
+    id: "home-next-month"
+- tapOn:
+    id: "home-prev-month"
+- tapOn:
+    id: "home-month-title"
+- assertVisible: "Chọn tháng"
+- tapOn:
+    id: "month-picker-close"
+- assertVisible:
+    id: "overview-expense"
+    text: "0đ"
 # Top danh mục is always shown (#499), so the empty recent list can be below the fold
 # on the 320 dp emulator (#506).
 - scrollUntilVisible:

@@ -383,6 +383,29 @@ export function createGroupExpenseRepository(db: AnyDb) {
       return out;
     },
 
+    /** My share per Vietnam-local month of a year, keyed 1-12. Months with nothing are omitted. */
+    async getYearMonthTotals(year: number): Promise<Record<number, number>> {
+      const from = monthBounds(monthKeyFor(year, 1)).from;
+      const to = monthBounds(monthKeyFor(year, 12)).to;
+      const rows = await db
+        .select({
+          month: sql<string>`strftime('%m', ${transactions.occurred_at}, '+7 hours')`,
+          total: sql<number>`sum(${expenseShares.amount})`,
+        })
+        .from(expenseShares)
+        .innerJoin(transactions, eq(transactions.id, expenseShares.transaction_id))
+        .innerJoin(groupMembers, eq(groupMembers.id, expenseShares.member_id))
+        .innerJoin(groups, and(eq(groups.id, transactions.group_id), isNull(groups.deleted_at)))
+        .where(myShareWhere(from, to))
+        .groupBy(sql`strftime('%m', ${transactions.occurred_at}, '+7 hours')`);
+      const out: Record<number, number> = {};
+      for (const r of rows) {
+        const total = Number(r.total);
+        if (total > 0) out[Number(r.month)] = total;
+      }
+      return out;
+    },
+
     /** My total this month, the previous month, "Còn được nhận" and the month-over-month change. */
     async getMonthSummary(year: number, month: number): Promise<HomeMonthSummary> {
       const key = monthKeyFor(year, month);

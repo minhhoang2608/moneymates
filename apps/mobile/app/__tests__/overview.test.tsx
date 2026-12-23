@@ -14,6 +14,7 @@ import {
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
+import { queryClient } from "@/api/QueryProvider";
 import { colors } from "@/theme";
 import { camera, lightColors } from "@/theme/tokens";
 
@@ -51,6 +52,7 @@ beforeEach(() => {
       "hrtime",
     ],
   });
+  queryClient.clear();
   file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mm-overview-")), "test.db");
   global.__OVERVIEW_TEST_DB__ = openTestDb(file).db;
 });
@@ -233,8 +235,8 @@ describe("Tổng quan screen", () => {
     await add(70_000, "2026-10-05T03:00:00Z");
     await renderOverview();
     await waitFor(() => expect(text("overview-expense")).toBe("50.000đ"));
-    await fireEvent.press(screen.getByTestId("overview-month-button"));
-    await fireEvent.press(await screen.findByTestId("overview-pick-month-2026-10"));
+    await fireEvent.press(screen.getByTestId("home-month-title"));
+    await fireEvent.press(await screen.findByTestId("month-picker-2026-10"));
     await waitFor(() => expect(text("overview-expense")).toBe("70.000đ"));
     await fireEvent.press(screen.getByTestId("overview-stats-link"));
     await waitFor(() => expect(text("stats-total")).toBe("70.000đ"));
@@ -276,7 +278,7 @@ describe("Tổng quan screen", () => {
     });
     await renderOverview();
     await waitFor(() => expect(text("overview-expense")).toBe("250.000đ"));
-    expect(screen.getByTestId("overview-group-share")).toBeTruthy();
+    expect(screen.getByTestId("home-subtitle")).toHaveTextContent("Đã chi · phần của bạn trong 1 nhóm");
     expect(screen.getByTestId("overview-stats-link")).toBeTruthy();
     expect(screen.queryByTestId("overview-top-empty")).toBeNull();
     expect(screen.getAllByTestId(/^overview-top-\d/)).toHaveLength(1);
@@ -298,63 +300,38 @@ describe("Tổng quan screen", () => {
     });
     await renderOverview();
     await screen.findByTestId("overview-top-empty");
-    await fireEvent.press(screen.getByTestId("overview-month-button"));
-    await fireEvent.press(await screen.findByTestId("overview-pick-month-2026-10"));
+    await fireEvent.press(screen.getByTestId("home-month-title"));
+    await fireEvent.press(await screen.findByTestId("month-picker-2026-10"));
     await waitFor(() => expect(screen.getByTestId("overview-top-0")).toHaveTextContent(/^Di chuyển/));
-    await fireEvent.press(screen.getByTestId("overview-month-button"));
-    await fireEvent.press(await screen.findByTestId("overview-pick-month-2026-11"));
+    await fireEvent.press(screen.getByTestId("home-month-title"));
+    await fireEvent.press(await screen.findByTestId("month-picker-2026-11"));
     await screen.findByTestId("overview-top-empty");
   });
 
-  it("header: greeting is 13px muted above a 22px bold month title", async () => {
+  it("header: the greeting is a 20px bold line above the calendar", async () => {
     await renderOverview();
-    const month = await screen.findByText("Tháng 11/2026");
-    const greeting = screen.getByText(/^Xin chào/);
+    const greeting = await screen.findByText(/^Xin chào/);
     const g = StyleSheet.flatten(greeting.props.style);
-    const m = StyleSheet.flatten(month.props.style);
-    expect(g).toMatchObject({ fontSize: 13, color: colors.textMuted });
-    expect(m).toMatchObject({ fontSize: 22, color: colors.text });
-    expect(m.fontFamily).toMatch(/bold/i);
+    expect(g).toMatchObject({ fontSize: 20, color: colors.text });
+    expect(g.fontFamily).toMatch(/bold/i);
+    expect(screen.getByText("Tháng 11/2026")).toBeTruthy();
   });
 
-  it("header: white bordered Đổi tháng button switches the month", async () => {
-    await add(50_000, "2026-11-05T03:00:00Z");
-    await add(70_000, "2026-10-05T03:00:00Z");
-    await renderOverview();
-    await waitFor(() => expect(text("overview-expense")).toBe("50.000đ"));
-    const btn = screen.getByLabelText("Đổi tháng");
-    expect(btn.props.testID).toBe("overview-month-button");
-    expect(StyleSheet.flatten(btn.props.style)).toMatchObject({
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: colors.surface,
-      borderColor: lightColors.border,
-    });
-    await fireEvent.press(btn);
-    await fireEvent.press(await screen.findByTestId("overview-pick-month-2026-10"));
-    await waitFor(() => expect(text("overview-expense")).toBe("70.000đ"));
-    expect(screen.getByText("Tháng 10/2026")).toBeTruthy();
-  });
-
-  it("design: hero, tiles, cards and spacing match the CSS", async () => {
+  it("design: calendar header, tiles, cards and spacing match the CSS", async () => {
     await add(1_000_000, "2026-10-05T03:00:00Z");
     await add(1_250_000, "2026-11-05T03:00:00Z");
     await renderOverview();
     const flat = (el: { props: { style?: unknown } }) =>
       StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
     await screen.findByTestId("overview-banner");
-    expect(flat(screen.getByTestId("overview-hero"))).toMatchObject({ gap: 14 });
     const amount = flat(screen.getByTestId("overview-expense"));
     expect(amount).toMatchObject({ fontSize: 32, letterSpacing: -0.5 });
     expect(amount.fontFamily).toMatch(/bold/i);
-    const label = flat(screen.getByText("Đã chi tháng này"));
-    expect(label).toMatchObject({ fontSize: 13, opacity: 0.85 });
+    const label = flat(screen.getByText("Tháng trước đã chi"));
+    expect(label).toMatchObject({ fontSize: 12 });
     const last = screen.getByTestId("overview-last-expense");
     expect(flat(last)).toMatchObject({ fontSize: 16 });
-    expect(flat(last).fontFamily).toMatch(/semibold/i);
-    const tile = flat(last.parent as never);
-    expect(tile).toMatchObject({
+    expect(flat(last.parent as never)).toMatchObject({
       backgroundColor: camera.round,
       borderRadius: 12,
       paddingVertical: 10,
@@ -403,11 +380,11 @@ describe("Tổng quan month picker sheet", () => {
     await add(70_000, "2026-10-05T03:00:00Z");
     await renderOverview();
     await waitFor(() => expect(text("overview-expense")).toBe("50.000đ"));
-    await fireEvent.press(screen.getByTestId("overview-month-button"));
-    expect(await screen.findByTestId("sheet-picker-layer")).toBeTruthy();
-    await fireEvent.press(screen.getByTestId("overview-pick-month-2026-10"));
+    await fireEvent.press(screen.getByTestId("home-month-title"));
+    expect(await screen.findByTestId("month-picker-layer")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("month-picker-2026-10"));
     await waitFor(() => expect(text("overview-expense")).toBe("70.000đ"));
-    await waitFor(() => expect(screen.queryByTestId("sheet-picker-layer")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("month-picker-layer")).toBeNull());
     expect(screen.getByText("Tháng 10/2026")).toBeTruthy();
   });
 
@@ -415,10 +392,10 @@ describe("Tổng quan month picker sheet", () => {
     await add(50_000, "2026-11-05T03:00:00Z");
     await renderOverview();
     await waitFor(() => expect(text("overview-expense")).toBe("50.000đ"));
-    await fireEvent.press(screen.getByTestId("overview-month-button"));
-    await screen.findByTestId("sheet-picker-layer");
-    await fireEvent.press(within(screen.getByTestId("sheet-picker-backdrop")).getByLabelText("Đóng"));
-    await waitFor(() => expect(screen.queryByTestId("sheet-picker-layer")).toBeNull());
+    await fireEvent.press(screen.getByTestId("home-month-title"));
+    await screen.findByTestId("month-picker-layer");
+    await fireEvent.press(within(screen.getByTestId("month-picker-backdrop")).getByLabelText("Đóng"));
+    await waitFor(() => expect(screen.queryByTestId("month-picker-layer")).toBeNull());
     expect(text("overview-expense")).toBe("50.000đ");
     expect(screen.getByText("Tháng 11/2026")).toBeTruthy();
   });
@@ -427,12 +404,12 @@ describe("Tổng quan month picker sheet", () => {
     await add(50_000, "2026-11-05T03:00:00Z");
     await renderOverview();
     await waitFor(() => expect(text("overview-expense")).toBe("50.000đ"));
-    await fireEvent.press(screen.getByTestId("overview-month-button"));
-    await screen.findByTestId("sheet-picker-layer");
-    let modal = screen.getByTestId("sheet-picker-layer").parent;
+    await fireEvent.press(screen.getByTestId("home-month-title"));
+    await screen.findByTestId("month-picker-layer");
+    let modal = screen.getByTestId("month-picker-layer").parent;
     while (modal && !("onRequestClose" in modal.props)) modal = modal.parent;
     await act(async () => modal!.props.onRequestClose());
-    await waitFor(() => expect(screen.queryByTestId("sheet-picker-layer")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("month-picker-layer")).toBeNull());
     expect(screen.getByText("Tháng 11/2026")).toBeTruthy();
   });
 });

@@ -4,21 +4,24 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { EntryButtons } from "@/components/EntryButtons";
+import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 import { SkeletonCard } from "@/components/Skeleton";
-import { CalendarIcon, WarningIcon } from "@/components/icons";
-import { SheetPicker } from "@/components/transaction/SheetPicker";
+import { HomeCalendar } from "@/components/home/HomeCalendar";
+import { MonthYearPicker } from "@/components/home/MonthYearPicker";
+import { WarningIcon } from "@/components/icons";
 import { TransactionListItem } from "@/components/transaction/TransactionListItem";
 import { useRepositories } from "@/db/RepositoriesProvider";
+import { useHomeMonth } from "@/hooks/useHomeMonth";
 import { vi } from "@/i18n/vi";
-import { monthNumber, recentMonths } from "@/lib/history/filter";
-import { formatVnd } from "@/lib/money";
 import { fadeInProps, useReduceMotion } from "@/lib/motion";
+import { currentVnMonth, shiftMonth, vnToday, type YearMonth } from "@/lib/stats/calendarGrid";
+import { monthKeyFor } from "@/lib/stats/homeCalendar";
 import { formatCompactVnd } from "@/lib/stats/formatCompactVnd";
 import { loadOverview, type OverviewData } from "@/lib/stats/loadOverview";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
-import { brand, camera, chartColors } from "@/theme/tokens";
+import { chartColors } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export default function OverviewScreen() {
@@ -32,9 +35,13 @@ export default function OverviewScreen() {
   const [data, setData] = useState<OverviewData | null>(null);
   const [name, setName] = useState("");
   const [alertOn, setAlertOn] = useState(true);
+  const [groupCount, setGroupCount] = useState<number | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickedMonth, setPickedMonth] = useState<string | null>(null);
-  const months = useMemo(() => recentMonths(new Date()), []);
+  const [selected, setSelected] = useState<YearMonth>(() => currentVnMonth(new Date()));
+  const today = useMemo(() => vnToday(new Date()), []);
+  const isCurrentMonth = selected.year === today.year && selected.month === today.month;
+  const selectedKey = monthKeyFor(selected.year, selected.month);
+  const homeMonth = useHomeMonth(selected);
 
   useFocusEffect(
     useCallback(() => {
@@ -42,7 +49,7 @@ export default function OverviewScreen() {
       Promise.all([
         loadOverview(repos, {
           myShares: repos.groupExpenses.mySharesInMonth,
-          ...(pickedMonth ? { now: new Date(`${pickedMonth}-15T00:00:00Z`) } : {}),
+          ...(isCurrentMonth ? {} : { now: new Date(`${selectedKey}-15T00:00:00Z`) }),
         }),
         profile.getProfile(),
         repos.preferences.getAlertOverLastMonth(),
@@ -55,8 +62,35 @@ export default function OverviewScreen() {
       return () => {
         alive = false;
       };
-    }, [repos, profile, pickedMonth]),
+    }, [repos, profile, isCurrentMonth, selectedKey]),
   );
+
+  // Groups load on their own so the start card never waits on the overview.
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      repos.groups.listGroups().then((g) => {
+        if (alive) setGroupCount(g.length);
+      });
+      return () => {
+        alive = false;
+      };
+    }, [repos]),
+  );
+
+  const goTo = useCallback((delta: number) => setSelected((s) => shiftMonth(s, delta)), []);
+  const onPrevious = useCallback(() => goTo(-1), [goTo]);
+  const onNext = useCallback(() => goTo(1), [goTo]);
+  const onOpenPicker = useCallback(() => setPickerOpen(true), []);
+  // The day popup is a separate ticket; the grid already reports taps.
+  const onDayPress = useCallback((_date: string) => undefined, []);
+
+  const showToday = isCurrentMonth ? today.day : null;
+  const mutedAfter = isCurrentMonth
+    ? today.day
+    : selected.year * 12 + selected.month > today.year * 12 + today.month
+      ? 0
+      : null;
 
   const o = data?.overview;
   const topTotal = o ? o.top.reduce((a, c) => a + c.amount, 0) : 0;
@@ -71,21 +105,32 @@ export default function OverviewScreen() {
   return (
     <View style={styles.root} testID="screen-overview">
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.header}>
-          <View style={styles.headerText}>
-            <Text style={styles.greeting}>{vi.overview.greeting(name)}</Text>
-            {data ? <Text style={styles.title}>{vi.overview.monthTitle(data.month)}</Text> : null}
+        <Text style={styles.greeting}>{vi.overview.greeting(name)}</Text>
+        <HomeCalendar
+          year={selected.year}
+          month={selected.month}
+          data={homeMonth.data ?? null}
+          stale={homeMonth.isPlaceholderData}
+          groupCount={groupCount ?? 0}
+          today={showToday}
+          mutedAfter={mutedAfter}
+          onPrevious={onPrevious}
+          onNext={onNext}
+          onOpenPicker={onOpenPicker}
+          onDayPress={onDayPress}
+        />
+
+        {groupCount === 0 ? (
+          <View style={styles.startCard} testID="home-start-group">
+            <Text style={styles.startTitle}>{vi.home.emptyTitle}</Text>
+            <Text style={styles.startBody}>{vi.home.emptyBody}</Text>
+            <GradientButton
+              label={vi.home.createGroup}
+              testID="home-create-group"
+              onPress={() => router.push("/group/edit")}
+            />
           </View>
-          <PressableScale
-            testID="overview-month-button"
-            accessibilityRole="button"
-            accessibilityLabel={vi.overview.changeMonth}
-            onPress={() => setPickerOpen(true)}
-            style={styles.monthButton}
-          >
-            <CalendarIcon color={colors.text} size={20} />
-          </PressableScale>
-        </View>
+        ) : null}
 
         {data === null ? (
           <>
@@ -94,28 +139,6 @@ export default function OverviewScreen() {
           </>
         ) : (
           <>
-            <Animated.View style={styles.hero} testID="overview-hero" {...fade}>
-              <View style={styles.heroText}>
-                <Text style={styles.heroLabel}>{vi.overview.spentThisMonth}</Text>
-                <Text style={styles.heroAmount} testID="overview-expense">
-                  {formatVnd(o?.expenseTotal ?? 0)}
-                </Text>
-                {o && o.myShareTotal > 0 ? (
-                  <Text style={styles.heroNote} testID="overview-group-share">
-                    {vi.overview.groupShareNote(formatVnd(o.myShareTotal))}
-                  </Text>
-                ) : null}
-              </View>
-              <View style={styles.tiles}>
-                <View style={styles.tile}>
-                  <Text style={styles.tileLabel}>{vi.overview.lastMonthSpent}</Text>
-                  <Text style={styles.tileAmount} testID="overview-last-expense">
-                    {formatVnd(o?.lastExpenseTotal ?? 0)}
-                  </Text>
-                </View>
-              </View>
-            </Animated.View>
-
             {o && o.alert !== "none" && alertOn ? (
               <Animated.View style={styles.banner} testID="overview-banner" accessibilityRole="alert" {...fade}>
                 <View style={styles.bannerIcon}>
@@ -206,17 +229,12 @@ export default function OverviewScreen() {
           </>
         )}
       </ScrollView>
-      <SheetPicker
+      <MonthYearPicker
         visible={pickerOpen}
-        title={vi.stats.monthPickerTitle}
-        options={months.map((m) => ({
-          key: m,
-          label: vi.stats.monthOption(monthNumber(m), m.slice(0, 4)),
-          testID: `overview-pick-month-${m}`,
-        }))}
-        selectedKey={data?.month ?? null}
-        onSelect={(m) => {
-          setPickedMonth(m);
+        year={selected.year}
+        month={selected.month}
+        onSelect={(year, month) => {
+          setSelected({ year, month });
           setPickerOpen(false);
         }}
         onClose={() => setPickerOpen(false)}
@@ -229,41 +247,7 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     root: { flex: 1, paddingTop: 56, backgroundColor: colors.background },
     scroll: { paddingHorizontal: layout.screenPadding, paddingBottom: layout.bottomBarClearance, gap: 16 },
-    header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-    headerText: { gap: 2 },
-    greeting: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-    title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
-    monthButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: colors.surface,
-      borderColor: colors.border,
-      borderWidth: 1,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    hero: { backgroundColor: brand.gradient.from, borderRadius: radii.hero, padding: 20, gap: 14 },
-    heroText: { gap: 4 },
-    heroLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.onPrimary, opacity: 0.85 },
-    heroAmount: {
-      fontFamily: fontFamily.bold,
-      fontSize: fontSize.hero,
-      letterSpacing: -0.5,
-      color: colors.onPrimary,
-    },
-    heroNote: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.onPrimary, opacity: 0.85 },
-    tiles: { flexDirection: "row", gap: 12 },
-    tile: {
-      flex: 1,
-      backgroundColor: camera.round,
-      borderRadius: radii.input,
-      paddingVertical: 10,
-      paddingHorizontal: 12,
-      gap: 2,
-    },
-    tileLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.onPrimary, opacity: 0.85 },
-    tileAmount: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.onPrimary },
+    greeting: { fontFamily: fontFamily.bold, fontSize: 20, color: colors.text },
     banner: {
       flexDirection: "row",
       alignItems: "flex-start",
@@ -302,5 +286,21 @@ const makeStyles = ({ colors }: Theme) =>
     dot: { width: 10, height: 10, borderRadius: 3 },
     legendName: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
     legendAmount: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
+    startCard: {
+      backgroundColor: colors.surface,
+      borderRadius: radii.card,
+      paddingVertical: 18,
+      paddingHorizontal: 16,
+      gap: 10,
+      alignItems: "stretch",
+    },
+    startTitle: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.text, textAlign: "center" },
+    startBody: {
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.secondary,
+      lineHeight: 19,
+      color: colors.textMuted,
+      textAlign: "center",
+    },
     empty: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted, paddingVertical: 16 },
   });
