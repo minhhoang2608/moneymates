@@ -60,9 +60,7 @@
       "indexes": {
         "app_setting_key_unique": {
           "name": "app_setting_key_unique",
-          "columns": [
-            "key"
-          ],
+          "columns": ["key"],
           "isUnique": true
         }
       },
@@ -149,18 +147,13 @@
       "indexes": {
         "bank_account_one_default_idx": {
           "name": "bank_account_one_default_idx",
-          "columns": [
-            "is_default"
-          ],
+          "columns": ["is_default"],
           "isUnique": true,
           "where": "\"bank_account\".\"is_default\" = 1 and \"bank_account\".\"deleted_at\" is null"
         },
         "bank_account_deleted_at_created_at_idx": {
           "name": "bank_account_deleted_at_created_at_idx",
-          "columns": [
-            "deleted_at",
-            "created_at"
-          ],
+          "columns": ["deleted_at", "created_at"],
           "isUnique": false
         }
       },
@@ -247,10 +240,7 @@
       "indexes": {
         "category_type_deleted_at_idx": {
           "name": "category_type_deleted_at_idx",
-          "columns": [
-            "type",
-            "deleted_at"
-          ],
+          "columns": ["type", "deleted_at"],
           "isUnique": false
         }
       },
@@ -334,18 +324,12 @@
       "indexes": {
         "expense_shares_transaction_id_deleted_at_idx": {
           "name": "expense_shares_transaction_id_deleted_at_idx",
-          "columns": [
-            "transaction_id",
-            "deleted_at"
-          ],
+          "columns": ["transaction_id", "deleted_at"],
           "isUnique": false
         },
         "expense_shares_member_id_deleted_at_idx": {
           "name": "expense_shares_member_id_deleted_at_idx",
-          "columns": [
-            "member_id",
-            "deleted_at"
-          ],
+          "columns": ["member_id", "deleted_at"],
           "isUnique": false
         }
       },
@@ -354,12 +338,8 @@
           "name": "expense_shares_transaction_id_transactions_id_fk",
           "tableFrom": "expense_shares",
           "tableTo": "transactions",
-          "columnsFrom": [
-            "transaction_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transaction_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -367,12 +347,8 @@
           "name": "expense_shares_member_id_group_members_id_fk",
           "tableFrom": "expense_shares",
           "tableTo": "group_members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -458,17 +434,12 @@
       "indexes": {
         "group_members_group_id_deleted_at_idx": {
           "name": "group_members_group_id_deleted_at_idx",
-          "columns": [
-            "group_id",
-            "deleted_at"
-          ],
+          "columns": ["group_id", "deleted_at"],
           "isUnique": false
         },
         "group_members_one_me_idx": {
           "name": "group_members_one_me_idx",
-          "columns": [
-            "group_id"
-          ],
+          "columns": ["group_id"],
           "isUnique": true,
           "where": "\"group_members\".\"is_me\" = 1 and \"group_members\".\"deleted_at\" is null"
         }
@@ -478,12 +449,8 @@
           "name": "group_members_group_id_groups_id_fk",
           "tableFrom": "group_members",
           "tableTo": "groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["group_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -570,10 +537,7 @@
       "indexes": {
         "groups_deleted_at_created_at_idx": {
           "name": "groups_deleted_at_created_at_idx",
-          "columns": [
-            "deleted_at",
-            "created_at"
-          ],
+          "columns": ["deleted_at", "created_at"],
           "isUnique": false
         }
       },
@@ -582,12 +546,8 @@
           "name": "groups_receiving_account_id_bank_account_id_fk",
           "tableFrom": "groups",
           "tableTo": "bank_account",
-          "columnsFrom": [
-            "receiving_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["receiving_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -706,9 +666,7 @@
       "indexes": {
         "hand_offs_transaction_id_idx": {
           "name": "hand_offs_transaction_id_idx",
-          "columns": [
-            "transaction_id"
-          ],
+          "columns": ["transaction_id"],
           "isUnique": false
         }
       },
@@ -717,12 +675,8 @@
           "name": "hand_offs_transaction_id_transactions_id_fk",
           "tableFrom": "hand_offs",
           "tableTo": "transactions",
-          "columnsFrom": [
-            "transaction_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transaction_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -804,10 +758,7 @@
       "indexes": {
         "money_sources_deleted_at_created_at_idx": {
           "name": "money_sources_deleted_at_created_at_idx",
-          "columns": [
-            "deleted_at",
-            "created_at"
-          ],
+          "columns": ["deleted_at", "created_at"],
           "isUnique": false
         }
       },
@@ -885,9 +836,7 @@
       "indexes": {
         "payment_app_prefs_app_key_idx": {
           "name": "payment_app_prefs_app_key_idx",
-          "columns": [
-            "app_key"
-          ],
+          "columns": ["app_key"],
           "isUnique": true,
           "where": "\"payment_app_prefs\".\"deleted_at\" is null"
         }
@@ -1049,10 +998,7 @@
       "indexes": {
         "settlement_payments_group_id_deleted_at_idx": {
           "name": "settlement_payments_group_id_deleted_at_idx",
-          "columns": [
-            "group_id",
-            "deleted_at"
-          ],
+          "columns": ["group_id", "deleted_at"],
           "isUnique": false
         }
       },
@@ -1061,12 +1007,8 @@
           "name": "settlement_payments_group_id_groups_id_fk",
           "tableFrom": "settlement_payments",
           "tableTo": "groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["group_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1074,12 +1016,8 @@
           "name": "settlement_payments_member_id_group_members_id_fk",
           "tableFrom": "settlement_payments",
           "tableTo": "group_members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1241,25 +1179,17 @@
       "indexes": {
         "transactions_deleted_at_occurred_at_idx": {
           "name": "transactions_deleted_at_occurred_at_idx",
-          "columns": [
-            "deleted_at",
-            "occurred_at"
-          ],
+          "columns": ["deleted_at", "occurred_at"],
           "isUnique": false
         },
         "transactions_category_id_idx": {
           "name": "transactions_category_id_idx",
-          "columns": [
-            "category_id"
-          ],
+          "columns": ["category_id"],
           "isUnique": false
         },
         "transactions_group_id_deleted_at_idx": {
           "name": "transactions_group_id_deleted_at_idx",
-          "columns": [
-            "group_id",
-            "deleted_at"
-          ],
+          "columns": ["group_id", "deleted_at"],
           "isUnique": false
         }
       },
@@ -1268,12 +1198,8 @@
           "name": "transactions_category_id_category_id_fk",
           "tableFrom": "transactions",
           "tableTo": "category",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1281,12 +1207,8 @@
           "name": "transactions_group_id_groups_id_fk",
           "tableFrom": "transactions",
           "tableTo": "groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["group_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1294,12 +1216,8 @@
           "name": "transactions_paid_by_member_id_group_members_id_fk",
           "tableFrom": "transactions",
           "tableTo": "group_members",
-          "columnsFrom": [
-            "paid_by_member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["paid_by_member_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
