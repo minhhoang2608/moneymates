@@ -42,4 +42,39 @@ describe("settlement perf (AC6)", () => {
       .all(g.id) as { detail: string }[];
     expect(plan.map((r) => r.detail).join(" ")).toMatch(/settlement_payments_group_id_deleted_at_idx/);
   });
+
+  it("save plus the reload of Tổng kết stays under 200 ms for a 200-expense trip (#566)", async () => {
+    const { sqlite, db } = openTestDb();
+    const d = db as unknown as AnyDb;
+    await createProfileRepository(d).setDisplayName("Hoàng");
+    const names = ["An", "Bình", "Chi", "Dũng", "Hà", "Khoa", "Lan", "Minh", "Nga"];
+    const g = await createGroupRepository(d).createGroup({ name: "Đà Lạt", members: names });
+    const ids = g.members.map((m) => m.id);
+    const now = "2026-12-01T00:00:00.000Z";
+    const insTxn = sqlite.prepare(
+      "insert into transactions (id, created_at, updated_at, type, amount, currency, category_id, occurred_at, source, group_id, paid_by_member_id) values (?,?,?,?,?,?,?,?,?,?,?)",
+    );
+    const insShare = sqlite.prepare(
+      "insert into expense_shares (id, created_at, updated_at, transaction_id, member_id, amount) values (?,?,?,?,?,?)",
+    );
+    sqlite.transaction(() => {
+      for (let i = 0; i < 200; i++) {
+        const id = newId();
+        insTxn.run(id, now, now, "expense", 1000, "VND", catId("Ăn uống", "expense"), now, "manual", g.id, ids[0]);
+        for (const m of ids) insShare.run(newId(), now, now, id, m, 100);
+      }
+    })();
+    const st = createSettlementRepository(d);
+    const reload = () => Promise.all([st.getGroupSummary(g.id), st.latestPayments(g.id)]);
+    await reload(); // warm up
+    const t0 = performance.now();
+    const p = await st.markPaid(g.id, ids[2], 5000);
+    const [, latest] = await reload();
+    expect(performance.now() - t0).toBeLessThan(200);
+    expect([...latest.values()].map((x) => x.id)).toEqual([p.id]);
+    const t1 = performance.now();
+    await st.undoPayment(p.id);
+    await reload();
+    expect(performance.now() - t1).toBeLessThan(200);
+  });
 });

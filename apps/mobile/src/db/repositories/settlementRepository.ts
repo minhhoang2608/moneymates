@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { GroupError } from "../../lib/group/types";
 import {
   computeBalances,
+  latestPaymentKey,
   settlementList,
   type GroupState,
   type SettleMember,
@@ -278,6 +279,21 @@ export function createSettlementRepository(db: AnyDb) {
           ),
         )
         .orderBy(desc(settlementPayments.paid_at), desc(sql`rowid`));
+    },
+
+    /** The newest live payment per member and direction in a group, keyed by `latestPaymentKey` (one indexed query). */
+    async latestPayments(groupId: string): Promise<Map<string, SettlementPaymentRow>> {
+      const rows = await db
+        .select()
+        .from(settlementPayments)
+        .where(and(eq(settlementPayments.group_id, groupId), isNull(settlementPayments.deleted_at)))
+        .orderBy(desc(settlementPayments.paid_at), desc(sql`rowid`));
+      const latest = new Map<string, SettlementPaymentRow>();
+      for (const row of rows) {
+        const key = latestPaymentKey(row.member_id, row.direction);
+        if (!latest.has(key)) latest.set(key, row);
+      }
+      return latest;
     },
 
     /** Undo: soft-deletes one payment. Other payments are untouched. */

@@ -100,6 +100,13 @@ const overviewTotals = async () => {
   const o = (await loadOverview(repos as never, { now: new Date("2026-11-22T05:00:00Z") })).overview;
   return { expense: o.expenseTotal, income: o.incomeTotal };
 };
+/** "Đã trả" on a row, then save: the prefilled full amount, or `typed`. */
+async function pay(memberId: string, typed?: string) {
+  await fireEvent.press(await screen.findByTestId(`mark-paid-${memberId}`));
+  await screen.findByTestId("partial-pay-sheet");
+  if (typed !== undefined) await fireEvent.changeText(screen.getByTestId("partial-pay-input"), typed);
+  await fireEvent.press(screen.getByTestId("partial-pay-save"));
+}
 const text = (testID: string) => {
   const flat = (n: unknown): string => (typeof n === "string" ? n : Array.isArray(n) ? n.map(flat).join("") : "");
   return flat(screen.getByTestId(testID).props.children);
@@ -138,15 +145,17 @@ describe("Tổng kết nhóm", () => {
     expect(text("summary-remaining")).toBe("200.000đ");
   });
 
-  it("AC3: Đã trả removes the item and keeps totals", async () => {
+  it("AC3: Đã trả in full clears the row and keeps totals", async () => {
     const { g, me, an, binh } = await setup();
     await expense(g.id, me, 900000, [me, an, binh], "Khách sạn");
     await open(g.id);
     await screen.findByTestId(`settle-item-${an}`);
     const before = await overviewTotals();
-    await fireEvent.press(screen.getByTestId(`mark-paid-${an}`));
-    await waitFor(() => expect(screen.queryByTestId(`settle-item-${an}`)).toBeNull());
-    expect(screen.getByTestId(`settle-item-${binh}`)).toBeTruthy();
+    await pay(an);
+    await waitFor(() => expect(screen.queryByTestId(`mark-paid-${an}`)).toBeNull());
+    expect(screen.queryByTestId(`qr-${an}`)).toBeNull();
+    expect(text(`settle-paid-${an}`)).toMatch(/^Đã trả \d{2}\/\d{2}$/);
+    expect(screen.getByTestId(`mark-paid-${binh}`)).toBeTruthy();
     expect(screen.getByTestId("summary-subtitle").props.children).toBe("Đà Lạt · 900.000đ");
     expect(text("summary-remaining")).toBe("300.000đ");
     expect(rowTexts(`summary-row-${an}`)[3]).toBe("0đ");
@@ -163,8 +172,9 @@ describe("Tổng kết nhóm", () => {
     expect(text("summary-remaining")).toBe("600.000đ");
     expect(screen.getByText("Còn phải thu")).toBeTruthy();
     expect(screen.getByTestId(`mark-paid-${an}`)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId(`mark-paid-${an}`));
-    await waitFor(() => expect(screen.queryByText("An trả Tôi 300.000đ")).toBeNull());
+    await pay(an);
+    await waitFor(() => expect(screen.queryByTestId(`mark-paid-${an}`)).toBeNull());
+    expect(screen.getByTestId(`undo-paid-${an}`)).toBeTruthy();
     expect(screen.getByText("Bình trả Tôi 300.000đ")).toBeTruthy();
     expect(text("summary-remaining")).toBe("300.000đ");
   });
@@ -177,9 +187,9 @@ describe("Tổng kết nhóm", () => {
     await screen.findByTestId(`settle-item-${an}`);
     // Settle behind the screen's back so its list is stale: the second payment throws.
     await createSettlementRepository(d()).markPaid(g.id, an, 300000);
-    await fireEvent.press(screen.getByTestId(`mark-paid-${an}`));
+    await pay(an);
     await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.queryByTestId(`settle-item-${an}`)).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId(`mark-paid-${an}`)).toBeNull());
   });
 
   it("AC4: empty group shows zeros and no items", async () => {
@@ -243,6 +253,108 @@ describe("Tổng kết nhóm", () => {
     await setup();
     await open("missing");
     expect(await screen.findByTestId("group-not-found")).toBeTruthy();
+  });
+
+  describe("trả một phần (#566)", () => {
+    /** Đà Lạt from the design: Bình owes 550.000đ, Chi 950.000đ, so 1.500.000đ is still to collect. */
+    async function daLat() {
+      const { g, me } = await setup(["Bình", "Chi"], true);
+      const [, binh, chi] = g.members.map((m) => m.id);
+      await createGroupExpenseRepository(d()).createGroupExpense({
+        groupId: g.id,
+        amount: 2000000,
+        payerMemberId: me,
+        splitMode: "amount",
+        shares: [
+          { memberId: me, amount: 500000 },
+          { memberId: binh, amount: 550000 },
+          { memberId: chi, amount: 950000 },
+        ],
+        occurredAt: "2026-12-20T08:00:00Z",
+        note: "Khách sạn",
+      });
+      await open(g.id);
+      await screen.findByText("Bình trả Tôi 550.000đ");
+      return { g, binh };
+    }
+
+    it("AC1: Đã trả opens the popup with the remaining amount and records nothing yet", async () => {
+      const { g, binh } = await daLat();
+      await fireEvent.press(screen.getByTestId(`mark-paid-${binh}`));
+      expect(await screen.findByText("Bình đã trả bao nhiêu?")).toBeTruthy();
+      expect(screen.getByTestId("partial-pay-input").props.value).toBe("550.000đ");
+      await fireEvent.press(screen.getByTestId("partial-pay-half"));
+      expect(text("partial-pay-after")).toBe("275.000đ");
+      await fireEvent.press(screen.getByTestId("partial-pay-close"));
+      expect(await createSettlementRepository(d()).listPayments(g.id, binh)).toHaveLength(0);
+    });
+
+    it("AC2: 300.000đ leaves 250.000đ, 1.200.000đ to collect and a 250.000đ QR", async () => {
+      const { binh } = await daLat();
+      expect(text("summary-remaining")).toBe("1.500.000đ");
+      await pay(binh, "300k");
+      expect(await screen.findByText("Bình trả Tôi 250.000đ")).toBeTruthy();
+      expect(text(`settle-paid-${binh}`)).toBe("Đã trả 300.000đ");
+      expect(text("summary-remaining")).toBe("1.200.000đ");
+      await fireEvent.press(screen.getByTestId(`qr-${binh}`));
+      expect((await screen.findByTestId("qr-popup-code")).props.accessibilityLabel).toBe(
+        generateVietQr({
+          bankBin: "970423",
+          account: "0123456789",
+          name: "HOANG LE",
+          amount: 250000,
+          message: "Đà Lạt Bình",
+        }),
+      );
+      await fireEvent.press(screen.getByTestId("qr-popup-close"));
+      // The next popup starts from what is left.
+      await fireEvent.press(screen.getByTestId(`mark-paid-${binh}`));
+      expect(screen.getByTestId("partial-pay-input").props.value).toBe("250.000đ");
+    });
+
+    it("AC4: Hoàn tác removes only the latest payment; paying to 0đ clears the row, which can be undone", async () => {
+      const { g, binh } = await daLat();
+      await pay(binh, "300000");
+      await screen.findByText("Bình trả Tôi 250.000đ");
+      await pay(binh, "100000");
+      await screen.findByText("Bình trả Tôi 150.000đ");
+      expect(text(`settle-paid-${binh}`)).toBe("Đã trả 400.000đ");
+      await fireEvent.press(screen.getByTestId(`undo-paid-${binh}`));
+      await screen.findByText("Bình trả Tôi 250.000đ");
+      const left = await createSettlementRepository(d()).listPayments(g.id, binh);
+      expect(left.map((p) => p.amount)).toEqual([300000]);
+
+      await pay(binh);
+      await waitFor(() => expect(screen.queryByTestId(`mark-paid-${binh}`)).toBeNull());
+      expect(screen.getByText("Bình trả Tôi 550.000đ")).toHaveStyle({ textDecorationLine: "line-through" });
+      expect(text("summary-remaining")).toBe("950.000đ");
+      await fireEvent.press(screen.getByTestId(`undo-paid-${binh}`));
+      expect(await screen.findByText("Bình trả Tôi 250.000đ")).toBeTruthy();
+    });
+
+    it("AC5: Tôi trả An 100.000đ with 40.000đ recorded leaves 60.000đ and no transfer button", async () => {
+      const { g, me, an } = await setup(["An"], true);
+      await expense(g.id, an, 200000, [me, an], "Taxi");
+      await open(g.id);
+      await screen.findByText("Tôi trả An 100.000đ");
+      await pay(an, "40.000");
+      expect(await screen.findByText("Tôi trả An 60.000đ")).toBeTruthy();
+      expect(text(`settle-paid-${an}`)).toBe("Đã trả 40.000đ");
+      expect(screen.queryByTestId(`qr-${an}`)).toBeNull();
+      expect(text("summary-remaining")).toBe("0đ");
+    });
+
+    it("undo failure shows an alert and reloads", async () => {
+      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const { g, binh } = await daLat();
+      await pay(binh, "300000");
+      await screen.findByText("Bình trả Tôi 250.000đ");
+      const repo = createSettlementRepository(d());
+      await repo.undoPayment((await repo.listPayments(g.id, binh))[0].id);
+      await fireEvent.press(screen.getByTestId(`undo-paid-${binh}`));
+      await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
+      expect(await screen.findByText("Bình trả Tôi 550.000đ")).toBeTruthy();
+    });
   });
 
   describe("QR popup", () => {

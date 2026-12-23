@@ -33,3 +33,8 @@ export function quickAmounts(remaining: number): { full: number; half: number | 
   const full = Math.max(0, remaining);
   return { full, half: full > 1 ? Math.floor(full / 2) : null };
 }
+
+/** Key of a member's payments in one direction: the same member can have paid me and been paid by me. */
+export function latestPaymentKey(memberId: string, direction: "pay_to_me" | "pay_from_me"): string {
+  return `${direction}:${memberId}`;
+}

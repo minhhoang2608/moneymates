@@ -1,6 +1,8 @@
-import type { GroupSettlementSummary } from "../../db/repositories/settlementRepository";
+import type { GroupSettlementSummary, SettlementPaymentRow } from "../../db/repositories/settlementRepository";
+import { vi } from "../../i18n/vi";
 import { formatVnd } from "../money";
-import { formatSettlementItem } from "../settlement";
+import { formatSettlementItem, latestPaymentKey } from "../settlement";
+import { vnToday } from "../target/clock";
 
 export type SummaryRowView = {
   memberId: string;
@@ -15,13 +17,28 @@ export type SummaryRowView = {
 export type SummaryItemView = {
   memberId: string;
   label: string;
+  /** Still to pay (0 once cleared). */
   amount: number;
   hasQr: boolean;
+  name: string;
+  /** "Tôi trả <Tên>" rows: I am the one paying. */
+  iPay: boolean;
+  fullyPaid: boolean;
+  /** "Đã trả 300.000đ" (partly paid) or "Đã trả 22/12" (cleared); null before the first payment. */
+  paidCaption: string | null;
+  /** The payment "Hoàn tác" removes: always the latest one. */
+  lastPaymentId: string | null;
 };
 
 export type SummaryView = { rows: SummaryRowView[]; items: SummaryItemView[]; toCollect: number };
 
 const MINUS = "−";
+
+/** `22/12` in Vietnam time. */
+function dayMonth(iso: string): string {
+  const [, month, day] = vnToday(new Date(iso)).split("-");
+  return `${day}/${month}`;
+}
 
 /** Signed balance: `+500.000đ`, `−400.000đ`, `0đ`. */
 export function formatSigned(n: number): string {
@@ -33,6 +50,7 @@ export function toSummaryView(
   members: { id: string; displayName: string; isMe: boolean }[],
   summary: GroupSettlementSummary,
   meLabel: string,
+  latestPayments?: Map<string, Pick<SettlementPaymentRow, "id" | "paid_at">>,
 ): SummaryView {
   const nameOf = (id: string) => {
     const m = members.find((x) => x.id === id);
@@ -48,12 +66,23 @@ export function toSummaryView(
     balance: formatSigned(r.balance),
     tone: r.balance > 0 ? "positive" : r.balance < 0 ? "negative" : "zero",
   }));
-  const items = summary.items
-    .filter((it) => !it.fullyPaid)
-    .map<SummaryItemView>((it) => {
-      const memberId = it.from === meId ? it.to : it.from;
-      return { memberId, label: formatSettlementItem(it, nameOf), amount: it.amount, hasQr: it.to === meId };
-    });
+  const items = summary.items.map<SummaryItemView>((it) => {
+    const last = latestPayments?.get(latestPaymentKey(it.memberId, it.direction)) ?? null;
+    let paidCaption: string | null = null;
+    if (it.fullyPaid) paidCaption = last ? vi.groupSummary.paidOn(dayMonth(last.paid_at)) : vi.groupSummary.markPaid;
+    else if (it.paidAmount > 0) paidCaption = vi.groupSummary.paidSoFar(formatVnd(it.paidAmount));
+    return {
+      memberId: it.memberId,
+      label: formatSettlementItem(it.fullyPaid ? { ...it, amount: it.totalAmount } : it, nameOf),
+      amount: it.remaining,
+      hasQr: !it.fullyPaid && it.to === meId,
+      name: nameOf(it.memberId),
+      iPay: it.direction === "pay_from_me",
+      fullyPaid: it.fullyPaid,
+      paidCaption,
+      lastPaymentId: last?.id ?? null,
+    };
+  });
   const toCollect = summary.items.filter((it) => it.to === meId).reduce((s, it) => s + it.remaining, 0);
   return { rows, items, toCollect };
 }
