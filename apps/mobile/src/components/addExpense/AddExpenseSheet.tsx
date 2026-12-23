@@ -38,6 +38,8 @@ const NO_MEMBERS: GroupMember[] = [];
 
 type Props = {
   groupId?: string;
+  /** Where "Thời gian" starts, for example the day picked on the Home calendar; the current time by default. */
+  startAt?: Date;
   onClose: () => void;
   onVoice?: (groupId?: string) => void;
   onBill?: (groupId?: string) => void;
@@ -45,7 +47,7 @@ type Props = {
 };
 
 /** "Thêm chi tiêu" bottom sheet: group card, mode switcher and the Nhập tay form. */
-export function AddExpenseSheet({ groupId, onClose, onVoice, onBill, clock }: Props) {
+export function AddExpenseSheet({ groupId, startAt, onClose, onVoice, onBill, clock }: Props) {
   // Fresh draft every time the sheet opens: reset synchronously, before the first render reads the store.
   useState(() => useAddExpenseDraft.getState().reset());
   const styles = useThemedStyles(makeStyles);
@@ -76,8 +78,8 @@ export function AddExpenseSheet({ groupId, onClose, onVoice, onBill, clock }: Pr
   const [splitOpen, setSplitOpen] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
   const [error, setError] = useState<"amount" | "category" | "save" | null>(null);
-  const [now] = useState(() => new Date());
-  const occurredAt = occurredAtDraft ?? now;
+  const [startTime] = useState(() => startAt ?? new Date());
+  const occurredAt = occurredAtDraft ?? startTime;
 
   useEffect(() => {
     let alive = true;
