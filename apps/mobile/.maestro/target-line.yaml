@@ -4,7 +4,7 @@ appId: com.moneymates.app
 - launchApp:
     clearState: true
 - tapOn:
-    id: "tab-groups"
+    id: "bottom-tab-groups"
 - assertVisible: "Chưa có nhóm nào"
 - tapOn:
     id: "group-empty-create"
@@ -42,11 +42,11 @@ appId: com.moneymates.app
 - assertVisible: "Đà Lạt"
 - assertVisible: "0đ"
 - tapOn:
-    id: "tab-overview"
+    id: "bottom-tab-home"
 - tapOn:
-    id: "overview-add-button"
+    id: "bottom-bar-plus"
 - tapOn:
-    id: "entry-menu-manual"
+    id: "plus-menu-manual"
 - assertVisible: "Đà Lạt ›"
 - tapOn:
     id: "target-line"
@@ -73,9 +73,9 @@ appId: com.moneymates.app
 - tapOn:
     id: "save-button"
 - tapOn:
-    id: "overview-add-button"
+    id: "bottom-bar-plus"
 - tapOn:
-    id: "entry-menu-manual"
+    id: "plus-menu-manual"
 - scrollUntilVisible:
     element:
       id: "target-line"
@@ -83,7 +83,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "close-button"
 - tapOn:
-    id: "tab-groups"
+    id: "bottom-tab-groups"
 - tapOn:
     text: "Đà Lạt"
 - assertVisible:

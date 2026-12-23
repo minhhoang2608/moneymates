@@ -83,6 +83,8 @@ export const layout = {
   screenPadding: 20,
   tabBarHeight: 84,
   qrButtonSize: 60,
+  /** Bottom padding for scroll content: the "+" rises 26 above the bar, plus a 24 gap. */
+  bottomBarClearance: 26 + 24,
 } as const;
 
 /** Category tile pairs from the Danh mục design: `fg` is stored on the category, `bg` is its tint. */

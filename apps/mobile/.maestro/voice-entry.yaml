@@ -24,7 +24,7 @@ appId: com.moneymates.app
 - assertVisible:
     id: "screen-overview"
 - tapOn:
-    id: "tab-groups"
+    id: "bottom-tab-groups"
 - tapOn:
     text: "Đà Lạt"
 - assertVisible:

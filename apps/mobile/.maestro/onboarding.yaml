@@ -113,7 +113,7 @@ appId: com.moneymates.app
     id: "onboarding-profile"
 # Re-run from Hồ sơ: the name is prefilled.
 - tapOn:
-    id: "tab-profile"
+    id: "bottom-tab-profile"
 - scrollUntilVisible:
     element:
       id: "row-onboarding"

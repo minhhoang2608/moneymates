@@ -4,7 +4,7 @@ appId: com.moneymates.app
 - runFlow: subflows/launch-fresh.yaml
 - assertVisible: "Tổng quan"
 - tapOn:
-    id: "tab-profile"
+    id: "bottom-tab-profile"
 - tapOn:
     id: "row-settings"
 - assertVisible:
@@ -12,7 +12,9 @@ appId: com.moneymates.app
 - assertNotVisible: "Nguồn tiền"
 - back
 - tapOn:
-    id: "tab-qr"
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-scan"
 - tapOn:
     id: "scan-e2e-feed"
 - assertVisible:

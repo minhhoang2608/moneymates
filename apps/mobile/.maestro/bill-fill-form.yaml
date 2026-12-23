@@ -34,7 +34,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "save-button"
 - tapOn:
-    id: "tab-history"
+    id: "bottom-tab-history"
 - extendedWaitUntil:
     visible:
       id: "screen-history"

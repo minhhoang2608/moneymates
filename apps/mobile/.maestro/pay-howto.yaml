@@ -8,7 +8,9 @@ appId: com.moneymates.app
     timeout: 30000
 - runFlow: subflows/create-group.yaml
 - tapOn:
-    id: "tab-qr"
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-scan"
 - tapOn:
     id: "scan-e2e-feed"
 - extendedWaitUntil:

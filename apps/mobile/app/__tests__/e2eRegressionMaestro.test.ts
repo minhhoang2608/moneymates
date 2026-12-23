@@ -57,7 +57,7 @@ describe("launch-fresh subflow (#498)", () => {
 });
 
 describe("e2e regression maestro flows (#456)", () => {
-  it.each(["add-fab-tabs", "settings-effects"])("%s starts with the launch-fresh subflow", (f) => {
+  it.each(["settings-effects"])("%s starts with the launch-fresh subflow", (f) => {
     expect(body(f).startsWith("- runFlow: subflows/launch-fresh.yaml\n")).toBe(true);
     expect(read(f)).not.toMatch(/launchApp:\s*\n\s*clearState/);
   });

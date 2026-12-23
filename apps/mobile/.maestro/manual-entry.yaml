@@ -9,9 +9,9 @@ appId: com.moneymates.app
     timeout: 30000
 - runFlow: subflows/create-group.yaml
 - tapOn:
-    id: "overview-add-button"
+    id: "bottom-bar-plus"
 - tapOn:
-    id: "entry-menu-manual"
+    id: "plus-menu-manual"
 - tapOn:
     id: "amount-input"
 - inputText: "50k"
@@ -26,7 +26,7 @@ appId: com.moneymates.app
 - assertVisible:
     id: "screen-overview"
 - tapOn:
-    id: "tab-groups"
+    id: "bottom-tab-groups"
 - tapOn:
     text: "Đà Lạt"
 - assertVisible:
