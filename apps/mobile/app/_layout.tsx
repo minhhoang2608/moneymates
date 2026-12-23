@@ -32,6 +32,7 @@ import { useQrLeftoverSweep } from "@/lib/qrImage/useQrLeftoverSweep";
 import { setCurrentPath } from "@/lib/receipt/currentPath";
 import { stackScreenOptions, useReduceMotion } from "@/lib/motion";
 import { isE2E } from "@/e2e/isE2E";
+import { PerfSeedGate } from "@/e2e/PerfSeedGate";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 registerE2eMateHandler();
@@ -102,30 +103,32 @@ export default function RootLayout() {
   return (
     <QueryProvider>
       <DatabaseProvider>
-        <RepositoriesProvider>
-          <ThemeProvider>
-            <StatusBarSync />
-            <QrLeftoverSweep />
-            <OnboardingGate />
-            <AppLockGate>
-              <View style={{ flex: 1 }}>
-                <ThemedStack reduceMotion={reduceMotion} />
-              </View>
-              <BottomBarHost />
-              <MateButtonHost />
-              <MatePopup />
-              <HandOffReturnWatcher />
-              <Toast />
-              <ReceiptShareHandler />
-            </AppLockGate>
-            {splashDone ? null : (
-              <AnimatedSplash
-                onReady={() => void SplashScreen.hideAsync().catch(() => {})}
-                onDone={() => setSplashDone(true)}
-              />
-            )}
-          </ThemeProvider>
-        </RepositoriesProvider>
+        <PerfSeedGate>
+          <RepositoriesProvider>
+            <ThemeProvider>
+              <StatusBarSync />
+              <QrLeftoverSweep />
+              <OnboardingGate />
+              <AppLockGate>
+                <View style={{ flex: 1 }}>
+                  <ThemedStack reduceMotion={reduceMotion} />
+                </View>
+                <BottomBarHost />
+                <MateButtonHost />
+                <MatePopup />
+                <HandOffReturnWatcher />
+                <Toast />
+                <ReceiptShareHandler />
+              </AppLockGate>
+              {splashDone ? null : (
+                <AnimatedSplash
+                  onReady={() => void SplashScreen.hideAsync().catch(() => {})}
+                  onDone={() => setSplashDone(true)}
+                />
+              )}
+            </ThemeProvider>
+          </RepositoriesProvider>
+        </PerfSeedGate>
       </DatabaseProvider>
     </QueryProvider>
   );
