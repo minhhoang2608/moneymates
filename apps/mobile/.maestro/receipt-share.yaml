@@ -15,7 +15,7 @@ appId: com.moneymates.app
 - assertVisible: "Thời gian"
 - assertVisible:
     id: "receipt-time"
-- assertVisible: "Không khớp giao dịch nào đang chờ.*"
+- assertVisible: "Không khớp khoản chi nào đang chờ.*"
 - takeScreenshot: ReceiptSheet
 - tapOn:
     id: "receipt-save"

@@ -174,7 +174,7 @@ describe("TransactionForm", () => {
       occurred_at: NOW.toISOString(),
     });
     await mount(<TransactionForm transactionId={created.id} onClose={onClose} photoPicker={noPhoto} />);
-    expect(await screen.findByText("Sửa giao dịch")).toBeTruthy();
+    expect(await screen.findByText("Sửa khoản chi")).toBeTruthy();
     expect(screen.getByTestId("amount-input").props.value).toBe("30000");
     expect(screen.getByText("Di chuyển ›")).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId("amount-input"), "45k");
@@ -218,7 +218,7 @@ describe("TransactionForm", () => {
     it("AC2: equal split recomputes shares and group total", async () => {
       const { db, mount, onClose } = form({ transactionId: "x" });
       const { exp, t, g } = await seed(db, "equal", onClose, mount);
-      await screen.findByText("Sửa giao dịch");
+      await screen.findByText("Sửa khoản chi");
       await fireEvent.changeText(screen.getByTestId("amount-input"), "900000");
       await fireEvent.press(screen.getByTestId("save-button"));
       await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -229,7 +229,7 @@ describe("TransactionForm", () => {
     it("amount-mode split with a changed amount shows an error and blocks the save", async () => {
       const { db, mount, onClose } = form({ transactionId: "x" });
       const { exp, t } = await seed(db, "amount", onClose, mount);
-      await screen.findByText("Sửa giao dịch");
+      await screen.findByText("Sửa khoản chi");
       await fireEvent.changeText(screen.getByTestId("amount-input"), "900000");
       await fireEvent.press(screen.getByTestId("save-button"));
       expect(await screen.findByTestId("split-error")).toBeTruthy();

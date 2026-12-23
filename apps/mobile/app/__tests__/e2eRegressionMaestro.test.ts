@@ -47,9 +47,9 @@ describe("e2e regression maestro flows (#454)", () => {
 describe("overview flow (#506)", () => {
   it("scrolls to the empty recent list before asserting it", () => {
     const src = read("overview");
-    const scroll = src.search(/scrollUntilVisible:\s*\n\s*element: "Chưa có giao dịch nào"/);
+    const scroll = src.search(/scrollUntilVisible:\s*\n\s*element: "Chưa có khoản chi nào"/);
     expect(scroll).toBeGreaterThan(-1);
-    expect(scroll).toBeLessThan(src.indexOf('- assertVisible: "Chưa có giao dịch nào"'));
+    expect(scroll).toBeLessThan(src.indexOf('- assertVisible: "Chưa có khoản chi nào"'));
   });
 
   it("scrolls back up to the total before asserting 20.000đ", () => {

@@ -151,7 +151,7 @@ describe("pay-confirm how-to line", () => {
     }));
     await renderRouter("./app", { initialUrl: urlFor(qr.dynamic) });
     await fireEvent.press(await screen.findByTestId("pay-submit"));
-    await waitFor(() => expect(useToast.getState().text).toBe("Không mở được TPBank. Giao dịch đã được lưu."));
+    await waitFor(() => expect(useToast.getState().text).toBe("Không mở được TPBank. Khoản chi đã được lưu."));
     useToast.getState().hide();
   });
 

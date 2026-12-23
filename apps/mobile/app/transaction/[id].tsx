@@ -8,17 +8,22 @@ import { useExpenseDelete } from "@/components/expense/useExpenseDelete";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { TransactionRow } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
+import { categoryTileColors } from "@/lib/category/palette";
 import { formatVnd } from "@/lib/money";
 import { formatDetailDateTime, qrDetails } from "@/lib/transaction/detail";
 import { buildGroupSplitView, type GroupSplitView } from "@/lib/transaction/groupDetail";
-import { signedAmountLabel } from "@/lib/transaction/form";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { useMateFooter } from "@/stores/mateLayout";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
-type Loaded = { txn: TransactionRow | null; categoryName: string; split: GroupSplitView | null } | null;
+type Loaded = {
+  txn: TransactionRow | null;
+  categoryName: string;
+  categoryTile: { icon: string; color: string } | null;
+  split: GroupSplitView | null;
+} | null;
 
 function Row({ label, value, last, testID }: { label: string; value: string; last?: boolean; testID: string }) {
   const styles = useThemedStyles(makeStyles);
@@ -34,7 +39,7 @@ function Row({ label, value, last, testID }: { label: string; value: string; las
 
 export default function TransactionDetailScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -58,7 +63,12 @@ export default function TransactionDetailScreen() {
         }
         if (!alive) return;
         const cat = exp.find((c) => c.id === txn?.category_id);
-        setData({ txn, categoryName: cat?.name ?? "", split });
+        setData({
+          txn,
+          categoryName: cat?.name ?? "",
+          categoryTile: cat ? { icon: cat.icon, color: cat.color } : null,
+          split,
+        });
       });
       return () => {
         alive = false;
@@ -80,7 +90,9 @@ export default function TransactionDetailScreen() {
   const split = data?.split ?? null;
   const qr = qrDetails(txn?.qr_data);
   const title = txn ? txn.note || data?.categoryName || "" : "";
-  const sourceLabel = txn ? (vi.history.sources[txn.source] ?? "") : "";
+  const sourceLabel = txn ? (vi.detail.sources[txn.source] ?? vi.history.sources[txn.source] ?? "") : "";
+  const tile = categoryTileColors(data?.categoryTile?.color, theme);
+  const initials = data?.categoryTile?.icon || (data?.categoryName ?? "").slice(0, 2).toLocaleUpperCase("vi") || "?";
 
   return (
     <View style={styles.root} testID="screen-transaction-detail">
@@ -117,57 +129,52 @@ export default function TransactionDetailScreen() {
         <>
           <ScrollView contentContainerStyle={styles.content}>
             <View style={styles.hero}>
-              {split ? (
-                <View style={styles.groupBadge}>
-                  <Text style={styles.groupBadgeText} testID="detail-group-badge">
-                    {vi.detail.groupBadge(split.groupName)}
-                  </Text>
-                </View>
-              ) : null}
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{title.trim().slice(0, 1).toLocaleUpperCase("vi") || "?"}</Text>
+              <View style={[styles.badge, { backgroundColor: tile.bg }]} testID="detail-tile">
+                <Text style={[styles.badgeText, { color: tile.fg }]}>{initials}</Text>
               </View>
               <Text style={styles.heroTitle} testID="detail-title">
                 {title}
               </Text>
-              <Text
-                style={[styles.amount, { color: txn.type === "expense" ? colors.danger : colors.primary }]}
-                testID="detail-amount"
-              >
-                {signedAmountLabel(txn.type, txn.amount)}
+              <Text style={styles.amount} testID="detail-amount">
+                {formatVnd(txn.amount)}
               </Text>
+              {split ? (
+                <View style={styles.groupBadge}>
+                  <Text style={styles.groupBadgeText} testID="detail-group-badge">
+                    {split.groupName}
+                  </Text>
+                </View>
+              ) : null}
             </View>
 
             <View style={styles.card}>
               <Row label={vi.detail.category} value={data?.categoryName ?? ""} testID="detail-category" />
               <Row label={vi.detail.time} value={formatDetailDateTime(txn.occurred_at)} testID="detail-time" />
+              {split ? <Row label={vi.detail.payer} value={split.payerName} testID="detail-payer" /> : null}
               <Row
                 label={vi.detail.entryMethod}
                 value={qr ? `${sourceLabel} · ${qr.bank}` : sourceLabel}
-                last={!qr && !txn.note}
+                last={!qr}
                 testID="detail-source"
               />
-              {qr ? <Row label={vi.detail.payee} value={qr.payee} last={!txn.note} testID="detail-payee" /> : null}
-              {txn.note ? <Row label={vi.detail.note} value={txn.note} last testID="detail-note" /> : null}
+              {qr ? <Row label={vi.detail.payee} value={qr.payee} last testID="detail-payee" /> : null}
             </View>
 
             {split ? (
-              <View style={styles.card} testID="detail-split">
-                <Row label={vi.detail.payer} value={split.payerName} testID="detail-payer" />
-                <Row
-                  label={vi.detail.split}
-                  value={vi.detail.splitSummary(split.modeLabel, split.count)}
-                  testID="detail-split-mode"
-                  last={split.rows.length === 0}
-                />
-                {split.rows.map((r, i) => (
-                  <Row
-                    key={r.memberId}
-                    label={r.name}
-                    value={formatVnd(r.amount)}
-                    last={i === split.rows.length - 1}
-                    testID={`detail-share-${r.memberId}`}
-                  />
+              <View style={styles.splitCard} testID="detail-split">
+                <View style={styles.splitHeader}>
+                  <Text style={styles.splitTitle}>{vi.detail.split}</Text>
+                  <Text style={styles.splitSummary} testID="detail-split-mode">
+                    {vi.detail.splitSummary(split.modeLabel, split.count)}
+                  </Text>
+                </View>
+                {split.rows.map((r) => (
+                  <View key={r.memberId} style={styles.shareRow}>
+                    <Text style={styles.shareName}>{r.name}</Text>
+                    <Text style={styles.shareAmount} testID={`detail-share-${r.memberId}`}>
+                      {formatVnd(r.amount)}
+                    </Text>
+                  </View>
                 ))}
               </View>
             ) : null}
@@ -213,23 +220,29 @@ const makeStyles = ({ colors }: Theme) =>
     content: { paddingHorizontal: layout.screenPadding, paddingBottom: 120 + layout.mateClearance, gap: 14 },
     hero: { alignItems: "center", gap: 6, paddingVertical: 8 },
     groupBadge: {
-      paddingHorizontal: 12,
+      paddingHorizontal: 10,
       paddingVertical: 4,
-      borderRadius: radii.card,
+      borderRadius: radii.sm,
       backgroundColor: colors.primarySoft,
     },
     groupBadgeText: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.primary },
     badge: {
       width: 56,
       height: 56,
-      borderRadius: radii.card,
-      backgroundColor: colors.primarySoft,
+      borderRadius: 16,
       alignItems: "center",
       justifyContent: "center",
     },
-    badgeText: { fontFamily: fontFamily.bold, fontSize: 16, color: colors.primary },
+    badgeText: { fontFamily: fontFamily.bold, fontSize: 16 },
     heroTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
-    amount: { fontFamily: fontFamily.bold, fontSize: 30 },
+    amount: { fontFamily: fontFamily.bold, fontSize: 30, color: colors.text },
+    splitCard: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 10 },
+    splitHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+    splitTitle: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
+    splitSummary: { fontFamily: fontFamily.regular, fontSize: 13, color: colors.textMuted },
+    shareRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
+    shareName: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.text },
+    shareAmount: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
     card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 4 },
     infoRow: { minHeight: 44, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
     infoDivider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
@@ -270,7 +283,7 @@ const makeStyles = ({ colors }: Theme) =>
       height: 52,
       borderRadius: radii.button,
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: colors.dangerBorder,
       backgroundColor: colors.surface,
       alignItems: "center",
       justifyContent: "center",
