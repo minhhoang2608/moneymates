@@ -1,0 +1,39 @@
+# Starts the factory again after a Claude usage-limit pause (wake-up.sh). Every paused agent run dispatches this
+# with the reset time from the limit message; the newest request replaces the older ones. It waits on the runner
+# without calling Claude, then runs the resume sweep, which picks up every ticket that is mid-flow.
+name: Wake up
+run-name: Wake up after the usage limit
+
+on:
+  workflow_dispatch:
+    inputs:
+      until:
+        description: "When the limit resets, in epoch seconds"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: wake-up
+  cancel-in-progress: true
+
+jobs:
+  wait:
+    name: Wait for the reset
+    if: vars.FACTORY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: read
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      UNTIL: ${{ inputs.until }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: dev
+      - uses: ./.github/actions/factory-setup
+      - run: '"$FACTORY_BIN/wake-up.sh" wait'
