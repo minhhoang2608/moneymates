@@ -110,9 +110,9 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     actions: { position: "absolute", right: 0, top: 0, bottom: 0, width: REVEAL, flexDirection: "row" },
     action: { width: ACTION_WIDTH, alignItems: "center", justifyContent: "center" },
-    edit: { backgroundColor: colors.primarySoft },
-    editText: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.primary },
+    edit: { backgroundColor: colors.editActionBg },
+    editText: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.editActionText },
     delete: { backgroundColor: colors.dangerFill },
     deleteText: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.onPrimary },
-    front: { backgroundColor: colors.background },
+    front: { backgroundColor: colors.surface },
   });

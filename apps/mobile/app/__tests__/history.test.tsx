@@ -12,6 +12,7 @@ import {
   createSettlementRepository,
   createTransactionRepository,
 } from "@/db/repositories";
+import { lightColors } from "@/theme/tokens";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
@@ -124,7 +125,7 @@ describe("Lịch sử screen", () => {
     expect(screen.getByText("Hôm nay, 22/11")).toBeTruthy();
   });
 
-  it("AC2: Tháng 11 + Ăn uống shows only the match; clearing shows all", async () => {
+  it("AC2: Tháng 11 + Ăn uống shows only the match; clearing returns to the current month", async () => {
     await add(40_000, "2026-11-10T03:00:00Z", { note: "match" });
     await add(70_000, "2026-11-11T03:00:00Z", { note: "other cat", cat: "Di chuyển" });
     await add(5_000_000, "2026-11-12T03:00:00Z", { note: "income", type: "income" });
@@ -133,16 +134,58 @@ describe("Lịch sử screen", () => {
     await screen.findByText("match");
     // default month = November: the October row is hidden already
     expect(screen.queryByText("october")).toBeNull();
+    expect(screen.queryByTestId("history-clear-filters")).toBeNull();
     await fireEvent.press(screen.getByTestId("history-chip-category"));
     await fireEvent.press(await screen.findByTestId(`history-pick-category-${catId("Ăn uống")}`));
     await waitFor(() => expect(screen.queryByText("other cat")).toBeNull());
     expect(screen.getByText("match")).toBeTruthy();
     expect(screen.queryByText("income")).toBeNull();
     await fireEvent.press(screen.getByTestId("history-clear-filters"));
-    await screen.findByText("october");
-    expect(screen.getByText("other cat")).toBeTruthy();
+    await screen.findByText("other cat");
+    expect(screen.queryByText("october")).toBeNull();
     expect(screen.queryByText("income")).toBeNull();
     expect(screen.queryByTestId("history-clear-filters")).toBeNull();
+  });
+
+  it("#711 AC2: a search shows the clear button, which wraps instead of being cut off", async () => {
+    await add(40_000, "2026-11-10T03:00:00Z", { note: "match" });
+    await renderHistory();
+    await screen.findByText("match");
+    expect(screen.queryByTestId("history-clear-filters")).toBeNull();
+    expect(StyleSheet.flatten(screen.getByTestId("history-chips").props.style).flexWrap).toBe("wrap");
+    await fireEvent.changeText(screen.getByTestId("history-search"), "zzz");
+    await screen.findByTestId("history-clear-filters");
+  });
+
+  it("#711 AC1: rows of a day form one rounded card with dividers, plain amounts and a hint", async () => {
+    await add(40_000, "2026-11-22T03:00:00Z", { note: "một" });
+    await add(50_000, "2026-11-22T02:00:00Z", { note: "hai" });
+    await add(60_000, "2026-11-20T03:00:00Z", { note: "ba" });
+    await renderHistory();
+    await screen.findByText("một");
+    const cards = screen.getAllByTestId(/^history-row-anim-/).map((n) => StyleSheet.flatten(n.props.style));
+    expect(cards).toHaveLength(3);
+    expect(cards[0]).toMatchObject({ backgroundColor: lightColors.surface, borderTopLeftRadius: 16 });
+    expect(cards[0].borderBottomLeftRadius).toBeUndefined();
+    expect(cards[1]).toMatchObject({ borderBottomLeftRadius: 16 });
+    expect(cards[1].borderTopLeftRadius).toBeUndefined();
+    expect(cards[2]).toMatchObject({ borderTopLeftRadius: 16, borderBottomLeftRadius: 16 });
+    const rows = screen.getAllByTestId(/^history-row-[0-9a-f-]{36}$/).map((n) => StyleSheet.flatten(n.props.style));
+    expect(rows[0].borderTopWidth).toBeUndefined();
+    expect(rows[1]).toMatchObject({ borderTopWidth: 1 });
+    expect(rows[2].borderTopWidth).toBeUndefined();
+    const amount = screen.getByText("40.000đ");
+    expect(StyleSheet.flatten(amount.props.style).color).toBe(lightColors.text);
+    expect(screen.getByTestId("history-hint")).toHaveTextContent(
+      "Chạm để xem chi tiết. Vuốt sang trái để sửa hoặc xoá.",
+    );
+    expect(screen.getByTestId("history-search-icon")).toBeTruthy();
+  });
+
+  it("#711 AC1: no hint on the empty state", async () => {
+    await renderHistory();
+    await screen.findByTestId("history-empty");
+    expect(screen.queryByTestId("history-hint")).toBeNull();
   });
 
   it("AC1: no Nguồn tiền or Chi / Thu chip, no Thu in the day header, income category not listed", async () => {
@@ -373,9 +416,8 @@ describe("Lịch sử screen", () => {
     await renderHistory();
     await screen.findByText("55.000đ");
     const flat = (id: string, prop = "style") => StyleSheet.flatten(screen.getByTestId(id).props[prop]);
-    expect(flat("history-search").marginTop).toBe(12);
+    expect(flat("history-search-box").marginTop).toBe(12);
     expect(flat("history-chips").marginTop).toBe(12);
-    expect(flat("history-chips").flexGrow).toBe(0);
     expect(flat("history-list").flex).toBe(1);
     expect(flat("history-list", "contentContainerStyle").paddingTop).toBe(12);
     expect(flat("history-day-2026-11-22")?.marginTop).toBeUndefined();

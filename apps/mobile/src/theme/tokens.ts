@@ -20,6 +20,9 @@ export type ThemeColors = {
   onPrimary: string;
   /** Filled delete button, white text in both themes. */
   dangerFill: string;
+  /** Blue "Sửa" swipe action, from the History boards. */
+  editActionBg: string;
+  editActionText: string;
 };
 
 export const lightColors: ThemeColors = {
@@ -39,6 +42,8 @@ export const lightColors: ThemeColors = {
   warningText: "#6B3D00",
   onPrimary: "#FFFFFF",
   dangerFill: "#B3261E",
+  editActionBg: "#DDEBFF",
+  editActionText: "#1874C7",
 };
 
 export const darkColors: ThemeColors = {
@@ -58,6 +63,8 @@ export const darkColors: ThemeColors = {
   warningText: "#FFDF9A",
   onPrimary: "#FFFFFF",
   dangerFill: "#B3261E",
+  editActionBg: "#1B3156",
+  editActionText: "#8FC4FF",
 };
 
 /** The same in both themes, with white text. */

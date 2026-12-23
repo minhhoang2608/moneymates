@@ -1,10 +1,11 @@
 import { usePayApps } from "@/api/bankApps";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { OnboardingStep, useOnboardingTextStyles } from "@/components/onboarding/OnboardingStep";
 import { PressableScale } from "@/components/PressableScale";
+import { SearchField } from "@/components/SearchField";
 import { PaymentAppRow } from "@/components/settings/PaymentAppRow";
 import { useEnabledPayApps } from "@/hooks/useEnabledPayApps";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
@@ -96,14 +97,13 @@ export default function OnboardingAppsScreen() {
       <Text style={textStyles.title}>{vi.onboarding.apps.title}</Text>
       <Text style={textStyles.subtitle}>{t.subtitle}</Text>
       <View style={styles.body}>
-        <TextInput
+        <SearchField
+          iconTestID="onb-apps-search-icon"
           testID="onb-apps-search"
           accessibilityLabel={t.searchLabel}
           placeholder={t.searchPlaceholder}
-          placeholderTextColor={colors.textMuted}
           value={query}
           onChangeText={setQuery}
-          style={styles.search}
         />
         {group(
           t.autofillGroup,
@@ -126,17 +126,6 @@ export default function OnboardingAppsScreen() {
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     body: { paddingTop: 10, gap: 10 },
-    search: {
-      height: 44,
-      borderRadius: radii.input,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-      paddingHorizontal: 12,
-      fontFamily: fontFamily.regular,
-      fontSize: fontSize.body,
-      color: colors.text,
-    },
     group: { marginTop: 4, fontFamily: fontFamily.semibold, fontSize: 13, color: colors.textMuted },
     card: { backgroundColor: colors.surface, borderRadius: radii.card, overflow: "hidden" },
     link: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.primary },

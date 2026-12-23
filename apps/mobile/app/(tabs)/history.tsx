@@ -1,10 +1,12 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 
 import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
+import { SearchField } from "@/components/SearchField";
 import { SkeletonList } from "@/components/Skeleton";
 import { FilterChips, type Chip } from "@/components/history/FilterChips";
+import type { RowPlace } from "@/components/history/rowPlace";
 import { HistoryListRow } from "@/components/history/HistoryListRow";
 import { useExpenseDelete, type DeletableExpense } from "@/components/expense/useExpenseDelete";
 import { SheetPicker, type SheetOption } from "@/components/transaction/SheetPicker";
@@ -16,7 +18,6 @@ import {
   emptyFilters,
   groupByDay,
   type DayGroup,
-  isFiltered,
   monthNumber,
   parseHistoryParams,
   recentMonths,
@@ -26,7 +27,7 @@ import {
 import { formatVnd } from "@/lib/money";
 import { useReduceMotion } from "@/lib/motion";
 import { useExpenseChanges } from "@/stores/expenseChanges";
-import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { fontFamily, fontSize, layout } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
@@ -40,7 +41,7 @@ export const HISTORY_PAGE_SIZE = 30;
 export const HISTORY_INITIAL_ITEMS = 15;
 const SEARCH_DEBOUNCE_MS = 150;
 
-type Item = { kind: "header"; group: DayGroup<HistoryRowData> } | { kind: "row"; txn: HistoryRowData };
+type Item = { kind: "header"; group: DayGroup<HistoryRowData> } | { kind: "row"; txn: HistoryRowData; place: RowPlace };
 
 const keyOf = (it: Item) => (it.kind === "header" ? `h-${it.group.dayKey}` : it.txn.id);
 
@@ -48,7 +49,11 @@ function flatten(rows: HistoryRowData[]): Item[] {
   const items: Item[] = [];
   for (const g of groupByDay(rows)) {
     items.push({ kind: "header", group: g });
-    for (const txn of g.rows) items.push({ kind: "row", txn });
+    g.rows.forEach((txn, i) => {
+      const first = i === 0;
+      const last = i === g.rows.length - 1;
+      items.push({ kind: "row", txn, place: first && last ? "single" : first ? "first" : last ? "last" : "middle" });
+    });
   }
   return items;
 }
@@ -172,6 +177,7 @@ export default function HistoryScreen() {
       return (
         <HistoryListRow
           txn={item.txn}
+          place={item.place}
           categoryName={names[item.txn.category_id] ?? ""}
           categoryTile={categoryById.get(item.txn.category_id)}
           reduceMotion={reduceMotion}
@@ -262,16 +268,22 @@ export default function HistoryScreen() {
   return (
     <KeyboardInsetView style={styles.root} testID="screen-history">
       <Text style={styles.title}>{vi.history.title}</Text>
-      <TextInput
-        testID="history-search"
-        style={styles.search}
-        placeholder={vi.history.searchPlaceholder}
-        placeholderTextColor={colors.textMuted}
-        value={filters.search}
-        onChangeText={(search) => patch({ search })}
-        autoCorrect={false}
-      />
-      <FilterChips chips={chips} showClear={isFiltered(filters)} onClear={() => setFilters(emptyFilters)} />
+      <View style={styles.searchBox} testID="history-search-box">
+        <SearchField
+          iconTestID="history-search-icon"
+          testID="history-search"
+          placeholder={vi.history.searchPlaceholder}
+          value={filters.search}
+          onChangeText={(search) => patch({ search })}
+          autoCorrect={false}
+        />
+      </View>
+      <FilterChips chips={chips} showClear={customized} onClear={() => setFilters(defaultFilters(now))} />
+      {loaded && items.length > 0 ? (
+        <Text style={styles.hint} testID="history-hint">
+          {vi.history.hint}
+        </Text>
+      ) : null}
       {!loaded ? (
         <View style={styles.list}>
           <SkeletonList testID="history-skeleton" count={5} />
@@ -315,23 +327,19 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     root: { flex: 1, paddingTop: 56, paddingHorizontal: layout.screenPadding, backgroundColor: colors.background },
     title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
-    search: {
-      marginTop: historyLayout.headerGap,
-      height: 44,
-      paddingHorizontal: 14,
-      borderRadius: radii.input,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
+    searchBox: { marginTop: historyLayout.headerGap },
+    hint: {
+      marginTop: 10,
+      textAlign: "center",
       fontFamily: fontFamily.regular,
-      fontSize: fontSize.body,
-      color: colors.text,
+      fontSize: fontSize.caption,
+      color: colors.textMuted,
     },
     listScroll: { flex: 1 },
     list: { paddingTop: historyLayout.listTop, paddingBottom: layout.bottomBarClearance },
     dayGroupSpaced: { marginTop: historyLayout.dayGap },
     dayHeader: { flexDirection: "row", justifyContent: "space-between", paddingBottom: 6 },
-    dayLabel: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
-    dayTotal: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    dayLabel: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.textMuted },
+    dayTotal: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.textMuted },
     empty: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted, paddingVertical: 24 },
   });

@@ -478,6 +478,7 @@ export const vi = {
     all: "Tất cả",
     expense: "Chi",
     clearFilters: "Xoá bộ lọc",
+    hint: "Chạm để xem chi tiết. Vuốt sang trái để sửa hoặc xoá.",
     empty: "Chưa có giao dịch nào",
     noMatch: "Không có giao dịch phù hợp",
     deleted: "Đã xoá giao dịch",
