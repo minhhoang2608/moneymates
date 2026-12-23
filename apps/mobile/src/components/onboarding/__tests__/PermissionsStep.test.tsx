@@ -5,6 +5,8 @@ import { PermissionRow } from "@/components/onboarding/PermissionRow";
 import { PermissionsStep } from "@/components/onboarding/PermissionsStep";
 import { setPermissionAdapter, type PermissionAdapter } from "@/lib/permissions";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 function fakeAdapter(initial: Record<string, "undetermined" | "granted" | "denied">) {
   const adapter: PermissionAdapter & { get: jest.Mock; request: jest.Mock; openSettings: jest.Mock } = {
     get: jest.fn(async (k) => ({ status: initial[k] ?? "undetermined", canAskAgain: true })),

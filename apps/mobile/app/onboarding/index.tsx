@@ -5,7 +5,7 @@ import { Image, StyleSheet, Text, TextInput, View } from "react-native";
 import { pickAvatar } from "@/components/AvatarPicker";
 import { PressableScale } from "@/components/PressableScale";
 import { CameraIcon } from "@/components/icons";
-import { OnboardingStep, onboardingTextStyles } from "@/components/onboarding/OnboardingStep";
+import { OnboardingStep, useOnboardingTextStyles } from "@/components/onboarding/OnboardingStep";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
 import { initials, validateDisplayName } from "@/lib/profile/displayName";
@@ -16,6 +16,7 @@ import { useThemedStyles } from "@/theme/useThemedStyles";
 
 /** Onboarding step 1/4: display name and optional avatar. */
 export default function OnboardingProfileScreen() {
+  const textStyles = useOnboardingTextStyles();
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const router = useRouter();
@@ -63,8 +64,8 @@ export default function OnboardingProfileScreen() {
       onSkip={() => router.push("/onboarding/apps")}
       testID="onboarding-profile"
     >
-      <Text style={onboardingTextStyles.title}>{t.title}</Text>
-      <Text style={onboardingTextStyles.subtitle}>{t.subtitle}</Text>
+      <Text style={textStyles.title}>{t.title}</Text>
+      <Text style={textStyles.subtitle}>{t.subtitle}</Text>
       <View style={styles.body}>
         <PressableScale
           testID="onb-avatar"

@@ -4,7 +4,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PressableScale } from "@/components/PressableScale";
 import { vi } from "@/i18n/vi";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { GradientFill } from "@/components/GradientButton";
+import { fontFamily, fontSize, radii } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 type Props = {
   step: 1 | 2 | 3 | 4;
@@ -19,6 +22,7 @@ type Props = {
 /** Shared shell of onboarding steps: "Bước N/4", "Để sau", progress bar, content, "Tiếp tục". */
 export function OnboardingStep({ step, onNext, onSkip, children, testID, nextLabel, nextDisabled }: Props) {
   const t = vi.onboarding;
+  const styles = useThemedStyles(makeStyles);
   return (
     <SafeAreaView style={styles.screen} testID={testID}>
       <View style={styles.header}>
@@ -30,7 +34,9 @@ export function OnboardingStep({ step, onNext, onSkip, children, testID, nextLab
       </View>
       <View style={styles.progress} accessibilityElementsHidden>
         {[1, 2, 3, 4].map((i) => (
-          <View key={i} style={[styles.bar, i <= step && styles.barOn]} />
+          <View key={i} style={styles.bar} testID={i <= step ? `onb-bar-on-${i}` : `onb-bar-off-${i}`}>
+            {i <= step ? <GradientFill id={`onb-bar-${i}`} /> : null}
+          </View>
         ))}
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -44,6 +50,7 @@ export function OnboardingStep({ step, onNext, onSkip, children, testID, nextLab
           style={[styles.cta, nextDisabled && styles.ctaDisabled]}
           onPress={nextDisabled ? () => undefined : onNext}
         >
+          <GradientFill id="onb-cta" />
           <Text style={styles.ctaText}>{nextLabel ?? t.next}</Text>
         </PressableScale>
       </View>
@@ -51,43 +58,47 @@ export function OnboardingStep({ step, onNext, onSkip, children, testID, nextLab
   );
 }
 
-export const onboardingTextStyles = StyleSheet.create({
-  title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
-  subtitle: { fontFamily: fontFamily.regular, fontSize: fontSize.body, lineHeight: 21, color: colors.textMuted },
-});
+export function useOnboardingTextStyles() {
+  return useThemedStyles(({ colors }: Theme) =>
+    StyleSheet.create({
+      title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
+      subtitle: { fontFamily: fontFamily.regular, fontSize: fontSize.body, lineHeight: 21, color: colors.textMuted },
+    }),
+  );
+}
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    height: 64,
-    paddingHorizontal: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  side: { width: 44, height: 44 },
-  step: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.textMuted },
-  skip: { minWidth: 44, height: 44, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
-  skipText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
-  progress: { flexDirection: "row", gap: 6, paddingHorizontal: 20 },
-  bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
-  barOn: { backgroundColor: colors.primary },
-  content: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 24, gap: 6 },
-  footer: {
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 16,
-  },
-  cta: {
-    height: 54,
-    borderRadius: radii.button,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ctaDisabled: { opacity: 0.4 },
-  ctaText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.onPrimary },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background },
+    header: {
+      height: 64,
+      paddingHorizontal: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    side: { width: 44, height: 44 },
+    step: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.textMuted },
+    skip: { minWidth: 44, height: 44, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
+    skipText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
+    progress: { flexDirection: "row", gap: 6, paddingHorizontal: 20 },
+    bar: { flex: 1, height: 4, borderRadius: 2, overflow: "hidden", backgroundColor: colors.border },
+    content: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 24, gap: 6 },
+    footer: {
+      backgroundColor: colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingHorizontal: 20,
+      paddingTop: 12,
+      paddingBottom: 16,
+    },
+    cta: {
+      height: 54,
+      borderRadius: radii.button,
+      overflow: "hidden",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    ctaDisabled: { opacity: 0.4 },
+    ctaText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.onPrimary },
+  });
