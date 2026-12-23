@@ -9,6 +9,7 @@ import { MemberExpensesSheet } from "@/components/group/MemberExpensesSheet";
 import { SettlementRow } from "@/components/group/SettlementRow";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { BankAccountRow, GroupWithMembers, MemberExpense } from "@/db/repositories";
+import { setMateFooterOffset, useClearMateFooterOnUnmount } from "@/stores/mateLayout";
 import { vi } from "@/i18n/vi";
 import { buildPaybackQr } from "@/lib/group/paybackQr";
 import { toSummaryView, type SummaryView } from "@/lib/group/summaryView";
@@ -31,6 +32,7 @@ type Loaded = {
 const EMPTY_VIEW: SummaryView = { rows: [], items: [], toCollect: 0 };
 
 export default function GroupSummaryScreen() {
+  useClearMateFooterOnUnmount();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -204,7 +206,7 @@ export default function GroupSummaryScreen() {
               </Text>
             </View>
           </ScrollView>
-          <View style={styles.footer}>
+          <View style={styles.footer} onLayout={(e) => setMateFooterOffset(e.nativeEvent.layout.height)}>
             <PressableScale
               testID="qr-group"
               accessibilityRole="button"
@@ -266,7 +268,7 @@ const makeStyles = ({ colors }: Theme) =>
       fontSize: fontSize.body,
       color: colors.textMuted,
     },
-    content: { paddingHorizontal: layout.screenPadding, paddingBottom: 140, gap: 14 },
+    content: { paddingHorizontal: layout.screenPadding, paddingBottom: 140 + layout.mateClearance, gap: 14 },
     card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 6 },
     grid: { flexDirection: "row", gap: 6, paddingVertical: 10 },
     gridHead: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.divider },
