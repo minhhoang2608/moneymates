@@ -98,6 +98,14 @@ merge() {
   title="$(gh pr view "$PR" --json title --jq .title)"
   if ! gh api -X PUT "repos/$GH_REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$SHA" \
     -f commit_title="$title (#$PR)" -f commit_message="Refs #$ISSUE" >/dev/null; then
+    # A push during the review (e.g. a second rebase) moves the head, so this approval no longer applies.
+    # CI on the new head starts a fresh review: nothing for a human to do.
+    local head
+    head="$(gh pr view "$PR" --json headRefOid --jq .headRefOid)"
+    if [[ -n "$head" && "$head" != "$SHA" ]]; then
+      summary "PR #$PR moved from ${SHA:0:7} to ${head:0:7} during the review; CI on the new head starts a new one."
+      return 0
+    fi
     local mergeable
     mergeable="$(gh pr view "$PR" --json mergeable --jq .mergeable)"
     if [[ "$mergeable" == CONFLICTING ]]; then
