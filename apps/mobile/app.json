@@ -18,7 +18,8 @@
       "permissions": ["READ_MEDIA_IMAGES", "WRITE_EXTERNAL_STORAGE"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0E7C66"
+        "backgroundImage": "./assets/adaptive-icon-background.png",
+        "backgroundColor": "#00836B"
       }
     },
     "web": {
@@ -78,6 +79,15 @@
           "androidMultiIntentFilters": [],
           "disableIOS": false,
           "iosAppGroupIdentifier": "group.com.moneymates.app"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#00836B",
+          "dark": { "image": "./assets/splash-icon.png", "backgroundColor": "#00836B" }
         }
       ]
     ]

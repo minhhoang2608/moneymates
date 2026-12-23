@@ -1,5 +1,6 @@
 import { renderRouter, screen, waitFor } from "expo-router/testing-library";
 import { Text } from "react-native";
+import * as SplashScreen from "expo-splash-screen";
 
 import { db } from "@/db/client";
 import {
@@ -58,6 +59,34 @@ afterEach(() => {
   global.fetch = originalFetch;
   if (originalUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL;
   else process.env.EXPO_PUBLIC_API_URL = originalUrl;
+});
+
+describe("root layout native splash", () => {
+  const originalE2E = process.env.EXPO_PUBLIC_E2E;
+  afterEach(() => {
+    if (originalE2E === undefined) delete process.env.EXPO_PUBLIC_E2E;
+    else process.env.EXPO_PUBLIC_E2E = originalE2E;
+  });
+
+  it("hides the native splash in E2E mode, where the animated overlay is skipped", async () => {
+    process.env.EXPO_PUBLIC_E2E = "1";
+    global.fetch = jest.fn(async () => {
+      throw new Error("offline");
+    }) as unknown as typeof fetch;
+    (SplashScreen.hideAsync as jest.Mock).mockClear();
+    await renderRouter("./app", { initialUrl: "/" });
+    await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalled());
+  });
+
+  it("hides the native splash once the animated overlay is done (also with reduce motion)", async () => {
+    delete process.env.EXPO_PUBLIC_E2E;
+    global.fetch = jest.fn(async () => {
+      throw new Error("offline");
+    }) as unknown as typeof fetch;
+    (SplashScreen.hideAsync as jest.Mock).mockClear();
+    await renderRouter("./app", { initialUrl: "/" });
+    await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalled(), { timeout: 3000 });
+  });
 });
 
 describe("root layout", () => {

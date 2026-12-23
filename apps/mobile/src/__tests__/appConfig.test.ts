@@ -21,7 +21,23 @@ describe("app config", () => {
       width: 1024,
       height: 1024,
     });
-    expect(expo.android.adaptiveIcon.backgroundColor).toBe("#0E7C66");
+    expect(expo.android.adaptiveIcon.backgroundColor).toBe("#00836B");
+  });
+
+  it("AC1: adaptive background and splash use assets generated from icon.svg", () => {
+    expect(pngSize(expo.android.adaptiveIcon.backgroundImage)).toEqual({ width: 1024, height: 1024 });
+    const splash = expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === "expo-splash-screen");
+    expect(splash).toBeDefined();
+    const cfg = splash[1];
+    expect(pngSize(cfg.image)).toEqual({ width: 1024, height: 1024 });
+    expect(cfg.backgroundColor).toBe("#00836B");
+    expect(cfg.dark.backgroundColor).toBe("#00836B");
+    expect(pngSize(cfg.dark.image).width).toBe(1024);
+    const script = readFileSync(resolve(root, "scripts/generate-icons.mjs"), "utf8");
+    expect(script).toContain("docs/design/logo/icon.svg");
+    for (const f of ["icon.png", "adaptive-icon.png", "splash-icon.png", "adaptive-icon-background.png"]) {
+      expect(script).toContain(f);
+    }
   });
 
   it("favicon exists and is a PNG", () => {

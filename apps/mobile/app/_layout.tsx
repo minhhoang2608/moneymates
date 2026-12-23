@@ -8,8 +8,10 @@ import {
 } from "@expo-google-fonts/inter";
 import { Stack, usePathname } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
-import { useEffect } from "react";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect, useState } from "react";
 
+import { AnimatedSplash } from "@/components/splash/AnimatedSplash";
 import { Toast } from "@/components/Toast";
 import { AppLockGate } from "@/components/appLock/AppLockGate";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
@@ -21,6 +23,9 @@ import { RepositoriesProvider } from "@/db/RepositoriesProvider";
 import { useQrLeftoverSweep } from "@/lib/qrImage/useQrLeftoverSweep";
 import { setCurrentPath } from "@/lib/receipt/currentPath";
 import { stackScreenOptions, useReduceMotion } from "@/lib/motion";
+import { isE2E } from "@/e2e/isE2E";
+
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** Screens with a dark background; every other screen is light. */
 const DARK_SCREENS = ["/scan", "/bill"];
@@ -39,12 +44,19 @@ export default function RootLayout() {
     Inter_800ExtraBold,
   });
   const reduceMotion = useReduceMotion();
+  const [splashDone, setSplashDone] = useState(isE2E());
   const pathname = usePathname();
   useEffect(() => {
     setCurrentPath(pathname);
     setStatusBarStyle(DARK_SCREENS.includes(pathname) ? "light" : "dark");
   }, [pathname]);
-  if (!loaded && !error) return null;
+  const fontsReady = loaded || !!error;
+  // Hide the native splash whenever no animated overlay is (or is still) covering it: E2E mode,
+  // reduce motion and after the overlay finished. Never rely on the overlay's onLayout alone.
+  useEffect(() => {
+    if (fontsReady && splashDone) void SplashScreen.hideAsync().catch(() => {});
+  }, [fontsReady, splashDone]);
+  if (!fontsReady) return null;
 
   return (
     <QueryProvider>
@@ -76,6 +88,12 @@ export default function RootLayout() {
             <Toast />
             <ReceiptShareHandler />
           </AppLockGate>
+          {splashDone ? null : (
+            <AnimatedSplash
+              onReady={() => void SplashScreen.hideAsync().catch(() => {})}
+              onDone={() => setSplashDone(true)}
+            />
+          )}
         </RepositoriesProvider>
       </DatabaseProvider>
     </QueryProvider>

@@ -31,3 +31,12 @@ const noBg = svg.replace(/<rect[^>]*\/>/, "");
 const inner = noBg.replace(/<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
 const foreground = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100"><g transform="translate(17 17) scale(0.66)">${inner}</g></svg>`;
 writeFileSync(out("adaptive-icon.png"), render(foreground, 1024));
+
+// Splash: the two coins only (no rounded square), shown on the splash background.
+const coinsOnly = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">${inner}</svg>`;
+writeFileSync(out("splash-icon.png"), render(coinsOnly, 1024));
+
+// Adaptive background: the 135 degree gradient of icon.svg, square (the launcher masks it).
+const gradient = svg.match(/<linearGradient[\s\S]*?<\/linearGradient>/)[0];
+const bg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100"><defs>${gradient}</defs><rect width="100" height="100" fill="url(#mm)"/></svg>`;
+writeFileSync(out("adaptive-icon-background.png"), render(bg, 1024));
