@@ -23,6 +23,11 @@ type State = {
   messages: MateChatMessage[];
   draft: string;
   status: "idle" | "processing";
+  /** "Mình vẫn đang nghĩ" with Huỷ / Nhập tay, while a live AI request has been pending for 4 s. */
+  slow: MateReply | null;
+  setSlow: (reply: MateReply | null) => void;
+  /** Presses a button of the slow message. It works while the request is pending. */
+  actSlow: (index: number) => Promise<void>;
   openPopup: () => void;
   closePopup: () => void;
   setDraft: (text: string) => void;
@@ -57,7 +62,8 @@ const withUserMessage = (messages: MateChatMessage[], text: string): MateChatMes
 const errorMessage = (): MateChatMessage => ({ id: nextId++, kind: "error", text: vi.mate.error });
 
 export const useMate = create<State>((set, get) => {
-  const append = (added: MateChatMessage[]) => set((s) => ({ messages: [...s.messages, ...added], status: "idle" }));
+  const append = (added: MateChatMessage[]) =>
+    set((s) => ({ messages: [...s.messages, ...added], status: "idle", slow: null }));
   const receive = async (work: () => Promise<MateReply[]>) => {
     set({ status: "processing" });
     try {
@@ -71,6 +77,18 @@ export const useMate = create<State>((set, get) => {
     messages: [],
     draft: "",
     status: "idle",
+    slow: null,
+    setSlow: (slow) => set({ slow }),
+    actSlow: async (index) => {
+      const action = get().slow?.actions?.[index];
+      if (!action) return;
+      set({ slow: null });
+      try {
+        await action.run();
+      } catch {
+        // The request ends by itself; nothing else to show.
+      }
+    },
     openPopup: () => set({ open: true }),
     closePopup: () => set({ open: false }),
     setDraft: (draft) => set({ draft }),
@@ -102,6 +120,6 @@ export const useMate = create<State>((set, get) => {
       }
     },
     receive,
-    reset: () => set({ open: false, messages: [], draft: "", status: "idle" }),
+    reset: () => set({ open: false, messages: [], draft: "", status: "idle", slow: null }),
   };
 });

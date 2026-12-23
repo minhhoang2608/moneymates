@@ -163,4 +163,24 @@ describe("MatePopup", () => {
       expect(lastActive()).toBe(false);
     });
   });
+
+  it("shows Huỷ and Nhập tay under the typing dots when the AI is slow", async () => {
+    const run = jest.fn(async () => null);
+    useMate.setState({
+      open: true,
+      status: "processing",
+      slow: {
+        text: "Mình vẫn đang nghĩ, chờ mình chút nhé…",
+        actions: [
+          { label: "Huỷ", run },
+          { label: "Nhập tay", run: jest.fn(async () => null) },
+        ],
+      },
+    });
+    await render(<MatePopup />);
+    expect(screen.getByTestId("mate-slow")).toBeTruthy();
+    expect(screen.getByText("Mình vẫn đang nghĩ, chờ mình chút nhé…")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("mate-slow-cancel"));
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
+  });
 });

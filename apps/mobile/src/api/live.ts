@@ -7,7 +7,7 @@ import { DEFAULT_TIMEOUT_MS, MULTIPART_TIMEOUT_MS, type RequestOptions } from ".
 
 type Init = { method: "GET" | "POST"; body?: string | FormData; json?: boolean };
 
-async function request<T>(path: string, init: Init, timeoutMs: number): Promise<T> {
+async function request<T>(path: string, init: Init, timeoutMs: number, signal?: AbortSignal): Promise<T> {
   const base = getApiUrl();
   if (!base) throw new ApiError("not_configured");
   const headers: Record<string, string> = { "X-Device-Id": await getDeviceId() };
@@ -15,6 +15,7 @@ async function request<T>(path: string, init: Init, timeoutMs: number): Promise<
   if (secret) headers["X-App-Secret"] = secret;
   if (init.json) headers["Content-Type"] = "application/json";
 
+  if (signal?.aborted) throw new ApiError("cancelled");
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
@@ -23,9 +24,17 @@ async function request<T>(path: string, init: Init, timeoutMs: number): Promise<
       reject(new ApiError("timeout"));
     }, timeoutMs);
   });
+  const cancelled = new Promise<never>((_, reject) => {
+    signal?.addEventListener("abort", () => {
+      controller.abort();
+      reject(new ApiError("cancelled"));
+    });
+  });
+  cancelled.catch(() => undefined);
   try {
     const run = (async () => {
       let res: Response;
+      if (controller.signal.aborted) throw new ApiError("cancelled");
       try {
         res = await fetch(`${base}${path}`, {
           method: init.method,
@@ -52,7 +61,7 @@ async function request<T>(path: string, init: Init, timeoutMs: number): Promise<
       }
     })();
     run.catch(() => undefined); // avoid unhandled rejection when the timeout wins the race
-    return await Promise.race([run, timeout]);
+    return await Promise.race([run, timeout, cancelled]);
   } finally {
     clearTimeout(timer);
   }
@@ -60,9 +69,14 @@ async function request<T>(path: string, init: Init, timeoutMs: number): Promise<
 
 export const liveAdapter: ApiAdapter = {
   get: <T>(path: string, opts: RequestOptions = {}) =>
-    request<T>(path, { method: "GET" }, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+    request<T>(path, { method: "GET" }, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS, opts.signal),
   post: <T>(path: string, body: unknown, opts: RequestOptions = {}) =>
-    request<T>(path, { method: "POST", body: JSON.stringify(body), json: true }, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+    request<T>(
+      path,
+      { method: "POST", body: JSON.stringify(body), json: true },
+      opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      opts.signal,
+    ),
   postMultipart: <T>(path: string, form: FormData, opts: RequestOptions = {}) =>
-    request<T>(path, { method: "POST", body: form }, opts.timeoutMs ?? MULTIPART_TIMEOUT_MS),
+    request<T>(path, { method: "POST", body: form }, opts.timeoutMs ?? MULTIPART_TIMEOUT_MS, opts.signal),
 };

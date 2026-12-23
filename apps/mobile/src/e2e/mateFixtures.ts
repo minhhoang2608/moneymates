@@ -1,9 +1,23 @@
+import { ApiError } from "@/api/errors";
+import type { MateAiRequest } from "@/api/mate";
 import answers from "@/lib/mate/__fixtures__/answers.json";
 
 import { registerE2eApiFixture } from "./apiAdapter";
 import { isE2E } from "./isE2E";
 
+/** A sentence with this marker gets no answer until the user cancels or leaves (the "still thinking" state). */
+export const E2E_SLOW_MARKER = "chậm quá";
+
 /** E2E mode: the on-device rules run for real, and a sentence they can't read gets this fixed AI answer. */
 export function registerE2eMateFixtures(): void {
-  if (isE2E()) registerE2eApiFixture("POST", "/ai/mate", answers.addExpenseNulls);
+  if (!isE2E()) return;
+  registerE2eApiFixture("POST", "/ai/mate", (body: unknown, opts: { signal?: AbortSignal }) => {
+    const sentence = (body as Partial<MateAiRequest> | null)?.sentence ?? "";
+    if (!sentence.includes(E2E_SLOW_MARKER)) return answers.addExpenseNulls;
+    return new Promise<never>((_, reject) => {
+      const stop = () => reject(new ApiError("cancelled"));
+      if (opts.signal?.aborted) stop();
+      else opts.signal?.addEventListener("abort", stop);
+    });
+  });
 }

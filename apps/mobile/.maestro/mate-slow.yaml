@@ -1,0 +1,37 @@
+# A slow AI answer: after 4 s Mate says it is still thinking. "Nhập tay" opens the form; "Huỷ" ends the wait.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- runFlow: subflows/create-group.yaml
+- tapOn:
+    id: "mate-button"
+- tapOn:
+    id: "mate-input"
+- inputText: "ăn tối chậm quá 200k 300k"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Mình vẫn đang nghĩ.*"
+    timeout: 10000
+- assertVisible:
+    id: "mate-slow-cancel"
+- tapOn:
+    id: "mate-slow-manual"
+- assertVisible: "Thêm chi tiêu"
+- tapOn:
+    id: "close-button"
+- assertVisible:
+    id: "mate-popup"
+- tapOn:
+    id: "mate-input"
+- inputText: "ăn tối chậm quá 200k 300k"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Mình vẫn đang nghĩ.*"
+    timeout: 10000
+- tapOn:
+    id: "mate-slow-cancel"
+- extendedWaitUntil:
+    visible: "Đã huỷ."
+    timeout: 10000
+- assertNotVisible:
+    id: "mate-card-amount"

@@ -6,6 +6,7 @@ import { draftFromAi } from "./aiExpense";
 import type { MateReply } from "./chat";
 import { toLocalDate } from "./dayWords";
 import { splitGroupPrefix, type MateGroup } from "./groupDetect";
+import { mateAiFailure, type MateAiFailure } from "./aiErrors";
 import { fitsSentence, isOutOfScope } from "./guard";
 import { loadMateCard } from "./mateCard";
 import {
@@ -22,7 +23,14 @@ import {
   ADD_EXPENSE_ACTION,
   CREATE_GROUP_ACTION,
   MANUAL_ACTION,
+  CANCELLED_REPLY,
+  CANCEL_ACTION,
+  MATE_SLOW_MS,
   OFFLINE_REPLY,
+  RATE_LIMIT_REPLY,
+  SLOW_REPLY,
+  TIMEOUT_REPLY,
+  UNAVAILABLE_REPLY,
   OTHER_GROUP_LABEL,
   REFUSE_QUESTIONS,
   REFUSE_REPLY,
@@ -34,7 +42,11 @@ export type MateExpenseDeps = {
   repos: Pick<Repositories, "transactions" | "groups" | "groupExpenses" | "categories" | "settlements">;
   now: () => Date;
   isOnline: () => boolean;
-  askAi: (body: MateAiRequest) => Promise<MateAiAnswer>;
+  askAi: (body: MateAiRequest, opts?: { signal?: AbortSignal }) => Promise<MateAiAnswer>;
+  /** The AI has been silent for `MATE_SLOW_MS`: shows "still thinking" with Huỷ / Nhập tay. */
+  onSlow?: (reply: MateReply) => void;
+  /** The AI request ended (answer, error or cancel): the "still thinking" message goes away. */
+  onSlowEnd?: () => void;
   /** The group on the "Đang ghi vào nhóm" card. */
   currentGroupId: () => Promise<string | null>;
   /** Keeps a group for this sentence and the next ones. */
@@ -131,20 +143,25 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
     ];
   }
 
-  function needsNetwork(hints: MateHints): MateReply {
-    return {
-      text: OFFLINE_REPLY,
-      actions: [
-        { label: RETRY_ACTION, run: () => runIn(hints.sentence, hints.groupId) },
-        {
-          label: MANUAL_ACTION,
-          run: async () => {
-            d.openManual(hints.sentence, hints.groupId);
-            return null;
-          },
-        },
-      ],
+  function aiFailed(kind: Exclude<MateAiFailure, "cancelled">, hints: MateHints): MateReply {
+    const retry = { label: RETRY_ACTION, run: () => runIn(hints.sentence, hints.groupId) };
+    const manual = {
+      label: MANUAL_ACTION,
+      run: async () => {
+        d.openManual(hints.sentence, hints.groupId);
+        return null;
+      },
     };
+    switch (kind) {
+      case "offline":
+        return { text: OFFLINE_REPLY, actions: [retry, manual] };
+      case "timeout":
+        return { text: TIMEOUT_REPLY, actions: [retry, manual] };
+      case "unavailable":
+        return { text: UNAVAILABLE_REPLY, actions: [retry, manual] };
+      case "rate_limited":
+        return { text: RATE_LIMIT_REPLY, actions: [manual] };
+    }
   }
 
   /** The one fixed answer to everything out of scope. Nothing is read or saved for it. */
@@ -168,18 +185,55 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
   /** `question` is set when the rules saw a spending question: then nothing is ever saved. */
   async function askAi(hints: MateHints, group: MateGroup, question: boolean, ctx: MateCtx): Promise<MateReply[]> {
     if (!hints.sentence) return [{ text: vi.mate.error }];
-    if (!d.isOnline()) return [needsNetwork(hints)];
+    if (!d.isOnline()) return [aiFailed("offline", hints)];
     const { categories } = ctx;
+    const controller = new AbortController();
+    let ended: "cancel" | "manual" | null = null;
+    const stop = (by: "cancel" | "manual") => {
+      ended = by;
+      controller.abort();
+    };
+    const slowTimer = setTimeout(() => {
+      d.onSlow?.({
+        text: SLOW_REPLY,
+        actions: [
+          {
+            label: CANCEL_ACTION,
+            run: async () => {
+              stop("cancel");
+              return null;
+            },
+          },
+          {
+            label: MANUAL_ACTION,
+            run: async () => {
+              stop("manual");
+              d.openManual(hints.sentence, hints.groupId);
+              return null;
+            },
+          },
+        ],
+      });
+    }, MATE_SLOW_MS);
     let answer: MateAiAnswer;
     try {
-      answer = await d.askAi({
-        sentence: hints.sentence,
-        categories: categories.map((c) => c.name),
-        members: group.members.map((m) => m.name),
-      });
-    } catch {
-      return [needsNetwork(hints)];
+      answer = await d.askAi(
+        {
+          sentence: hints.sentence,
+          categories: categories.map((c) => c.name),
+          members: group.members.map((m) => m.name),
+        },
+        { signal: controller.signal },
+      );
+    } catch (e) {
+      const kind = mateAiFailure(e, d.isOnline());
+      if (kind === "cancelled") return ended === "cancel" ? [{ text: CANCELLED_REPLY }] : [];
+      return [aiFailed(kind, hints)];
+    } finally {
+      clearTimeout(slowTimer);
+      d.onSlowEnd?.();
     }
+    if (ended) return ended === "cancel" ? [{ text: CANCELLED_REPLY }] : [];
     if (answer.intent === "refuse" || !fitsSentence(answer, hints.sentence)) return [refusal()];
     if (answer.intent === "query") {
       return [await reply(queryOfType(answer.type, hints.sentence, group, ctx), group, ctx, true)];

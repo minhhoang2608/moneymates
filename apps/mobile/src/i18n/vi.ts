@@ -913,6 +913,7 @@ export const vi = {
     quota_exceeded: "Bạn đã dùng hết lượt AI hôm nay. Vui lòng nhập tay.",
     ai_unavailable: "AI tạm thời không phản hồi. Vui lòng thử lại sau.",
     timeout: "Máy chủ phản hồi quá lâu. Vui lòng thử lại.",
+    cancelled: "Đã huỷ yêu cầu.",
     network: "Không có kết nối mạng. Vui lòng kiểm tra Internet.",
     http_error: "Máy chủ gặp lỗi. Vui lòng thử lại sau.",
     not_configured: "Ứng dụng chưa được cấu hình máy chủ.",

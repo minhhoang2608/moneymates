@@ -7,6 +7,7 @@ export type ApiErrorCode =
   | "quota_exceeded"
   | "ai_unavailable"
   | "timeout"
+  | "cancelled"
   | "network"
   | "http_error"
   | "not_configured";
