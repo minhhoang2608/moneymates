@@ -17,6 +17,15 @@ import { nowUtc } from "../columns";
 import { newId } from "../ids";
 import { expenseShares, groupMembers, groups, transactions } from "../schema";
 import type { AnyDb } from "../seed";
+import {
+  billColumns,
+  checkBill,
+  deleteBillItems,
+  insertBillItems,
+  loadBill,
+  restoreBillItems,
+  type ExpenseBillInput,
+} from "./expenseBill";
 import { createSettlementRepository } from "./settlementRepository";
 import { createTransactionRepository, type TransactionSource } from "./transactionRepository";
 
@@ -46,6 +55,11 @@ export type NewGroupExpense = {
   attachmentUri?: string | null;
   /** Photo attached in the form (bill or user-picked); defaults to null. */
   photoUri?: string | null;
+  /**
+   * Item list of a split by item; needs `splitMode: "amount"` with the computed shares. In a patch, `null` removes it,
+   * and leaving it out keeps it only while the split itself is unchanged.
+   */
+  bill?: ExpenseBillInput | null;
 };
 
 export type GroupExpensePatch = Partial<Omit<NewGroupExpense, "groupId">>;
@@ -250,6 +264,9 @@ export function createGroupExpenseRepository(db: AnyDb) {
       if (groupRows.length === 0) throw new GroupError("not_found");
       const members = await orderedMembers(input.groupId);
       const computed = computeShares(amount, input.splitMode, input.shares, members, input.payerMemberId);
+      const bill = input.bill
+        ? checkBill(input.bill, { amount, splitMode: input.splitMode, memberIds: members.map((m) => m.id) })
+        : null;
       const now = nowUtc();
       const id = newId();
       (db as any).transaction((tx: any) => {
@@ -271,11 +288,13 @@ export function createGroupExpenseRepository(db: AnyDb) {
             qr_data: input.qrData ?? null,
             attachment_uri: input.attachmentUri ?? null,
             photo_uri: input.photoUri ?? null,
+            ...billColumns(bill),
           })
           .run();
         tx.insert(expenseShares)
           .values(shareRows(id, computed, now))
           .run();
+        if (bill) insertBillItems(tx, id, bill, now);
       });
       const rows = await db.select().from(transactions).where(eq(transactions.id, id));
       return rows[0];
@@ -307,12 +326,22 @@ export function createGroupExpenseRepository(db: AnyDb) {
         }
       }
       const computed = computeShares(amount, mode, inputs, members, payer);
+      const bill = patch.bill
+        ? checkBill(patch.bill, { amount, splitMode: mode, memberIds: members.map((m) => m.id) })
+        : null;
+      // A stored item list only describes the split it was saved with: any other split drops it.
+      let keepBill = false;
+      if (patch.bill === undefined && mode === "amount" && amount === current.amount) {
+        const before = new Map((await getShares(txnId)).map((s) => [s.member_id, Number(s.amount)]));
+        keepBill = before.size === computed.length && computed.every((s) => before.get(s.memberId) === s.amount);
+      }
       const now = nowUtc();
       const set: Partial<typeof transactions.$inferInsert> = {
         updated_at: now,
         amount,
         split_mode: mode,
         paid_by_member_id: payer,
+        ...(keepBill ? {} : billColumns(bill)),
       };
       if (patch.occurredAt !== undefined) set.occurred_at = checkOccurredAt(patch.occurredAt);
       if (patch.note !== undefined) set.note = patch.note.trim();
@@ -326,16 +355,26 @@ export function createGroupExpenseRepository(db: AnyDb) {
         tx.insert(expenseShares)
           .values(shareRows(txnId, computed, now))
           .run();
+        if (!keepBill) deleteBillItems(tx, txnId, now);
+        if (bill) insertBillItems(tx, txnId, bill, now);
       });
       const rows = await db.select().from(transactions).where(eq(transactions.id, txnId));
       return rows[0];
     },
 
-    /** Soft-deletes a live group expense. Shares and settlement payments stay untouched, so restore is exact. */
+    /**
+     * Soft-deletes a live group expense with its bill items. Shares and settlement payments stay untouched, so
+     * restore is exact.
+     */
     async softDeleteExpense(id: string): Promise<void> {
-      await requireGroupExpense(id);
-      const now = nowUtc();
-      await db.update(transactions).set({ deleted_at: now, updated_at: now }).where(eq(transactions.id, id));
+      const row = await requireGroupExpense(id);
+      let now = nowUtc();
+      // Restore finds the items by this timestamp: keep it apart from an edit made in the same millisecond.
+      if (now <= row.updated_at) now = new Date(new Date(row.updated_at).getTime() + 1).toISOString();
+      (db as any).transaction((tx: any) => {
+        tx.update(transactions).set({ deleted_at: now, updated_at: now }).where(eq(transactions.id, id)).run();
+        deleteBillItems(tx, id, now);
+      });
     },
 
     /** Undo of `softDeleteExpense`. Throws `not_found` when the row is not a deleted group expense. */
@@ -343,8 +382,16 @@ export function createGroupExpenseRepository(db: AnyDb) {
       const rows = await db.select().from(transactions).where(eq(transactions.id, id));
       const row = rows[0];
       if (!row || !row.group_id || !row.split_mode || !row.deleted_at) throw new GroupError("not_found");
-      await db.update(transactions).set({ deleted_at: null, updated_at: nowUtc() }).where(eq(transactions.id, id));
+      const deletedAt = row.deleted_at;
+      const now = nowUtc();
+      (db as any).transaction((tx: any) => {
+        tx.update(transactions).set({ deleted_at: null, updated_at: now }).where(eq(transactions.id, id)).run();
+        restoreBillItems(tx, id, deletedAt, now);
+      });
     },
+
+    /** Items, fee, tax and discount of an expense split by item, in saved order; null when it has none. */
+    getBill: (id: string) => loadBill(db, id),
 
     /** Live shares of an expense, Tôi first then member order. */
     getShares,

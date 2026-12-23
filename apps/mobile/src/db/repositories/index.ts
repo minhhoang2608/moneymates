@@ -40,6 +40,7 @@ export type {
   ShareInput,
   ExpenseShareRow,
 } from "./groupExpenseRepository";
+export type { ExpenseBill, ExpenseBillInput, ExpenseBillItemInput } from "./expenseBill";
 export { createSettlementRepository } from "./settlementRepository";
 export type {
   GroupSettlementRow,

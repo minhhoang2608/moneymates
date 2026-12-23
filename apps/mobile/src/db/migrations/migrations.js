@@ -14,6 +14,7 @@ import m0009 from "./0009_hand_offs.sql";
 import m0010 from "./0010_receipt_source.sql";
 import m0011 from "./0011_onboarding_completed_at.sql";
 import m0012 from "./0012_category_spelling.sql";
+import m0013 from "./0013_expense_bill_items.sql";
 
 export default {
   journal,
@@ -31,5 +32,6 @@ export default {
     m0010,
     m0011,
     m0012,
+    m0013,
   },
 };

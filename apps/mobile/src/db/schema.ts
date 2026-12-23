@@ -117,6 +117,11 @@ export const transactions = sqliteTable(
     group_id: text("group_id").references(() => groups.id),
     paid_by_member_id: text("paid_by_member_id").references(() => groupMembers.id),
     split_mode: text("split_mode", { enum: ["equal", "amount", "percent"] }),
+    /** Bill extras of a split-by-item expense, integer VND ≥ 0. Null when the expense has no item list. */
+    service_fee: integer("service_fee"),
+    tax: integer("tax"),
+    /** Positive amount taken off the bill. */
+    discount: integer("discount"),
   },
   (t) => [
     index("transactions_deleted_at_occurred_at_idx").on(t.deleted_at, t.occurred_at),
@@ -153,6 +158,28 @@ export const expenseShares = sqliteTable(
     index("expense_shares_transaction_id_deleted_at_idx").on(t.transaction_id, t.deleted_at),
     index("expense_shares_member_id_deleted_at_idx").on(t.member_id, t.deleted_at),
     check("expense_shares_amount_check", sql`${t.amount} >= 0`),
+  ],
+);
+
+/**
+ * The items of a bill split by item, kept so the split can be reopened and edited. The expense itself is a split by
+ * amount in `expense_shares`. `amount` is integer VND, `member_ids` a JSON array of `group_members.id`.
+ */
+export const expenseBillItems = sqliteTable(
+  "expense_bill_items",
+  {
+    ...baseColumns(),
+    expense_id: text("expense_id")
+      .notNull()
+      .references(() => transactions.id),
+    name: text("name").notNull().default(""),
+    amount: integer("amount").notNull(),
+    member_ids: text("member_ids", { mode: "json" }).$type<string[]>().notNull(),
+    position: integer("position").notNull(),
+  },
+  (t) => [
+    index("expense_bill_items_expense_id_deleted_at_idx").on(t.expense_id, t.deleted_at),
+    check("expense_bill_items_amount_check", sql`${t.amount} >= 0`),
   ],
 );
 
