@@ -7,10 +7,12 @@ import * as safeArea from "react-native-safe-area-context";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import { pickAvatar } from "@/components/AvatarPicker";
-import { createProfileRepository } from "@/db/repositories";
+import { createBankAccountRepository, createProfileRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { vi } from "@/i18n/vi";
+import { useThemeStore } from "@/stores/theme";
+import { badgeOnGradient, brand, darkColors, lightColors, profileRowIcons } from "@/theme/tokens";
 import { countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
@@ -160,4 +162,64 @@ describe("Hồ sơ screen", () => {
       global.fetch = original;
     }
   });
+
+  describe.each(["light", "dark"] as const)("#706 v1.1 colours in %s", (scheme) => {
+    async function renderWithAccount() {
+      freshFile();
+      const { db } = openTestDb(file);
+      await createBankAccountRepository(db as unknown as AnyDb).addAccount({
+        bank_bin: "970436",
+        account_no: "0123456789",
+        account_name: "NGUYEN VAN A",
+      });
+      await renderProfile();
+      await act(async () => useThemeStore.getState().setPreference(scheme));
+    }
+
+    afterEach(() => act(async () => useThemeStore.getState().setPreference("light")));
+
+    it("paints the card and avatar with the brand gradient and a translucent badge", async () => {
+      await renderWithAccount();
+      const card = await screen.findByTestId("profile-default-account");
+      expect(within(card).getByTestId("profile-account-gradient")).toBeTruthy();
+      expect(card).not.toHaveStyle({ backgroundColor: brand.gradient.from });
+      expect(screen.getByTestId("profile-avatar-gradient")).toBeTruthy();
+      expect(screen.getByTestId("profile-avatar")).not.toHaveStyle({ backgroundColor: brand.gradient.from });
+      expect(screen.getByTestId("profile-default-badge")).toHaveStyle({ backgroundColor: badgeOnGradient });
+    });
+
+    it("gives the four row icons their own board colours", async () => {
+      await renderWithAccount();
+      const primary = (scheme === "light" ? lightColors : darkColors).primary;
+      const expected = {
+        "row-bank-accounts": profileRowIcons[scheme].bank,
+        "row-categories": profileRowIcons[scheme].categories,
+        "row-settings": profileRowIcons[scheme].settings,
+        "row-onboarding": primary,
+      };
+      const seen = new Set<string>();
+      for (const [id, color] of Object.entries(expected)) {
+        const row = screen.getByTestId(id);
+        seen.add(color);
+        expect(findColor(row)).toBe(color);
+      }
+      expect(seen.size).toBe(4);
+    });
+  });
 });
+
+// First child (the icon svg) of a row carries the colour in its props.
+function findColor(node: { children?: unknown[]; props?: Record<string, unknown> }): unknown {
+  const stack: unknown[] = [node];
+  while (stack.length) {
+    const n = stack.shift() as { children?: unknown[]; props?: Record<string, unknown> };
+    if (!n || typeof n !== "object") continue;
+    const p = n.props ?? {};
+    for (const key of ["color", "stroke", "fill"]) {
+      const v = p[key];
+      if (typeof v === "string" && v.startsWith("#")) return v;
+    }
+    stack.push(...(n.children ?? []));
+  }
+  return undefined;
+}

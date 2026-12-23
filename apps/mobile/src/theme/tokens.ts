@@ -84,6 +84,13 @@ export const QR_PAPER = "#FFFFFF";
 export const headerButton = "rgba(9,30,66,0.30)";
 /** Tab that is not selected on a gradient header. */
 export const headerTab = "rgba(255,255,255,0.16)";
+/** "Mặc định" badge on the gradient account card (Profile and DarkProfile boards), the same in both themes. */
+export const badgeOnGradient = "rgba(255,255,255,0.18)";
+/** Row icon colours of Hồ sơ (Profile.dc.html / DarkProfile.dc.html). The onboarding row uses `colors.primary`. */
+export const profileRowIcons: Record<ThemeScheme, { bank: string; categories: string; settings: string }> = {
+  light: { bank: "#1874C7", categories: "#C2540A", settings: "#7A4FD0" },
+  dark: { bank: "#8FC4FF", categories: "#FFB784", settings: "#C3ABFF" },
+};
 
 /** Dim layer behind the "+" arc menu (PlusMenu board), the same in both themes. */
 export const scrim = "rgba(9,16,32,0.82)";

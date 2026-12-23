@@ -5,6 +5,7 @@ import { Image, StyleSheet, Text, TextInput, View } from "react-native";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { PressableScale } from "@/components/PressableScale";
 
+import { GradientFill } from "@/components/GradientButton";
 import { pickAvatar } from "@/components/AvatarPicker";
 import { BankIcon, CheckIcon, GridIcon, SettingsIcon } from "@/components/icons";
 import { useRepositories } from "@/db/RepositoriesProvider";
@@ -14,14 +15,15 @@ import { vi } from "@/i18n/vi";
 import { initials, validateDisplayName } from "@/lib/profile/displayName";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
-import { brand } from "@/theme/tokens";
+import { badgeOnGradient, profileRowIcons } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 type Href = "/bank-accounts" | "/categories" | "/settings";
 
 export default function ProfileScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const rowIcons = profileRowIcons[scheme];
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { profile, bankAccounts, categories } = useRepositories();
@@ -84,21 +86,21 @@ export default function ProfileScreen() {
       id: "row-bank-accounts",
       href: "/bank-accounts",
       label: vi.profile.rows.bankAccounts,
-      icon: <BankIcon color={colors.primary} size={22} />,
+      icon: <BankIcon color={rowIcons.bank} size={22} />,
       count: accounts.length,
     },
     {
       id: "row-categories",
       href: "/categories",
       label: vi.profile.rows.categories,
-      icon: <GridIcon color={colors.primary} size={22} />,
+      icon: <GridIcon color={rowIcons.categories} size={22} />,
       count: categoryCount,
     },
     {
       id: "row-settings",
       href: "/settings",
       label: vi.profile.rows.settings,
-      icon: <SettingsIcon color={colors.primary} size={22} />,
+      icon: <SettingsIcon color={rowIcons.settings} size={22} />,
     },
     {
       id: "row-onboarding",
@@ -120,6 +122,7 @@ export default function ProfileScreen() {
             onPress={changeAvatar}
             style={styles.avatar}
           >
+            {avatarUri ? null : <GradientFill id="profile-avatar-grad" testID="profile-avatar-gradient" />}
             {avatarUri ? (
               <Image testID="profile-avatar-image" source={{ uri: avatarUri }} style={styles.avatarImage} />
             ) : (
@@ -169,9 +172,12 @@ export default function ProfileScreen() {
 
         {defaultAccount ? (
           <View style={styles.accountCard} testID="profile-default-account">
+            <GradientFill id="profile-account-grad" testID="profile-account-gradient" />
             <View style={styles.accountHeader}>
               <Text style={styles.accountLabel}>{vi.profile.defaultAccount}</Text>
-              <Text style={styles.badge}>{vi.profile.defaultBadge}</Text>
+              <Text testID="profile-default-badge" style={styles.badge}>
+                {vi.profile.defaultBadge}
+              </Text>
             </View>
             <Text style={styles.accountNo}>{defaultAccount.account_no}</Text>
             <Text style={styles.accountMeta}>
@@ -224,7 +230,6 @@ const makeStyles = ({ colors }: Theme) =>
       width: 64,
       height: 64,
       borderRadius: 32,
-      backgroundColor: brand.gradient.from,
       alignItems: "center",
       justifyContent: "center",
       overflow: "hidden",
@@ -257,7 +262,7 @@ const makeStyles = ({ colors }: Theme) =>
     smallButtonText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
     error: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.danger },
     accountCard: {
-      backgroundColor: brand.gradient.from,
+      overflow: "hidden",
       borderRadius: radii.profileCard,
       padding: 16,
       gap: 10,
@@ -273,7 +278,7 @@ const makeStyles = ({ colors }: Theme) =>
       fontFamily: fontFamily.semibold,
       fontSize: fontSize.tab,
       color: colors.onPrimary,
-      backgroundColor: brand.gradient.from,
+      backgroundColor: badgeOnGradient,
       paddingVertical: 3,
       paddingHorizontal: 8,
       borderRadius: 6,
