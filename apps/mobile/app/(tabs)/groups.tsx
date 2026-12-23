@@ -3,6 +3,8 @@ import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
+import { GradientButton } from "@/components/GradientButton";
+import { PlusIcon } from "@/components/icons";
 import { PressableScale } from "@/components/PressableScale";
 import { SkeletonList } from "@/components/Skeleton";
 import { Avatar } from "@/components/group/Avatar";
@@ -15,14 +17,14 @@ import { groupIconFor } from "@/lib/group/icons";
 import { formatVnd } from "@/lib/money";
 import { fadeInProps, useReduceMotion } from "@/lib/motion";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
-import { type Theme } from "@/theme/ThemeProvider";
-import { brand } from "@/theme/tokens";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.groups;
 
 export default function GroupsScreen() {
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const router = useRouter();
   const reduceMotion = useReduceMotion();
   const { groups } = useRepositories();
@@ -49,18 +51,21 @@ export default function GroupsScreen() {
     <View style={styles.root} testID="screen-groups">
       <View style={styles.header}>
         <Text style={styles.title}>{vi.tabs.groups}</Text>
-        <PressableScale testID="group-create" accessibilityRole="button" style={styles.createBtn} onPress={create}>
-          <Text style={styles.createText}>+ {t.create}</Text>
-        </PressableScale>
+        <GradientButton
+          testID="group-create"
+          label={t.create}
+          icon={<PlusIcon size={18} color={colors.onPrimary} />}
+          style={styles.createBtn}
+          textStyle={styles.createText}
+          onPress={create}
+        />
       </View>
       <ScrollView contentContainerStyle={styles.body} testID="groups-list">
         {!loaded && <SkeletonList testID="groups-skeleton" count={3} />}
         {loaded && rows.length === 0 && (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>{t.empty}</Text>
-            <PressableScale testID="group-empty-create" style={styles.createBtn} onPress={create}>
-              <Text style={styles.createText}>{t.create}</Text>
-            </PressableScale>
+            <GradientButton testID="group-empty-create" label={t.create} style={styles.emptyBtn} onPress={create} />
           </View>
         )}
         {rows.map((g) => {
@@ -117,14 +122,9 @@ const makeStyles = ({ colors }: Theme) =>
       alignItems: "center",
     },
     title: { fontFamily: fontFamily.bold, fontSize: fontSize.heading, color: colors.text },
-    createBtn: {
-      height: 40,
-      paddingHorizontal: 14,
-      borderRadius: radii.input,
-      backgroundColor: brand.gradient.from,
-      justifyContent: "center",
-    },
-    createText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.onPrimary },
+    createBtn: { height: 44, paddingHorizontal: 14, borderRadius: radii.input },
+    createText: { fontSize: fontSize.body },
+    emptyBtn: { width: "100%" },
     body: { padding: layout.screenPadding, gap: 16, paddingBottom: layout.bottomBarClearance },
     empty: { alignItems: "center", gap: 16, paddingTop: 48 },
     emptyText: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },

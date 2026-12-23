@@ -8,8 +8,8 @@ import { vi } from "@/i18n/vi";
 import type { DraftMode } from "@/lib/group/splitDraft";
 import { formatVnd } from "@/lib/money";
 import { formatTxnDateLabel } from "@/lib/transaction/form";
-import { colors as staticColors, fontFamily, fontSize, radii } from "@/theme";
-import type { Theme } from "@/theme/ThemeProvider";
+import { fontFamily, fontSize, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 type Props = {
@@ -55,6 +55,7 @@ function CheckTag({ field, toCheck }: { field: BillField; toCheck?: BillField[] 
 /** The Nhập tay form: amount card, name, category chips, "Ai trả?" grid, split summary and time. */
 export function ManualPane(p: Props) {
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const splitText =
     p.splitProblem ??
     (p.splitMode === "equal"
@@ -75,7 +76,7 @@ export function ManualPane(p: Props) {
           onFocus={p.onOpenPad}
           showSoftInputOnFocus={false}
           placeholder="0"
-          placeholderTextColor={staticColors.neutral}
+          placeholderTextColor={colors.neutral}
           autoCapitalize="none"
           style={[styles.amountInput, p.error === "amount" && styles.errorText]}
         />
@@ -96,7 +97,7 @@ export function ManualPane(p: Props) {
         value={p.name}
         onChangeText={p.onName}
         placeholder={vi.addExpense.namePlaceholder}
-        placeholderTextColor={staticColors.neutral}
+        placeholderTextColor={colors.neutral}
         style={styles.nameInput}
       />
 

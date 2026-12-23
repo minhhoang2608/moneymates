@@ -10,7 +10,8 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { durations } from "@/lib/motion";
-import { colors } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const PULSE_MS = 700;
 
@@ -24,6 +25,7 @@ type Props = {
 
 /** Pulse rings around the mic. Static (highlighted border, no animation) with reduce motion. */
 export function VoiceRings({ active, reduceMotion, level }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const scale = useSharedValue(1);
   const animate = active && !reduceMotion;
   const metered = level !== null;
@@ -59,13 +61,14 @@ export function VoiceRings({ active, reduceMotion, level }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  ring: {
-    position: "absolute",
-    width: 124,
-    height: 124,
-    borderRadius: 62,
-    backgroundColor: colors.primarySoft2,
-  },
-  staticRing: { backgroundColor: "transparent", borderWidth: 3, borderColor: colors.primary },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    ring: {
+      position: "absolute",
+      width: 124,
+      height: 124,
+      borderRadius: 62,
+      backgroundColor: colors.primarySoft2,
+    },
+    staticRing: { backgroundColor: "transparent", borderWidth: 3, borderColor: colors.primary },
+  });

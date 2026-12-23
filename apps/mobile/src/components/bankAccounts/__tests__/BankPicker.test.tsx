@@ -5,6 +5,7 @@ import { setHapticsEnabled } from "@/lib/haptics";
 import { BANKS } from "@/lib/vietqr/banks";
 
 const Haptics = jest.requireMock("expo-haptics");
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
 
 beforeEach(() => {
   jest.clearAllMocks();

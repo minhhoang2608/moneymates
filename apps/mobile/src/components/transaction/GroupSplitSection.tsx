@@ -1,11 +1,14 @@
 import { StyleSheet, Text, TextInput, View } from "react-native";
+import { GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 
 import type { GroupMember } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import { formatVnd } from "@/lib/money";
 import type { DraftMode, SplitDraft } from "@/lib/group/splitDraft";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 type Props = {
   members: GroupMember[];
@@ -49,6 +52,8 @@ function statusText(draft: SplitDraft): string | null {
 const memberLabel = (m: GroupMember) => (m.isMe ? vi.groups.me : m.displayName);
 
 export function GroupSplitSection(p: Props) {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const modes: { key: DraftMode; label: string }[] = [
     { key: "equal", label: vi.groupSplit.equal },
     { key: "amount", label: vi.groupSplit.byAmount },
@@ -121,7 +126,14 @@ export function GroupSplitSection(p: Props) {
                 onPress={() => p.onToggle(m.id)}
                 style={styles.memberTick}
               >
-                <Text style={[styles.tickBox, on && styles.tickBoxOn]}>{on ? "✓" : ""}</Text>
+                <View style={[styles.tickBox, !on && styles.tickBoxOff]}>
+                  {on ? (
+                    <>
+                      <GradientFill id={`member-tick-${m.id}`} />
+                      <Text style={styles.tick}>✓</Text>
+                    </>
+                  ) : null}
+                </View>
                 <Text style={styles.memberName}>{memberLabel(m)}</Text>
               </PressableScale>
               {on && p.mode === "amount" ? (
@@ -164,53 +176,53 @@ export function GroupSplitSection(p: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: 14 },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 10,
-  },
-  label: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-  summary: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    minHeight: 36,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chipActive: { borderWidth: 1.5, borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  chipText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
-  chipTextActive: { fontFamily: fontFamily.semibold, color: colors.primaryDark },
-  memberRow: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  memberTick: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
-  tickBox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    textAlign: "center",
-    lineHeight: 20,
-    color: colors.onPrimary,
-  },
-  tickBoxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  memberName: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.text },
-  memberAmount: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-  valueInput: {
-    width: 120,
-    textAlign: "right",
-    padding: 0,
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.body,
-    color: colors.text,
-  },
-  status: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.expense },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    wrap: { gap: 14 },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radii.card,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      gap: 10,
+    },
+    label: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    summary: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    chip: {
+      minHeight: 36,
+      paddingHorizontal: 14,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    chipActive: { borderWidth: 1.5, borderColor: colors.primary, backgroundColor: colors.primarySoft },
+    chipText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
+    chipTextActive: { fontFamily: fontFamily.semibold, color: colors.primary },
+    memberRow: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    memberTick: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
+    tickBox: {
+      width: 22,
+      height: 22,
+      borderRadius: 6,
+      overflow: "hidden",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    tickBoxOff: { borderWidth: 1.5, borderColor: colors.neutral },
+    tick: { fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 16, color: colors.onPrimary },
+    memberName: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.text },
+    memberAmount: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    valueInput: {
+      width: 120,
+      textAlign: "right",
+      padding: 0,
+      fontFamily: fontFamily.semibold,
+      fontSize: fontSize.body,
+      color: colors.text,
+    },
+    status: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.danger },
+  });

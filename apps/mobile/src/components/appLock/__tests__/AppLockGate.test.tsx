@@ -10,6 +10,8 @@ import { setAppLockAuth } from "@/lib/appLock/auth";
 import { useAppLock } from "@/stores/appLock";
 import { AppLockGate } from "../AppLockGate";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 let mounts = 0;
 function Child() {
   const [n, setN] = useState(0);

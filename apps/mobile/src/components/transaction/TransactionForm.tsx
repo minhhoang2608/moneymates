@@ -2,6 +2,7 @@ import { haptics } from "@/lib/haptics";
 import { useEffect, useMemo, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 
 import { useRepositories } from "@/db/RepositoriesProvider";
@@ -19,7 +20,9 @@ import {
   type FormType,
 } from "@/lib/transaction/form";
 import { photoPicker as defaultPhotoPicker, type PhotoPicker } from "@/lib/photoPicker";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 import { TargetLine } from "@/components/target/TargetLine";
 import { useTargetDefault } from "@/components/target/useTargetDefault";
@@ -73,6 +76,8 @@ export function TransactionForm({
   onVoice,
   onBill,
 }: Props) {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const { transactions, categories, groups, groupExpenses } = useRepositories();
   const targetState = useTargetDefault({ fromGroupId: groupId, clock, enabled: !transactionId });
   const { target } = targetState;
@@ -338,7 +343,7 @@ export function TransactionForm({
             style={styles.row}
           >
             <Text style={styles.rowLabel}>{vi.txn.category}</Text>
-            <Text style={[styles.rowValue, errors.category && { color: colors.expense }]}>
+            <Text style={[styles.rowValue, errors.category && { color: colors.danger }]}>
               {`${categoryName ?? (errors.category ? vi.txn.categoryError : vi.txn.categoryChoose)} ›`}
             </Text>
           </PressableScale>
@@ -385,15 +390,14 @@ export function TransactionForm({
       </ScrollView>
 
       <View style={styles.footer}>
-        <PressableScale
+        <GradientButton
           testID="save-button"
-          accessibilityRole="button"
-          accessibilityState={{ disabled: saveDisabled }}
+          label={needsGroup ? vi.txn.pickGroupToContinue : vi.txn.save}
+          inactive={saveDisabled}
           onPress={save}
-          style={[styles.save, saveDisabled && styles.saveDisabled]}
-        >
-          <Text style={styles.saveText}>{needsGroup ? vi.txn.pickGroupToContinue : vi.txn.save}</Text>
-        </PressableScale>
+          style={styles.save}
+          textStyle={styles.saveText}
+        />
       </View>
 
       <CategoryPicker
@@ -414,76 +418,70 @@ export function TransactionForm({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  closeText: { fontSize: 20, color: colors.text },
-  headerTitle: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-  body: { paddingHorizontal: 20, paddingBottom: 24, gap: 14 },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 4,
-  },
-  listCard: { paddingVertical: 4, gap: 0 },
-  label: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-  amountInput: { padding: 0, fontFamily: fontFamily.bold, fontSize: 30, color: colors.text },
-  inputError: { color: colors.expense },
-  hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  notice: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.secondary,
-    color: colors.warningText,
-    backgroundColor: colors.warningBg,
-    borderRadius: radii.sm,
-    padding: 10,
-  },
-  error: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.expense },
-  row: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  lastRow: { borderBottomWidth: 0 },
-  photoMain: {
-    flex: 1,
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  rowLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
-  rowValue: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-  noteInput: {
-    width: 200,
-    textAlign: "right",
-    padding: 0,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.text,
-  },
-  thumb: { width: 36, height: 36, borderRadius: 8 },
-  footer: {
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 28,
-  },
-  save: {
-    height: 54,
-    borderRadius: radii.button,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  saveDisabled: { backgroundColor: colors.neutral },
-  saveText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.onPrimary },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+    close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    closeText: { fontSize: 20, color: colors.text },
+    headerTitle: { flex: 1, fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
+    body: { paddingHorizontal: 20, paddingBottom: 24, gap: 14 },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radii.card,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      gap: 4,
+    },
+    listCard: { paddingVertical: 4, gap: 0 },
+    label: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
+    amountInput: { padding: 0, fontFamily: fontFamily.bold, fontSize: 30, color: colors.text },
+    inputError: { color: colors.danger },
+    hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+    notice: {
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.secondary,
+      color: colors.warningText,
+      backgroundColor: colors.warningBg,
+      borderRadius: radii.sm,
+      padding: 10,
+    },
+    error: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.danger },
+    row: {
+      minHeight: 48,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    lastRow: { borderBottomWidth: 0 },
+    photoMain: {
+      flex: 1,
+      minHeight: 48,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    rowLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
+    rowValue: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    noteInput: {
+      width: 200,
+      textAlign: "right",
+      padding: 0,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.body,
+      color: colors.text,
+    },
+    thumb: { width: 36, height: 36, borderRadius: 8 },
+    footer: {
+      backgroundColor: colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingHorizontal: 20,
+      paddingTop: 12,
+      paddingBottom: 28,
+    },
+    save: { height: 54 },
+    saveText: { fontSize: 16 },
+  });

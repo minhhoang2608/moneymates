@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { PayApp } from "@/lib/payConfirm/apps";
 import { PayAppRow } from "../PayAppRow";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 const app = (over: Partial<PayApp>): PayApp => ({
   id: "tpb",
   type: "bank",

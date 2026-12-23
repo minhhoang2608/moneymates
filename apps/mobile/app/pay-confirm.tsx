@@ -3,6 +3,7 @@ import { haptics } from "@/lib/haptics";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 
 import { AppPickerSheet } from "@/components/payConfirm/AppPickerSheet";
@@ -37,7 +38,6 @@ import { useMateFooter } from "@/stores/mateLayout";
 import { usePendingHandOff } from "@/stores/pendingHandOff";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
-import { brand } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const RECENT_KEY = PREF_KEYS.recentPayApps;
@@ -349,22 +349,20 @@ export default function PayConfirmScreen() {
       </ScrollView>
 
       <View style={styles.footer} onLayout={onFooterLayout}>
-        <PressableScale
+        <GradientButton
           testID="pay-submit"
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !enabled }}
-          disabled={!enabled}
-          onPress={submit}
-          style={[styles.submit, !enabled && styles.submitOff]}
-        >
-          <Text style={styles.submitText}>
-            {needsGroup
+          label={
+            needsGroup
               ? vi.txn.pickGroupToContinue
               : parsed.ok
                 ? vi.payConfirm.submit(formatVnd(parsed.vnd), selected.name)
-                : vi.payConfirm.submitNoAmount(selected.name)}
-          </Text>
-        </PressableScale>
+                : vi.payConfirm.submitNoAmount(selected.name)
+          }
+          disabled={!enabled}
+          onPress={submit}
+          style={styles.submit}
+          textStyle={styles.submitText}
+        />
         {!selected.supportsAutofill ? (
           <Text testID="pay-howto" style={styles.howTo}>
             {nonAutofillMode === "no_image" ? (
@@ -480,17 +478,10 @@ const makeStyles = ({ colors, pastels }: Theme) =>
       paddingBottom: 28,
       gap: 8,
     },
-    submit: {
-      height: 54,
-      borderRadius: radii.button,
-      backgroundColor: brand.gradient.from,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    submitOff: { opacity: 0.4 },
+    submit: { height: 54 },
     shareBtn: { alignItems: "center", paddingVertical: 10 },
     shareText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
-    submitText: { fontFamily: fontFamily.semibold, fontSize: 16, color: colors.onPrimary },
+    submitText: { fontSize: 16 },
     howTo: {
       fontFamily: fontFamily.regular,
       fontSize: fontSize.caption,

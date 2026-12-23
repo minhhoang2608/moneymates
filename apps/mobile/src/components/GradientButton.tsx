@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { PressableScale } from "@/components/PressableScale";
@@ -30,7 +30,9 @@ export function GradientButton({
   onPress,
   testID,
   style,
+  textStyle,
   disabled = false,
+  inactive = false,
   icon,
   children,
 }: {
@@ -38,26 +40,31 @@ export function GradientButton({
   onPress: () => void;
   testID?: string;
   style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
   disabled?: boolean;
+  /** Looks disabled but still takes the tap, so a form can point at the field that is missing. */
+  inactive?: boolean;
   /** Shown before the label. */
   icon?: ReactNode;
   children?: ReactNode;
 }) {
   const { colors } = useTheme();
+  const off = disabled || inactive;
   return (
     <PressableScale
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: off }}
+      // Pressable copies a boolean `disabled` over the accessibility state, which would hide `inactive`.
+      disabled={disabled || undefined}
       onPress={onPress}
-      style={[styles.btn, disabled && { backgroundColor: colors.neutral }, style]}
+      style={[styles.btn, off && { backgroundColor: colors.neutral }, style]}
     >
-      {disabled ? null : <GradientFill />}
+      {off ? null : <GradientFill />}
       <View style={styles.content}>
         {icon}
-        <Text style={[styles.text, { color: colors.onPrimary }]}>{label}</Text>
+        <Text style={[styles.text, { color: colors.onPrimary }, textStyle]}>{label}</Text>
         {children}
       </View>
     </PressableScale>

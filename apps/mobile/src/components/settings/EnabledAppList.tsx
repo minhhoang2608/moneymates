@@ -5,7 +5,8 @@ import { PaymentAppRow, ROW_HEIGHT } from "@/components/settings/PaymentAppRow";
 import { vi } from "@/i18n/vi";
 import type { PayApp } from "@/lib/payConfirm/apps";
 import { moveItem, targetIndex } from "@/lib/preferences/reorder";
-import { colors } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 type Props = {
   apps: PayApp[];
@@ -26,6 +27,7 @@ function DraggableRow({
   onMove: (from: number, to: number) => void;
   onToggle: (id: string, on: boolean) => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const [dy] = useState(() => new Animated.Value(0));
   const pan = useMemo(
     () =>
@@ -77,6 +79,7 @@ function DraggableRow({
 }
 
 export function EnabledAppList({ apps, onReorder, onToggle }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const ids = apps.map((a) => a.id);
   const move = (from: number, to: number) => {
     const next = moveItem(ids, from, to);
@@ -91,8 +94,9 @@ export function EnabledAppList({ apps, onReorder, onToggle }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 16, overflow: "hidden", paddingHorizontal: 14 },
-  handleBox: { width: 14, height: 44, alignItems: "center", justifyContent: "center", marginRight: -4 },
-  handle: { color: colors.neutral, fontSize: 16 },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    card: { backgroundColor: colors.surface, borderRadius: 16, overflow: "hidden", paddingHorizontal: 14 },
+    handleBox: { width: 14, height: 44, alignItems: "center", justifyContent: "center", marginRight: -4 },
+    handle: { color: colors.neutral, fontSize: 16 },
+  });
