@@ -138,11 +138,10 @@ export default function HistoryScreen() {
         group_id: t.group_id,
         title: t.note || names[t.category_id] || "",
         amount: t.amount,
-        caption: t.group_id ? groupNames[t.group_id] : undefined,
       };
       void requestDelete(row);
     },
-    [requestDelete, names, groupNames],
+    [requestDelete, names],
   );
   const edit = useCallback(
     (id: string) => router.push({ pathname: "/transaction/new", params: { transactionId: id } }),

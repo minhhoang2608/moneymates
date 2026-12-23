@@ -116,7 +116,7 @@ describe("Lịch sử screen", () => {
     await add(25_000_000, "2026-11-21T03:00:00Z", { type: "income", note: "lương" });
     await add(30_000, "2026-11-20T03:00:00Z", { note: "xăng", cat: "Di chuyển" });
     await renderHistory();
-    await screen.findByText("−55.000đ");
+    await screen.findByText("55.000đ");
     // Personal income is hidden in v1.1, so its day has no header either.
     expect(screen.queryByText("+25.000.000đ")).toBeNull();
     const headers = screen.getAllByTestId(/^history-day-/).map((n) => n.props.testID);
@@ -149,7 +149,7 @@ describe("Lịch sử screen", () => {
     await add(55_000, "2026-11-22T03:00:00Z", { note: "cà phê" });
     await add(25_000_000, "2026-11-22T04:00:00Z", { type: "income", note: "lương" });
     await renderHistory();
-    await screen.findByText("−55.000đ");
+    await screen.findByText("55.000đ");
     expect(screen.queryByTestId("history-chip-source")).toBeNull();
     expect(screen.queryByTestId("history-chip-type")).toBeNull();
     expect(screen.queryByText(/Nguồn tiền/)).toBeNull();
@@ -220,7 +220,7 @@ describe("Lịch sử screen", () => {
     await waitFor(() => expect(screen.queryByText("phở bò")).toBeNull());
     await fireEvent.press(await screen.findByTestId("app-toast-action"));
     await screen.findByText("phở bò");
-    expect(screen.getByText("−55.000đ")).toBeTruthy();
+    expect(screen.getByText("55.000đ")).toBeTruthy();
     const [back] = await repo().list();
     expect(back).toMatchObject({ id: t.id, amount: 55_000, note: "phở bò", category_id: t.category_id });
     expect(back.deleted_at).toBeNull();
@@ -264,6 +264,8 @@ describe("Lịch sử screen", () => {
     await fireEvent.press(screen.getByTestId(`history-delete-${t.id}`));
     expect(await screen.findByText("Xoá khoản chi này?")).toBeTruthy();
     expect(screen.getByTestId("expense-delete-popup-amount").props.children).toBe("120.000đ");
+    expect(screen.getByText("Nhóm · Tôi trả")).toBeTruthy(); // #663
+    expect(screen.queryByText(/−/)).toBeNull();
     expect(screen.getByText("Số tiền mỗi người trong nhóm cần trả sẽ được tính lại.")).toBeTruthy();
     expect(screen.queryByTestId("expense-delete-popup-warning")).toBeNull();
     await fireEvent.press(screen.getByTestId("expense-delete-popup-cancel"));
@@ -360,7 +362,7 @@ describe("Lịch sử screen", () => {
     });
     await renderHistory();
     expect((await screen.findByTestId(`history-group-label-${t.id}`)).props.children).toContain("Nhóm Đà Lạt");
-    expect(screen.getByText("−1.000.000đ")).toBeTruthy();
+    expect(screen.getByText("1.000.000đ")).toBeTruthy();
     expect(screen.queryByText("xăng")).toBeNull();
     expect(screen.queryByTestId(`history-delete-${p.id}`)).toBeNull();
   });
@@ -369,7 +371,7 @@ describe("Lịch sử screen", () => {
     await add(55_000, "2026-11-22T03:00:00Z", { note: "cà phê" });
     await add(30_000, "2026-11-21T03:00:00Z", { note: "xăng" });
     await renderHistory();
-    await screen.findByText("−55.000đ");
+    await screen.findByText("55.000đ");
     const flat = (id: string, prop = "style") => StyleSheet.flatten(screen.getByTestId(id).props[prop]);
     expect(flat("history-search").marginTop).toBe(12);
     expect(flat("history-chips").marginTop).toBe(12);

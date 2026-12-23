@@ -74,7 +74,6 @@ export default function TransactionDetailScreen() {
       group_id: txn.group_id,
       title,
       amount: txn.amount,
-      caption: data?.split?.groupName,
     });
 
   const txn = data?.txn ?? null;

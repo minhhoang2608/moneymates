@@ -99,6 +99,7 @@ describe("Edit expense in the shared sheet", () => {
     const { db, row, onClose } = await mountEdit();
     await fireEvent.press(screen.getByTestId("delete-button"));
     await screen.findByTestId("expense-delete-popup");
+    expect(screen.getByText("Nhóm test · An trả")).toBeTruthy(); // #663
     await fireEvent.press(screen.getByTestId("expense-delete-popup-cancel"));
     expect((await db.select().from(transactions).where(eq(transactions.id, row.id)))[0].deleted_at).toBeNull();
     await fireEvent.press(screen.getByTestId("delete-button"));

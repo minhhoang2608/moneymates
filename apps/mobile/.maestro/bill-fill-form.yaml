@@ -51,4 +51,4 @@ appId: com.moneymates.app
     visible: "Bánh căn Nhà Chung"
     timeout: 10000
 - assertVisible: "Bánh căn Nhà Chung"
-- assertVisible: "−345.000đ"
+- assertVisible: "345.000đ"

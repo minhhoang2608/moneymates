@@ -26,7 +26,7 @@ appId: com.moneymates.app
     id: "history-open-.*"
 - assertVisible:
     id: "screen-transaction-detail"
-- assertVisible: "−50.000đ"
+- assertVisible: "50.000đ"
 - tapOn:
     id: "detail-edit"
 - assertVisible: "Sửa khoản chi"
@@ -47,10 +47,10 @@ appId: com.moneymates.app
     id: "save-button"
 - assertVisible:
     id: "screen-transaction-detail"
-- assertVisible: "−60.000đ"
+- assertVisible: "60.000đ"
 - tapOn:
     id: "detail-back"
-- assertVisible: "−60.000đ"
+- assertVisible: "60.000đ"
 - tapOn:
     id: "history-open-.*"
 - tapOn:
@@ -59,4 +59,4 @@ appId: com.moneymates.app
     id: "expense-delete-popup-confirm"
 - assertVisible:
     id: "screen-history"
-- assertNotVisible: "−60.000đ"
+- assertNotVisible: "60.000đ"

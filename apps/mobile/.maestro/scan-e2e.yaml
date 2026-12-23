@@ -37,5 +37,5 @@ appId: com.moneymates.app
     id: "bottom-tab-history"
 - assertVisible:
     id: "screen-history"
-- assertVisible: "−55.000đ"
+- assertVisible: "55.000đ"
 - assertVisible: "PHO 24"

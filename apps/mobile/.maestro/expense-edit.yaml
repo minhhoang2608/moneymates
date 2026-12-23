@@ -39,7 +39,7 @@ appId: com.moneymates.app
     id: "amount-continue"
 - tapOn:
     id: "save-button"
-- assertVisible: "−150.000đ"
+- assertVisible: "150.000đ"
 - swipe:
     from:
       id: "history-row-.*"
@@ -50,7 +50,7 @@ appId: com.moneymates.app
     id: "delete-button"
 - tapOn:
     id: "expense-delete-popup-confirm"
-- assertNotVisible: "−150.000đ"
+- assertNotVisible: "150.000đ"
 - tapOn:
     id: "app-toast-action"
-- assertVisible: "−150.000đ"
+- assertVisible: "150.000đ"

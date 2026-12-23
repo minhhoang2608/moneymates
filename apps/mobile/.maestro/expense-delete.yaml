@@ -24,7 +24,7 @@ appId: com.moneymates.app
     id: "bottom-tab-history"
 - assertVisible:
     id: "screen-history"
-- assertVisible: "−120.000đ"
+- assertVisible: "120.000đ"
 - swipe:
     from:
       id: "history-row-.*"
@@ -35,16 +35,17 @@ appId: com.moneymates.app
     id: "history-delete-.*"
 - assertVisible: "Xoá khoản chi này?"
 - assertVisible: "120.000đ"
+- assertVisible: "Đà Lạt · Tôi trả"
 - assertVisible: "Số tiền mỗi người trong nhóm cần trả sẽ được tính lại."
 - tapOn:
     id: "expense-delete-popup-cancel"
-- assertVisible: "−120.000đ"
+- assertVisible: "120.000đ"
 - tapOn:
     id: "history-delete-.*"
 - tapOn:
     id: "expense-delete-popup-confirm"
-- assertNotVisible: "−120.000đ"
+- assertNotVisible: "120.000đ"
 - assertVisible: "Đã xoá khoản chi"
 - tapOn:
     id: "app-toast-action"
-- assertVisible: "−120.000đ"
+- assertVisible: "120.000đ"

@@ -24,7 +24,7 @@ appId: com.moneymates.app
     id: "bottom-tab-history"
 - assertVisible:
     id: "screen-history"
-- assertVisible: "−50.000đ"
+- assertVisible: "50.000đ"
 - tapOn:
     id: "history-chip-group"
 - tapOn:
