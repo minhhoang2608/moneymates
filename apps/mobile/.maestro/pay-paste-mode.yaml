@@ -6,6 +6,7 @@ appId: com.moneymates.app
 - extendedWaitUntil:
     visible: "Tổng quan"
     timeout: 30000
+- runFlow: subflows/create-group.yaml
 - tapOn:
     id: "tab-profile"
 - tapOn:

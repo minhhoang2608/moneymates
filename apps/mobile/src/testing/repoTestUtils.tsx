@@ -2,7 +2,12 @@ import { render } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 
 import { RepositoriesProvider } from "@/db/RepositoriesProvider";
-import { createCategoryRepository, createMoneySourceRepository, createTransactionRepository } from "@/db/repositories";
+import {
+  createCategoryRepository,
+  createGroupRepository,
+  createMoneySourceRepository,
+  createTransactionRepository,
+} from "@/db/repositories";
 import { category, moneySources, transactions } from "@/db/schema";
 import { openTestDb } from "@/db/testing/testDb";
 import { DEFAULT_CATEGORIES } from "@/lib/category/defaults";
@@ -60,4 +65,9 @@ export async function countLiveRows(db: SeedDb) {
     db.select().from(moneySources),
   ]);
   return { transactions: live(t), categories: live(c), moneySources: live(s) };
+}
+
+/** Creates one active group (members Tôi, An, Bình) so "Ghi vào" resolves to it by default. */
+export async function seedGroup(db: SeedDb, name = "Nhóm test") {
+  return createGroupRepository(db).createGroup({ name, members: ["An", "Bình"] });
 }

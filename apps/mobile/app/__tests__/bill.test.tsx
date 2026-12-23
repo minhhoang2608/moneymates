@@ -10,6 +10,7 @@ import { ApiError } from "@/api/errors";
 import { queryClient } from "@/api/QueryProvider";
 import { createAppSettingRepository, createCategoryRepository, createTransactionRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
+import { seedGroup } from "@/testing/repoTestUtils";
 import { openTestDb } from "@/db/testing/testDb";
 import { setBillImageSource } from "@/lib/bill/imageSource";
 
@@ -51,10 +52,11 @@ function setup(aiOn = true) {
   } as never);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   delete process.env.EXPO_PUBLIC_E2E;
   file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mm-bill-")), "test.db");
   global.__BILL_TEST_DB__ = openTestDb(file).db;
+  await seedGroup(d());
   jest.clearAllMocks();
   queryClient.clear();
   postMultipart.mockImplementation(async () => response);
@@ -200,6 +202,7 @@ describe("bill scan screen", () => {
     await fireEvent.press(screen.getByTestId("bill-fill-form"));
     await waitFor(() => expect(screen).toHavePathname("/transaction/new"));
     expect(await screen.findByTestId("photo-thumbnail")).toBeTruthy();
+    await screen.findByTestId("payer-picker");
     await fireEvent.press(screen.getByTestId("save-button"));
     await waitFor(async () => expect((await createTransactionRepository(d()).list()).length).toBe(1));
     const [row] = await createTransactionRepository(d()).list();
@@ -222,6 +225,7 @@ describe("bill scan screen", () => {
       await waitFor(() => expect(screen).toHavePathname("/transaction/new"));
       expect(await screen.findByTestId("photo-thumbnail")).toBeTruthy();
       await fireEvent.changeText(screen.getByTestId("amount-input"), "120000");
+      await screen.findByTestId("payer-picker");
       await fireEvent.press(screen.getByTestId("save-button"));
       await waitFor(async () => expect((await createTransactionRepository(d()).list()).length).toBe(1));
       const [row] = await createTransactionRepository(d()).list();

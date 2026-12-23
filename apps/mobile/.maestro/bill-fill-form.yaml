@@ -1,4 +1,4 @@
-# Bill -> form flow (E2E mode, fake image source + fixture AI): scan a bill, fill the form, save, see it in history.
+# Bill -> form flow (E2E mode, fake image source + fixture AI): create a group, scan a bill, fill the form, save into the group.
 appId: com.moneymates.app
 ---
 - launchApp:
@@ -6,6 +6,7 @@ appId: com.moneymates.app
 - extendedWaitUntil:
     visible: "Tổng quan"
     timeout: 30000
+- runFlow: subflows/create-group.yaml
 - tapOn:
     id: "overview-entry-bill"
 - tapOn:
@@ -28,6 +29,8 @@ appId: com.moneymates.app
 - assertVisible:
     id: "photo-thumbnail"
 - assertVisible: "Bánh căn Nhà Chung"
+- assertVisible:
+    id: "payer-picker"
 - tapOn:
     id: "save-button"
 - tapOn:

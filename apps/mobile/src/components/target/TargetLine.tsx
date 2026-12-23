@@ -12,12 +12,20 @@ import { colors, fontFamily, fontSize } from "@/theme";
 export type TargetLineProps = Omit<TargetPickerSheetProps, "visible" | "selected" | "onSelect" | "onClose"> & {
   value: Target;
   onChange: (t: Target) => void;
+  /** Optional control from the parent (e.g. a primary button that opens the picker). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 /** "Ghi vào  <tên> ›" form row; tapping opens the target picker sheet. */
-export function TargetLine({ value, onChange, ...sheet }: TargetLineProps) {
-  const [open, setOpen] = useState(false);
-  const label = `${targetName(value)} ›`;
+export function TargetLine({ value, onChange, open: openProp, onOpenChange, ...sheet }: TargetLineProps) {
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = openProp ?? innerOpen;
+  const setOpen = (o: boolean) => {
+    setInnerOpen(o);
+    onOpenChange?.(o);
+  };
+  const label = value.kind === "none" ? `${vi.target.none} · ${vi.target.choose}` : `${targetName(value)} ›`;
   return (
     <View>
       <PressableScale

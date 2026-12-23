@@ -7,6 +7,7 @@ import path from "node:path";
 import qr from "../../e2e/fixtures/qr.json";
 import { createCategoryRepository, createTransactionRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
+import { seedGroup } from "@/testing/repoTestUtils";
 import { openTestDb } from "@/db/testing/testDb";
 import { scanResultToRoute } from "@/lib/vietqr/scanRoute";
 
@@ -77,6 +78,7 @@ beforeEach(async () => {
   mockHandOff.mockImplementation(async () => ({ opened: true }));
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mm-paycat-")), "test.db");
   global.__PAY_TEST_DB__ = openTestDb(file).db;
+  await seedGroup(global.__PAY_TEST_DB__ as never);
 });
 afterEach(() => {
   global.fetch = original;

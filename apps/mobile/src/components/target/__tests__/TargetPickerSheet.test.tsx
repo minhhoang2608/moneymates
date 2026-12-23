@@ -5,6 +5,9 @@ import { grp, hoursAgo, NOW } from "@/lib/target/testFixtures";
 
 import { StyleSheet } from "react-native";
 
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
+
 import { TargetPickerSheet, targetSheetMaxHeight } from "../TargetPickerSheet";
 
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
@@ -26,7 +29,7 @@ const setup = async (props: Partial<React.ComponentProps<typeof TargetPickerShee
       groups={groups}
       lastUsedByGroup={lastUsedByGroup}
       now={NOW}
-      selected={{ kind: "personal" }}
+      selected={{ kind: "none" }}
       onSelect={jest.fn()}
       onClose={jest.fn()}
       {...props}
@@ -34,10 +37,12 @@ const setup = async (props: Partial<React.ComponentProps<typeof TargetPickerShee
   );
 
 describe("TargetPickerSheet", () => {
-  it("lists personal, active groups by recency, then ended groups", async () => {
+  it("lists active groups by recency, then ended groups, with no personal row or money-source picker", async () => {
     await setup();
     const ids = screen.getAllByTestId(/^target-row-/).map((n) => n.props.testID);
-    expect(ids).toEqual(["target-row-personal", "target-row-dalat", "target-row-antrua", "target-row-phuquoc"]);
+    expect(ids).toEqual(["target-row-dalat", "target-row-antrua", "target-row-phuquoc"]);
+    expect(screen.queryByTestId("target-row-personal")).toBeNull();
+    expect(screen.queryByTestId("money-source-row")).toBeNull();
     expect(screen.getByText("Đã kết thúc")).toBeTruthy();
     expect(screen.getByText("Kết thúc 17/08")).toBeTruthy();
     expect(screen.getByText("ghi lần cuối 2 giờ trước")).toBeTruthy();
@@ -62,6 +67,23 @@ describe("TargetPickerSheet", () => {
   });
 });
 
+describe("TargetPickerSheet Tạo nhóm", () => {
+  it("shows an empty state and a create button with no groups; the button closes and opens /group/edit", async () => {
+    const onClose = jest.fn();
+    await setup({ groups: [], onClose });
+    expect(screen.getByText("Chưa có nhóm nào")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("target-create-group"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith("/group/edit");
+  });
+
+  it("also offers the create row when groups exist", async () => {
+    await setup();
+    expect(screen.getByTestId("target-create-group")).toBeTruthy();
+    expect(screen.queryByText("Chưa có nhóm nào")).toBeNull();
+  });
+});
+
 describe("TargetPickerSheet haptics", () => {
   const Haptics = jest.requireMock("expo-haptics");
   beforeEach(() => {
@@ -70,7 +92,7 @@ describe("TargetPickerSheet haptics", () => {
   });
   afterEach(() => setHapticsEnabled(true));
 
-  it.each(["target-row-personal", "target-row-dalat"])("AC2: selecting %s fires a selection haptic", async (id) => {
+  it.each(["target-row-antrua", "target-row-dalat"])("AC2: selecting %s fires a selection haptic", async (id) => {
     const onSelect = jest.fn();
     await setup({ onSelect });
     await fireEvent.press(screen.getByTestId(id));

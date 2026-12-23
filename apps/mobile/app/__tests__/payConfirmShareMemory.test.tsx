@@ -8,6 +8,7 @@ import qr from "../../e2e/fixtures/qr.json";
 import { createHandOffMemoryRepository, createHandOffRepository } from "@/db/repositories";
 import { usePendingHandOff } from "@/stores/pendingHandOff";
 import type { AnyDb } from "@/db/seed";
+import { seedGroup } from "@/testing/repoTestUtils";
 import { openTestDb } from "@/db/testing/testDb";
 import { scanResultToRoute } from "@/lib/vietqr/scanRoute";
 
@@ -65,6 +66,7 @@ describe("pay-confirm share memory", () => {
     usePendingHandOff.setState({ pending: null });
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mm-pay-")), "test.db");
     global.__PAY_TEST_DB__ = openTestDb(file).db;
+    await seedGroup(global.__PAY_TEST_DB__ as never);
   });
 
   it("records a hand-off, never asks, and a 75 s return marks it paid and remembers share_ok", async () => {

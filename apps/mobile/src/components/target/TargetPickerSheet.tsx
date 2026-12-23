@@ -1,5 +1,6 @@
 import { haptics } from "@/lib/haptics";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -12,7 +13,6 @@ import {
   View,
 } from "react-native";
 import { PressableScale } from "@/components/PressableScale";
-import Svg, { Path } from "react-native-svg";
 
 import { GroupGlyph } from "@/components/group/GroupIconTile";
 import { vi } from "@/i18n/vi";
@@ -23,8 +23,6 @@ import { fontFamily, fontSize, radii } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
-
-const PERSON_PATH = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8c0-3.3 3.1-6 7-6s7 2.7 7 6";
 
 type GroupTarget = Extract<Target, { kind: "group" }>;
 
@@ -69,16 +67,16 @@ export function TargetPickerSheet({
   };
 
   const rows = listTargets({ groups, lastUsedByGroup, now, query });
-  const personal = rows.find((r) => r.kind === "personal");
   const active = rows.filter((r): r is GroupTarget => r.kind === "group" && !r.ended);
   const ended = rows.filter((r): r is GroupTarget => r.kind === "group" && r.ended);
   const endDateOf = (id: string) => groups.find((g) => g.id === id)?.end_date ?? null;
 
-  const isSelected = (t: Target) =>
-    selected !== null &&
-    (t.kind === "personal"
-      ? selected.kind === "personal"
-      : selected.kind === "group" && selected.groupId === t.groupId);
+  const isSelected = (t: GroupTarget) =>
+    selected !== null && selected.kind === "group" && selected.groupId === t.groupId;
+  const createGroup = () => {
+    close();
+    router.push("/group/edit");
+  };
 
   const groupRow = (t: GroupTarget) => {
     const icon = groupIconFor(t.icon);
@@ -140,34 +138,19 @@ export function TargetPickerSheet({
             autoCorrect={false}
           />
           <ScrollView testID="target-list" style={styles.list} keyboardShouldPersistTaps="handled">
-            {personal && (
-              <Row
-                testID="target-row-personal"
-                title={vi.target.personal}
-                subtitle={vi.target.personalHint}
-                checked={isSelected(personal)}
-                onPress={() => select(personal)}
-                tile={
-                  <View style={[styles.tile, { backgroundColor: colors.primarySoft }]}>
-                    <Svg
-                      width={20}
-                      height={20}
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke={colors.primary}
-                      strokeWidth={1.8}
-                      strokeLinecap="round"
-                    >
-                      <Path d={PERSON_PATH} />
-                    </Svg>
-                  </View>
-                }
-              />
-            )}
             {active.length > 0 && <Text style={styles.section}>{vi.target.sectionGroups}</Text>}
+            {groups.length === 0 && <Text style={styles.empty}>{vi.target.empty}</Text>}
             {active.map(groupRow)}
             {ended.length > 0 && <Text style={styles.section}>{vi.target.sectionEnded}</Text>}
             {ended.map(groupRow)}
+            <PressableScale
+              testID="target-create-group"
+              accessibilityRole="button"
+              onPress={createGroup}
+              style={styles.createRow}
+            >
+              <Text style={styles.createText}>+ {vi.target.createGroup}</Text>
+            </PressableScale>
             <Text style={styles.hint}>{vi.target.hint}</Text>
           </ScrollView>
         </View>
@@ -268,6 +251,9 @@ const makeStyles = ({ colors }: Theme) =>
     rowTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
     rowSub: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     check: { fontFamily: fontFamily.bold, fontSize: fontSize.title, color: colors.primary },
+    empty: { fontFamily: fontFamily.regular, fontSize: fontSize.row, color: colors.textMuted, marginTop: 14 },
+    createRow: { minHeight: 48, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: colors.divider },
+    createText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
     hint: {
       fontFamily: fontFamily.regular,
       fontSize: fontSize.caption,

@@ -22,7 +22,7 @@ import { vi } from "@/i18n/vi";
 import { aiText, pickInitialCategory } from "@/lib/payConfirm/category";
 import { useBankApps } from "@/api/bankApps";
 import { buildPayApps, normalizeAppId } from "@/lib/payConfirm/apps";
-import { buildQrExpense, buildQrGroupExpense, canSubmit } from "@/lib/payConfirm/form";
+import { buildQrGroupExpense, canSubmit } from "@/lib/payConfirm/form";
 import { buildClipboardText } from "@/lib/payConfirm/deeplink";
 import { makeHandOff } from "@/lib/payConfirm/handOffDeps";
 import { parsePayConfirmParams } from "@/lib/payConfirm/params";
@@ -44,7 +44,6 @@ export default function PayConfirmScreen() {
   const params = useLocalSearchParams<Record<string, string>>();
   const model = useMemo(() => parsePayConfirmParams(params), [params]);
   const {
-    transactions,
     categories,
     appSettings,
     groups: groupRepo,
@@ -135,7 +134,10 @@ export default function PayConfirmScreen() {
   const selected = payApps.find((a) => a.id === selectedId) ?? payApps[0];
 
   const parsed = parseAmount(amountText);
-  const enabled = canSubmit(amountText) && categoryId !== null;
+  const needsGroup = target.kind !== "group";
+  const [pickerOpen, setPickerOpen] = useState(false);
+  // With no group the primary button opens the picker instead of paying.
+  const enabled = needsGroup || (canSubmit(amountText) && categoryId !== null);
   const chips = useMemo(() => {
     const first = cats.slice(0, 3);
     const chosen = cats.find((c) => c.id === categoryId);
@@ -168,6 +170,10 @@ export default function PayConfirmScreen() {
   };
 
   const submit = async () => {
+    if (target.kind !== "group") {
+      setPickerOpen(true);
+      return;
+    }
     if (busy.current || !parsed.ok || !categoryId) return;
     haptics.light();
     busy.current = true;
@@ -175,15 +181,9 @@ export default function PayConfirmScreen() {
     let txId: string;
     try {
       const input = { amount: parsed.vnd, categoryId, note };
-      if (target.kind === "group") {
-        const g = await groupRepo.getGroup(target.groupId);
-        const tx = await groupExpenses.createGroupExpense(
-          buildQrGroupExpense(model, input, g.id, g.members, new Date()),
-        );
-        txId = tx.id;
-      } else {
-        txId = (await transactions.create(buildQrExpense(model, input, new Date()))).id;
-      }
+      const g = await groupRepo.getGroup(target.groupId);
+      const tx = await groupExpenses.createGroupExpense(buildQrGroupExpense(model, input, g.id, g.members, new Date()));
+      txId = tx.id;
     } catch {
       busy.current = false;
       setFailed(true);
@@ -319,6 +319,8 @@ export default function PayConfirmScreen() {
         <TargetLine
           value={target}
           onChange={targetState.setTarget}
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
           groups={targetState.groups}
           lastUsedByGroup={targetState.lastUsedByGroup}
           memberCounts={targetState.memberCounts}
@@ -349,9 +351,11 @@ export default function PayConfirmScreen() {
           style={[styles.submit, !enabled && styles.submitOff]}
         >
           <Text style={styles.submitText}>
-            {parsed.ok
-              ? vi.payConfirm.submit(formatVnd(parsed.vnd), selected.name)
-              : vi.payConfirm.submitNoAmount(selected.name)}
+            {needsGroup
+              ? vi.txn.pickGroupToContinue
+              : parsed.ok
+                ? vi.payConfirm.submit(formatVnd(parsed.vnd), selected.name)
+                : vi.payConfirm.submitNoAmount(selected.name)}
           </Text>
         </PressableScale>
         {!selected.supportsAutofill ? (

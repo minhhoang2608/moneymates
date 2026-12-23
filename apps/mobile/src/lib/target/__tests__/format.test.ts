@@ -24,7 +24,7 @@ describe("formatEndedOn / targetName", () => {
     expect(formatEndedOn("2026-08-17")).toBe("Kết thúc 17/08");
   });
   it("names targets", () => {
-    expect(targetName({ kind: "personal" })).toBe("Cá nhân");
+    expect(targetName({ kind: "none" })).toBe("Chưa chọn nhóm");
     expect(targetName({ kind: "group", groupId: "g", name: "Đà Lạt", icon: "", ended: false })).toBe("Đà Lạt");
   });
 });

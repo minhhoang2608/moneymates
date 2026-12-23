@@ -1,4 +1,4 @@
-# Manual entry flow: + -> Nhập tay -> 50k Ăn uống -> save -> the row shows on Tổng quan.
+# Manual entry flow: create a group, + -> Nhập tay (Ghi vào defaults to it) -> 50k Ăn uống -> save -> group total.
 # Offline by construction (no API URL in the E2E build, no network code in this path).
 appId: com.moneymates.app
 ---
@@ -7,6 +7,7 @@ appId: com.moneymates.app
 - extendedWaitUntil:
     visible: "Tổng quan"
     timeout: 30000
+- runFlow: subflows/create-group.yaml
 - tapOn:
     id: "overview-add-button"
 - tapOn:
@@ -18,13 +19,16 @@ appId: com.moneymates.app
 - tapOn:
     id: "category-row"
 - tapOn: "Ăn uống"
+- assertVisible:
+    id: "payer-picker"
 - tapOn:
     id: "save-button"
 - assertVisible:
     id: "screen-overview"
-- scrollUntilVisible:
-    element:
-      text: "−50.000đ"
-    direction: DOWN
-    timeout: 10000
-- assertVisible: "−50.000đ"
+- tapOn:
+    id: "tab-groups"
+- tapOn:
+    text: "Đà Lạt"
+- assertVisible:
+    id: "group-total"
+    text: "50.000đ"

@@ -41,6 +41,10 @@ export type NewGroupExpense = {
   source?: TransactionSource;
   /** Raw QR payload for `source: "qr"`; defaults to null. */
   qrData?: string | null;
+  /** Receipt image for `source: "receipt"`; defaults to null. */
+  attachmentUri?: string | null;
+  /** Photo attached in the form (bill or user-picked); defaults to null. */
+  photoUri?: string | null;
 };
 
 export type GroupExpensePatch = Partial<Omit<NewGroupExpense, "groupId">>;
@@ -247,6 +251,8 @@ export function createGroupExpenseRepository(db: AnyDb) {
             split_mode: input.splitMode,
             source: input.source ?? "manual",
             qr_data: input.qrData ?? null,
+            attachment_uri: input.attachmentUri ?? null,
+            photo_uri: input.photoUri ?? null,
           })
           .run();
         tx.insert(expenseShares)

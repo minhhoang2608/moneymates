@@ -10,28 +10,32 @@ const used = (h: number | string, id = "dl"): LastUsed => ({
 });
 const resolve = (lastUsed: LastUsed, groups = [dalat], fromGroupId?: string) =>
   resolveDefaultTarget({ lastUsed, groups, now: NOW, fromGroupId });
-const personal = { kind: "personal" };
+const none = { kind: "none" };
 
 describe("resolveDefaultTarget", () => {
   it("uses the last-used group within 24h", () => {
     expect(resolve(used(2))).toMatchObject({ kind: "group", groupId: "dl", ended: false });
   });
-  it("falls back to Cá nhân after 25h", () => expect(resolve(used(25))).toEqual(personal));
-  it("falls back when the group ended yesterday (VN)", () => {
-    expect(resolve(used(2), [grp("dl", "x", { end_date: "2026-12-09" })])).toEqual(personal);
+  it("has no 24h limit: an old last-used group is still the default", () => {
+    expect(resolve(used(500))).toMatchObject({ kind: "group", groupId: "dl" });
+  });
+  it("is none when the group ended yesterday (VN) and nothing else is active", () => {
+    expect(resolve(used(2), [grp("dl", "x", { end_date: "2026-12-09" })])).toEqual(none);
   });
   it("keeps a group ending today", () => {
     expect(resolve(used(2), [grp("dl", "x", { end_date: "2026-12-10" })])).toMatchObject({ kind: "group" });
   });
-  it("handles null, personal, unknown group and bad dates", () => {
-    expect(resolve(null)).toEqual(personal);
-    expect(resolve({ target: "personal", at: hoursAgo(1) })).toEqual(personal);
-    expect(resolve(used(1, "gone"))).toEqual(personal);
-    expect(resolve(used("not a date"))).toEqual(personal);
+  it("skips an ended last-used group and picks the newest active group", () => {
+    const ended = grp("e", "Ended", { end_date: "2026-01-01" });
+    expect(resolve(used(2, "e"), [ended, dalat])).toMatchObject({ groupId: "dl" });
   });
-  it("accepts exactly 24h but not 24h + 1ms", () => {
-    expect(resolve(used(24))).toMatchObject({ kind: "group" });
-    expect(resolve(used(new Date(NOW.getTime() - 24 * 3600_000 - 1).toISOString()))).toEqual(personal);
+  it("is none with no groups; a legacy personal last use never resolves", () => {
+    expect(resolve(null, [])).toEqual(none);
+    expect(resolve({ target: "personal", at: hoursAgo(1) }, [])).toEqual(none);
+  });
+  it("legacy personal last use or unknown group falls back to the newest active group", () => {
+    expect(resolve({ target: "personal", at: hoursAgo(1) })).toMatchObject({ groupId: "dl" });
+    expect(resolve(used(1, "gone"))).toMatchObject({ groupId: "dl" });
   });
   it("fromGroupId wins over a fresh last-used group, and when last use is missing or stale", () => {
     const other = grp("o", "Other");
@@ -43,7 +47,7 @@ describe("resolveDefaultTarget", () => {
   it("fromGroupId wins even for an ended group; unknown id falls back", () => {
     const ended = grp("e", "Ended", { end_date: "2026-01-01" });
     expect(resolve(null, [ended], "e")).toMatchObject({ groupId: "e", ended: true });
-    expect(resolve(null, [dalat], "missing")).toEqual(personal);
+    expect(resolve(null, [dalat], "missing")).toMatchObject({ groupId: "dl" });
   });
 });
 

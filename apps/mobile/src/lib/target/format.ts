@@ -30,5 +30,5 @@ export function formatEndedOn(endDate: string): string {
 }
 
 export function targetName(t: Target): string {
-  return t.kind === "personal" ? vi.target.personal : t.name;
+  return t.kind === "none" ? vi.target.none : t.name;
 }

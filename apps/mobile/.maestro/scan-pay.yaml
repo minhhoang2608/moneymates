@@ -3,6 +3,7 @@ appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
 - assertVisible: "Tổng quan"
+- runFlow: subflows/create-group.yaml
 - tapOn:
     id: "tab-qr"
 - tapOn:

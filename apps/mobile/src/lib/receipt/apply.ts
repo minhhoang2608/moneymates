@@ -1,4 +1,5 @@
 import type { CategoryRow } from "@/db/repositories";
+import type { NewGroupExpense } from "@/db/repositories/groupExpenseRepository";
 import type { ReceiptCandidate } from "@/db/repositories/handOffRepository";
 import { OTHER_NAME, pickInitialCategory } from "@/lib/payConfirm/category";
 
@@ -13,17 +14,8 @@ export type ReceiptDeps = {
     detachReceipt: (id: string) => Promise<unknown>;
     clearPaidSignal: (id: string, signal: "receipt") => Promise<void>;
   };
-  transactions: {
-    create: (input: {
-      type: "expense";
-      amount: number;
-      category_id: string;
-      note: string;
-      occurred_at: string;
-      source: "receipt";
-      attachment_uri: string;
-    }) => Promise<unknown>;
-  };
+  groups: { getGroup: (id: string) => Promise<{ id: string; members: { id: string; isMe: boolean }[] }> };
+  groupExpenses: { createGroupExpense: (input: NewGroupExpense) => Promise<unknown> };
   categories: { listByKind: (kind: "expense") => Promise<CategoryRow[]> };
 };
 
@@ -85,17 +77,28 @@ export async function undoReceipt(deps: ReceiptDeps, handle: UndoHandle): Promis
   if (handle.paidByUs) await deps.handOffs.clearPaidSignal(handle.handOffId, "receipt");
 }
 
-export async function saveReceiptTransaction(deps: ReceiptDeps, draft: ReceiptDraft): Promise<unknown> {
+/** Saves a receipt as a group expense: "Tôi" paid, split equally between all members. */
+export async function saveReceiptTransaction(
+  deps: ReceiptDeps,
+  draft: ReceiptDraft,
+  groupId: string | null,
+): Promise<unknown> {
+  if (!groupId) throw new Error("no_group");
   if (draft.amount === null || !Number.isInteger(draft.amount) || draft.amount <= 0 || !draft.categoryId) {
     throw new Error("invalid_amount");
   }
-  return deps.transactions.create({
-    type: "expense",
+  const g = await deps.groups.getGroup(groupId);
+  const payer = g.members.find((m) => m.isMe) ?? g.members[0];
+  return deps.groupExpenses.createGroupExpense({
+    groupId: g.id,
     amount: draft.amount,
-    category_id: draft.categoryId,
+    payerMemberId: payer.id,
+    splitMode: "equal",
+    shares: g.members.map((m) => ({ memberId: m.id })),
+    occurredAt: draft.occurredAt,
+    categoryId: draft.categoryId,
     note: draft.note,
-    occurred_at: draft.occurredAt,
     source: "receipt",
-    attachment_uri: draft.uri,
+    attachmentUri: draft.uri,
   });
 }

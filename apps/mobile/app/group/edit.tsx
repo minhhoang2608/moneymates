@@ -1,3 +1,4 @@
+import { useGroupsVersion } from "@/stores/groupsVersion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { haptics } from "@/lib/haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -161,6 +162,7 @@ export default function GroupEditScreen() {
           receiving_account_id: accountId,
           members: others.map((m) => m.name),
         });
+        useGroupsVersion.getState().bump();
       }
       router.back();
     } catch (e) {

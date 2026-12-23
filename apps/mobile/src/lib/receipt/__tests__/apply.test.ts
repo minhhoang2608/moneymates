@@ -4,6 +4,8 @@ import path from "node:path";
 
 import {
   createCategoryRepository,
+  createGroupExpenseRepository,
+  createGroupRepository,
   createHandOffRepository,
   createTransactionRepository,
 } from "../../../db/repositories";
@@ -48,8 +50,10 @@ async function setup() {
     method: "autofill",
     started_at: new Date(now.getTime() - 5 * 60_000),
   });
-  const deps = { handOffs, transactions, categories } as unknown as ReceiptDeps;
-  return { deps, handOffs, transactions, categories, ho };
+  const groups = createGroupRepository(db);
+  const groupExpenses = createGroupExpenseRepository(db);
+  const deps = { handOffs, groups, groupExpenses, categories } as unknown as ReceiptDeps;
+  return { deps, handOffs, transactions, groups, categories, ho };
 }
 
 describe("applyReceipt", () => {
@@ -96,15 +100,33 @@ describe("applyReceipt", () => {
     expect(row?.receipt_uri).toBeNull();
   });
 
-  it("saves a receipt transaction with an integer amount", async () => {
-    const { deps, transactions } = await setup();
+  it("saves a receipt as a group expense: Tôi pays, equal split, receipt attached", async () => {
+    const { deps, transactions, groups } = await setup();
+    const g = await groups.createGroup({ name: "Đà Lạt", members: ["An", "Bình"] });
+    const r = await applyReceipt(deps, { uri, parsed: parsed({ amount: 99001 }), now });
+    if (r.kind !== "new") throw new Error("expected new");
+    const tx = (await saveReceiptTransaction(deps, r.draft, g.id)) as Awaited<ReturnType<typeof transactions.create>>;
+    expect(Number.isInteger(tx.amount)).toBe(true);
+    expect(tx).toMatchObject({
+      amount: 99001,
+      type: "expense",
+      source: "receipt",
+      attachment_uri: uri,
+      currency: "VND",
+      group_id: g.id,
+      split_mode: "equal",
+    });
+    expect(tx.paid_by_member_id).toBe(g.members.find((m) => m.isMe)?.id);
+  });
+
+  it("refuses to save without a group or with a bad amount", async () => {
+    const { deps, groups } = await setup();
+    const g = await groups.createGroup({ name: "Đà Lạt", members: ["An"] });
     const r = await applyReceipt(deps, { uri, parsed: parsed({ amount: 99000 }), now });
     if (r.kind !== "new") throw new Error("expected new");
-    const tx = (await saveReceiptTransaction(deps, r.draft)) as Awaited<ReturnType<typeof transactions.create>>;
-    expect(Number.isInteger(tx.amount)).toBe(true);
-    expect(tx).toMatchObject({ amount: 99000, source: "receipt", attachment_uri: uri, currency: "VND" });
-    await expect(saveReceiptTransaction(deps, { ...r.draft, amount: null })).rejects.toThrow("invalid_amount");
-    await expect(saveReceiptTransaction(deps, { ...r.draft, amount: 1.5 })).rejects.toThrow("invalid_amount");
+    await expect(saveReceiptTransaction(deps, r.draft, null)).rejects.toThrow("no_group");
+    await expect(saveReceiptTransaction(deps, { ...r.draft, amount: null }, g.id)).rejects.toThrow("invalid_amount");
+    await expect(saveReceiptTransaction(deps, { ...r.draft, amount: 1.5 }, g.id)).rejects.toThrow("invalid_amount");
   });
 
   it("returns an empty draft when the amount is unreadable", async () => {
