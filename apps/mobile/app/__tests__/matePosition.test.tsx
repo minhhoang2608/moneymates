@@ -166,7 +166,6 @@ describe("Mate button position (#661)", () => {
     await layOut("group-save", 95);
     expect(mateBottom()).toBe(layout.tabBarHeight + 95 + 16);
   });
-
 });
 
 describe("scroll content clears the Mate button (#661)", () => {
