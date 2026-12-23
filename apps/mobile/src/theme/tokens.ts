@@ -69,6 +69,10 @@ export const brand = {
   mateAntenna: "#FFC27A",
 } as const;
 
+/** QR codes are scanned by other apps, so they stay black on white in both themes. */
+export const QR_INK = "#000000";
+export const QR_PAPER = "#FFFFFF";
+
 /** Dim layer behind the "+" arc menu (PlusMenu board), the same in both themes. */
 export const scrim = "rgba(9,16,32,0.82)";
 

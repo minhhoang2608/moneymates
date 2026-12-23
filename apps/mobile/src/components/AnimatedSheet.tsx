@@ -3,12 +3,11 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { durations, useReduceMotion } from "@/lib/motion";
+import { scrim } from "@/theme/tokens";
 
 export type AnimatedSheetVariant = "sheet" | "popup" | "fullscreen";
 
 const OFFSCREEN = 600;
-const BACKDROP = "rgba(17,24,39,0.4)";
-const POPUP_BACKDROP = "rgba(17,24,39,0.6)";
 
 /**
  * Modal wrapper with enter/exit motion: dimmed backdrop fade plus slide-up (sheet, fullscreen) or
@@ -77,7 +76,7 @@ export function AnimatedSheet({
       {fullscreen ? null : (
         <Animated.View
           testID={testID ? `${testID}-backdrop` : undefined}
-          style={[StyleSheet.absoluteFill, { backgroundColor: popup ? POPUP_BACKDROP : BACKDROP }, backdropStyle]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: scrim }, backdropStyle]}
         >
           {/* bare-pressable-ok: modal backdrop, not a visual button */}
           <Pressable

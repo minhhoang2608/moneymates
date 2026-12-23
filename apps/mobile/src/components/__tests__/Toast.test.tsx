@@ -5,6 +5,8 @@ import { useToast } from "@/stores/toast";
 
 import { E2E_TOAST_MS, TOAST_MS, Toast, toastDuration } from "../Toast";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 jest.mock("@/e2e/isE2E", () => ({ isE2E: jest.fn(() => false) }));
 
 describe("Toast", () => {

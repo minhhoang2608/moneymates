@@ -9,6 +9,8 @@ import { decodeTlv } from "@/lib/vietqr/tlv";
 
 import { QrPopup } from "../QrPopup";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 jest.mock("react-native-svg", () => {
   const React = require("react");
   const { Text, View } = require("react-native");
@@ -27,6 +29,8 @@ jest.mock("react-native-svg", () => {
     Circle: box,
     ClipPath: box,
     Defs: box,
+    LinearGradient: box,
+    Stop: box,
     G: box,
     Rect: box,
     Text: text,

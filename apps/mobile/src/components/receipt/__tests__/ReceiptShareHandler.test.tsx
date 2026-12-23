@@ -16,6 +16,8 @@ import { useToast } from "@/stores/toast";
 import { emitE2eSharedImage } from "@/e2e/incomingShare";
 import { ReceiptShareHandler } from "../ReceiptShareHandler";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 jest.mock("@/e2e/incomingShare", () => ({ emitE2eSharedImage: jest.fn() }));
 jest.mock("@/db/client", () => ({ db: {} }));
 

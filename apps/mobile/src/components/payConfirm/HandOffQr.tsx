@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { QR_INK, QR_PAPER } from "@/theme/tokens";
 import QRCode from "react-native-qrcode-svg";
 import { StyleSheet, View } from "react-native";
 
@@ -38,8 +39,8 @@ export function HandOffQr({ model, amount, note, getRef }: Props) {
           size={640}
           quietZone={64}
           ecl="M"
-          color="black"
-          backgroundColor="white"
+          color={QR_INK}
+          backgroundColor={QR_PAPER}
           getRef={getRef}
         />
       )}
