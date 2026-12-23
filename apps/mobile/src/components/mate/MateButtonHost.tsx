@@ -10,6 +10,7 @@ import { useReduceMotion } from "@/lib/motion";
 import { useMate } from "@/stores/mate";
 import { useMateLayout } from "@/stores/mateLayout";
 import { layout } from "@/theme";
+import { useTheme } from "@/theme/ThemeProvider";
 
 import { shouldShowBottomBar } from "../bottomBarVisibility";
 import { MateRobot } from "./MateRobot";
@@ -23,10 +24,13 @@ export function MateButtonHost() {
   const keyboardOpen = useKeyboardVisible();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
+  const { colors } = useTheme();
   const open = useMate((s) => s.open);
   const openPopup = useMate((s) => s.openPopup);
   const footer = useMateLayout((s) => s.footerOffset);
-  const [appActive, setAppActive] = useState(AppState.currentState === "active");
+  const [appActive, setAppActive] = useState(
+    AppState.currentState !== "background" && AppState.currentState !== "inactive",
+  );
   useEffect(() => {
     const sub = AppState.addEventListener("change", (s) => setAppActive(s === "active"));
     return () => sub.remove();
@@ -41,7 +45,7 @@ export function MateButtonHost() {
         accessibilityRole="button"
         accessibilityLabel={vi.mate.open}
         onPress={openPopup}
-        style={[styles.button, { bottom: Math.max(barHeight, footer) + 16 }]}
+        style={[styles.button, { backgroundColor: colors.surface, bottom: Math.max(barHeight, footer) + 16 }]}
       >
         <MateRobot size={40} active={!open && appActive && !reduceMotion} />
       </PressableScale>
@@ -56,11 +60,9 @@ const styles = StyleSheet.create({
     width: layout.mateButtonSize,
     height: layout.mateButtonSize,
     borderRadius: layout.mateButtonSize / 2,
-    backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
     elevation: 6,
-    shadowColor: "#000",
     shadowOpacity: 0.18,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },

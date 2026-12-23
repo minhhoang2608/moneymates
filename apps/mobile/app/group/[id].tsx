@@ -9,7 +9,7 @@ import { SwipeableRow } from "@/components/history/SwipeableRow";
 
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { GroupExpenseListRow, GroupWithMembers } from "@/db/repositories";
-import { setMateFooterOffset, useClearMateFooterOnUnmount } from "@/stores/mateLayout";
+import { useMateFooter } from "@/stores/mateLayout";
 import { vi } from "@/i18n/vi";
 import { expenseLine } from "@/lib/group/expenseLine";
 import { groupByDay } from "@/lib/history";
@@ -30,7 +30,7 @@ type Loaded = {
 };
 
 export default function GroupDetailScreen() {
-  useClearMateFooterOnUnmount();
+  const onFooterLayout = useMateFooter();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -200,7 +200,7 @@ export default function GroupDetailScreen() {
               <Text style={styles.deleteText}>{t.delete}</Text>
             </PressableScale>
           </ScrollView>
-          <View style={styles.footer} onLayout={(e) => setMateFooterOffset(e.nativeEvent.layout.height)}>
+          <View style={styles.footer} onLayout={onFooterLayout}>
             <PressableScale
               testID="group-add-expense"
               accessibilityRole="button"

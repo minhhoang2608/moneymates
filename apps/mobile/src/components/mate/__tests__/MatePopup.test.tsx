@@ -1,3 +1,4 @@
+import { AppState } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { setSpeechRecognizer, type SpeechHandlers } from "@/voice/speech";
@@ -15,12 +16,24 @@ jest.mock("@/db/RepositoriesProvider", () => ({
 }));
 let mockOnline = true;
 jest.mock("@/lib/network/useIsOnline", () => ({ useIsOnline: () => mockOnline }));
-jest.mock("@/lib/motion", () => ({ ...jest.requireActual("@/lib/motion"), useReduceMotion: () => false }));
+jest.mock("@/lib/motion", () => ({ ...jest.requireActual("@/lib/motion"), useReduceMotion: () => mockReduce }));
+let mockReduce = false;
+const mockActive = jest.fn();
+jest.mock("../MateRobot", () => ({
+  MateRobot: (p: { active: boolean }) => {
+    mockActive(p.active);
+    return null;
+  },
+}));
+
+afterEach(() => jest.restoreAllMocks());
 
 beforeEach(() => {
   useMate.getState().reset();
   setSubmitHandler(null);
   mockOnline = true;
+  mockReduce = false;
+  mockActive.mockClear();
   mockGetProfile.mockClear();
 });
 
@@ -98,5 +111,36 @@ describe("MatePopup", () => {
     expect(screen.queryByTestId("mate-typing")).toBeNull();
     await fireEvent.press(screen.getByTestId("mate-close"));
     expect(useMate.getState().open).toBe(false);
+  });
+
+  describe("robot animation wiring", () => {
+    const lastActive = () => mockActive.mock.calls[mockActive.mock.calls.length - 1][0];
+    it("animates while open and the app is active", async () => {
+      await render(<MatePopup />);
+      await act(async () => useMate.getState().openPopup());
+      expect(lastActive()).toBe(true);
+    });
+    it("stops on background, on close and under reduce motion", async () => {
+      let handler: (s: string) => void = () => {};
+      jest.spyOn(AppState, "addEventListener").mockImplementation(((_: string, h: (s: string) => void) => {
+        handler = h;
+        return { remove: jest.fn() };
+      }) as never);
+      await render(<MatePopup />);
+      await act(async () => useMate.getState().openPopup());
+      await act(async () => handler("background"));
+      expect(lastActive()).toBe(false);
+      await act(async () => handler("active"));
+      expect(lastActive()).toBe(true);
+      mockActive.mockClear();
+      await act(async () => useMate.getState().closePopup());
+      expect(mockActive.mock.calls.some(([a]) => a === true)).toBe(false);
+    });
+    it("stays still under reduce motion", async () => {
+      mockReduce = true;
+      await render(<MatePopup />);
+      await act(async () => useMate.getState().openPopup());
+      expect(lastActive()).toBe(false);
+    });
   });
 });
