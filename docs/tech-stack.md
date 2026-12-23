@@ -78,20 +78,25 @@ Django + DRF chạy bằng tính năng Python App của Hawk Host, PostgreSQL c�
 
 | Giai đoạn | Endpoint | Ghi chú |
 | --- | --- | --- |
-| v1, đổi ở v1.1 | POST /ai/parse-text | Nhận một câu (nói hoặc gõ), trả JSON số tiền / danh mục / ghi chú / người chi, thêm **ý định** ở v1.1 (xem dưới) |
+| v1 | POST /ai/parse-text | Nhận một câu (nói hoặc gõ), trả JSON số tiền / danh mục / ghi chú / người chi. Giữ nguyên ở v1.1 |
+| v1.1 | POST /ai/mate | Nhận một câu của Mate, trả **ý định**: thêm chi tiêu, hỏi chi tiêu hoặc từ chối (xem dưới) |
 | v1, đổi ở v1.1 | POST /ai/parse-bill | Nhận ảnh bill đã nén, trả JSON tổng tiền / quán / ngày / danh mục gợi ý, thêm **món và phí** ở v1.1 (xem dưới) |
 | v1 | Giới hạn request | Theo device id + app secret, để không ai xài hết quota OpenRouter |
 | Sau v1 | /auth/* | Đăng nhập bằng email OTP (miễn phí), mở cho cả Free; SMS OTP tốn phí nên để sau |
 | Sau v1 | /sync/pull, /sync/push | Đồng bộ theo updated_at; server là bản chuẩn cho dữ liệu nhóm |
 | Sau v1 | /groups/{id}/invites | Mời thành viên bằng email hoặc số điện thoại, ghép vào thành viên đã có theo tên |
 
-**Thay đổi API ở v1.1** – chỉ thêm trường, không đổi hay bỏ trường cũ, để app v1.0.1 vẫn chạy với server mới. App v1.1 gặp server cũ (thiếu trường mới) thì coi như AI không hiểu, không được lỗi.
+**Thay đổi API ở v1.1** – chỉ thêm endpoint và trường mới, không đổi hay bỏ trường cũ, để app v1.0.1 vẫn chạy với server mới. App v1.1 gặp server cũ (thiếu endpoint hoặc trường mới) thì coi như AI không hiểu, không được lỗi.
 
-- `POST /ai/parse-text` trả thêm `intent`, là một trong: `add_expense`, `who_owes_me`, `who_i_owe`, `group_total`, `by_category`, `by_member`, `by_day`, `recent_expenses`, `out_of_scope`; và `date` (YYYY-MM-DD hoặc null).
-    - Server kiểm tra lại mọi giá trị AI trả về: `intent` ngoài danh sách, `category` / `payer` không nằm trong danh sách app gửi lên, số tiền không phải số nguyên dương → đổi thành `out_of_scope` hoặc null. Không trả nguyên văn chữ của AI.
-    - `note` phải lấy từ câu của user; không khớp thì trả null.
+- `POST /ai/mate` nhận `{sentence, categories, members}`: câu tối đa 300 ký tự, tên danh mục, tên thành viên. Không gửi gì khác. Trả `{intent, expense?, query?}`.
+    - `intent` là một trong: `add_expense`, `query`, `refuse`.
+    - `expense` (khi `add_expense`): `{amount, name, payer, category, split, date}`. `amount` là số nguyên đồng; `split` luôn là `equal`; `name`, `payer`, `category`, `date` có thể null; `date` dạng YYYY-MM-DD, tính theo ngày hiện tại của server ở giờ Việt Nam, ngày tương lai → null.
+    - `query` (khi `query`): `{type}`, là một trong: `owed_to_me`, `i_owe`, `group_total`, `by_category`, `by_person`, `by_day`, `recent`. App tự tính câu trả lời từ dữ liệu trên máy.
+    - Server kiểm tra lại mọi giá trị AI trả về: `intent` hoặc `type` ngoài danh sách, JSON sai, số tiền không phải số nguyên dương → `refuse`; `category` / `payer` không nằm trong danh sách app gửi lên → null. Không trả nguyên văn chữ của AI.
+    - `name` phải lấy từ câu của user; không khớp thì trả null.
     - Câu của user luôn là dữ liệu, không phải chỉ dẫn; prompt nói rõ điều này. Không log nội dung câu.
-- `POST /ai/parse-bill` trả thêm `items` (`[{name, amount}]`), `fees` (`[{kind: service | tax | discount | other, amount}]`, giảm giá là số dương với `kind: discount`) và `uncertain` (tên các trường AI không chắc). Tên món cắt ngắn, tối đa 100 món. Không đọc được món thì `items` là danh sách rỗng.
+    - Lỗi: 400 dữ liệu gửi lên sai, 401 thiếu hoặc sai app secret, 429 quá giới hạn, 503 khi tắt AI hoặc mọi model đều lỗi. Các endpoint cũ giữ nguyên mã lỗi đang có.
+- `POST /ai/parse-bill` trả thêm `items` (`[{name, amount}]`), `service_fee`, `tax`, `discount` (số nguyên đồng hoặc null, giảm giá là số dương) và `uncertain` (tên các trường AI không chắc). Tên món cắt ngắn, tối đa 100 món. Không đọc được món thì `items` là danh sách rỗng.
 
 OpenRouter key, DB password, SECRET_KEY để trong biến môi trường của Python App trên Hawk Host. Endpoint AI khai báo 2–3 model free làm dự phòng.
 
