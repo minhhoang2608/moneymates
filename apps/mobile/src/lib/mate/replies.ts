@@ -6,6 +6,7 @@ export const CREATE_GROUP_ACTION = "Tạo nhóm";
 export const OTHER_GROUP_LABEL = "Chọn nhóm khác";
 
 export const OFFLINE_REPLY = "Câu này mình cần mạng mới hiểu được. Bạn thử lại khi có mạng, hoặc nhập tay nhé.";
+export const SPLIT_FORM_REPLY = "Mình chưa rõ chia cho những ai. Bạn nhập tay giúp mình nhé.";
 export const RETRY_ACTION = "Thử lại";
 export const MANUAL_ACTION = "Nhập tay";
 export const TIMEOUT_REPLY = "Mình nghĩ lâu quá mà chưa ra. Bạn thử lại, hoặc nhập tay nhé.";

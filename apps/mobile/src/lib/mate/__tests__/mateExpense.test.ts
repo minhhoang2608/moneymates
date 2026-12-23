@@ -179,6 +179,30 @@ describe("AC3: missing information is asked for, never guessed", () => {
     expect(shares.reduce((t, x) => t + x.amount, 0)).toBe(800_000);
   });
 
+  it("saves only the named sharers (#712)", async () => {
+    const w = await trips();
+    const [reply] = await w.mate.submit("hom qua Binh tra tien taxi het 240 nghin chia cho Binh va Chi thoi");
+    expect(reply.card).toMatchObject({ name: "tien taxi", amount: 240_000, shareCount: 2 });
+    expect(await w.repos.groupExpenses.getShares(reply.card!.txnId)).toHaveLength(2);
+  });
+
+  it("opens the form when a named sharer is unknown, saving nothing (#712)", async () => {
+    const w = await trips();
+    const sentence = "taxi 100k chia cho Bình và Dũng";
+    const [reply] = await w.mate.submit(sentence);
+    expect(reply.text).toBe("Mình chưa rõ chia cho những ai. Bạn nhập tay giúp mình nhé.");
+    expect(await w.rows()).toHaveLength(0);
+    await press(reply, "Nhập tay");
+    expect(w.calls.openManual).toHaveBeenCalledWith(sentence, w.daLat.id);
+  });
+
+  it("keeps the named sharers when the payer is chosen afterwards (#712)", async () => {
+    const w = await trips();
+    const [ask] = await w.mate.submit("Dũng trả taxi 90k chia cho Bình và Chi");
+    const done = await press(ask, "Thêm Dũng");
+    expect(done![0].card).toMatchObject({ payerName: "Dũng", shareCount: 2 });
+  });
+
   it("still asks who paid after the amount was missing too", async () => {
     const w = await trips();
     await w.mate.submit("Dũng trả cà phê");

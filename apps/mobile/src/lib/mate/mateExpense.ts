@@ -119,8 +119,20 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
 
   /** Nothing is saved until the user picks who paid. */
   async function askPayer(draft: Omit<Draft, "payerId">, group: MateGroup, q: PayerQuestion): Promise<MateReply[]> {
+    // Fewer shares than members means the sentence named who shares: a member added now doesn't join them.
+    const namedShares = draft.split.memberIds.length < group.members.length;
     const saveWith = (payerId: string, g: MateGroup) =>
-      save({ ...draft, payerId, split: { mode: "equal", memberIds: g.members.map((m) => m.id) } }, g);
+      save(
+        {
+          ...draft,
+          payerId,
+          split: {
+            mode: "equal",
+            memberIds: namedShares ? draft.split.memberIds : g.members.map((m) => m.id),
+          },
+        },
+        g,
+      );
     return [
       ...(await moveTo(group)),
       {
@@ -367,6 +379,22 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
       }
       case "ready":
         return save(r.draft, groupOf(r.draft.groupId));
+      case "needs_form":
+        return [
+          ...(await moveTo(groupOf(r.groupId))),
+          {
+            text: r.reply,
+            actions: [
+              {
+                label: MANUAL_ACTION,
+                run: async () => {
+                  d.openManual(rest, r.groupId);
+                  return null;
+                },
+              },
+            ],
+          },
+        ];
       case "needs_ai":
         return askAi(r.hints, groupOf(r.hints.groupId), false, ctx);
     }
