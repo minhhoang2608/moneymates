@@ -1,0 +1,93 @@
+# Nhìn lại chuyến đi: Đà Lạt with 4 people and 3.320.000đ -> recap -> Chia sẻ ảnh.
+# In E2E mode the share sheet is replaced by a toast (src/e2e/shareSheet.ts).
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- tapOn:
+    id: "bottom-tab-groups"
+- assertVisible: "Chưa có nhóm nào"
+- tapOn:
+    id: "group-empty-create"
+- tapOn:
+    id: "group-name"
+- inputText: "Đà Lạt"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "member-add-input"
+- inputText: "An"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "member-add-input"
+- inputText: "Bình"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "member-add-input"
+- inputText: "Chi"
+- pressKey: Enter
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "group-save"
+- tapOn:
+    id: "group-save"
+- assertVisible: "4 thành viên.*"
+- tapOn:
+    text: "Đà Lạt"
+- tapOn:
+    id: "group-add-expense"
+- tapOn:
+    id: "amount-input"
+- inputText: "2400000"
+- tapOn:
+    id: "amount-continue"
+- tapOn: "Lưu trú"
+- tapOn:
+    id: "save-button"
+- assertVisible:
+    id: "group-total"
+    text: "2.400.000đ"
+- tapOn:
+    id: "group-add-expense"
+- tapOn:
+    id: "amount-input"
+- inputText: "800000"
+- tapOn:
+    id: "amount-continue"
+- tapOn: "Ăn uống"
+- tapOn:
+    id: "save-button"
+- assertVisible:
+    id: "group-total"
+    text: "3.200.000đ"
+- tapOn:
+    id: "group-add-expense"
+- tapOn:
+    id: "amount-input"
+- inputText: "120000"
+- tapOn:
+    id: "amount-continue"
+- tapOn: "Ăn uống"
+- tapOn:
+    id: "save-button"
+- assertVisible:
+    id: "group-total"
+    text: "3.320.000đ"
+- tapOn:
+    id: "group-recap"
+- extendedWaitUntil:
+    visible:
+      id: "trip-recap-image"
+    timeout: 10000
+- assertVisible: "3.320.000đ"
+- assertVisible: "4 người · 3 khoản chi"
+- assertVisible: "Lưu trú"
+- tapOn:
+    id: "trip-recap-share"
+- extendedWaitUntil:
+    visible: "Đã mở bảng chia sẻ \\(E2E\\)"
+    timeout: 10000
+- assertVisible:
+    id: "trip-recap-image"

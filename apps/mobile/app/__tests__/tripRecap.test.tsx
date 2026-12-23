@@ -2,7 +2,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { StyleSheet } from "react-native";
+import { Alert, StyleSheet } from "react-native";
+import * as Sharing from "expo-sharing";
+import { captureRef } from "react-native-view-shot";
 import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import {
@@ -90,6 +92,9 @@ const DA_LAT: Expense[] = [
   { note: "Lẩu", amount: 800_000, category: "Ăn uống", at: "2027-01-11T12:00:00Z", payer: 1 },
   { note: "Cà phê", amount: 120_000, category: "Ăn uống", at: "2027-01-11T02:00:00Z", payer: 1 },
 ];
+
+const capture = captureRef as jest.Mock;
+const shareAsync = Sharing.shareAsync as jest.Mock;
 
 async function openGroup(id: string) {
   await renderRouter("./app", { initialUrl: `/group/${id}` });
@@ -217,5 +222,79 @@ describe("#584 Nhìn lại chuyến đi", () => {
     await screen.unmount();
     await renderRouter("./app", { initialUrl: "/group/recap?id=missing" });
     await waitFor(() => expect(screen.getByText("Không tìm thấy nhóm")).toBeTruthy());
+  });
+});
+
+describe("#585 Chia sẻ ảnh", () => {
+  beforeEach(() => {
+    capture.mockClear();
+    shareAsync.mockClear();
+  });
+  afterEach(() => {
+    delete process.env.EXPO_PUBLIC_E2E;
+    jest.restoreAllMocks();
+  });
+  const press = () => fireEvent.press(screen.getByTestId("trip-recap-share"));
+
+  it("AC1: captures the recap view and opens the share sheet with the image file", async () => {
+    const g = await seedTrip(DA_LAT);
+    await openRecap(g.id);
+    expect(screen.getByText("Chia sẻ ảnh")).toBeTruthy();
+    await press();
+    await waitFor(() =>
+      expect(shareAsync).toHaveBeenCalledWith(
+        "file:///cache/capture.png",
+        expect.objectContaining({ mimeType: "image/png" }),
+      ),
+    );
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture.mock.calls[0][0].current).toBeTruthy();
+  });
+
+  it("AC2: the captured tree holds the recap, with no account number and no debt line", async () => {
+    const g = await seedTrip(DA_LAT);
+    await openRecap(g.id);
+    const captured = within(screen.getByTestId("trip-recap-capture"));
+    expect(captured.getByTestId("trip-recap-image")).toBeTruthy();
+    expect(captured.queryByTestId("trip-recap-share")).toBeNull();
+    const text = textOf("trip-recap-capture");
+    expect(text).toContain("3.320.000đ");
+    expect(text).not.toContain(ACCOUNT_NO.slice(-4));
+    expect(text).not.toMatch(/TPBank|LE HOANG|STK|nợ|phải chịu|cần trả|còn phải thu|còn được nhận|trả Tôi/i);
+  });
+
+  it("AC4: closing the sheet or a failing share keeps the screen usable", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const g = await seedTrip(DA_LAT);
+    await openRecap(g.id);
+    // Closing the sheet resolves like a share does: no message, and the button works again.
+    await press();
+    await waitFor(() => expect(shareAsync).toHaveBeenCalledTimes(1));
+    expect(alert).not.toHaveBeenCalled();
+    shareAsync.mockRejectedValueOnce(new Error("share failed"));
+    await press();
+    await waitFor(() => expect(alert).toHaveBeenCalledWith("Không tạo được ảnh. Thử lại nhé."));
+    await press();
+    await waitFor(() => expect(shareAsync).toHaveBeenCalledTimes(3));
+    expect(screen.getByTestId("trip-recap-image")).toBeTruthy();
+  });
+
+  it("has no share button without a recap", async () => {
+    const g = await seedTrip([]);
+    await renderRouter("./app", { initialUrl: `/group/recap?id=${g.id}` });
+    await screen.findByText("Chưa có chi tiêu nào");
+    expect(screen.queryByTestId("trip-recap-share")).toBeNull();
+  });
+
+  it("AC3: the Maestro flow shares the Đà Lạt recap and checks the E2E toast", async () => {
+    process.env.EXPO_PUBLIC_E2E = "1";
+    const g = await seedTrip(DA_LAT);
+    await openRecap(g.id);
+    await press();
+    expect(await screen.findByText("Đã mở bảng chia sẻ (E2E)")).toBeTruthy();
+    expect(shareAsync).not.toHaveBeenCalled();
+    const flow = fs.readFileSync(path.join(__dirname, "../../.maestro/trip-recap-share.yaml"), "utf8");
+    for (const step of ["group-recap", "3.320.000đ", "trip-recap-share", String.raw`Đã mở bảng chia sẻ \\(E2E\\)`])
+      expect(flow).toContain(step);
   });
 });
