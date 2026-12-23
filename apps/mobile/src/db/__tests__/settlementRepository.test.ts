@@ -34,7 +34,9 @@ async function setup() {
       occurredAt: at,
     });
   const text = async () =>
-    (await st.getGroupSummary(g.id)).items.map((i) => formatSettlementItem(i, (id) => names[id]));
+    (await st.getGroupSummary(g.id)).items
+      .filter((i) => !i.fullyPaid)
+      .map((i) => formatSettlementItem(i, (id) => names[id]));
   const bal = async (id: string) => (await st.getGroupSummary(g.id)).rows.find((r) => r.memberId === id)!;
   return { db, d, groups, exp, tx, st, g, me, an, binh, spend, text, bal };
 }
@@ -139,5 +141,56 @@ describe("settlement repository", () => {
       [b.id, false, 150000],
       [a.id, true, 0],
     ]);
+  });
+});
+
+describe("partial payments", () => {
+  const rawDeleted = async (s: Awaited<ReturnType<typeof setup>>, id: string) =>
+    (await s.db.select().from(settlementPayments).where(eq(settlementPayments.id, id)))[0].deleted_at;
+  const item = async (s: Awaited<ReturnType<typeof setup>>, id: string) =>
+    (await s.st.getGroupSummary(s.g.id)).items.find((i) => i.memberId === id)!;
+
+  it("AC2/AC3: remaining drops, distinct rejection reasons, full payment", async () => {
+    const s = await setup();
+    await s.spend(1650000, s.me); // Bình and An owe 550000 each
+    const before = await s.st.totalReceivable();
+    await s.st.markPaid(s.g.id, s.binh, 300000);
+    expect(await item(s, s.binh)).toMatchObject({ remaining: 250000, paidAmount: 300000, totalAmount: 550000 });
+    expect(await s.st.totalReceivable()).toBe(before - 300000);
+    const reason = async (a: number) => {
+      try {
+        await s.st.markPaid(s.g.id, s.binh, a);
+      } catch (e) {
+        return (e as GroupError).reason;
+      }
+    };
+    expect(await reason(300000)).toBe("above_remaining");
+    expect(await reason(0)).toBe("zero");
+    await s.st.markPaid(s.g.id, s.binh, 250000);
+    expect(await item(s, s.binh)).toMatchObject({ remaining: 0, fullyPaid: true });
+  });
+
+  it("AC4: undo soft-deletes only one payment", async () => {
+    const s = await setup();
+    await s.spend(900000, s.me);
+    const p1 = await s.st.markPaid(s.g.id, s.binh, 200000);
+    const p2 = await s.st.markPaid(s.g.id, s.binh, 100000);
+    await s.st.undoPayment(p2.id);
+    expect(await rawDeleted(s, p2.id)).not.toBeNull();
+    expect(await rawDeleted(s, p1.id)).toBeNull();
+    expect((await s.st.listPayments(s.g.id, s.binh)).map((p) => p.id)).toEqual([p1.id]);
+    expect((await item(s, s.binh)).remaining).toBe(100000);
+    expect(await code(s.st.undoPayment(p2.id))).toBe("payment_not_found");
+  });
+
+  it("AC5: pay_from_me partial", async () => {
+    const s = await setup();
+    await s.spend(200000, s.an, [s.me, s.an]);
+    await s.st.markPaid(s.g.id, s.an, 40000);
+    expect(await item(s, s.an)).toMatchObject({
+      direction: "pay_from_me",
+      remaining: 60000,
+      fullyPaid: false,
+    });
   });
 });
