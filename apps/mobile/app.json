@@ -2,7 +2,7 @@
   "expo": {
     "name": "MoneyMates",
     "slug": "moneymates",
-    "version": "0.1.2",
+    "version": "1.1.0",
     "scheme": "moneymates",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -15,6 +15,7 @@
     },
     "android": {
       "package": "com.moneymates.app",
+      "versionCode": 10100,
       "permissions": ["READ_MEDIA_IMAGES", "WRITE_EXTERNAL_STORAGE"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

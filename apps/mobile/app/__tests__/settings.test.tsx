@@ -2,9 +2,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { Alert } from "react-native";
+import Constants from "expo-constants";
+import { Alert, StyleSheet } from "react-native";
 import * as safeArea from "react-native-safe-area-context";
-import { fireEvent, renderRouter, screen, waitFor, act } from "expo-router/testing-library";
+import { fireEvent, renderRouter, screen, waitFor, within, act } from "expo-router/testing-library";
 
 import {
   createAppSettingRepository,
@@ -15,6 +16,8 @@ import {
 } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
+import { useThemeStore } from "@/stores/theme";
+import { darkColors, lightColors } from "@/theme/tokens";
 import { catId, countLiveRows, seedHiddenRows } from "@/testing/repoTestUtils";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
@@ -27,7 +30,7 @@ jest.mock("@/db/client", () => {
 });
 jest.mock("expo-constants", () => ({
   __esModule: true,
-  default: { expoConfig: { version: "9.9.9" } },
+  default: { expoConfig: { version: "1.1.0", extra: { buildSha: "30d8407" } } },
 }));
 
 declare global {
@@ -94,9 +97,53 @@ describe("Cài đặt screen", () => {
     expect(await countLiveRows(fresh())).toEqual(before);
   });
 
-  it("AC6: footer shows the app version", async () => {
-    await open();
-    expect(screen.getByTestId("settings-footer").props.children).toBe("Dữ liệu chỉ lưu trên máy này · Phiên bản 9.9.9");
+  describe("#616 footer", () => {
+    const expoConfig = Constants.expoConfig as { version?: string; extra?: Record<string, unknown> };
+    const footerText = () => screen.getByTestId("settings-footer").props.children;
+
+    afterEach(() => {
+      expoConfig.extra = { buildSha: "30d8407" };
+      useThemeStore.setState({ preference: "auto", hydrated: false });
+    });
+
+    it("AC1: shows the version and the short commit hash", async () => {
+      await open();
+      expect(footerText()).toBe("Dữ liệu chỉ lưu trên máy này · Phiên bản 1.1.0 (30d8407)");
+    });
+
+    it.each([
+      ["an empty hash", { buildSha: "" }],
+      ["no extra", undefined],
+      ["an unsafe value", { buildSha: "/home/runner/work" }],
+    ])("AC3, AC6: shows only the version with %s", async (_name, extra) => {
+      expoConfig.extra = extra;
+      await open();
+      expect(footerText()).toBe("Dữ liệu chỉ lưu trên máy này · Phiên bản 1.1.0");
+    });
+
+    it.each([
+      ["light", lightColors.textMuted],
+      ["dark", darkColors.textMuted],
+    ] as const)("AC4: matches the design in the %s theme", async (preference, color) => {
+      useThemeStore.setState({ preference, hydrated: true });
+      await open();
+      expect(screen.getByTestId("settings-footer")).toHaveStyle({
+        color,
+        fontSize: 12,
+        textAlign: "center",
+        paddingTop: 8,
+      });
+    });
+
+    it("AC4: the end of the page stays clear of the tab bar and its raised + button", async () => {
+      await open();
+      const scroll = screen.getByTestId("settings-scroll");
+      // The bar sits below the screen in the layout, so only the "+" (raised 26 px) reaches over the page.
+      const raised = -StyleSheet.flatten(screen.getByTestId("bottom-bar-plus").props.style).marginTop;
+      expect(raised).toBeGreaterThan(0);
+      expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(raised);
+      expect(within(screen.getByTestId("screen-settings")).queryByTestId("bottom-bar")).toBeNull();
+    });
   });
 
   it("AC4: default currency is a read-only VND row", async () => {

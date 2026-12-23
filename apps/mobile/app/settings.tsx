@@ -15,6 +15,7 @@ import { suggestDefaultApp } from "@/lib/payConfirm/defaultSuggestion";
 import { SheetPicker } from "@/components/transaction/SheetPicker";
 import { DEFAULT_NON_AUTOFILL_MODE, PREF_KEYS, type NonAutofillMode } from "@/lib/preferences/defaults";
 import { useAppLock } from "@/stores/appLock";
+import { formatVersion } from "@/lib/version";
 import { THEME_PREFERENCES, type ThemePreference } from "@/theme/preference";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -115,7 +116,7 @@ export default function SettingsScreen() {
   const suggestedId = suggestDefaultApp({ order: enabled, recent, accountBins, dismissed });
   const suggested = payApps.find((a) => a.id === suggestedId);
 
-  const version = Constants.expoConfig?.version ?? "";
+  const version = formatVersion(Constants.expoConfig?.version ?? "", Constants.expoConfig?.extra?.buildSha);
 
   return (
     <View style={styles.root} testID="screen-settings">
@@ -131,7 +132,7 @@ export default function SettingsScreen() {
         </PressableScale>
         <Text style={styles.title}>{vi.settings.title}</Text>
       </View>
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView testID="settings-scroll" contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={[styles.section, { color: theme.colors.textMuted }]}>{vi.settings.appearance}</Text>
         <View style={[styles.card, styles.themeCard, { backgroundColor: theme.colors.surface }]}>
           <View
