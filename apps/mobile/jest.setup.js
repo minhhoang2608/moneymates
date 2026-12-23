@@ -135,3 +135,8 @@ jest.mock("@/components/onboarding/OnboardingGate", () => ({ OnboardingGate: () 
 
 // Screens read the safe-area insets; tests render them without a SafeAreaProvider.
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+
+jest.mock("expo-splash-screen", () => ({
+  preventAutoHideAsync: jest.fn(async () => true),
+  hideAsync: jest.fn(async () => true),
+}));

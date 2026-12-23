@@ -1,0 +1,81 @@
+import { act, render } from "@testing-library/react-native";
+import { Appearance, Text, View } from "react-native";
+
+import { AnimatedSplash } from "../AnimatedSplash";
+import { FADE_OUT_MS, TOTAL_MS } from "../splashTiming";
+
+let mockReduce = false;
+jest.mock("@/lib/motion", () => ({ useReduceMotion: () => mockReduce }));
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  mockReduce = false;
+});
+afterEach(() => jest.useRealTimers());
+
+function serialize(node: unknown): string {
+  return JSON.stringify(node, (_k, v) => (typeof v === "function" ? undefined : v));
+}
+
+describe("AnimatedSplash", () => {
+  it("AC2: runs within 800 ms", async () => {
+    expect(TOTAL_MS).toBeLessThanOrEqual(800);
+    const onDone = jest.fn();
+    await render(<AnimatedSplash onDone={onDone} />);
+    await act(async () => jest.advanceTimersByTime(TOTAL_MS + FADE_OUT_MS - 1));
+    expect(onDone).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTime(1));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("AC2: is an overlay that never gates Home or its data fetch", async () => {
+    const fetchHome = jest.fn();
+    function Home() {
+      fetchHome();
+      return <Text>home</Text>;
+    }
+    const screen = await render(
+      <View>
+        <Home />
+        <AnimatedSplash onDone={() => {}} />
+      </View>,
+    );
+    expect(screen.getByText("home")).toBeTruthy();
+    expect(fetchHome).toHaveBeenCalled();
+    expect(screen.getByTestId("animated-splash").props.pointerEvents).toBe("none");
+  });
+
+  it("AC2: reduce motion shows the final frame and finishes at once", async () => {
+    mockReduce = true;
+    const onDone = jest.fn();
+    await render(<AnimatedSplash onDone={onDone} />);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls onReady on layout", async () => {
+    const onReady = jest.fn();
+    const screen = await render(<AnimatedSplash onDone={() => {}} onReady={onReady} />);
+    screen.getByTestId("animated-splash").props.onLayout();
+    expect(onReady).toHaveBeenCalled();
+  });
+
+  it("AC3: renders the gradient logo with the design colours (same in light and dark)", async () => {
+    const json = async (scheme: "light" | "dark") => {
+      jest.spyOn(Appearance, "getColorScheme").mockReturnValue(scheme);
+      const screen = await render(<AnimatedSplash onDone={() => {}} />);
+      const out = serialize(screen.toJSON());
+      await screen.unmount();
+      return out;
+    };
+    const light = await json("light");
+    const dark = await json("dark");
+    expect(light).toBe(dark);
+    // react-native-svg turns colours into ARGB integers (signed in gradient stops, unsigned in fills).
+    const argb = (hex: string) => (0xff000000 | parseInt(hex.slice(1), 16)) >>> 0;
+    for (const hex of ["#00836B", "#3E63E6", "#FFFFFF", "#8CF0D2", "#10264F", "#08705F"]) {
+      const unsigned = argb(hex);
+      expect(light.includes(String(unsigned)) || light.includes(String(unsigned | 0))).toBe(true);
+    }
+    expect(light).toContain("MoneyMates");
+  });
+});

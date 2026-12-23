@@ -32,11 +32,12 @@ module.exports = (() => {
       cb?.(true);
       return to;
     },
+    withDelay: (_ms, anim) => anim,
     runOnJS: (fn) => fn,
     withRepeat: (anim) => anim,
     withSequence: (...anims) => anims[anims.length - 1],
     cancelAnimation: () => {},
-    Easing: { linear: (t) => t, inOut: (f) => f },
+    Easing: { linear: (t) => t, inOut: (f) => f, bezier: () => (t) => t },
     FadeIn: layoutBuilder(),
     FadeOut: layoutBuilder(),
     SlideInDown: layoutBuilder(),
