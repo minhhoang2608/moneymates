@@ -96,8 +96,20 @@ merge() {
   # bodies, so no trailer (e.g. Co-Authored-By, which the repo forbids) can slip into dev.
   local title
   title="$(gh pr view "$PR" --json title --jq .title)"
-  if ! gh api -X PUT "repos/$GH_REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$SHA" \
-    -f commit_title="$title (#$PR)" -f commit_message="Refs #$ISSUE" >/dev/null; then
+  # Several PRs can be merged within seconds. GitHub then refuses with "Base branch was modified. Review and
+  # try the merge again", which only needs another try. Any other refusal is handled below at once.
+  local merged=false try err
+  for try in 1 2 3 4; do
+    if err="$(gh api -X PUT "repos/$GH_REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$SHA" \
+      -f commit_title="$title (#$PR)" -f commit_message="Refs #$ISSUE" 2>&1 >/dev/null)"; then
+      merged=true
+      break
+    fi
+    echo "Merge try $try refused: $err" >&2
+    [[ "$err" == *"Base branch was modified"* ]] || break
+    sleep "${MERGE_RETRY_SECONDS:-10}"
+  done
+  if [[ "$merged" != true ]]; then
     # A push during the review (e.g. a second rebase) moves the head, so this approval no longer applies.
     # CI on the new head starts a fresh review: nothing for a human to do.
     local head
