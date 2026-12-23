@@ -1,0 +1,72 @@
+# The soft keyboard never covers the field being typed in (#705): Mate, Tạo nhóm and Thêm chi tiêu.
+# Maestro skips views behind the keyboard, so `assertVisible` fails when a field or a button is covered.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- tapOn:
+    id: "mate-button"
+- tapOn:
+    id: "mate-input"
+- inputText: "An trả lẩu 800k"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "mate-input"
+    text: "An trả lẩu 800k"
+- assertVisible:
+    id: "mate-send"
+- takeScreenshot: KeyboardMate
+- tapOn:
+    id: "mate-send"
+- extendedWaitUntil:
+    visible: "Bạn chưa có nhóm nào.*"
+    timeout: 10000
+- tapOn:
+    id: "mate-input"
+- waitForAnimationToEnd
+- assertVisible: "Bạn chưa có nhóm nào.*"
+- assertVisible:
+    id: "mate-input"
+- tapOn:
+    id: "mate-close"
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "group-empty-create"
+- tapOn:
+    id: "group-name"
+- inputText: "Đà Lạt"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "member-add-input"
+- inputText: "An"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "member-add-input"
+    text: "An"
+- takeScreenshot: KeyboardGroup
+- pressKey: Enter
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "group-save"
+- tapOn:
+    id: "group-save"
+- assertVisible: "Đà Lạt"
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-manual"
+- scrollUntilVisible:
+    element:
+      id: "note-input"
+- tapOn:
+    id: "note-input"
+- inputText: "Ca phe"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "note-input"
+    text: "Ca phe"
+- assertVisible:
+    id: "save-button"
+- takeScreenshot: KeyboardExpense

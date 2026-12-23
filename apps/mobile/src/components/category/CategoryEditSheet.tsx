@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { GradientButton } from "@/components/GradientButton";
@@ -46,58 +47,65 @@ export function CategoryEditSheet({
   return (
     <AnimatedSheet visible onClose={onClose} variant="sheet" testID="category-modal" backdropLabel={vi.txn.close}>
       <View style={styles.sheet} testID="category-sheet">
-        {/* bare-pressable-ok: only dismisses the keyboard, no visual button */}
-        <Pressable testID="category-sheet-title" accessible accessibilityRole="header" onPress={Keyboard.dismiss}>
-          <Text style={styles.title}>{item ? vi.categories.editTitle : vi.categories.addTitle}</Text>
-        </Pressable>
-        <Text style={styles.label}>{vi.categories.name}</Text>
-        <TextInput
-          testID="category-name-input"
-          style={[styles.input, isDefault && styles.readonly]}
-          value={name}
-          editable={!isDefault}
-          onChangeText={(v) => {
-            setName(v);
-            setError(null);
-          }}
-        />
-        {error ? (
-          <Text style={styles.error} testID="category-name-error">
-            {error}
-          </Text>
-        ) : null}
-        <Text style={styles.label}>{vi.categories.icon}</Text>
-        <TextInput
-          testID="category-icon-input"
-          style={styles.input}
-          value={icon}
-          maxLength={2}
-          autoCapitalize="characters"
-          onChangeText={setIcon}
-        />
-        <Text style={styles.label}>{vi.categories.color}</Text>
-        <View style={styles.swatches}>
-          {CATEGORY_COLORS.map((c, i) => (
+        <KeyboardScrollView alwaysBounceVertical={false}>
+          {/* bare-pressable-ok: only dismisses the keyboard, no visual button */}
+          <Pressable testID="category-sheet-title" accessible accessibilityRole="header" onPress={Keyboard.dismiss}>
+            <Text style={styles.title}>{item ? vi.categories.editTitle : vi.categories.addTitle}</Text>
+          </Pressable>
+          <Text style={styles.label}>{vi.categories.name}</Text>
+          <TextInput
+            testID="category-name-input"
+            style={[styles.input, isDefault && styles.readonly]}
+            value={name}
+            editable={!isDefault}
+            onChangeText={(v) => {
+              setName(v);
+              setError(null);
+            }}
+          />
+          {error ? (
+            <Text style={styles.error} testID="category-name-error">
+              {error}
+            </Text>
+          ) : null}
+          <Text style={styles.label}>{vi.categories.icon}</Text>
+          <TextInput
+            testID="category-icon-input"
+            style={styles.input}
+            value={icon}
+            maxLength={2}
+            autoCapitalize="characters"
+            onChangeText={setIcon}
+          />
+          <Text style={styles.label}>{vi.categories.color}</Text>
+          <View style={styles.swatches}>
+            {CATEGORY_COLORS.map((c, i) => (
+              <PressableScale
+                key={c}
+                testID={`category-color-${i}`}
+                accessibilityRole="button"
+                onPress={() => setColor(c)}
+                style={[styles.swatch, { backgroundColor: c }, c === color && styles.swatchOn]}
+              />
+            ))}
+          </View>
+          <GradientButton
+            testID="category-save"
+            label={vi.categories.save}
+            onPress={() => void save()}
+            style={styles.save}
+          />
+          {item && !isDefault ? (
             <PressableScale
-              key={c}
-              testID={`category-color-${i}`}
+              testID="category-delete"
               accessibilityRole="button"
-              onPress={() => setColor(c)}
-              style={[styles.swatch, { backgroundColor: c }, c === color && styles.swatchOn]}
-            />
-          ))}
-        </View>
-        <GradientButton
-          testID="category-save"
-          label={vi.categories.save}
-          onPress={() => void save()}
-          style={styles.save}
-        />
-        {item && !isDefault ? (
-          <PressableScale testID="category-delete" accessibilityRole="button" onPress={onDelete} style={styles.delete}>
-            <Text style={styles.deleteText}>{vi.categories.delete}</Text>
-          </PressableScale>
-        ) : null}
+              onPress={onDelete}
+              style={styles.delete}
+            >
+              <Text style={styles.deleteText}>{vi.categories.delete}</Text>
+            </PressableScale>
+          ) : null}
+        </KeyboardScrollView>
       </View>
     </AnimatedSheet>
   );
@@ -106,6 +114,7 @@ export function CategoryEditSheet({
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     sheet: {
+      flexShrink: 1,
       backgroundColor: colors.surface,
       borderTopLeftRadius: radii.sheet,
       borderTopRightRadius: radii.sheet,

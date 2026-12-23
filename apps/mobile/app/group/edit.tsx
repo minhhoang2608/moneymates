@@ -1,3 +1,5 @@
+import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
+import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { useGroupsVersion } from "@/stores/groupsVersion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { haptics } from "@/lib/haptics";
@@ -181,7 +183,7 @@ export default function GroupEditScreen() {
   const account = accounts.find((a) => a.id === accountId);
 
   return (
-    <View style={styles.root} testID="screen-group-edit">
+    <KeyboardInsetView style={styles.root} testID="screen-group-edit">
       <View testID="screen-header" style={[styles.header, { marginTop: insets.top }]}>
         <PressableScale
           testID="group-close"
@@ -202,7 +204,7 @@ export default function GroupEditScreen() {
         </PressableScale>
       </View>
 
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView ref={scrollRef} contentContainerStyle={[styles.body, keyboardOpen && styles.bodyTyping]}>
         <View style={styles.card}>
           <View style={styles.field}>
             <Text testID="group-name-label" style={styles.label}>
@@ -367,7 +369,7 @@ export default function GroupEditScreen() {
             {error}
           </Text>
         )}
-      </ScrollView>
+      </KeyboardScrollView>
 
       {!keyboardOpen && (
         <View style={styles.footer}>
@@ -415,7 +417,7 @@ export default function GroupEditScreen() {
         }}
         onCancel={() => setConfirmItem(null)}
       />
-    </View>
+    </KeyboardInsetView>
   );
 }
 
@@ -428,6 +430,8 @@ const makeStyles = ({ colors }: Theme) =>
     title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
     titleWrap: { flex: 1 },
     body: { paddingHorizontal: layout.screenPadding, gap: 14, paddingBottom: 140 },
+    // The footer is hidden while typing.
+    bodyTyping: { paddingBottom: 24 },
     card: {
       backgroundColor: colors.surface,
       borderRadius: radii.card,

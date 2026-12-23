@@ -1,3 +1,4 @@
+import { Keyboard, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { AddExpenseSheet } from "../AddExpenseSheet";
@@ -7,6 +8,7 @@ import { seedGroupExpenses } from "@/db/testing/seedExpenses";
 import { openTestDb } from "@/db/testing/testDb";
 import { expenseShares, transactions } from "@/db/schema";
 import type { AnyDb } from "@/db/seed";
+import { mockKeyboard } from "@/testing/keyboard";
 import { shouldShowBottomBar } from "@/components/bottomBarVisibility";
 import { useAddExpenseDraft } from "@/stores/addExpenseDraft";
 import { setSpeechRecognizer, type SpeechHandlers } from "@/voice/speech";
@@ -37,6 +39,33 @@ async function mountSheet(members: string[] = ["An", "Bình"]) {
 describe("AddExpenseSheet", () => {
   it("AC1: the bottom bar is hidden on the sheet route", () => {
     expect(shouldShowBottomBar("/transaction/new", false)).toBe(false);
+  });
+
+  describe("the soft keyboard (#705)", () => {
+    const margin = () => StyleSheet.flatten(screen.getByTestId("add-expense-sheet").props.style).marginBottom;
+    afterEach(() => jest.restoreAllMocks());
+
+    it("the sheet and its Thêm button move above it and come back", async () => {
+      const keyboard = mockKeyboard("android");
+      await mountSheet();
+      await keyboard.show(300);
+      expect(margin()).toBe(300);
+      expect(screen.getByTestId("save-button")).toBeTruthy();
+      await keyboard.hide();
+      expect(margin()).toBeUndefined();
+    });
+
+    it("opening the amount pad closes it, and the pad stays at the bottom", async () => {
+      const keyboard = mockKeyboard("android");
+      const dismiss = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
+      jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+      await mountSheet();
+      await keyboard.show(300);
+      await fireEvent(screen.getByTestId("amount-input"), "focus");
+      expect(dismiss).toHaveBeenCalled();
+      expect(screen.getByTestId("amount-pad")).toBeTruthy();
+      expect(margin()).toBeUndefined();
+    });
   });
 
   it("AC1: switching Voice and back keeps the amount and name", async () => {

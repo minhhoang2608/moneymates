@@ -1,8 +1,10 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
+import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { RestoreConfirmSheet } from "@/components/backup/RestoreConfirmSheet";
 import { GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
@@ -125,7 +127,7 @@ export default function BackupScreen() {
   const lastDate = lastAt ? formatBackupDate(lastAt) : null;
 
   return (
-    <View style={styles.root} testID="screen-backup">
+    <KeyboardInsetView style={styles.root} testID="screen-backup">
       <View style={[styles.header, { paddingTop: insets.top, height: 64 + insets.top }]}>
         <PressableScale
           testID="backup-back"
@@ -138,7 +140,7 @@ export default function BackupScreen() {
         </PressableScale>
         <Text style={styles.title}>{vi.backup.title}</Text>
       </View>
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={styles.body}>
         {banner ? (
           <View style={styles.error} accessibilityRole="alert" testID={`backup-error-${banner}`}>
             <Text style={styles.errorText}>{bannerText[banner]}</Text>
@@ -257,7 +259,7 @@ export default function BackupScreen() {
             </PressableScale>
           )}
         </View>
-      </ScrollView>
+      </KeyboardScrollView>
       <RestoreConfirmSheet
         visible={pending !== null}
         date={pending ? formatBackupDate(pending.header.createdAt) : ""}
@@ -266,7 +268,7 @@ export default function BackupScreen() {
         onCancel={cancelRestore}
         onConfirm={() => void onRestore()}
       />
-    </View>
+    </KeyboardInsetView>
   );
 }
 

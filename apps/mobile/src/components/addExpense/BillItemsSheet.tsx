@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useFooterPadding } from "@/lib/useKeyboardInset";
+import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { GradientButton, GradientFill } from "@/components/GradientButton";
 import { MemberAvatar, memberName } from "@/components/group/MemberAvatar";
@@ -58,7 +60,7 @@ export function BillItemsSheet({ visible, amount, members, form, groupCard, onCh
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const footerPadding = useFooterPadding(28);
   const [editingId, setEditingId] = useState<string | null>(null);
   const memberIds = members.map((m) => m.id);
   const view = viewItems(form, memberIds, amount);
@@ -88,120 +90,118 @@ export function BillItemsSheet({ visible, amount, members, form, groupCard, onCh
         accessibilityViewIsModal
         accessibilityLabel={t.title}
       >
-        <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={TOP} style={styles.fill}>
-          <View style={styles.header}>
-            <GradientFill id="bill-items-grad" />
-            <View style={styles.titleRow}>
-              <Text style={styles.title} accessibilityRole="header">
-                {t.title}
+        <View style={styles.header}>
+          <GradientFill id="bill-items-grad" />
+          <View style={styles.titleRow}>
+            <Text style={styles.title} accessibilityRole="header">
+              {t.title}
+            </Text>
+            <PressableScale
+              testID="bill-items-close"
+              accessibilityRole="button"
+              accessibilityLabel={t.close}
+              onPress={onClose}
+              style={styles.close}
+            >
+              <CloseIcon color={colors.onPrimary} size={20} />
+            </PressableScale>
+          </View>
+          <View style={styles.groupCard}>{groupCard}</View>
+        </View>
+
+        <KeyboardScrollView style={styles.fill} contentContainerStyle={styles.body}>
+          <View style={[styles.card, styles.itemsCard]}>
+            {form.items.length === 0 ? (
+              <Text style={styles.empty} testID="bill-items-empty">
+                {t.empty}
               </Text>
-              <PressableScale
-                testID="bill-items-close"
-                accessibilityRole="button"
-                accessibilityLabel={t.close}
-                onPress={onClose}
-                style={styles.close}
-              >
-                <CloseIcon color={colors.onPrimary} size={20} />
-              </PressableScale>
-            </View>
-            <View style={styles.groupCard}>{groupCard}</View>
+            ) : null}
+            {form.items.map((item, i) => (
+              <Item
+                key={item.id}
+                item={item}
+                index={i}
+                members={members}
+                editing={editingId === item.id}
+                onEdit={() => setEditingId(item.id)}
+                onPatch={(patch) => onChange(updateItem(form, item.id, patch))}
+                onToggle={(id) => {
+                  haptics.selection();
+                  onChange(togglePerson(form, item, id, memberIds));
+                }}
+                onRemove={() => {
+                  haptics.light();
+                  onChange(removeItem(form, item.id));
+                }}
+              />
+            ))}
+            <PressableScale
+              testID="bill-item-add"
+              accessibilityRole="button"
+              onPress={() => {
+                const next = addItem(form);
+                onChange(next);
+                setEditingId(next.items[next.items.length - 1].id);
+              }}
+              style={[styles.link, styles.rowBorder]}
+            >
+              <Text style={styles.linkText}>{t.add}</Text>
+            </PressableScale>
           </View>
 
-          <ScrollView style={styles.fill} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-            <View style={[styles.card, styles.itemsCard]}>
-              {form.items.length === 0 ? (
-                <Text style={styles.empty} testID="bill-items-empty">
-                  {t.empty}
-                </Text>
-              ) : null}
-              {form.items.map((item, i) => (
-                <Item
-                  key={item.id}
-                  item={item}
-                  index={i}
-                  members={members}
-                  editing={editingId === item.id}
-                  onEdit={() => setEditingId(item.id)}
-                  onPatch={(patch) => onChange(updateItem(form, item.id, patch))}
-                  onToggle={(id) => {
-                    haptics.selection();
-                    onChange(togglePerson(form, item, id, memberIds));
-                  }}
-                  onRemove={() => {
-                    haptics.light();
-                    onChange(removeItem(form, item.id));
-                  }}
+          <View style={[styles.card, styles.sharesCard]}>
+            {fees.map((fee) => (
+              <View key={fee} style={styles.feeRow} testID={`bill-fee-${fee}`}>
+                <Text style={styles.feeText}>{fee === "discount" ? `${t[fee]} −` : `${t[fee]} `}</Text>
+                <PriceInput
+                  testID={`bill-fee-input-${fee}`}
+                  label={t[fee]}
+                  amount={form[fee]}
+                  onAmount={(v) => onChange({ ...form, [fee]: v ?? 0 })}
+                  style={[styles.feeText, styles.feeInput]}
                 />
-              ))}
-              <PressableScale
-                testID="bill-item-add"
-                accessibilityRole="button"
-                onPress={() => {
-                  const next = addItem(form);
-                  onChange(next);
-                  setEditingId(next.items[next.items.length - 1].id);
-                }}
-                style={[styles.link, styles.rowBorder]}
-              >
-                <Text style={styles.linkText}>{t.add}</Text>
-              </PressableScale>
-            </View>
-
-            <View style={[styles.card, styles.sharesCard]}>
-              {fees.map((fee) => (
-                <View key={fee} style={styles.feeRow} testID={`bill-fee-${fee}`}>
-                  <Text style={styles.feeText}>{fee === "discount" ? `${t[fee]} −` : `${t[fee]} `}</Text>
-                  <PriceInput
-                    testID={`bill-fee-input-${fee}`}
-                    label={t[fee]}
-                    amount={form[fee]}
-                    onAmount={(v) => onChange({ ...form, [fee]: v ?? 0 })}
-                    style={[styles.feeText, styles.feeInput]}
-                  />
-                  <Text style={styles.feeNote}>{t.feeNote}</Text>
+                <Text style={styles.feeNote}>{t.feeNote}</Text>
+              </View>
+            ))}
+            <View style={styles.grid}>
+              {members.map((m) => (
+                <View key={m.id} style={styles.share}>
+                  <MemberAvatar member={m} members={members} gradientId={`bill-share-${m.id}`} />
+                  <Text style={styles.shareName} numberOfLines={1}>
+                    {memberName(m)}
+                  </Text>
+                  <Text style={styles.shareAmount} testID={`bill-share-${m.id}`}>
+                    {shares ? formatVnd(shareOf(m.id)) : "–"}
+                  </Text>
                 </View>
               ))}
-              <View style={styles.grid}>
-                {members.map((m) => (
-                  <View key={m.id} style={styles.share}>
-                    <MemberAvatar member={m} members={members} gradientId={`bill-share-${m.id}`} />
-                    <Text style={styles.shareName} numberOfLines={1}>
-                      {memberName(m)}
-                    </Text>
-                    <Text style={styles.shareAmount} testID={`bill-share-${m.id}`}>
-                      {shares ? formatVnd(shareOf(m.id)) : "–"}
-                    </Text>
-                  </View>
-                ))}
-              </View>
             </View>
-
-            {onStop ? (
-              <PressableScale testID="bill-items-stop" accessibilityRole="button" onPress={onStop} style={styles.link}>
-                <Text style={styles.linkText}>{t.stop}</Text>
-              </PressableScale>
-            ) : null}
-          </ScrollView>
-
-          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 28) }]}>
-            {problem ? (
-              <Text style={styles.problem} accessibilityRole="alert" testID="bill-items-problem">
-                {problem}
-              </Text>
-            ) : null}
-            <GradientButton
-              testID="bill-items-use"
-              label={total ? t.useWithTotal(formatVnd(total)) : t.use}
-              disabled={!bill}
-              onPress={() => {
-                if (!bill || !shares || !total) return;
-                haptics.light();
-                onUse({ bill, total, shares });
-              }}
-            />
           </View>
-        </KeyboardAvoidingView>
+
+          {onStop ? (
+            <PressableScale testID="bill-items-stop" accessibilityRole="button" onPress={onStop} style={styles.link}>
+              <Text style={styles.linkText}>{t.stop}</Text>
+            </PressableScale>
+          ) : null}
+        </KeyboardScrollView>
+
+        <View style={[styles.footer, { paddingBottom: footerPadding }]}>
+          {problem ? (
+            <Text style={styles.problem} accessibilityRole="alert" testID="bill-items-problem">
+              {problem}
+            </Text>
+          ) : null}
+          <GradientButton
+            testID="bill-items-use"
+            label={total ? t.useWithTotal(formatVnd(total)) : t.use}
+            disabled={!bill}
+            onPress={() => {
+              if (!bill || !shares || !total) return;
+              haptics.light();
+              onUse({ bill, total, shares });
+            }}
+          />
+        </View>
       </View>
     </AnimatedSheet>
   );
@@ -347,6 +347,7 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     fill: { flex: 1 },
     sheet: {
+      flexShrink: 1,
       backgroundColor: colors.background,
       borderTopLeftRadius: 24,
       borderTopRightRadius: 24,

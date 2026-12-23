@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import * as Reanimated from "react-native-reanimated";
 
 import { useReduceMotion } from "@/lib/motion";
 import { MAX_DURATION } from "@/lib/motion/durations";
+import { mockKeyboard } from "@/testing/keyboard";
 import { SheetPicker } from "@/components/transaction/SheetPicker";
 
 import { AnimatedSheet } from "../AnimatedSheet";
@@ -45,6 +46,25 @@ describe("AnimatedSheet", () => {
     );
     expect(navBarTranslucent()).toBe(false);
   });
+
+  it.each(["sheet", "popup", "fullscreen"] as const)(
+    "a %s stays above the keyboard and goes back when it closes",
+    async (variant) => {
+      const keyboard = mockKeyboard("android");
+      await render(
+        <AnimatedSheet visible onClose={() => {}} variant={variant} testID="s">
+          <Text>body</Text>
+        </AnimatedSheet>,
+      );
+      const layer = () => StyleSheet.flatten(screen.getByTestId("s-layer").props.style);
+      const closed = layer();
+      await keyboard.show(300);
+      expect(layer().marginBottom).toBe(300);
+      if (variant !== "fullscreen") expect(StyleSheet.flatten(screen.getByTestId("s").props.style).flexShrink).toBe(1);
+      await keyboard.hide();
+      expect(layer()).toEqual(closed);
+    },
+  );
 
   it("AC1: fades the backdrop in and animates out before unmounting", async () => {
     const spy = jest.spyOn(Reanimated, "withTiming");

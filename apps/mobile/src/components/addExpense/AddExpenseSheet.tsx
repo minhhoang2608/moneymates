@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useFooterPadding } from "@/lib/useKeyboardInset";
+import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
 import { GradientButton, GradientFill } from "@/components/GradientButton";
 import { CloseIcon } from "@/components/icons";
 import { PressableScale } from "@/components/PressableScale";
@@ -77,7 +78,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
   });
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
+  const footerPadding = useFooterPadding(12);
   const reduceMotion = useReduceMotion();
   const { categories, groups, groupExpenses, transactions } = useRepositories();
   const isEdit = !!expenseId;
@@ -338,161 +339,178 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
   if (!targetState.loaded || (isEdit && !edit)) return null;
 
   return (
-    <View style={styles.root} testID="add-expense-sheet" onLayout={(e) => setRootHeight(e.nativeEvent.layout.height)}>
+    <View style={styles.fill}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: sheetScrim }, backdropStyle]}>
         {/* bare-pressable-ok: modal backdrop, not a visual button */}
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID="add-expense-backdrop" />
       </Animated.View>
-      <Animated.View style={[styles.sheet, sheetStyle]} testID="add-expense-panel">
-        <View
-          style={styles.header}
-          testID="add-expense-header"
-          onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}
-        >
-          <GradientFill id="add-expense-grad" />
-          <View style={styles.titleRow}>
-            <Text style={styles.title} testID="add-expense-title">
-              {isEdit ? vi.addExpense.editTitle : vi.addExpense.title}
-            </Text>
-            <PressableScale
-              testID="close-button"
-              accessibilityRole="button"
-              accessibilityLabel={vi.txn.close}
-              onPress={onClose}
-              style={styles.close}
-            >
-              <CloseIcon color={colors.onPrimary} size={20} />
-            </PressableScale>
-          </View>
-          {groupCard}
-          {isEdit ? null : <ModeSwitcher mode={mode} onChange={(m) => useAddExpenseDraft.getState().setMode(m)} />}
-        </View>
-
-        {/* The form stays mounted behind the pad: its amount field keeps the focus, so a hardware keyboard still types. */}
-        <View
-          testID="add-expense-pane"
-          style={padShown ? [styles.hiddenPane, { top: headerHeight, height: paneHeight }] : styles.pane}
-          pointerEvents={padShown ? "none" : "auto"}
-          accessibilityElementsHidden={padShown}
-          importantForAccessibility={padShown ? "no-hide-descendants" : "auto"}
-        >
-          {mode === "manual" ? (
-            <ManualPane
-              top={
-                photoUri ? (
-                  <BillPhotoCard
-                    uri={photoUri}
-                    notice={billNotice}
-                    onRetake={() => useAddExpenseDraft.getState().setMode("bill")}
-                  />
-                ) : null
-              }
-              toCheck={toCheck}
-              amountText={amountText}
-              amountVnd={amountVnd}
-              onAmountText={setAmountText}
-              onOpenPad={() => setPadOpen(true)}
-              name={name}
-              onName={(t) => setField("name", t)}
-              categories={list}
-              categoryId={effectiveCategoryId}
-              onCategory={(id) => {
-                setField("categoryId", id);
-                setField("categoryTouched", true);
-                if (error === "category") setError(null);
-              }}
-              members={members}
-              payerId={payerId}
-              onPayer={(id) => setField("payerMemberId", id)}
-              splitMode={split.mode}
-              splitCount={splitView.ticked.size}
-              perPerson={draft.ok ? (draft.preview[0]?.amount ?? null) : null}
-              splitProblem={amountVnd && members.length > 0 ? splitProblem(draft) : null}
-              byItem={!!itemBill}
-              onOpenSplit={itemBill ? openItems : () => setSplitOpen(true)}
-              occurredAt={occurredAt}
-              onOpenTime={() => setTimeOpen(true)}
-              error={error}
-            />
-          ) : mode === "bill" ? (
-            <BillPane categories={list} />
-          ) : (
-            <VoicePane
-              groupId={targetGroupId}
-              groupName={target.kind === "group" ? target.name : null}
-              members={members}
-              categories={list}
-              occurredAt={occurredAtDraft ?? startAt}
-              available={paneHeight}
-              onSaved={onClose}
-            />
-          )}
-        </View>
-
-        {padShown ? (
-          <AmountPad
-            text={amountText}
-            onChange={setAmountText}
-            onDone={() => {
-              // Drops the focus, so the next tap on the amount opens the pad again.
-              Keyboard.dismiss();
-              setPadOpen(false);
-            }}
-            available={paneHeight}
-          />
-        ) : null}
-        {mode === "manual" && !padOpen ? (
-          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-            {isEdit ? (
+      {/* The amount pad is a keyboard of its own, so it never makes room for the soft one. */}
+      <KeyboardInsetView
+        enabled={!padShown}
+        style={styles.root}
+        pointerEvents="box-none"
+        testID="add-expense-sheet"
+        onLayout={(e) => setRootHeight(e.nativeEvent.layout.height)}
+      >
+        <Animated.View style={[styles.sheet, sheetStyle]} testID="add-expense-panel">
+          <View
+            style={styles.header}
+            testID="add-expense-header"
+            onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}
+          >
+            <GradientFill id="add-expense-grad" />
+            <View style={styles.titleRow}>
+              <Text style={styles.title} testID="add-expense-title">
+                {isEdit ? vi.addExpense.editTitle : vi.addExpense.title}
+              </Text>
               <PressableScale
-                testID="delete-button"
+                testID="close-button"
                 accessibilityRole="button"
-                onPress={() => {
-                  if (!edit) return;
-                  void requestDelete({
-                    id: edit.row.id,
-                    group_id: edit.row.group_id,
-                    title: expenseTitle,
-                    amount: edit.row.amount,
-                  });
+                accessibilityLabel={vi.txn.close}
+                onPress={onClose}
+                style={styles.close}
+              >
+                <CloseIcon color={colors.onPrimary} size={20} />
+              </PressableScale>
+            </View>
+            {groupCard}
+            {isEdit ? null : <ModeSwitcher mode={mode} onChange={(m) => useAddExpenseDraft.getState().setMode(m)} />}
+          </View>
+
+          {/* The form stays mounted behind the pad: its amount field keeps the focus, so a hardware keyboard still types. */}
+          <View
+            testID="add-expense-pane"
+            style={padShown ? [styles.hiddenPane, { top: headerHeight, height: paneHeight }] : styles.pane}
+            pointerEvents={padShown ? "none" : "auto"}
+            accessibilityElementsHidden={padShown}
+            importantForAccessibility={padShown ? "no-hide-descendants" : "auto"}
+          >
+            {mode === "manual" ? (
+              <ManualPane
+                top={
+                  photoUri ? (
+                    <BillPhotoCard
+                      uri={photoUri}
+                      notice={billNotice}
+                      onRetake={() => useAddExpenseDraft.getState().setMode("bill")}
+                    />
+                  ) : null
+                }
+                toCheck={toCheck}
+                amountText={amountText}
+                amountVnd={amountVnd}
+                onAmountText={setAmountText}
+                onOpenPad={() => {
+                  // Coming from the name, the soft keyboard is still open and would cover the pad.
+                  if (Keyboard.isVisible()) Keyboard.dismiss();
+                  setPadOpen(true);
                 }}
-                style={styles.danger}
-              >
-                <Text style={styles.dangerText}>{vi.addExpense.delete}</Text>
-              </PressableScale>
-            ) : photoUri ? (
-              <PressableScale
-                testID="bill-items-button"
-                accessibilityRole="button"
-                accessibilityState={{ disabled: members.length === 0 }}
-                disabled={members.length === 0}
-                onPress={openItems}
-                style={[styles.secondary, members.length === 0 && styles.secondaryOff]}
-              >
-                <Text style={[styles.secondaryText, members.length === 0 && styles.offText]}>{vi.billItems.title}</Text>
-              </PressableScale>
+                name={name}
+                onName={(t) => setField("name", t)}
+                categories={list}
+                categoryId={effectiveCategoryId}
+                onCategory={(id) => {
+                  setField("categoryId", id);
+                  setField("categoryTouched", true);
+                  if (error === "category") setError(null);
+                }}
+                members={members}
+                payerId={payerId}
+                onPayer={(id) => setField("payerMemberId", id)}
+                splitMode={split.mode}
+                splitCount={splitView.ticked.size}
+                perPerson={draft.ok ? (draft.preview[0]?.amount ?? null) : null}
+                splitProblem={amountVnd && members.length > 0 ? splitProblem(draft) : null}
+                byItem={!!itemBill}
+                onOpenSplit={itemBill ? openItems : () => setSplitOpen(true)}
+                occurredAt={occurredAt}
+                onOpenTime={() => setTimeOpen(true)}
+                error={error}
+              />
+            ) : mode === "bill" ? (
+              <BillPane categories={list} />
             ) : (
-              <PressableScale
-                testID="save-another-button"
-                accessibilityRole="button"
-                accessibilityState={{ disabled: !canSave }}
-                disabled={!canSave}
-                onPress={() => save(true)}
-                style={[styles.secondary, !canSave && styles.secondaryOff]}
-              >
-                <Text style={[styles.secondaryText, !canSave && styles.offText]}>{vi.addExpense.saveAnother}</Text>
-              </PressableScale>
+              <VoicePane
+                groupId={targetGroupId}
+                groupName={target.kind === "group" ? target.name : null}
+                members={members}
+                categories={list}
+                occurredAt={occurredAtDraft ?? startAt}
+                available={paneHeight}
+                onSaved={onClose}
+              />
             )}
-            <GradientButton
-              testID="save-button"
-              label={isEdit ? vi.addExpense.saveEdit : targetGroupId ? vi.addExpense.save : vi.txn.pickGroupToContinue}
-              disabled={!canSave}
-              onPress={() => save(false)}
-              style={styles.primary}
-            />
           </View>
-        ) : null}
-      </Animated.View>
+
+          {padShown ? (
+            <AmountPad
+              text={amountText}
+              onChange={setAmountText}
+              onDone={() => {
+                // Drops the focus, so the next tap on the amount opens the pad again.
+                Keyboard.dismiss();
+                setPadOpen(false);
+              }}
+              available={paneHeight}
+            />
+          ) : null}
+          {mode === "manual" && !padOpen ? (
+            <View style={[styles.footer, { paddingBottom: footerPadding }]}>
+              {isEdit ? (
+                <PressableScale
+                  testID="delete-button"
+                  accessibilityRole="button"
+                  onPress={() => {
+                    if (!edit) return;
+                    void requestDelete({
+                      id: edit.row.id,
+                      group_id: edit.row.group_id,
+                      title: expenseTitle,
+                      amount: edit.row.amount,
+                    });
+                  }}
+                  style={styles.danger}
+                >
+                  <Text style={styles.dangerText}>{vi.addExpense.delete}</Text>
+                </PressableScale>
+              ) : photoUri ? (
+                <PressableScale
+                  testID="bill-items-button"
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: members.length === 0 }}
+                  disabled={members.length === 0}
+                  onPress={openItems}
+                  style={[styles.secondary, members.length === 0 && styles.secondaryOff]}
+                >
+                  <Text style={[styles.secondaryText, members.length === 0 && styles.offText]}>
+                    {vi.billItems.title}
+                  </Text>
+                </PressableScale>
+              ) : (
+                <PressableScale
+                  testID="save-another-button"
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !canSave }}
+                  disabled={!canSave}
+                  onPress={() => save(true)}
+                  style={[styles.secondary, !canSave && styles.secondaryOff]}
+                >
+                  <Text style={[styles.secondaryText, !canSave && styles.offText]}>{vi.addExpense.saveAnother}</Text>
+                </PressableScale>
+              )}
+              <GradientButton
+                testID="save-button"
+                label={
+                  isEdit ? vi.addExpense.saveEdit : targetGroupId ? vi.addExpense.save : vi.txn.pickGroupToContinue
+                }
+                disabled={!canSave}
+                onPress={() => save(false)}
+                style={styles.primary}
+              />
+            </View>
+          ) : null}
+        </Animated.View>
+      </KeyboardInsetView>
       <SplitSheet
         visible={splitOpen}
         amount={amountVnd}
@@ -535,6 +553,7 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
+    fill: { flex: 1 },
     root: { flex: 1, justifyContent: "flex-end" },
     sheet: {
       maxHeight: `${SHEET_SHARE * 100}%`,

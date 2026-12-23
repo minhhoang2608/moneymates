@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { MemberAvatar, memberName } from "@/components/group/MemberAvatar";
 import { PressableScale } from "@/components/PressableScale";
 import type { BillField } from "@/api/parseBill";
@@ -65,7 +66,7 @@ export function ManualPane(p: Props) {
         ? vi.billItems.summary(p.splitCount)
         : vi.addExpense.splitOther(vi.splitSheet[p.splitMode], p.splitCount));
   return (
-    <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+    <KeyboardScrollView contentContainerStyle={styles.body}>
       {p.top}
       <View style={[styles.card, styles.amountCard]} testID="amount-card">
         <Text
@@ -197,7 +198,7 @@ export function ManualPane(p: Props) {
           {vi.txn.saveError}
         </Text>
       ) : null}
-    </ScrollView>
+    </KeyboardScrollView>
   );
 }
 

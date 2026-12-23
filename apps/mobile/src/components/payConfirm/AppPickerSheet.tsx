@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { PressableScale } from "@/components/PressableScale";
@@ -56,68 +56,66 @@ export function AppPickerSheet({
       backdropTestID="pay-app-sheet-close"
       backdropLabel={vi.txn.close}
     >
-      <KeyboardAvoidingView behavior="padding">
-        <View style={[styles.sheet, { maxHeight: appSheetMaxHeight(height) }]} accessibilityLabel={vi.appSheet.title}>
-          <View style={styles.handle} />
-          <Text style={styles.heading}>{vi.appSheet.heading}</Text>
-          <TextInput
-            testID="pay-app-search"
-            value={query}
-            onChangeText={setQuery}
-            placeholder={vi.appSheet.search}
-            placeholderTextColor={colors.neutral}
-            autoCorrect={false}
-            style={styles.search}
-          />
-          {rows.length === 0 ? (
-            <Text testID="pay-app-empty" style={styles.muted}>
-              {vi.payConfirm.noBankMatch}
-            </Text>
-          ) : (
-            <ScrollView testID="pay-app-list" style={styles.list} keyboardShouldPersistTaps="handled">
-              {rows.map(({ app, isQrBank, isRecent }, i) => {
-                const on = app.id === selectedId;
-                const sub = isQrBank
-                  ? app.id === lastUsedId
-                    ? `${vi.appSheet.qrBank} · ${vi.appSheet.lastUsed}`
-                    : vi.appSheet.qrBank
-                  : isRecent
-                    ? vi.appSheet.recent
-                    : null;
-                return (
-                  <PressableScale
-                    key={app.id}
-                    testID={`app-${app.id}`}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    onPress={() => onSelect(app.id)}
-                    style={[styles.row, on && styles.rowOn, i > 0 && styles.rowBorder]}
-                  >
-                    <View style={styles.appBadge}>
-                      <Text style={styles.appBadgeText}>{app.short}</Text>
-                    </View>
-                    <View style={styles.names}>
-                      <Text style={[styles.name, on && styles.nameOn]}>{app.name}</Text>
-                      {sub ? (
-                        <Text testID={`app-sub-${app.id}`} style={styles.sub}>
-                          {sub}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <Text testID={`app-badge-${app.id}`} style={styles.mode}>
-                      {app.supportsAutofill ? vi.payConfirm.autofill : vi.payConfirm.scanQr}
-                    </Text>
-                    {on ? <Text style={styles.check}>✓</Text> : null}
-                  </PressableScale>
-                );
-              })}
-            </ScrollView>
-          )}
-          <PressableScale testID="pay-app-manage" accessibilityRole="button" onPress={onManage} style={styles.manage}>
-            <Text style={styles.manageText}>{vi.appSheet.manage}</Text>
-          </PressableScale>
-        </View>
-      </KeyboardAvoidingView>
+      <View style={[styles.sheet, { maxHeight: appSheetMaxHeight(height) }]} accessibilityLabel={vi.appSheet.title}>
+        <View style={styles.handle} />
+        <Text style={styles.heading}>{vi.appSheet.heading}</Text>
+        <TextInput
+          testID="pay-app-search"
+          value={query}
+          onChangeText={setQuery}
+          placeholder={vi.appSheet.search}
+          placeholderTextColor={colors.neutral}
+          autoCorrect={false}
+          style={styles.search}
+        />
+        {rows.length === 0 ? (
+          <Text testID="pay-app-empty" style={styles.muted}>
+            {vi.payConfirm.noBankMatch}
+          </Text>
+        ) : (
+          <ScrollView testID="pay-app-list" style={styles.list} keyboardShouldPersistTaps="handled">
+            {rows.map(({ app, isQrBank, isRecent }, i) => {
+              const on = app.id === selectedId;
+              const sub = isQrBank
+                ? app.id === lastUsedId
+                  ? `${vi.appSheet.qrBank} · ${vi.appSheet.lastUsed}`
+                  : vi.appSheet.qrBank
+                : isRecent
+                  ? vi.appSheet.recent
+                  : null;
+              return (
+                <PressableScale
+                  key={app.id}
+                  testID={`app-${app.id}`}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => onSelect(app.id)}
+                  style={[styles.row, on && styles.rowOn, i > 0 && styles.rowBorder]}
+                >
+                  <View style={styles.appBadge}>
+                    <Text style={styles.appBadgeText}>{app.short}</Text>
+                  </View>
+                  <View style={styles.names}>
+                    <Text style={[styles.name, on && styles.nameOn]}>{app.name}</Text>
+                    {sub ? (
+                      <Text testID={`app-sub-${app.id}`} style={styles.sub}>
+                        {sub}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text testID={`app-badge-${app.id}`} style={styles.mode}>
+                    {app.supportsAutofill ? vi.payConfirm.autofill : vi.payConfirm.scanQr}
+                  </Text>
+                  {on ? <Text style={styles.check}>✓</Text> : null}
+                </PressableScale>
+              );
+            })}
+          </ScrollView>
+        )}
+        <PressableScale testID="pay-app-manage" accessibilityRole="button" onPress={onManage} style={styles.manage}>
+          <Text style={styles.manageText}>{vi.appSheet.manage}</Text>
+        </PressableScale>
+      </View>
     </AnimatedSheet>
   );
 }
@@ -125,6 +123,7 @@ export function AppPickerSheet({
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     sheet: {
+      flexShrink: 1,
       backgroundColor: colors.surface,
       borderTopLeftRadius: radii.sheet,
       borderTopRightRadius: radii.sheet,
