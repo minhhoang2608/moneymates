@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:golden": "jest --config jest.golden.config.js",
+    "perf:seed": "jest --config jest.perf.config.js",
     "format": "prettier --write .",
     "icons": "node scripts/generate-icons.mjs"
   },

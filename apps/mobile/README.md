@@ -17,3 +17,11 @@ Expo (React Native, TypeScript). See `.env.example` for placeholders.
 ## E2E adapter seam
 
 With `EXPO_PUBLIC_E2E=1` the client never calls `fetch`. Register canned responses with `registerE2eApiFixture("POST", "/ai/parse-text", value)` from `src/e2e/apiAdapter.ts`; unknown routes fail with a `network` ApiError. Tests can also use `setApiAdapter()`.
+
+## Performance data set and timing checks
+
+The targets in the plan (§ 9 "Hiệu năng") are measured on 5.000 group expenses in 30 groups of 10 people over 24 months, with splits and settlements. `src/db/perf` builds that data set. The same end month and seed always give identical rows.
+
+- `npm run perf:seed` writes it to `perf/out/moneymates-perf.db` (git-ignored) and prints the row counts. Set `PERF_END_MONTH=YYYY-MM` to change the last month (default `2026-12`).
+- `npx jest perf.targets` times the queries behind Home, the day popup and Lịch sử, the Mate rules, and saving, editing and deleting. The thresholds are in `src/lib/perf/targets.ts`; the test doubles them because shared CI runners are noisy. It does not measure rendering.
+- In an E2E build, opening `moneymates:///?e2e_perf_seed=1` from a stopped app seeds the database before Home appears, with the current month as the last month. `.maestro/perf-seed.yaml` does this. Other builds ignore the parameter.

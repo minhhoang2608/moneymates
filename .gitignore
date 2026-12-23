@@ -55,6 +55,7 @@ media/
 # Test reports / E2E artifacts
 test-results/
 maestro-results/
+apps/mobile/perf/out/
 
 # OS / editor
 .DS_Store
