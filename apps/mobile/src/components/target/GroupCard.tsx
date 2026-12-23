@@ -32,7 +32,7 @@ export function GroupCard({ value, hasGroups, onPress, onCreateGroup, disabled }
           testID="group-card-create"
           accessibilityRole="button"
           onPress={onCreateGroup}
-          style={styles.pill}
+          style={[styles.pill, styles.createPill]}
         >
           <Text style={styles.pillText}>{vi.target.createGroup}</Text>
         </PressableScale>
@@ -92,11 +92,12 @@ const makeStyles = ({ colors }: Theme) =>
     name: { fontFamily: fontFamily.bold, fontSize: 17, color: colors.text },
     pill: {
       paddingHorizontal: 12,
-      minHeight: 32,
+      minHeight: 36,
       justifyContent: "center",
-      borderRadius: 16,
+      borderRadius: 18,
       borderWidth: 1.5,
       borderColor: colors.primary,
     },
+    createPill: { minHeight: 44, borderRadius: 22 },
     pillText: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.primary },
   });

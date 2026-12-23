@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { MemberAvatar, memberName } from "@/components/group/MemberAvatar";
 import { PressableScale } from "@/components/PressableScale";
 import type { BillField } from "@/api/parseBill";
 import type { CategoryRow, GroupMember } from "@/db/repositories";
@@ -8,7 +9,7 @@ import { vi } from "@/i18n/vi";
 import type { DraftMode } from "@/lib/group/splitDraft";
 import { formatVnd } from "@/lib/money";
 import { formatTxnDateLabel } from "@/lib/transaction/form";
-import { fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
@@ -43,12 +44,10 @@ type Props = {
   error?: "amount" | "category" | "save" | null;
 };
 
-const memberLabel = (m: GroupMember) => (m.isMe ? vi.groups.me : m.displayName);
-
 function CheckTag({ field, toCheck }: { field: BillField; toCheck?: BillField[] }) {
   const styles = useThemedStyles(makeStyles);
   return toCheck?.includes(field) ? (
-    <Text testID={`check-${field}`} style={styles.checkTag}>
+    <Text testID={`check-${field}`} style={[styles.checkTag, field !== "amount" && field !== "date" && styles.start]}>
       {vi.addExpense.checkAgain}
     </Text>
   ) : null;
@@ -68,31 +67,38 @@ export function ManualPane(p: Props) {
   return (
     <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
       {p.top}
-      <View style={styles.card}>
-        <View style={styles.labelRow}>
-          <Text style={styles.label}>{vi.txn.amount}</Text>
-          <CheckTag field="amount" toCheck={p.toCheck} />
-        </View>
+      <View style={[styles.card, styles.amountCard]} testID="amount-card">
+        <Text
+          testID="amount-preview"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[styles.amount, !p.amountVnd && styles.noAmount, p.error === "amount" && styles.errorText]}
+        >
+          {formatVnd(p.amountVnd ?? 0)}
+        </Text>
+        <CheckTag field="amount" toCheck={p.toCheck} />
+        {p.error === "amount" ? (
+          <Text testID="amount-error" style={styles.errorCaption}>
+            {vi.txn.amountError}
+          </Text>
+        ) : (
+          <Text testID="amount-hint" style={styles.hint}>
+            {vi.addExpense.tapToEdit}
+          </Text>
+        )}
+        {/* The field covers the card without showing its raw digits: a tap opens the pad, and typing still works. */}
         <TextInput
           testID="amount-input"
           value={p.amountText}
           onChangeText={p.onAmountText}
           onFocus={p.onOpenPad}
           showSoftInputOnFocus={false}
-          placeholder="0"
-          placeholderTextColor={colors.neutral}
+          accessibilityLabel={`${vi.txn.amount} ${formatVnd(p.amountVnd ?? 0)}. ${vi.addExpense.tapToEdit}`}
+          caretHidden
+          contextMenuHidden
           autoCapitalize="none"
-          style={[styles.amountInput, p.error === "amount" && styles.errorText]}
+          style={styles.amountInput}
         />
-        {p.error === "amount" ? (
-          <Text testID="amount-error" style={styles.errorCaption}>
-            {vi.txn.amountError}
-          </Text>
-        ) : (
-          <Text testID="amount-preview" style={styles.hint}>
-            {p.amountVnd ? formatVnd(p.amountVnd) : vi.addExpense.tapToEdit}
-          </Text>
-        )}
       </View>
 
       <CheckTag field="shop" toCheck={p.toCheck} />
@@ -125,7 +131,7 @@ export function ManualPane(p: Props) {
       </ScrollView>
       {p.error === "category" ? <Text style={styles.errorCaption}>{vi.txn.categoryError}</Text> : null}
 
-      <Text style={styles.label}>{vi.addExpense.whoPaid}</Text>
+      <Text style={styles.groupLabel}>{vi.addExpense.whoPaid}</Text>
       <View testID="payer-picker" style={styles.grid}>
         {p.members.map((m) => {
           const active = m.id === p.payerId;
@@ -134,20 +140,26 @@ export function ManualPane(p: Props) {
               key={m.id}
               testID={`payer-${m.id}`}
               accessibilityRole="button"
-              accessibilityLabel={memberLabel(m)}
+              accessibilityLabel={memberName(m)}
               accessibilityState={{ selected: active }}
               onPress={() => p.onPayer(m.id)}
               style={[styles.member, active && styles.memberActive]}
             >
+              <MemberAvatar
+                member={m}
+                members={p.members}
+                gradientId={`payer-avatar-${m.id}`}
+                testID={`avatar-payer-${m.id}`}
+              />
               <Text numberOfLines={1} style={[styles.memberText, active && styles.chipTextActive]}>
-                {memberLabel(m)}
+                {memberName(m)}
               </Text>
             </PressableScale>
           );
         })}
       </View>
 
-      <View style={[styles.card, styles.rows]}>
+      <View style={styles.card}>
         <PressableScale
           testID="split-row"
           accessibilityRole="button"
@@ -191,18 +203,17 @@ export function ManualPane(p: Props) {
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    body: { padding: 16, gap: 12 },
+    body: { paddingVertical: 14, paddingHorizontal: 20, gap: 10 },
     card: {
       backgroundColor: colors.surface,
-      borderRadius: radii.card,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.border,
       paddingHorizontal: 16,
-      paddingVertical: 12,
-      gap: 4,
     },
-    rows: { paddingVertical: 2 },
-    labelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    amountCard: { paddingVertical: 10, alignItems: "center", gap: 2 },
+    start: { alignSelf: "flex-start" },
     checkTag: {
-      alignSelf: "flex-start",
       paddingHorizontal: 8,
       paddingVertical: 4,
       borderRadius: 8,
@@ -212,15 +223,17 @@ const makeStyles = ({ colors }: Theme) =>
       fontSize: fontSize.caption,
       color: colors.warningText,
     },
-    label: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
-    amountInput: { padding: 0, fontFamily: fontFamily.bold, fontSize: 30, color: colors.text },
+    groupLabel: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
+    amount: { fontFamily: fontFamily.bold, fontSize: 32, letterSpacing: -0.5, color: colors.text },
+    noAmount: { color: colors.textMuted },
+    amountInput: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, color: "transparent" },
     hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     errorText: { color: colors.danger },
     errorCaption: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.danger },
     nameInput: {
       height: 48,
-      paddingHorizontal: 14,
-      borderRadius: radii.input,
+      paddingHorizontal: 16,
+      borderRadius: 14,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
@@ -230,22 +243,24 @@ const makeStyles = ({ colors }: Theme) =>
     },
     chips: { gap: 8, paddingVertical: 2 },
     chip: {
-      height: 36,
+      height: 44,
       paddingHorizontal: 14,
-      borderRadius: radii.chip,
+      borderRadius: 22,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
       justifyContent: "center",
     },
-    chipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+    chipActive: { backgroundColor: colors.primarySoft, borderWidth: 1.5, borderColor: colors.primary },
     chipText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
     chipTextActive: { fontFamily: fontFamily.semibold, color: colors.primary },
     grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     member: {
+      flexDirection: "row",
+      gap: 6,
       width: "23%",
-      height: 44,
-      borderRadius: radii.sm,
+      height: 48,
+      borderRadius: 14,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
@@ -253,8 +268,8 @@ const makeStyles = ({ colors }: Theme) =>
       justifyContent: "center",
       paddingHorizontal: 4,
     },
-    memberActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-    memberText: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
+    memberActive: { backgroundColor: colors.primarySoft, borderWidth: 1.5, borderColor: colors.primary },
+    memberText: { flexShrink: 1, fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
     row: {
       minHeight: 48,
       flexDirection: "row",

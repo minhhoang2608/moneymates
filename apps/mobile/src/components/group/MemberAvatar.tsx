@@ -15,15 +15,20 @@ export function MemberAvatar({
   member,
   members,
   gradientId,
+  testID,
 }: {
   member: GroupMember;
   members: GroupMember[];
   gradientId: string;
+  testID?: string;
 }) {
   const styles = useThemedStyles(makeStyles);
   const index = members.filter((m) => !m.isMe).findIndex((m) => m.id === member.id);
   return (
-    <View style={[styles.avatar, !member.isMe && { backgroundColor: memberColors[index % memberColors.length] }]}>
+    <View
+      testID={testID}
+      style={[styles.avatar, !member.isMe && { backgroundColor: memberColors[index % memberColors.length] }]}
+    >
       {member.isMe ? <GradientFill id={gradientId} /> : null}
       <Text style={styles.text}>{(memberName(member).trim()[0] ?? "?").toLocaleUpperCase("vi")}</Text>
     </View>

@@ -21,6 +21,7 @@ import { useIsOnline } from "@/lib/network/useIsOnline";
 import { useReduceMotion } from "@/lib/motion";
 import { useMate } from "@/stores/mate";
 import { fontFamily, fontSize } from "@/theme";
+import { headerButton } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
 import { MateMessage } from "./MateMessage";
@@ -224,7 +225,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "rgba(9,30,66,0.30)",
+    backgroundColor: headerButton,
     alignItems: "center",
     justifyContent: "center",
   },

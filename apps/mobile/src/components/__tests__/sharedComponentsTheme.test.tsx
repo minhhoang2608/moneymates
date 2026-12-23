@@ -297,7 +297,8 @@ describe.each<ThemeScheme>(["dark", "light"])("#657 shared components in the %s 
       />,
     );
     expect(styleOf("note-input")).toMatchObject({ backgroundColor: colors.surface, color: colors.text });
-    expect(screen.getByTestId("amount-input").props.placeholderTextColor).toBe(colors.neutral);
+    // The amount has no placeholder since #659: an empty one is a muted "0đ".
+    expect(styleOf("amount-preview").color).toBe(colors.textMuted);
     expect(screen.getByTestId("note-input").props.placeholderTextColor).toBe(colors.neutral);
   });
 

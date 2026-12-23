@@ -73,6 +73,11 @@ export const brand = {
 export const QR_INK = "#000000";
 export const QR_PAPER = "#FFFFFF";
 
+/** Round close button on a gradient header, the same in both themes. */
+export const headerButton = "rgba(9,30,66,0.30)";
+/** Tab that is not selected on a gradient header. */
+export const headerTab = "rgba(255,255,255,0.16)";
+
 /** Dim layer behind the "+" arc menu (PlusMenu board), the same in both themes. */
 export const scrim = "rgba(9,16,32,0.82)";
 

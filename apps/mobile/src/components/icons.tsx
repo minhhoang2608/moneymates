@@ -121,6 +121,13 @@ export const FlashIcon = (p: IconProps) => (
   </Base>
 );
 
+export const BackspaceIcon = (p: IconProps) => (
+  <Base {...p}>
+    <Path d="M9 5h11v14H9l-6-7z" />
+    <Path d="M12.5 9.5l5 5M17.5 9.5l-5 5" />
+  </Base>
+);
+
 export const CloseIcon = (p: IconProps) => (
   <Base {...p}>
     <Path d="M6 6l12 12M18 6 6 18" />

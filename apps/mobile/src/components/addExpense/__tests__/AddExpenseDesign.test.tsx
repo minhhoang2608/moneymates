@@ -1,0 +1,153 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+
+import { AddExpenseSheet } from "../AddExpenseSheet";
+import { createGroupRepository } from "@/db/repositories";
+import type { AnyDb } from "@/db/seed";
+import { useAddExpenseDraft } from "@/stores/addExpenseDraft";
+import { catId, setup } from "@/testing/repoTestUtils";
+import { brand, headerButton, headerTab, memberColors, tokensFor } from "@/theme/tokens";
+
+let mockScheme: "light" | "dark" = "light";
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor(mockScheme) }));
+jest.setTimeout(20000);
+
+beforeEach(() => useAddExpenseDraft.getState().reset());
+
+async function openSheet() {
+  const s = setup(() => <AddExpenseSheet onClose={jest.fn()} />);
+  const group = await createGroupRepository(s.db as unknown as AnyDb).createGroup({
+    name: "Nhóm test",
+    members: ["An", "Bình"],
+  });
+  await s.mount();
+  await screen.findByTestId("payer-picker");
+  await waitFor(() => expect(screen.getAllByTestId(/^payer-/).length).toBeGreaterThan(1));
+  await screen.findByTestId(`category-chip-${catId("Khác")}`);
+  return group.members;
+}
+
+type Node = { type?: string; props?: Record<string, unknown>; children?: (Node | string)[] | null };
+/** Every value of a prop below an element, in render order. */
+function propsBelow(node: Node | string | null, prop: string): unknown[] {
+  if (!node || typeof node === "string") return [];
+  const own = node.props?.[prop];
+  return [...(own === undefined ? [] : [own]), ...(node.children ?? []).flatMap((c) => propsBelow(c, prop))];
+}
+const tree = () => screen.toJSON() as unknown as Node;
+const find = (node: Node | string, id: string): Node | null => {
+  if (typeof node === "string") return null;
+  if (node.props?.testID === id) return node;
+  for (const c of node.children ?? []) {
+    const hit = find(c, id);
+    if (hit) return hit;
+  }
+  return null;
+};
+const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+const height = (id: string) => style(id).height ?? style(id).minHeight;
+/** The brand gradient fills the element (react-native-svg keeps its stops in one `gradient` prop). */
+const hasBrandGradient = (id: string) => {
+  const [stops] = propsBelow(find(tree(), id), "gradient") as number[][];
+  const argb = (hex: string) => (parseInt(`ff${hex.slice(1)}`, 16) | 0) >>> 0;
+  return !!stops && [brand.gradient.from, brand.gradient.to].every((c) => stops.some((n) => n >>> 0 === argb(c)));
+};
+
+describe.each(["light", "dark"] as const)("Thêm chi tiêu design (#659), %s", (scheme) => {
+  const { colors } = tokensFor(scheme);
+  beforeEach(() => {
+    mockScheme = scheme;
+  });
+
+  it("the header holds the title, the group card and the tabs, in that order", async () => {
+    await openSheet();
+    const ids = propsBelow(find(tree(), "add-expense-header"), "testID");
+    const order = ["add-expense-title", "close-button", "group-card", "entry-mode-switch"].map((id) => ids.indexOf(id));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(style("close-button")).toMatchObject({ width: 44, height: 44, backgroundColor: headerButton });
+  });
+
+  it("the selected tab looks like a card, the others are clear", async () => {
+    await openSheet();
+    const text = (id: string, label: string) =>
+      StyleSheet.flatten(within(screen.getByTestId(id)).getByText(label).props.style).color;
+    expect(style("entry-mode-manual")).toMatchObject({ height: 44, backgroundColor: colors.surface });
+    expect(text("entry-mode-manual", "Nhập tay")).toBe(colors.primary);
+    for (const [id, label] of [
+      ["entry-mode-voice", "Voice"],
+      ["entry-mode-bill", "Chụp bill"],
+    ]) {
+      expect(style(id)).toMatchObject({ height: 44, backgroundColor: headerTab });
+      expect(text(id, label)).toBe(colors.onPrimary);
+    }
+  });
+
+  it("Lưu chi tiêu has the brand gradient, and a neutral background while it is off", async () => {
+    await openSheet();
+    expect(style("save-button").backgroundColor).toBe(colors.neutral);
+    expect(hasBrandGradient("save-button")).toBe(false);
+    await fireEvent.changeText(screen.getByTestId("amount-input"), "200k");
+    expect(hasBrandGradient("save-button")).toBe(true);
+    expect(style("save-another-button")).toMatchObject({
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+    });
+  });
+
+  it("the amount card shows the formatted amount and the hint", async () => {
+    await openSheet();
+    expect(screen.getByTestId("amount-preview")).toHaveTextContent("0đ");
+    await fireEvent.changeText(screen.getByTestId("amount-input"), "200k");
+    expect(screen.getByTestId("amount-preview")).toHaveTextContent("200.000đ");
+    expect(style("amount-preview")).toMatchObject({ fontSize: 32, color: colors.text });
+    expect(screen.getByTestId("amount-hint")).toHaveTextContent("Chạm để sửa số tiền");
+    expect(style("amount-card")).toMatchObject({ alignItems: "center", borderWidth: 1, borderColor: colors.border });
+  });
+
+  it("each payer has an avatar: the gradient for Tôi, a member colour for the others", async () => {
+    const [me, an, binh] = await openSheet();
+    expect(hasBrandGradient(`payer-${me.id}`)).toBe(true);
+    expect(within(screen.getByTestId(`payer-${me.id}`)).getByText("T")).toBeTruthy();
+    expect(style(`avatar-payer-${an.id}`)).toMatchObject({ width: 28, height: 28, backgroundColor: memberColors[0] });
+    expect(style(`avatar-payer-${binh.id}`).backgroundColor).toBe(memberColors[1]);
+  });
+
+  it("the amount pad follows AddAmount", async () => {
+    await openSheet();
+    await fireEvent(screen.getByTestId("amount-input"), "focus");
+    for (const k of ["2", "0", "0"]) await fireEvent.press(screen.getByTestId(`pad-key-${k}`));
+    expect(style("amount-pad-value").fontSize).toBe(44);
+    expect(style("amount-suggestion-0")).toMatchObject({
+      flex: 1,
+      height: 44,
+      backgroundColor: colors.primarySoft,
+      borderColor: colors.primary,
+    });
+    expect(style("amount-suggestion-1")).toMatchObject({ height: 44, backgroundColor: colors.surface });
+    expect(style("amount-pad-keys").backgroundColor).toBe(colors.segmentBg);
+    expect(style("pad-key-1").backgroundColor).toBe(colors.surface);
+    expect(screen.queryByText("⌫")).toBeNull();
+    expect(hasBrandGradient("amount-continue")).toBe(true);
+    await fireEvent.press(screen.getByTestId("pad-key-backspace"));
+    expect(screen.getByTestId("amount-pad-value")).toHaveTextContent("20.000đ");
+  });
+
+  it("everything you can tap is at least 44 high", async () => {
+    const members = await openSheet();
+    const ids = [
+      "close-button",
+      "group-card",
+      "entry-mode-manual",
+      "note-input",
+      `category-chip-${catId("Khác")}`,
+      `payer-${members[0].id}`,
+      "split-row",
+      "datetime-row",
+      "save-another-button",
+      "save-button",
+    ];
+    for (const id of ids) expect([id, Number(height(id)) >= 44]).toEqual([id, true]);
+  });
+});

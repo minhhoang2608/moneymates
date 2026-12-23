@@ -63,7 +63,7 @@ appId: com.moneymates.app
     text: "Đà Lạt"
 - assertVisible:
     id: "amount-preview"
-    text: "Chạm để sửa số tiền"
+    text: "0đ"
 - tapOn:
     id: "amount-input"
 - inputText: "50k"

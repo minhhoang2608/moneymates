@@ -26,6 +26,7 @@ import { haptics } from "@/lib/haptics";
 import { formatVnd } from "@/lib/money";
 import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { headerButton } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.billItems;
@@ -358,7 +359,7 @@ const makeStyles = ({ colors }: Theme) =>
       width: 44,
       height: 44,
       borderRadius: 22,
-      backgroundColor: "rgba(9,30,66,0.30)",
+      backgroundColor: headerButton,
       alignItems: "center",
       justifyContent: "center",
     },
