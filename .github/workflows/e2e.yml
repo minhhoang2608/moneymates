@@ -2,7 +2,7 @@
 # Separate from the Tester on purpose: a cold Android build takes 20+ minutes, and in one workflow it blocked
 # every ticket verification behind it. It is expensive (the repo is on the 2,000 minute Free plan), so it only
 # runs on demand: when the Tester or BA reports it needs E2E evidence (kick_e2e, which skips it when dev has not
-# changed since the last run or a batch is still being merged), nightly, or by hand. A run is never
+# changed since the last run, and runs at most every E2E_MIN_INTERVAL_HOURS while Devs work), nightly, or by hand. A run is never
 # cancelled by newer merges (that starved it before); extra requests collapse into one pending run. When it
 # finishes it starts the Tester again, which reads the result. When it fails it files a bug (e2e-report.sh).
 name: E2E
