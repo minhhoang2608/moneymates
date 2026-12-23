@@ -83,7 +83,7 @@ describe("parseMateExpense", () => {
 
   it("AC3: needs_amount keeps the user's wording", () => {
     const r = parseMateExpense("Cà phê Tùng", ctx());
-    expect(r.kind).not.toBe("ready"); // no guessed 200 000
+    expect(r.kind).toBe("needs_amount");
     if (r.kind !== "needs_amount") return;
     expect(r.reply).toBe("Cà phê Tùng hết bao nhiêu vậy bạn?");
   });
@@ -157,7 +157,10 @@ describe("amounts in words (#731)", () => {
   });
 
   it("AC3: an ambiguous amount asks and never guesses", () => {
-    const r = parseMateExpense("ăn sáng hai trăm", ctx());
-    expect(r.kind).not.toBe("ready"); // no guessed 200 000
+    for (const s of ["ăn sáng hai trăm", "ăn sáng hai trăm ba"]) {
+      const r = parseMateExpense(s, ctx());
+      expect(r.kind).toBe("needs_ai");
+      expect(JSON.stringify(r)).not.toContain("200000");
+    }
   });
 });
