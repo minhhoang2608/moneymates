@@ -22,6 +22,7 @@ import { monthKeyFor } from "@/lib/stats/homeCalendar";
 import { formatCompactVnd } from "@/lib/stats/formatCompactVnd";
 import { loadOverview, type OverviewData } from "@/lib/stats/loadOverview";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useExpenseChanges } from "@/stores/expenseChanges";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { chartColors } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -44,6 +45,7 @@ export default function OverviewScreen() {
   const isCurrentMonth = selected.year === today.year && selected.month === today.month;
   const selectedKey = monthKeyFor(selected.year, selected.month);
   const homeMonth = useHomeMonth(selected);
+  const version = useExpenseChanges((s) => s.version); // Mate saves over this page without a focus change
 
   useFocusEffect(
     useCallback(() => {
@@ -61,7 +63,8 @@ export default function OverviewScreen() {
       return () => {
         alive = false;
       };
-    }, [repos, profile, isCurrentMonth, selectedKey]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [repos, profile, isCurrentMonth, selectedKey, version]),
   );
 
   // Groups load on their own so the start card never waits on the overview.
@@ -74,7 +77,8 @@ export default function OverviewScreen() {
       return () => {
         alive = false;
       };
-    }, [repos]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [repos, version]),
   );
 
   const goTo = useCallback((delta: number) => setSelected((s) => shiftMonth(s, delta)), []);

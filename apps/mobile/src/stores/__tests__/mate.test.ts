@@ -40,3 +40,37 @@ describe("mate store", () => {
     expect(useMate.getState().messages).toHaveLength(1);
   });
 });
+
+describe("message buttons", () => {
+  const ask = async (run: () => Promise<{ text: string }[] | null>, echo?: boolean) => {
+    setSubmitHandler(async () => [{ text: "?", actions: [{ label: "An", echo, run }] }]);
+    await useMate.getState().submit("x");
+    return useMate.getState().messages.at(-1)!.id;
+  };
+
+  it("an answer shows as the user's message, then the reply, and the buttons go away", async () => {
+    const id = await ask(async () => [{ text: "ok" }], true);
+    await useMate.getState().act(id, 0);
+    const { messages, status } = useMate.getState();
+    expect(messages.slice(1).map((m) => [m.kind, m.text])).toEqual([
+      ["mate", "?"],
+      ["user", "An"],
+      ["mate", "ok"],
+    ]);
+    expect(messages[1].actions).toBeUndefined();
+    expect(status).toBe("idle");
+  });
+
+  it("the buttons stay when nothing was decided or the action failed", async () => {
+    const id = await ask(async () => null);
+    await useMate.getState().act(id, 0);
+    expect(useMate.getState().messages).toHaveLength(2);
+    expect(useMate.getState().messages[1].actions).toHaveLength(1);
+    const failing = await ask(async () => {
+      throw new Error("boom");
+    }, true);
+    await useMate.getState().act(failing, 0);
+    expect(useMate.getState().messages.at(-1)?.kind).toBe("error");
+    expect(useMate.getState().messages.find((m) => m.id === failing)?.actions).toHaveLength(1);
+  });
+});

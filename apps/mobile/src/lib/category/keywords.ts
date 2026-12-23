@@ -17,6 +17,7 @@ export const CATEGORY_KEYWORDS: readonly CategoryKeywords[] = [
       "PHO",
       "BUN",
       "COM",
+      "LAU",
       "CAFE",
       "COFFEE",
       "CA PHE",

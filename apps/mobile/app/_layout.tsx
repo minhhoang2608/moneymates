@@ -18,8 +18,8 @@ import { statusBarStyleFor } from "@/theme/statusBar";
 import { AnimatedSplash } from "@/components/splash/AnimatedSplash";
 import { BottomBarHost } from "@/components/BottomBarHost";
 import { MateButtonHost } from "@/components/mate/MateButtonHost";
-import { MatePopup } from "@/components/mate/MatePopup";
-import { registerE2eMateHandler } from "@/e2e/mateHandler";
+import { MateHost } from "@/components/mate/MateHost";
+import { registerE2eMateFixtures } from "@/e2e/mateFixtures";
 import { Toast } from "@/components/Toast";
 import { AppLockGate } from "@/components/appLock/AppLockGate";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
@@ -35,7 +35,7 @@ import { isE2E } from "@/e2e/isE2E";
 import { PerfSeedGate } from "@/e2e/PerfSeedGate";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
-registerE2eMateHandler();
+registerE2eMateFixtures();
 
 function StatusBarSync() {
   const pathname = usePathname();
@@ -118,7 +118,7 @@ export default function RootLayout() {
                 </View>
                 <BottomBarHost />
                 <MateButtonHost />
-                <MatePopup />
+                <MateHost />
                 <HandOffReturnWatcher />
                 <Toast />
                 <ReceiptShareHandler />

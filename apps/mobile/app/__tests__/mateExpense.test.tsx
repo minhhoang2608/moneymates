@@ -1,0 +1,132 @@
+import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { renderRouter, screen } from "expo-router/testing-library";
+import { StyleSheet } from "react-native";
+
+import { createGroupRepository } from "@/db/repositories";
+import { transactions } from "@/db/schema";
+import type { AnyDb } from "@/db/seed";
+import { openTestDb } from "@/db/testing/testDb";
+import { useMate } from "@/stores/mate";
+import { useThemeStore } from "@/stores/theme";
+import { darkColors, lightColors } from "@/theme/tokens";
+
+jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
+jest.mock("@/db/DatabaseProvider", () => ({
+  DatabaseProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock("@/db/client", () => {
+  const db = new Proxy({}, { get: (_t, key) => (global.__MATE_TEST_DB__ as never)[key] });
+  return { db };
+});
+jest.mock("@/lib/network/useIsOnline", () => ({ useIsOnline: () => true }));
+jest.setTimeout(20000);
+
+declare global {
+  var __MATE_TEST_DB__: object;
+}
+
+const db = () => global.__MATE_TEST_DB__ as unknown as AnyDb;
+const rows = async () => (await db().select().from(transactions)).filter((r) => !r.deleted_at);
+
+beforeEach(() => {
+  global.__MATE_TEST_DB__ = openTestDb().db;
+  useMate.getState().reset();
+  useThemeStore.setState({ preference: "light", hydrated: true });
+});
+
+async function openMate() {
+  await renderRouter("./app", { initialUrl: "/groups" });
+  await fireEvent.press(await screen.findByTestId("mate-button", {}, { timeout: 5000 }));
+  await screen.findByTestId("mate-group");
+}
+
+async function say(text: string) {
+  await fireEvent.changeText(screen.getByTestId("mate-input"), text);
+  await fireEvent.press(screen.getByTestId("mate-send"));
+}
+
+const daLat = () => createGroupRepository(db()).createGroup({ name: "Đà Lạt 12/2026", members: ["An", "Bình", "Chi"] });
+
+it("AC1: saves, shows the card, and Sửa lại opens the edit form with Xoá and comes back to the chat", async () => {
+  await daLat();
+  await openMate();
+  expect(screen.getByTestId("group-card-name")).toHaveTextContent("Đà Lạt 12/2026");
+  await say("An trả lẩu 800k");
+  expect(await screen.findByTestId("mate-card-name")).toHaveTextContent("Lẩu");
+  expect(screen.getByTestId("mate-card-amount")).toHaveTextContent("800.000đ");
+  expect(screen.getByTestId("mate-card-meta")).toHaveTextContent("An trả · chia đều 4 người · Ăn uống");
+  expect(screen.getByText("Đã thêm vào Đà Lạt 12/2026")).toBeTruthy();
+
+  await fireEvent.press(screen.getByTestId("mate-card-fix"));
+  expect(await screen.findByTestId("delete-button")).toBeTruthy();
+  expect(useMate.getState().open).toBe(false);
+  await fireEvent.changeText(screen.getByTestId("amount-input"), "900000");
+  await fireEvent.press(screen.getByTestId("save-button"));
+  await waitFor(() => expect(useMate.getState().open).toBe(true));
+  await waitFor(() => expect(screen.getByTestId("mate-card-amount")).toHaveTextContent("900.000đ"));
+});
+
+it("AC4: Tạo nhóm opens the group form and the sentence is saved in the new group", async () => {
+  await openMate();
+  await say("Trip Vũng Tàu, mình trả khách sạn 1tr2");
+  await fireEvent.press(await screen.findByTestId("mate-action-0"));
+  await screen.findByTestId("screen-group-edit");
+  await fireEvent.changeText(screen.getByTestId("group-name"), "Vũng Tàu");
+  await fireEvent.press(screen.getByTestId("group-save"));
+  expect(await screen.findByTestId("mate-card-name", {}, { timeout: 5000 })).toHaveTextContent("Khách sạn");
+  expect(screen.getByText("Đã thêm vào Vũng Tàu")).toBeTruthy();
+  expect(await rows()).toHaveLength(1);
+});
+
+it("leaving Tạo nhóm without saving records nothing", async () => {
+  await daLat();
+  await openMate();
+  await say("Trip Vũng Tàu, mình trả khách sạn 1tr2");
+  await fireEvent.press(await screen.findByText("Tạo nhóm Vũng Tàu"));
+  await waitFor(() => expect(screen.getByTestId("group-name").props.value).toBe("Vũng Tàu"));
+  await fireEvent.press(screen.getByTestId("group-close"));
+  await waitFor(() => expect(useMate.getState().open).toBe(true));
+  await act(async () => {});
+  expect(await rows()).toHaveLength(0);
+});
+
+it("Chọn nhóm khác saves in the group picked from the sheet", async () => {
+  const g = await daLat();
+  await openMate();
+  await say("Trip Vũng Tàu, mình trả khách sạn 1tr2");
+  await fireEvent.press(await screen.findByText("Chọn nhóm khác"));
+  await fireEvent.press(await screen.findByTestId(`target-row-${g.id}`));
+  expect(await screen.findByTestId("mate-card-amount")).toHaveTextContent("1.200.000đ");
+});
+
+it("AC5: Nhập tay opens the add sheet with the sentence", async () => {
+  await daLat();
+  await openMate(); // no API in tests: the call fails like a phone without network
+  await say("ăn tối 200k 300k");
+  await fireEvent.press(await screen.findByTestId("mate-action-1"));
+  await screen.findByTestId("add-expense-sheet");
+  expect(screen.getByTestId("note-input").props.value).toBe("ăn tối 200k 300k");
+  expect(screen.getByTestId("group-card-name")).toHaveTextContent("Đà Lạt 12/2026");
+});
+
+it.each([
+  ["light", lightColors],
+  ["dark", darkColors],
+] as const)("%s: card, notice and buttons use the theme", async (preference, colors) => {
+  useThemeStore.setState({ preference, hydrated: true });
+  await daLat();
+  await createGroupRepository(db()).createGroup({ name: "Long An 01/2027", members: ["An"] });
+  await openMate();
+  await say("Trip Đà Lạt, hôm qua An trả lẩu 800k");
+  const styleOf = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+  await screen.findByTestId("mate-card");
+  expect(styleOf("mate-card").backgroundColor).toBe(colors.surface);
+  expect(styleOf("mate-card-fix").borderColor).toBe(colors.primary);
+  expect(screen.getByTestId("mate-card-meta")).toHaveTextContent(/ · Hôm qua$/);
+  await say("Dũng trả phở 50k");
+  await screen.findByText("Thêm Dũng");
+  expect(styleOf("mate-action-0").borderColor).toBe(colors.primary);
+  expect(StyleSheet.flatten(screen.getByText("Nhóm này chưa có Dũng. Ai là người trả?").props.style).color).toBe(
+    colors.text,
+  );
+});

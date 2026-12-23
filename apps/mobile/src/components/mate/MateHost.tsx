@@ -1,0 +1,155 @@
+import { usePathname, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { View } from "react-native";
+
+import { askMate } from "@/api/mate";
+import { GroupCardPicker } from "@/components/target/GroupCardPicker";
+import { TargetPickerSheet } from "@/components/target/TargetPickerSheet";
+import { useTargetDefault } from "@/components/target/useTargetDefault";
+import { useRepositories } from "@/db/RepositoriesProvider";
+import { createMateExpense, type MateExpense } from "@/lib/mate";
+import { useIsOnline } from "@/lib/network/useIsOnline";
+import type { Target } from "@/lib/target";
+import { useExpenseChanges } from "@/stores/expenseChanges";
+import { setSubmitHandler, useMate } from "@/stores/mate";
+
+import { MatePopup } from "./MatePopup";
+
+const EDIT_ROUTE = "/transaction/new";
+const GROUP_ROUTE = "/group/edit";
+
+/** A page opened from the chat. Mate comes back when the user leaves it. */
+type Trip = { route: string; arrived: boolean; sentence?: string; knownGroups?: Set<string> };
+type Picking = { sentence: string; done: (groupId: string | null) => void };
+
+/** Mounted once under the root stack; nothing is read from the database before the first open. */
+export function MateHost() {
+  const open = useMate((s) => s.open);
+  const [everOpened, setEverOpened] = useState(open);
+  if (open && !everOpened) setEverOpened(true);
+  return everOpened ? <MateChat /> : null;
+}
+
+/** Connects the popup to the app: the group card, saving expenses, and the pages the chat leads to. */
+function MateChat() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const repos = useRepositories();
+  const online = useIsOnline();
+  const target = useTargetDefault();
+  const [picking, setPicking] = useState<Picking | null>(null);
+  const trip = useRef<Trip | null>(null);
+  const mate = useRef<MateExpense | null>(null);
+
+  // The handler outlives renders, so it reads the current values from here.
+  const live = useRef({ online, target });
+  const waiters = useRef<(() => void)[]>([]);
+  useEffect(() => {
+    live.current = { online, target };
+    if (target.loaded) waiters.current.splice(0).forEach((go) => go());
+  });
+
+  const leaveFor = useCallback(
+    (next: Trip, params: Record<string, string>) => {
+      trip.current = next;
+      useMate.getState().closePopup();
+      router.push({ pathname: next.route as typeof EDIT_ROUTE, params });
+    },
+    [router],
+  );
+  const createGroup = useCallback(
+    (name: string, sentence?: string) => {
+      const knownGroups = new Set(live.current.target.groups.map((g) => g.id));
+      leaveFor({ route: GROUP_ROUTE, arrived: false, sentence, knownGroups }, name ? { name } : {});
+    },
+    [leaveFor],
+  );
+
+  useEffect(() => {
+    const handler = createMateExpense({
+      repos,
+      now: () => new Date(),
+      isOnline: () => live.current.online,
+      askAi: askMate,
+      currentGroupId: async () => {
+        if (!live.current.target.loaded) await new Promise<void>((go) => waiters.current.push(go));
+        const t = live.current.target.target;
+        return t.kind === "group" ? t.groupId : null;
+      },
+      selectGroup: async (id) => {
+        // Read from the database: a group created a moment ago may not be in the loaded list yet.
+        const g = await repos.groups.getGroup(id);
+        live.current.target.choose({ kind: "group", groupId: g.id, name: g.name, icon: g.icon, ended: false });
+      },
+      pickGroup: (sentence) => new Promise((done) => setPicking({ sentence, done })),
+      createGroup,
+      openManual: (sentence, groupId) => {
+        useMate.getState().closePopup();
+        router.push({ pathname: EDIT_ROUTE, params: { groupId, note: sentence } });
+      },
+      onSaved: () => useExpenseChanges.getState().bump(),
+    });
+    mate.current = handler;
+    setSubmitHandler(handler.submit);
+    return () => setSubmitHandler(null);
+  }, [repos, router, createGroup]);
+
+  // Back from the edit form or "Tạo nhóm": show the chat again, and run the sentence that waited for the group.
+  useEffect(() => {
+    const t = trip.current;
+    if (!t) return;
+    if (pathname === t.route) {
+      t.arrived = true;
+      return;
+    }
+    if (!t.arrived) return;
+    trip.current = null;
+    useMate.getState().openPopup();
+    const { sentence, knownGroups } = t;
+    if (!sentence || !knownGroups) return;
+    void repos.groups.listGroups().then((groups) => {
+      const created = groups.find((g) => !knownGroups.has(g.id));
+      if (created) void useMate.getState().receive(() => mate.current!.runIn(sentence, created.id));
+    });
+  }, [pathname, repos]);
+
+  const finishPicking = (groupId: string | null) => {
+    picking?.done(groupId);
+    setPicking(null);
+  };
+  const choose = (t: Target) => {
+    if (t.kind === "group") finishPicking(t.groupId);
+  };
+  const sheet = {
+    groups: target.groups,
+    lastUsedByGroup: target.lastUsedByGroup,
+    memberCounts: target.memberCounts,
+    now: target.now,
+  };
+
+  return (
+    <MatePopup
+      onFix={(txnId) => leaveFor({ route: EDIT_ROUTE, arrived: false }, { transactionId: txnId })}
+      groupCardSlot={
+        target.loaded ? (
+          <View testID="mate-group">
+            <GroupCardPicker
+              {...sheet}
+              value={target.target}
+              onChange={target.choose}
+              onCreateGroup={() => createGroup("")}
+            />
+            <TargetPickerSheet
+              {...sheet}
+              visible={picking !== null}
+              selected={null}
+              onSelect={choose}
+              onClose={() => finishPicking(null)}
+              onCreateGroup={() => createGroup("", picking?.sentence)}
+            />
+          </View>
+        ) : null
+      }
+    />
+  );
+}

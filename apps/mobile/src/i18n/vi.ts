@@ -96,6 +96,13 @@ export const vi = {
     send: "Gửi",
     typing: "Mate đang trả lời",
     error: "Mình chưa xử lý được câu này. Bạn thử lại nhé.",
+    added: (group: string) => `Đã thêm vào ${group}`,
+    paidBy: (name: string) => `${name} trả`,
+    splitEqual: (n: number) => `chia đều ${n} người`,
+    splitOther: (n: number) => `chia theo phần riêng ${n} người`,
+    yesterday: "Hôm qua",
+    fix: "Chưa đúng? Sửa lại",
+    deleted: "Khoản này đã xoá",
   },
   plusMenu: {
     manual: "Nhập tay",

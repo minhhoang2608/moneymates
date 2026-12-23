@@ -36,6 +36,8 @@ export type TargetPickerSheetProps = {
   memberCounts?: Map<string, number>;
   onSelect: (t: Target) => void;
   onClose: () => void;
+  /** Opens "Tạo nhóm"; by default the group form is pushed. */
+  onCreateGroup?: () => void;
 };
 
 /** Pixel cap for the panel: a `%` maxHeight resolves against the auto-height sheet wrapper and clips the rows. */
@@ -52,6 +54,7 @@ export function TargetPickerSheet({
   memberCounts,
   onSelect,
   onClose,
+  onCreateGroup = () => router.push("/group/edit"),
 }: TargetPickerSheetProps) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
@@ -76,7 +79,7 @@ export function TargetPickerSheet({
     selected !== null && selected.kind === "group" && selected.groupId === t.groupId;
   const createGroup = () => {
     close();
-    router.push("/group/edit");
+    onCreateGroup();
   };
 
   const groupRow = (t: GroupTarget) => {

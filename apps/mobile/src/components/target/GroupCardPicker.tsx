@@ -13,7 +13,13 @@ export type GroupCardPickerProps = Omit<TargetPickerSheetProps, "visible" | "sel
 };
 
 /** The group card plus its picker sheet, ready to drop into Thêm, Sửa and Mate. */
-export function GroupCardPicker({ value, onChange, disabled, ...sheet }: GroupCardPickerProps) {
+export function GroupCardPicker({
+  value,
+  onChange,
+  disabled,
+  onCreateGroup = () => router.push("/group/edit"),
+  ...sheet
+}: GroupCardPickerProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -22,10 +28,11 @@ export function GroupCardPicker({ value, onChange, disabled, ...sheet }: GroupCa
         disabled={disabled}
         hasGroups={sheet.groups.length > 0}
         onPress={() => setOpen(true)}
-        onCreateGroup={() => router.push("/group/edit")}
+        onCreateGroup={onCreateGroup}
       />
       <TargetPickerSheet
         {...sheet}
+        onCreateGroup={onCreateGroup}
         visible={open}
         selected={value}
         onSelect={(t) => {

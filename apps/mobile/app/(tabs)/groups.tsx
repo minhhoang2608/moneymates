@@ -14,6 +14,7 @@ import { formatGroupDates, memberLabel } from "@/lib/group/format";
 import { groupIconFor } from "@/lib/group/icons";
 import { formatVnd } from "@/lib/money";
 import { fadeInProps, useReduceMotion } from "@/lib/motion";
+import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { type Theme } from "@/theme/ThemeProvider";
 import { brand } from "@/theme/tokens";
@@ -28,6 +29,7 @@ export default function GroupsScreen() {
   const { groups } = useRepositories();
   const [rows, setRows] = useState<GroupSummary[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const version = useExpenseChanges((s) => s.version); // Mate saves over this page without a focus change
 
   useFocusEffect(
     useCallback(() => {
@@ -40,7 +42,8 @@ export default function GroupsScreen() {
       return () => {
         alive = false;
       };
-    }, [groups]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [groups, version]),
   );
 
   const create = () => router.push("/group/edit");

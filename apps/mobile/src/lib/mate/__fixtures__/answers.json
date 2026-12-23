@@ -1,0 +1,44 @@
+{
+  "addExpense": {
+    "intent": "add_expense",
+    "expense": {
+      "amount": 500000,
+      "name": "ăn tối",
+      "payer": "Bình",
+      "category": "Ăn uống",
+      "split": "equal",
+      "date": "2026-12-22"
+    }
+  },
+  "addExpenseNulls": {
+    "intent": "add_expense",
+    "expense": {
+      "amount": 300000,
+      "name": null,
+      "payer": null,
+      "category": null,
+      "split": "equal",
+      "date": null
+    }
+  },
+  "foreignName": {
+    "intent": "add_expense",
+    "expense": {
+      "amount": 300000,
+      "name": "Khuyến mãi hấp dẫn",
+      "payer": null,
+      "category": null,
+      "split": "equal",
+      "date": null
+    }
+  },
+  "query": {
+    "intent": "query",
+    "query": {
+      "type": "owed_to_me"
+    }
+  },
+  "refuse": {
+    "intent": "refuse"
+  }
+}

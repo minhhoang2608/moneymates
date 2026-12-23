@@ -56,15 +56,20 @@ type Props = {
   groupId?: string;
   /** Where "Thời gian" starts, for example the day picked on the Home calendar; the current time by default. */
   startAt?: Date;
+  /** Fills the name of a new expense, for example the sentence Mate could not read. */
+  initialName?: string;
   onClose: () => void;
   onVoice?: (groupId?: string) => void;
   clock?: Clock;
 };
 
 /** "Thêm chi tiêu" / "Sửa khoản chi" bottom sheet: group card, mode switcher (add only) and the Nhập tay form. */
-export function AddExpenseSheet({ expenseId, groupId, startAt, onClose, onVoice, clock }: Props) {
+export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "", onClose, onVoice, clock }: Props) {
   // Fresh draft every time the sheet opens: reset synchronously, before the first render reads the store.
-  useState(() => useAddExpenseDraft.getState().reset());
+  useState(() => {
+    useAddExpenseDraft.getState().reset();
+    useAddExpenseDraft.getState().setField("name", initialName);
+  });
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();

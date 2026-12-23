@@ -29,8 +29,10 @@ import { MateVoiceInput } from "./MateVoiceInput";
 import { TypingDots } from "./TypingDots";
 
 type Props = {
-  /** Where the "Đang ghi vào nhóm" card goes (plugged in by the add-expense ticket). */
+  /** The "Đang ghi vào nhóm" card. */
   groupCardSlot?: ReactNode;
+  /** "Chưa đúng? Sửa lại" on an expense card. */
+  onFix?: (txnId: string) => void;
 };
 
 function useAppActive(): boolean {
@@ -43,15 +45,15 @@ function useAppActive(): boolean {
 }
 
 /** The popup shell. It is mounted lazily on first open and reads nothing from the database. */
-export function MatePopup({ groupCardSlot }: Props) {
+export function MatePopup({ groupCardSlot, onFix }: Props) {
   const open = useMate((s) => s.open);
   const [everOpened, setEverOpened] = useState(open);
   if (open && !everOpened) setEverOpened(true);
   if (!everOpened) return null;
-  return <PopupBody open={open} groupCardSlot={groupCardSlot} />;
+  return <PopupBody open={open} groupCardSlot={groupCardSlot} onFix={onFix} />;
 }
 
-function PopupBody({ open, groupCardSlot }: { open: boolean; groupCardSlot?: ReactNode }) {
+function PopupBody({ open, groupCardSlot, onFix }: Props & { open: boolean }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
@@ -156,7 +158,7 @@ function PopupBody({ open, groupCardSlot }: { open: boolean; groupCardSlot?: Rea
           testID="mate-list"
           data={messages}
           keyExtractor={(m) => String(m.id)}
-          renderItem={({ item }) => <MateMessage message={item} reduceMotion={reduceMotion} />}
+          renderItem={({ item }) => <MateMessage message={item} reduceMotion={reduceMotion} onFix={onFix} />}
           ListEmptyComponent={empty}
           ListFooterComponent={processing ? <TypingDots reduceMotion={reduceMotion} /> : undefined}
           contentContainerStyle={styles.listContent}

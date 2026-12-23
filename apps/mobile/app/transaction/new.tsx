@@ -59,6 +59,7 @@ export default function NewTransactionScreen() {
     return (
       <AddExpenseSheet
         groupId={groupId}
+        initialName={p.note}
         startAt={isLocalDate(p.date) ? localDateToDate(p.date) : undefined}
         onClose={() => router.back()}
         onVoice={(g) => router.replace({ pathname: "/voice", params: g ? { groupId: g } : {} })}
