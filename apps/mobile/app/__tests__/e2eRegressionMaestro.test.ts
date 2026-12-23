@@ -95,7 +95,7 @@ describe("e2e regression maestro flows (#611)", () => {
     };
     walk(dir);
     for (const f of files) {
-      expect(fs.readFileSync(f, "utf8")).not.toMatch(/visible:\s*"Tổng quan"/);
+      expect(fs.readFileSync(f, "utf8")).not.toContain("Tổng quan");
     }
   });
 
@@ -112,5 +112,25 @@ describe("e2e regression maestro flows (#611)", () => {
     const wait = src.indexOf("extendedWaitUntil", tap);
     expect(wait).toBeGreaterThan(tap);
     expect(src.indexOf('id: "qr-popup-code"', wait)).toBeGreaterThan(wait);
+  });
+});
+
+describe("e2e regression maestro flows (#618)", () => {
+  it("target-line starts with launch-fresh and has no bare clearState launch", () => {
+    expect(body("target-line").startsWith("- runFlow: subflows/launch-fresh.yaml\n")).toBe(true);
+    expect(read("target-line")).not.toMatch(/launchApp:\s*\n\s*clearState/);
+  });
+
+  it("target-line opens the group via its card id", () => {
+    expect(read("target-line")).toContain('id: "group-card-.*"');
+  });
+
+  it("settlement taps the QR button by id, checks no-account, and marks paid by id", () => {
+    const src = read("settlement");
+    const tap = src.indexOf('id: "qr-[0-9a-f-]+"');
+    expect(tap).toBeGreaterThan(-1);
+    expect(src.indexOf('id: "qr-no-account"')).toBeGreaterThan(tap);
+    expect(src.indexOf('id: "qr-no-account"')).toBeLessThan(src.indexOf('id: "qr-popup-code"', tap + 1) + 400);
+    expect(src).toContain('id: "mark-paid-.*"');
   });
 });
