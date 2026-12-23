@@ -637,7 +637,7 @@ export const vi = {
     monthPickerTitle: "Chọn tháng",
     monthOption: (m: number, year: string) => `Tháng ${m} / ${year}`,
     totalExpense: "Tổng chi",
-    groupShare: (amount: string) => `Đã gồm phần của bạn trong các nhóm (${amount}).`,
+    groupShareNote: "Chỉ tính phần của bạn trong các nhóm.",
     trendTitle: "6 tháng gần nhất",
     trendUnit: "triệu đồng",
     monthLabel: (m: number) => `T${m}`,

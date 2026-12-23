@@ -20,11 +20,11 @@ import { fadeInProps, useReduceMotion } from "@/lib/motion";
 import { currentVnMonth, shiftMonth, vnToday, type YearMonth } from "@/lib/stats/calendarGrid";
 import { monthKeyFor } from "@/lib/stats/homeCalendar";
 import { formatCompactVnd } from "@/lib/stats/formatCompactVnd";
+import { categoryChartColors } from "@/lib/stats/categoryColors";
 import { loadOverview, type OverviewData } from "@/lib/stats/loadOverview";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
-import { chartColors } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export default function OverviewScreen() {
@@ -131,6 +131,9 @@ export default function OverviewScreen() {
     ? Array.from({ length: Math.ceil(o.top.length / 2) }, (_, r) => o.top.slice(r * 2, r * 2 + 2))
     : [];
   const bar = o ? [...o.top.map((c) => c.amount), ...(otherAmount > 0 ? [otherAmount] : [])] : [];
+  const barColors = o
+    ? categoryChartColors([...o.top.map((c) => c.category), ...(otherAmount > 0 ? ["Khác"] : [])], colors.neutral)
+    : [];
 
   return (
     <View style={styles.root} testID="screen-overview">
@@ -214,7 +217,8 @@ export default function OverviewScreen() {
                       {bar.map((amount, i) => (
                         <View
                           key={i}
-                          style={{ flex: amount, backgroundColor: chartColors[Math.min(i, chartColors.length - 1)] }}
+                          testID={`overview-top-bar-${i}`}
+                          style={{ flex: amount, backgroundColor: barColors[i] }}
                         />
                       ))}
                     </View>
@@ -226,10 +230,8 @@ export default function OverviewScreen() {
                             return (
                               <View key={c.category} style={styles.legendCell} testID={`overview-top-${i}`}>
                                 <View
-                                  style={[
-                                    styles.dot,
-                                    { backgroundColor: chartColors[Math.min(i, chartColors.length - 1)] },
-                                  ]}
+                                  testID={`overview-top-dot-${i}`}
+                                  style={[styles.dot, { backgroundColor: barColors[i] }]}
                                 />
                                 <Text style={styles.legendName}>{c.category}</Text>
                                 <Text style={styles.legendAmount}>{formatCompactVnd(c.amount)}</Text>
