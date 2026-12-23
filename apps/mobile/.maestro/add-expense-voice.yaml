@@ -1,0 +1,44 @@
+# Thêm chi tiêu sheet, Voice tab: + -> Nhập tay -> Voice -> fixture sentence -> stop -> review -> Gửi -> Mate card -> close Mate -> group total.
+appId: com.moneymates.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 30000
+- runFlow: subflows/create-group.yaml
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-manual"
+- tapOn:
+    id: "entry-mode-voice"
+- assertVisible:
+    id: "voice-pane"
+- assertVisible:
+    id: "voice-transcript"
+    text: "ăn phở 50 nghìn"
+- takeScreenshot: VoiceAdd
+- tapOn:
+    id: "voice-stop"
+- assertVisible:
+    id: "voice-preview-amount"
+    text: "50.000đ"
+- takeScreenshot: VoiceReview
+- tapOn:
+    id: "voice-send"
+- extendedWaitUntil:
+    visible:
+      id: "mate-card-amount"
+      text: "50.000đ"
+    timeout: 10000
+- tapOn:
+    id: "mate-close"
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    text: "Đà Lạt"
+- assertVisible:
+    id: "group-total"
+    text: "50.000đ"

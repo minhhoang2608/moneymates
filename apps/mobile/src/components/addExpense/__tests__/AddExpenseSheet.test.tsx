@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { AddExpenseSheet } from "../AddExpenseSheet";
 import { RepositoriesProvider } from "@/db/RepositoriesProvider";
@@ -9,23 +9,29 @@ import { expenseShares, transactions } from "@/db/schema";
 import type { AnyDb } from "@/db/seed";
 import { shouldShowBottomBar } from "@/components/bottomBarVisibility";
 import { useAddExpenseDraft } from "@/stores/addExpenseDraft";
+import { setSpeechRecognizer, type SpeechHandlers } from "@/voice/speech";
 import { catId, setup } from "@/testing/repoTestUtils";
 
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+jest.mock("@/api/features", () => ({ useAiAvailable: () => ({ available: false }) }));
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.setTimeout(20000);
 
-beforeEach(() => useAddExpenseDraft.getState().reset());
+beforeEach(() => {
+  useAddExpenseDraft.getState().reset();
+  setSpeechRecognizer({ requestPermission: async () => true, start: jest.fn(), stop: jest.fn() });
+});
+afterAll(() => setSpeechRecognizer(null));
 
 async function mountSheet(members: string[] = ["An", "Bình"]) {
   const onClose = jest.fn();
-  const onVoice = jest.fn();
-  const s = setup(() => <AddExpenseSheet onClose={onClose} onVoice={onVoice} />);
+  const s = setup(() => <AddExpenseSheet onClose={onClose} />);
   await createGroupRepository(s.db as unknown as AnyDb).createGroup({ name: "Nhóm test", members });
   await s.mount();
   await screen.findByTestId("add-expense-sheet");
   await screen.findByTestId("payer-picker");
   await waitFor(() => expect(screen.getAllByTestId(/^payer-/).length).toBeGreaterThan(1));
-  return { ...s, onClose, onVoice };
+  return { ...s, onClose };
 }
 
 describe("AddExpenseSheet", () => {
@@ -38,17 +44,78 @@ describe("AddExpenseSheet", () => {
     await fireEvent.changeText(screen.getByTestId("amount-input"), "50k");
     await fireEvent.changeText(screen.getByTestId("note-input"), "Cà phê");
     await fireEvent.press(screen.getByTestId("entry-mode-voice"));
-    expect(screen.getByTestId("mode-pane-voice")).toBeTruthy();
+    expect(screen.getByTestId("voice-pane")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("entry-mode-manual"));
     expect(screen.getByTestId("amount-input").props.value).toBe("50k");
     expect(screen.getByTestId("note-input").props.value).toBe("Cà phê");
   });
 
-  it("AC1: the voice pane button opens the voice screen with the group", async () => {
-    const { onVoice } = await mountSheet();
-    await fireEvent.press(screen.getByTestId("entry-mode-voice"));
-    await fireEvent.press(screen.getByTestId("mode-open-voice"));
-    expect(onVoice).toHaveBeenCalledWith(expect.any(String));
+  describe("the Voice sentence (#554)", () => {
+    const start = jest.fn((_l: string, h: SpeechHandlers) => h.onText("phở 50k"));
+    async function sayInVoice() {
+      start.mockClear();
+      let handlers: SpeechHandlers | undefined;
+      setSpeechRecognizer({
+        requestPermission: async () => true,
+        start: (l, h) => {
+          handlers = h;
+          start(l, h);
+        },
+        stop: () => handlers?.onEnd(),
+      });
+      await fireEvent.press(screen.getByTestId("entry-mode-voice"));
+      await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+      await fireEvent.press(await screen.findByTestId("voice-stop"));
+      expect(await screen.findByTestId("voice-text-input")).toBeTruthy();
+    }
+
+    it("switching to Nhập tay and back returns to the review without the microphone", async () => {
+      await mountSheet();
+      await sayInVoice();
+      await fireEvent.changeText(screen.getByTestId("voice-text-input"), "phở 70k");
+      await fireEvent.press(screen.getByTestId("entry-mode-manual"));
+      expect(screen.queryByTestId("voice-review")).toBeNull();
+      await fireEvent.press(screen.getByTestId("entry-mode-voice"));
+      expect(screen.getByTestId("voice-text-input").props.value).toBe("phở 70k");
+      expect(screen.getByTestId("voice-preview-amount")).toHaveTextContent("70.000đ");
+      await act(async () => new Promise((r) => setTimeout(r, 20)));
+      expect(start).toHaveBeenCalledTimes(1);
+    });
+
+    it("changing the group keeps the sentence and recomputes the preview for its members", async () => {
+      const { db } = openTestDb();
+      const groups = createGroupRepository(db as unknown as AnyDb);
+      const three = await groups.createGroup({ name: "Nhóm ba", members: ["An", "Bình"] });
+      const four = await groups.createGroup({ name: "Nhóm bốn", members: ["Chi", "Dũng", "Hà"] });
+      await render(
+        <RepositoriesProvider db={db}>
+          <AddExpenseSheet groupId={three.id} onClose={jest.fn()} />
+        </RepositoriesProvider>,
+      );
+      await screen.findByTestId("payer-picker");
+      await sayInVoice();
+      expect(screen.getByTestId("voice-preview-group")).toHaveTextContent("Nhóm ba");
+      expect(screen.getByTestId("voice-preview-split")).toHaveTextContent("Đều 3 người");
+      await fireEvent.press(screen.getByTestId("group-card"));
+      await fireEvent.press(await screen.findByTestId(`target-row-${four.id}`));
+      await waitFor(() => expect(screen.getByTestId("voice-preview-group")).toHaveTextContent("Nhóm bốn"));
+      await waitFor(() => expect(screen.getByTestId("voice-preview-split")).toHaveTextContent("Đều 4 người"));
+      expect(screen.getByTestId("voice-text-input").props.value).toBe("phở 50k");
+      expect(start).toHaveBeenCalledTimes(1);
+    });
+
+    it("closing the sheet discards the sentence", async () => {
+      const { db } = await mountSheet();
+      await sayInVoice();
+      await screen.unmount();
+      await render(
+        <RepositoriesProvider db={db}>
+          <AddExpenseSheet onClose={jest.fn()} />
+        </RepositoriesProvider>,
+      );
+      await screen.findByTestId("payer-picker");
+      expect(useAddExpenseDraft.getState().voiceText).toBe("");
+    });
   });
 
   it("AC2: pad digits 2,0,0 mean 200.000đ and a suggestion sets an integer amount", async () => {

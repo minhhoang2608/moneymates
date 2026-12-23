@@ -29,6 +29,8 @@ export type AddExpenseFields = {
   items: ItemForm | null;
   /** The item list behind the current split, saved with the expense; null when it is not split by item. */
   itemBill: ExpenseBillInput | null;
+  /** The sentence of the Voice tab. It survives a mode or group change; the review shows whenever it is not empty. */
+  voiceText: string;
 };
 
 type State = AddExpenseFields & {
@@ -64,6 +66,7 @@ const empty: AddExpenseFields = {
   billNotice: null,
   items: null,
   itemBill: null,
+  voiceText: "",
 };
 
 /** Which bill field an edit settles. */

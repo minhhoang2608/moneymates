@@ -36,9 +36,9 @@ import { BillItemsSheet, type ItemSplitResult } from "./BillItemsSheet";
 import { BillPane } from "./BillPane";
 import { BillPhotoCard } from "./BillPhotoCard";
 import { ManualPane } from "./ManualPane";
-import { ModePlaceholder } from "./ModePlaceholder";
 import { ModeSwitcher } from "./ModeSwitcher";
 import { SplitSheet } from "./SplitSheet";
+import { VoicePane } from "./VoicePane";
 
 const OFFSCREEN = 700;
 const NO_MEMBERS: GroupMember[] = [];
@@ -61,12 +61,11 @@ type Props = {
   /** Fills the name of a new expense, for example the sentence Mate could not read. */
   initialName?: string;
   onClose: () => void;
-  onVoice?: (groupId?: string) => void;
   clock?: Clock;
 };
 
 /** "Thêm chi tiêu" / "Sửa khoản chi" bottom sheet: group card, mode switcher (add only) and the Nhập tay form. */
-export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "", onClose, onVoice, clock }: Props) {
+export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "", onClose, clock }: Props) {
   // Fresh draft every time the sheet opens: reset synchronously, before the first render reads the store.
   useState(() => {
     useAddExpenseDraft.getState().reset();
@@ -377,7 +376,14 @@ export function AddExpenseSheet({ expenseId, groupId, startAt, initialName = "",
           ) : mode === "bill" ? (
             <BillPane categories={list} />
           ) : (
-            <ModePlaceholder onOpen={() => onVoice?.(targetGroupId)} />
+            <VoicePane
+              groupId={targetGroupId}
+              groupName={target.kind === "group" ? target.name : null}
+              members={members}
+              categories={list}
+              occurredAt={occurredAtDraft ?? startAt}
+              onSaved={onClose}
+            />
           )}
         </View>
 

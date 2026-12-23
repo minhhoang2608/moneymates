@@ -7,3 +7,8 @@ export type { AiParseResult, ResolveVoiceOptions, VoiceEntry } from "./resolveVo
 export { initialVoiceState, voiceReducer } from "./voiceState";
 export type { VoiceEvent, VoiceState, VoiceStatus } from "./voiceState";
 export { toVoiceFormParams } from "./formParams";
+export { buildVoicePreview } from "./voicePreview";
+export type { VoicePreview, VoicePreviewField, VoicePreviewOptions } from "./voicePreview";
+export { submitVoiceExpense } from "./submitVoiceExpense";
+export type { SubmitVoiceInput, SubmitVoiceResult } from "./submitVoiceExpense";
+export { notifyVoiceSaved, setVoiceSavedHandler } from "./afterVoiceSave";
