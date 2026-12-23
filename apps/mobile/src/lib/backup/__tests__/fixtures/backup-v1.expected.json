@@ -1,0 +1,277 @@
+{
+  "schemaVersion": "0012_category_spelling",
+  "tables": {
+    "app_setting": [
+      {
+        "id": "s-1",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "key": "theme",
+        "value": "dark"
+      }
+    ],
+    "category": [
+      {
+        "id": "cat-1",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "name": "Ăn uống"
+      }
+    ],
+    "profile": [
+      {
+        "id": "p-1",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "display_name": "Tôi"
+      }
+    ],
+    "bank_account": [
+      {
+        "id": "b-1",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "bin": "970436",
+        "account_number": "0123456789"
+      }
+    ],
+    "groups": [
+      {
+        "id": "g-1",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "name": "Đà Lạt"
+      },
+      {
+        "id": "g-2",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "name": "Nhà trọ"
+      },
+      {
+        "id": "g-3",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": "2026-01-01T00:00:00.000Z",
+        "owner_id": null,
+        "name": "Cũ"
+      }
+    ],
+    "group_members": [],
+    "transactions": [
+      {
+        "id": "tx-0",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "type": "expense",
+        "amount": 50000,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 0",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": "g-2"
+      },
+      {
+        "id": "tx-1",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "type": "expense",
+        "amount": 50001,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 1",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": "g-1"
+      },
+      {
+        "id": "tx-2",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "type": "expense",
+        "amount": 50002,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 2",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": "g-2"
+      },
+      {
+        "id": "tx-3",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "type": "expense",
+        "amount": 50003,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 3",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": "g-1"
+      },
+      {
+        "id": "tx-4",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "type": "expense",
+        "amount": 50004,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 4",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": "g-2"
+      },
+      {
+        "id": "tx-5",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "type": "expense",
+        "amount": 50005,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 5",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": "g-1"
+      },
+      {
+        "id": "tx-6",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "type": "expense",
+        "amount": 50006,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 6",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": "g-2"
+      },
+      {
+        "id": "tx-7",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "type": "expense",
+        "amount": 50007,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 7",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": "g-1"
+      },
+      {
+        "id": "tx-8",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "type": "expense",
+        "amount": 50008,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 8",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": "g-2"
+      },
+      {
+        "id": "tx-9",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "type": "expense",
+        "amount": 50009,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 9",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": "g-1"
+      },
+      {
+        "id": "tx-100",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "type": "expense",
+        "amount": 50100,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 100",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": null
+      },
+      {
+        "id": "tx-101",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "type": "expense",
+        "amount": 50101,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 101",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": null
+      },
+      {
+        "id": "tx-102",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": null,
+        "owner_id": null,
+        "type": "income",
+        "amount": 50102,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 102",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": null
+      },
+      {
+        "id": "tx-103",
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "deleted_at": "2026-01-01T00:00:00.000Z",
+        "owner_id": null,
+        "type": "expense",
+        "amount": 50103,
+        "currency": "VND",
+        "category_id": "cat-1",
+        "note": "Ăn trưa 103",
+        "occurred_at": "2026-01-01T00:00:00.000Z",
+        "group_id": "g-1"
+      }
+    ],
+    "expense_shares": [],
+    "settlement_payments": [],
+    "payment_app_prefs": [],
+    "money_sources": [],
+    "hand_offs": []
+  }
+}
