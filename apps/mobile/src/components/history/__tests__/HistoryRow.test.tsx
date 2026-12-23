@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react-native";
 
 import type { TransactionRow } from "@/db/repositories";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 import { HistoryRow } from "../HistoryRow";
 
 const txn = {
@@ -23,5 +25,13 @@ describe("HistoryRow receipt flag", () => {
   it("hides it otherwise", async () => {
     await render(<HistoryRow txn={txn} categoryName="Ăn uống" />);
     expect(screen.queryByText("có biên lai")).toBeNull();
+  });
+
+  it("group mode shows the payer in the subtitle and my share on the right", async () => {
+    await render(
+      <HistoryRow txn={txn} categoryName="Ăn uống" groupName="Đà Lạt" payerLabel="An trả" myShare={200000} />,
+    );
+    expect(screen.getByText("Đà Lạt · An trả")).toBeTruthy();
+    expect(screen.getByText("phần bạn 200.000đ")).toBeTruthy();
   });
 });

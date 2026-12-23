@@ -1,4 +1,12 @@
-import { defaultFilters, emptyFilters, isFiltered, monthBounds, recentMonths, toTransactionFilter } from "../filter";
+import {
+  defaultFilters,
+  emptyFilters,
+  isFiltered,
+  monthBounds,
+  parseHistoryParams,
+  recentMonths,
+  toTransactionFilter,
+} from "../filter";
 
 describe("history filters", () => {
   it("month bounds are the UTC instants of VN month starts", () => {
@@ -8,7 +16,7 @@ describe("history filters", () => {
 
   it("maps filters to a repository filter and skips empty ones", () => {
     expect(toTransactionFilter(emptyFilters)).toEqual({ groupOnly: true });
-    expect(toTransactionFilter({ month: "2026-11", categoryId: "c", search: "phở" })).toEqual({
+    expect(toTransactionFilter({ ...emptyFilters, month: "2026-11", categoryId: "c", search: "phở" })).toEqual({
       groupOnly: true,
       from: "2026-10-31T17:00:00.000Z",
       to: "2026-11-30T17:00:00.000Z",
@@ -30,5 +38,24 @@ describe("history filters", () => {
     expect(m).toHaveLength(12);
     expect(m.slice(0, 3)).toEqual(["2026-02", "2026-01", "2025-12"]);
     expect(m[11]).toBe("2025-03");
+  });
+
+  it("a day overrides the month and a group id is passed through", () => {
+    expect(toTransactionFilter({ ...emptyFilters, month: "2026-11", day: "2026-12-05", groupId: "g" })).toEqual({
+      groupOnly: true,
+      from: "2026-12-04T17:00:00.000Z",
+      to: "2026-12-05T17:00:00.000Z",
+      groupId: "g",
+    });
+    expect(isFiltered({ ...emptyFilters, day: "2026-12-05" })).toBe(true);
+    expect(isFiltered({ ...emptyFilters, groupId: "g" })).toBe(true);
+  });
+
+  it("parses the date route param and ignores bad input", () => {
+    expect(parseHistoryParams({ date: "2026-12-05" })).toEqual({ day: "2026-12-05" });
+    expect(parseHistoryParams({ date: ["2026-12-05"] })).toEqual({ day: "2026-12-05" });
+    expect(parseHistoryParams({ date: "2026-02-30" })).toBeNull();
+    expect(parseHistoryParams({ date: "05/12/2026" })).toBeNull();
+    expect(parseHistoryParams({})).toBeNull();
   });
 });

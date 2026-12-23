@@ -1,5 +1,6 @@
 import type { TransactionFilter } from "@/db/repositories";
 
+import { dayBounds } from "@/lib/stats/homeCalendar";
 import { monthKeyOf } from "@/lib/stats/monthKey";
 
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -7,12 +8,17 @@ const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 export type HistoryFilters = {
   /** "YYYY-MM" (Vietnam local) or null for all months. */
   month: string | null;
+  /** "YYYY-MM-DD" (Vietnam local); when set it replaces `month`. */
+  day: string | null;
+  groupId: string | null;
   categoryId: string | null;
   search: string;
 };
 
 export const emptyFilters: HistoryFilters = {
   month: null,
+  day: null,
+  groupId: null,
   categoryId: null,
   search: "",
 };
@@ -33,7 +39,9 @@ export function monthBounds(month: string): { from: string; to: string } {
 
 export function toTransactionFilter(f: HistoryFilters): TransactionFilter {
   const out: TransactionFilter = { groupOnly: true };
-  if (f.month) Object.assign(out, monthBounds(f.month));
+  if (f.day) Object.assign(out, dayBounds(f.day));
+  else if (f.month) Object.assign(out, monthBounds(f.month));
+  if (f.groupId) out.groupId = f.groupId;
   if (f.categoryId) out.categoryId = f.categoryId;
   if (f.search.trim()) out.search = f.search;
   return out;
@@ -41,7 +49,7 @@ export function toTransactionFilter(f: HistoryFilters): TransactionFilter {
 
 /** True when a filter or search is active (the month counts: the default month is a filter). */
 export function isFiltered(f: HistoryFilters): boolean {
-  return f.month !== null || f.categoryId !== null || f.search.trim() !== "";
+  return f.month !== null || f.day !== null || f.groupId !== null || f.categoryId !== null || f.search.trim() !== "";
 }
 
 /** Last `count` month keys, newest first, starting at `now`'s month. */
@@ -55,4 +63,14 @@ export function recentMonths(now: Date, count = 12): string[] {
 
 export function monthNumber(month: string): number {
   return Number(month.split("-")[1]);
+}
+
+/** Reads the `date` route param ("YYYY-MM-DD"); returns null for anything that isn't a real calendar day. */
+export function parseHistoryParams(params: { date?: string | string[] }): { day: string } | null {
+  const raw = Array.isArray(params.date) ? params.date[0] : params.date;
+  if (!raw || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+  const [y, m, d] = raw.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return { day: raw };
 }

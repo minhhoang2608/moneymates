@@ -169,6 +169,39 @@ describe("Lịch sử screen", () => {
     expect(screen.getByText("phở bò")).toBeTruthy();
   });
 
+  it("#545 AC1: group chip + search narrow the list; the day header shows my share", async () => {
+    await add(200_000, "2026-11-22T03:00:00Z", { note: "lẩu nấm" });
+    await add(60_000, "2026-11-22T02:00:00Z", { note: "cà phê" });
+    await renderHistory();
+    await screen.findByText("cà phê");
+    expect(screen.getByText("Phần bạn 130.000đ")).toBeTruthy();
+    expect(screen.getByText("phần bạn 100.000đ")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("history-chip-group"));
+    await fireEvent.press(await screen.findByTestId(`history-pick-group-${groupMemo!.id}`));
+    await fireEvent.changeText(screen.getByTestId("history-search"), "LẨU");
+    await waitFor(() => expect(screen.queryByText("cà phê")).toBeNull());
+    expect(screen.getByText("lẩu nấm")).toBeTruthy();
+    expect(screen.getByText("Nhóm ▾")).toBeTruthy();
+  });
+
+  it("#545 AC2: ?date= opens a day chip and shows only that day; the chip clears back to the month", async () => {
+    await add(10_000, "2026-11-05T03:00:00Z", { note: "ngày năm" });
+    await add(20_000, "2026-11-06T03:00:00Z", { note: "ngày sáu" });
+    await renderRouter("./app", { initialUrl: "/history?date=2026-11-05" });
+    await screen.findByText("ngày năm");
+    expect(screen.queryByText("ngày sáu")).toBeNull();
+    await fireEvent.press(screen.getByTestId("history-chip-day"));
+    await screen.findByText("ngày sáu");
+    expect(screen.queryByTestId("history-chip-day")).toBeNull();
+  });
+
+  it("#545 AC2: a bad ?date= is ignored", async () => {
+    await add(10_000, "2026-11-05T03:00:00Z", { note: "ngày năm" });
+    await renderRouter("./app", { initialUrl: "/history?date=nope" });
+    await screen.findByText("ngày năm");
+    expect(screen.queryByTestId("history-chip-day")).toBeNull();
+  });
+
   it("AC4: delete shows undo, undo restores the same row", async () => {
     const t = await add(55_000, "2026-11-22T03:00:00Z", { note: "phở bò" });
     await renderHistory();

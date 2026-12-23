@@ -1,0 +1,33 @@
+# History filters: add a group expense, filter by group and search, then see the empty state.
+appId: com.moneymates.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Tổng quan"
+    timeout: 30000
+- tapOn:
+    id: "overview-add-button"
+- tapOn:
+    id: "entry-menu-manual"
+- tapOn:
+    id: "amount-input"
+- inputText: "50k"
+- hideKeyboard
+- tapOn:
+    id: "save-button"
+- tapOn:
+    id: "tab-history"
+- assertVisible:
+    id: "screen-history"
+- assertVisible: "−50.000đ"
+- tapOn:
+    id: "history-chip-group"
+- tapOn:
+    id: "history-pick-all"
+- tapOn:
+    id: "history-search"
+- inputText: "zzzz"
+- hideKeyboard
+- assertVisible:
+    id: "history-empty"
