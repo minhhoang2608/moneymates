@@ -32,6 +32,11 @@ export function nameFromSentence(aiName: string | null, sentence: string): strin
   return name && name.length <= MAX_NAME ? name : null;
 }
 
+export type AiDraft = Omit<MateDraft, "groupSwitched" | "payerId"> & {
+  /** Null when the sentence names a payer neither the rules nor the AI could match: ask, never guess. */
+  payerId: string | null;
+};
+
 /** Builds the draft from a validated AI answer. Every value is checked against the app's own data again. */
 export function draftFromAi(
   ai: MateAiExpense,
@@ -39,10 +44,10 @@ export function draftFromAi(
   group: MateGroup,
   categories: readonly MateCategory[],
   now: Date,
-): Omit<MateDraft, "groupSwitched"> | null {
+): AiDraft {
   const me = group.members.find((m) => m.isMe);
-  const payerId = group.members.find((m) => m.name === ai.payer)?.id ?? hints.payerId ?? me?.id;
-  if (!payerId) return null;
+  const named = group.members.find((m) => m.name === ai.payer)?.id ?? hints.payerId;
+  const payerId = named ?? (hints.payerQuestion ? null : (me?.id ?? null));
   const name = nameFromSentence(ai.name, hints.sentence) ?? (hints.name || hints.sentence).slice(0, MAX_NAME);
   const expense = categories.filter((c) => c.type === "expense");
   const suggested = suggestCategory(null, name)?.name;

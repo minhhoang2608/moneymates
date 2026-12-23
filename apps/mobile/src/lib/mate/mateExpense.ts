@@ -7,7 +7,13 @@ import type { MateReply } from "./chat";
 import { toLocalDate } from "./dayWords";
 import { splitGroupPrefix, type MateGroup } from "./groupDetect";
 import { loadMateCard } from "./mateCard";
-import { parseAmountAnswer, parseMateExpense, type MateDraft, type MateHints } from "./parseExpense";
+import {
+  parseAmountAnswer,
+  parseMateExpense,
+  type MateDraft,
+  type MateHints,
+  type PayerQuestion,
+} from "./parseExpense";
 import { MANUAL_ACTION, OFFLINE_REPLY, REFUSE_REPLY, RETRY_ACTION, switchedReply } from "./replies";
 
 export type MateExpenseDeps = {
@@ -82,6 +88,34 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
     return card ? [...moved, { text: "", card }] : moved;
   }
 
+  /** Nothing is saved until the user picks who paid. */
+  async function askPayer(draft: Omit<Draft, "payerId">, group: MateGroup, q: PayerQuestion): Promise<MateReply[]> {
+    const saveWith = (payerId: string, g: MateGroup) =>
+      save({ ...draft, payerId, split: { mode: "equal", memberIds: g.members.map((m) => m.id) } }, g);
+    return [
+      ...(await moveTo(group)),
+      {
+        text: q.reply,
+        actions: [
+          ...q.options.map((m) => ({
+            label: m.isMe ? vi.groups.me : m.name,
+            echo: true,
+            run: () => saveWith(m.id, group),
+          })),
+          {
+            label: q.addLabel,
+            echo: true,
+            run: async () => {
+              const added = await repos.groups.addMember(group.id, q.name);
+              const fresh = (await loadGroups()).find((g) => g.id === group.id) as MateGroup;
+              return saveWith(added.id, fresh);
+            },
+          },
+        ],
+      },
+    ];
+  }
+
   function needsNetwork(hints: MateHints): MateReply {
     return {
       text: OFFLINE_REPLY,
@@ -115,8 +149,9 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
     if (answer.intent === "refuse") return [{ text: REFUSE_REPLY }];
     // Spending questions are answered by their own ticket (#562).
     if (answer.intent === "query") return [{ text: vi.mate.error }];
-    const draft = draftFromAi(answer.expense, hints, group, categories, d.now());
-    return draft ? save(draft, group) : [{ text: vi.mate.error }];
+    const { payerId, ...draft } = draftFromAi(answer.expense, hints, group, categories, d.now());
+    if (payerId) return save({ ...draft, payerId }, group);
+    return hints.payerQuestion ? askPayer(draft, group, hints.payerQuestion) : [{ text: vi.mate.error }];
   }
 
   async function run(sentence: string, inGroupId?: string): Promise<MateReply[]> {
@@ -178,39 +213,7 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
       }
       case "needs_payer": {
         const { partial } = r;
-        const group = groupOf(partial.groupId);
-        const saveWith = (payerId: string, g: MateGroup) =>
-          save(
-            {
-              ...partial,
-              amount: partial.amount as number,
-              payerId,
-              split: { mode: "equal", memberIds: g.members.map((m) => m.id) },
-            },
-            g,
-          );
-        return [
-          ...(await moveTo(group)),
-          {
-            text: r.reply,
-            actions: [
-              ...r.options.map((m) => ({
-                label: m.isMe ? vi.groups.me : m.name,
-                echo: true,
-                run: () => saveWith(m.id, group),
-              })),
-              {
-                label: r.addLabel,
-                echo: true,
-                run: async () => {
-                  const added = await repos.groups.addMember(group.id, r.name);
-                  const fresh = (await loadGroups()).find((g) => g.id === group.id) as MateGroup;
-                  return saveWith(added.id, fresh);
-                },
-              },
-            ],
-          },
-        ];
+        return askPayer({ ...partial, amount: partial.amount as number }, groupOf(partial.groupId), r);
       }
       case "ready":
         return save(r.draft, groupOf(r.draft.groupId));

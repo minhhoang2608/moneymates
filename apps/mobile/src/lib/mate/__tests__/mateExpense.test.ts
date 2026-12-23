@@ -270,6 +270,52 @@ describe("AC6, AC8, AC9: the AI answer", () => {
     expect(JSON.stringify([replies, await w.rows()])).not.toContain("Khuyến mãi");
   });
 
+  it.each([
+    ["Dũng trả lẩu 200k 300k", ["Tôi", "An", "Bình", "Chi", "Thêm Dũng"], "Bình", "lẩu"],
+    ["Dũng trả 500k", ["Tôi", "An", "Bình", "Chi", "Thêm Dũng"], "Bình", null],
+    ["Dũng trả lẩu 200k 300k", ["Tôi", "An", "Bình", "Chi", "Thêm Dũng"], "Thêm Dũng", "lẩu"],
+  ])("asks who paid when %s names somebody who is not in the group", async (text, options, pick, name) => {
+    const w = await trips();
+    post.mockResolvedValue(answers.addExpenseNulls);
+    const [ask] = await w.mate.submit(text);
+    expect(ask.text).toBe("Nhóm này chưa có Dũng. Ai là người trả?");
+    expect(labels(ask)).toEqual(options);
+    expect(await w.rows()).toHaveLength(0);
+    const done = await press(ask, pick);
+    expect(done![0].card).toMatchObject({ amount: 300_000, payerName: pick.replace("Thêm ", "") });
+    if (name) expect(done![0].card?.name).toBe(name);
+    expect(await w.rows()).toHaveLength(1);
+  });
+
+  it("asks which one when the payer fits two members, and keeps the AI's other fields", async () => {
+    const w = await trips();
+    const group = await w.addGroup("Nhà trọ", ["Nguyễn An", "Trần An"]);
+    w.s.selected = group.id;
+    post.mockResolvedValue({
+      ...answers.addExpense,
+      expense: { ...answers.addExpense.expense, payer: null, category: "Giải trí" },
+    });
+    const [ask] = await w.mate.submit("An trả ăn tối 200k 300k");
+    expect(labels(ask)).toEqual(["Nguyễn An", "Trần An", "Thêm An"]);
+    expect(await w.rows()).toHaveLength(0);
+    const done = await press(ask, "Trần An");
+    expect(done![0].card).toMatchObject({
+      payerName: "Trần An",
+      amount: 500_000,
+      name: "ăn tối",
+      categoryName: "Giải trí",
+      date: "2026-12-22",
+    });
+  });
+
+  it("Tôi stays the payer when the sentence names nobody, and the AI's member wins over the question", async () => {
+    const w = await trips();
+    post.mockResolvedValue(answers.addExpenseNulls);
+    expect((await w.mate.submit("lẩu 200k 300k"))[0].card?.payerName).toBe("Tôi");
+    post.mockResolvedValue(answers.addExpense);
+    expect((await w.mate.submit("Dũng trả ăn tối 200k 300k"))[0].card?.payerName).toBe("Bình");
+  });
+
   it("a null date means now, and a day word in the sentence wins", async () => {
     const w = await trips();
     post.mockResolvedValue(answers.addExpenseNulls);

@@ -42,18 +42,14 @@ export type MatePartial = Omit<MateDraft, "amount" | "payerId"> & { amount: numb
 export type MateResult =
   | { kind: "ready"; draft: MateDraft; reply: string | null }
   | { kind: "needs_amount"; partial: MatePartial; reply: string }
-  | {
-      kind: "needs_payer";
-      partial: MatePartial;
-      name: string;
-      options: MateMember[];
-      addLabel: string;
-      reply: string;
-    }
+  | ({ kind: "needs_payer"; partial: MatePartial } & PayerQuestion)
   | { kind: "ambiguous_group"; options: MateGroup[]; reply: string }
   | { kind: "unknown_group"; mentioned: string; reply: string; createLabel: string; otherLabel: string }
   | { kind: "no_group"; reply: string; actionLabel: string }
   | { kind: "needs_ai"; hints: MateHints };
+
+/** "Nhóm này chưa có <name>. Ai là người trả?" with the members to choose from. */
+export type PayerQuestion = { name: string; options: MateMember[]; addLabel: string; reply: string };
 
 /** What the rules did find in a sentence they could not finish. The group is always resolved on the device. */
 export type MateHints = {
@@ -64,6 +60,8 @@ export type MateHints = {
   name: string;
   /** Tôi or the single member the payer words match. */
   payerId: string | null;
+  /** A named payer who is no member, or fits several: the user has to choose. Null when nobody is named. */
+  payerQuestion: PayerQuestion | null;
   /** Set only when the sentence has a day word. */
   date: string | null;
 };
@@ -218,6 +216,15 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
   for (const a of amounts) for (let i = 0; i < a.len; i++) drop.add(a.start + i);
   const name = cleanName(tokens.filter((_, i) => !drop.has(i)).join(" "));
   const me = group.members.find((m) => m.isMe) ?? null;
+  const payerQuestion: PayerQuestion | null =
+    payer && !payer.self && payer.hits.length !== 1
+      ? {
+          name: payer.name,
+          options: payer.hits.length > 1 ? payer.hits : [...group.members],
+          addLabel: addMemberLabel(payer.name),
+          reply: needsPayerReply(payer.name),
+        }
+      : null;
   const needsAi: MateResult = {
     kind: "needs_ai",
     hints: {
@@ -225,6 +232,7 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
       sentence: body.trim(),
       name,
       payerId: payer?.self ? (me?.id ?? null) : payer?.hits.length === 1 ? payer.hits[0].id : null,
+      payerQuestion,
       date: day.consumed.size > 0 ? day.date : null,
     },
   };
@@ -262,20 +270,8 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
   const amount = amounts[0].vnd;
 
   // 4. Payer.
-  let payerId = me?.id ?? null;
-  if (payer && !payer.self) {
-    if (payer.hits.length !== 1) {
-      return {
-        kind: "needs_payer",
-        partial: { ...base, amount, payerId: null },
-        name: payer.name,
-        options: payer.hits.length > 1 ? payer.hits : [...group.members],
-        addLabel: addMemberLabel(payer.name),
-        reply: needsPayerReply(payer.name),
-      };
-    }
-    payerId = payer.hits[0].id;
-  }
+  if (payerQuestion) return { kind: "needs_payer", partial: { ...base, amount, payerId: null }, ...payerQuestion };
+  const payerId = payer && !payer.self ? payer.hits[0].id : (me?.id ?? null);
   if (!payerId) return needsAi;
   return { kind: "ready", draft: { ...base, amount, payerId }, reply };
 }
