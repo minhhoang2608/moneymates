@@ -468,6 +468,17 @@ export const vi = {
     billRetry: (reason: string, code: string) => `${reason} (${code}) Chạm để thử lại.`,
     cancel: "Huỷ",
   },
+  daySheet: {
+    summary: (amount: string, count: number) => `Phần bạn ${amount} · ${count} khoản`,
+    rowShare: (amount: string) => `phần bạn ${amount}`,
+    previousDay: "Ngày trước",
+    nextDay: "Ngày sau",
+    close: "Đóng",
+    openHistory: "Mở trong Lịch sử",
+    empty: "Chưa có khoản chi trong ngày này.",
+    add: "Thêm khoản cho ngày này",
+    dialog: (title: string) => `Khoản chi ${title}`,
+  },
   home: {
     previousMonth: "Tháng trước",
     nextMonth: "Tháng sau",

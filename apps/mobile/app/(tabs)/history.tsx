@@ -61,6 +61,13 @@ export default function HistoryScreen() {
     const p = parseHistoryParams(params);
     return p ? { ...emptyFilters, day: p.day } : defaultFilters();
   });
+  // The tab may already be mounted: a new `date` param (from the Home day popup) re-filters to that day.
+  const dateParam = parseHistoryParams(params)?.day ?? null;
+  const [seenDateParam, setSeenDateParam] = useState(dateParam);
+  if (dateParam !== seenDateParam) {
+    setSeenDateParam(dateParam);
+    if (dateParam) setFilters({ ...emptyFilters, day: dateParam });
+  }
   const [debouncedSearch, setDebouncedSearch] = useState(filters.search);
   const [rows, setRows] = useState<HistoryRowData[]>([]);
   const [cursor, setCursor] = useState<HistoryCursor | null>(null);

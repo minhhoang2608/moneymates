@@ -1,0 +1,50 @@
+# Home day popup: group expense today -> tap the day -> popup lists it -> open in Lịch sử; empty day shows the empty state.
+appId: com.moneymates.app
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/create-group.yaml
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    text: "Đà Lạt"
+- tapOn:
+    id: "group-add-expense"
+- tapOn:
+    id: "amount-input"
+- inputText: "1000000"
+- tapOn:
+    id: "amount-preview"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "category-row"
+- tapOn:
+    id: "category-row"
+- tapOn: "Ăn uống"
+- scrollUntilVisible:
+    element:
+      id: "save-button"
+- tapOn:
+    id: "save-button"
+- assertVisible:
+    id: "screen-group-detail"
+- tapOn:
+    id: "bottom-tab-home"
+- tapOn:
+    text: ".*phần của bạn.*"
+- assertVisible:
+    id: "day-sheet"
+- assertVisible:
+    id: "day-sheet-summary"
+    text: "Phần bạn .* · 1 khoản"
+- tapOn:
+    id: "day-sheet-next"
+- assertVisible:
+    id: "day-sheet-empty"
+- tapOn:
+    id: "day-sheet-prev"
+- tapOn:
+    id: "day-sheet-history"
+- assertVisible:
+    id: "screen-history"

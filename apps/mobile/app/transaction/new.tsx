@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { TransactionForm } from "@/components/transaction/TransactionForm";
 import { vi } from "@/i18n/vi";
 import { billDateToLocal } from "@/lib/bill/billResult";
+import { isLocalDate, localDateToDate } from "@/lib/stats/dayPopup";
 
 type Params = {
   transactionId?: string;
@@ -48,7 +49,15 @@ export default function NewTransactionScreen() {
               ...(bill ? { occurredAt: billDateToLocal(p.date, new Date()), photoUri: p.attachmentUri || null } : {}),
               ...(receipt ? { occurredAt: receiptDate(p.date), photoUri: p.attachmentUri || null } : {}),
             }
-          : undefined
+          : !p.transactionId && isLocalDate(p.date)
+            ? {
+                amountVnd: null,
+                note: "",
+                categoryId: null,
+                payerMemberId: null,
+                occurredAt: localDateToDate(p.date),
+              }
+            : undefined
       }
       onVoice={
         groupId && !prefilled && !p.transactionId
