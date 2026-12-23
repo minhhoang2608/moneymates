@@ -1,5 +1,5 @@
-/** Camera and voice screens, onboarding and the modal forms: the Mate button would cover their controls. */
-const HIDDEN_PREFIXES = ["/onboarding", "/scan", "/bill", "/voice", "/transaction/new", "/group/edit"];
+/** Camera and voice screens, onboarding and the new-transaction form: the Mate button would cover their controls. */
+const HIDDEN_PREFIXES = ["/onboarding", "/scan", "/bill", "/voice", "/transaction/new"];
 
 function matches(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);

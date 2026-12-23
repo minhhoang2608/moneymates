@@ -22,6 +22,7 @@ import { groupIcons, type GroupIconKey } from "@/lib/group/icons";
 import { GroupError } from "@/lib/group/types";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
+import { useMateFooter } from "@/stores/mateLayout";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.groups;
@@ -65,6 +66,7 @@ export default function GroupEditScreen() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const onFooterLayout = useMateFooter(!keyboardOpen);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
@@ -371,7 +373,7 @@ export default function GroupEditScreen() {
       </KeyboardScrollView>
 
       {!keyboardOpen && (
-        <View style={styles.footer}>
+        <View style={styles.footer} onLayout={onFooterLayout}>
           <GradientButton
             testID="group-save"
             label={t.save}
@@ -428,7 +430,7 @@ const makeStyles = ({ colors }: Theme) =>
     closeGlyph: { fontSize: 20, color: colors.text },
     title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
     titleWrap: { flex: 1 },
-    body: { paddingHorizontal: layout.screenPadding, gap: 14, paddingBottom: 140 },
+    body: { paddingHorizontal: layout.screenPadding, gap: 14, paddingBottom: 140 + layout.mateClearance },
     // The footer is hidden while typing.
     bodyTyping: { paddingBottom: 24 },
     card: {

@@ -14,8 +14,9 @@ describe("shouldShowBottomBar", () => {
     "/voice",
     "/bill",
     "/pay-confirm",
+    "/group/edit",
   ])("shows on %s", (p) => expect(shouldShowBottomBar(p, false)).toBe(true));
-  it.each(["/onboarding", "/onboarding/apps", "/transaction/new", "/scan", "/group/edit"])("hides on %s", (p) =>
+  it.each(["/onboarding", "/onboarding/apps", "/transaction/new", "/scan"])("hides on %s", (p) =>
     expect(shouldShowBottomBar(p, false)).toBe(false),
   );
   it("hides while the keyboard is open", () => expect(shouldShowBottomBar("/", true)).toBe(false));

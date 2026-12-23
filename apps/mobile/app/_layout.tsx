@@ -69,7 +69,7 @@ function ThemedStack({ reduceMotion }: { reduceMotion: boolean }) {
       <Stack.Screen name="group/summary" />
       <Stack.Screen name="group/share-summary" />
       <Stack.Screen name="group/recap" />
-      <Stack.Screen name="group/edit" options={{ presentation: "modal" }} />
+      <Stack.Screen name="group/edit" />
       <Stack.Screen name="transaction/[id]" />
       <Stack.Screen name="transaction/new" options={{ presentation: "transparentModal", animation: "none" }} />
     </Stack>
