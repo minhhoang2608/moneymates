@@ -74,6 +74,59 @@ describe("backupRepository", () => {
     expect(dump(b.sqlite)).toEqual(dump(a.sqlite));
   });
 
+  it("restore keeps the insertion order that members, shares and settlements are listed in (#652)", async () => {
+    const a = openTestDb().db as unknown as AnyDb;
+    const names = ["An", "Bình", "Chi", "Dũng", "Hà", "Khoa", "Lan", "Minh", "Nga"];
+    const g = await createGroupRepository(a).createGroup({ name: "Đà Lạt", members: names });
+    const [me, an, binh] = g.members.map((m) => m.id);
+    const all = g.members.map((m) => ({ memberId: m.id }));
+    const add = (amount: number, shares: { memberId: string }[], note: string) =>
+      createGroupExpenseRepository(a).createGroupExpense({
+        groupId: g.id,
+        amount,
+        payerMemberId: me,
+        splitMode: "equal",
+        shares,
+        occurredAt: "2026-03-10T05:00:00Z",
+        note,
+      });
+    const split = await add(
+      1000000,
+      [me, an, binh].map((memberId) => ({ memberId })),
+      "Khách sạn",
+    );
+    for (let i = 0; i < 8; i++) await add(100000, all, `Bữa ${i}`);
+    // Payments of the same millisecond: only the insertion order tells them apart.
+    const now = jest.spyOn(Date.prototype, "toISOString").mockReturnValue("2026-03-11T05:00:00.000Z");
+    try {
+      for (let i = 1; i <= 8; i++) await createSettlementRepository(a).markPaid(g.id, an, 1000 * i);
+    } finally {
+      now.mockRestore();
+    }
+    const view = async (db: AnyDb) => ({
+      members: (await createGroupRepository(db).getGroup(g.id)).members.map((m) => m.id),
+      shares: (await createGroupExpenseRepository(db).getShares(split.id)).map((x) => [x.member_id, x.amount]),
+      expenses: (await createGroupExpenseRepository(db).listGroupExpenses(g.id)).map((x) => x.note),
+      summary: await createSettlementRepository(db).getGroupSummary(g.id),
+      payments: (await createSettlementRepository(db).listPayments(g.id, an)).map((x) => x.amount),
+    });
+    const before = await view(a);
+    expect(before.payments).toEqual([8000, 7000, 6000, 5000, 4000, 3000, 2000, 1000]);
+
+    const snap = JSON.parse(JSON.stringify(await createBackupRepository(a).exportSnapshot()));
+    const b = openTestDb().db as unknown as AnyDb;
+    await createBackupRepository(b).restoreSnapshot(snap);
+    expect(await view(b)).toEqual(before);
+
+    // The leftover đồng of 1.000.000đ / 3 stays with the same person when the expense is saved again.
+    await createGroupExpenseRepository(b).updateGroupExpense(split.id, { note: "Khách sạn 2" });
+    expect((await view(b)).shares).toEqual([
+      [me, 333334],
+      [an, 333333],
+      [binh, 333333],
+    ]);
+  });
+
   it("AC2: restore replaces existing data", async () => {
     const a = openTestDb();
     await seed(a.db as unknown as AnyDb, 4);
