@@ -34,7 +34,9 @@ async function setup() {
       occurredAt: at,
     });
   const text = async () =>
-    (await st.getGroupSummary(g.id)).items.filter((i) => !i.fullyPaid).map((i) => formatSettlementItem(i, (id) => names[id]));
+    (await st.getGroupSummary(g.id)).items
+      .filter((i) => !i.fullyPaid)
+      .map((i) => formatSettlementItem(i, (id) => names[id]));
   const bal = async (id: string) => (await st.getGroupSummary(g.id)).rows.find((r) => r.memberId === id)!;
   return { db, d, groups, exp, tx, st, g, me, an, binh, spend, text, bal };
 }
