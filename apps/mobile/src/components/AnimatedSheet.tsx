@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { durations, useReduceMotion } from "@/lib/motion";
-import { scrim } from "@/theme/tokens";
+import { popupScrim, sheetScrim } from "@/theme/tokens";
 
 export type AnimatedSheetVariant = "sheet" | "popup" | "fullscreen";
 
@@ -76,7 +76,7 @@ export function AnimatedSheet({
       {fullscreen ? null : (
         <Animated.View
           testID={testID ? `${testID}-backdrop` : undefined}
-          style={[StyleSheet.absoluteFill, { backgroundColor: scrim }, backdropStyle]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: popup ? popupScrim : sheetScrim }, backdropStyle]}
         >
           {/* bare-pressable-ok: modal backdrop, not a visual button */}
           <Pressable

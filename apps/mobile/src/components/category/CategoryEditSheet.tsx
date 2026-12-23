@@ -6,7 +6,10 @@ import { PressableScale } from "@/components/PressableScale";
 import type { CategoryRow } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import { CATEGORY_COLORS } from "@/lib/category/palette";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useTheme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export type CategoryDraft = { name: string; icon: string; color: string };
 
@@ -22,6 +25,7 @@ export function CategoryEditSheet({
   onDelete: () => void;
   onClose: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const [name, setName] = useState(item?.name ?? "");
   const [icon, setIcon] = useState(item?.icon ?? "");
   const [color, setColor] = useState<string>(item?.color ?? CATEGORY_COLORS[0]);
@@ -95,44 +99,45 @@ export function CategoryEditSheet({
   );
 }
 
-const styles = StyleSheet.create({
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.sheet,
-    borderTopRightRadius: radii.sheet,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 28,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-  },
-  title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text, marginBottom: 8 },
-  label: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted, marginTop: 10 },
-  input: {
-    height: 44,
-    borderRadius: radii.input,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 12,
-    marginTop: 6,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.row,
-    color: colors.text,
-  },
-  readonly: { backgroundColor: colors.background, color: colors.textMuted },
-  error: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.expense, marginTop: 4 },
-  swatches: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 },
-  swatch: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: colors.surface },
-  swatchOn: { borderColor: colors.text },
-  save: {
-    height: 48,
-    borderRadius: radii.button,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 16,
-  },
-  saveText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.onPrimary },
-  delete: { height: 44, alignItems: "center", justifyContent: "center", marginTop: 8 },
-  deleteText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.expense },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    sheet: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: radii.sheet,
+      borderTopRightRadius: radii.sheet,
+      paddingHorizontal: 20,
+      paddingTop: 16,
+      paddingBottom: 28,
+      borderTopWidth: 1,
+      borderColor: colors.border,
+    },
+    title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text, marginBottom: 8 },
+    label: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted, marginTop: 10 },
+    input: {
+      height: 44,
+      borderRadius: radii.input,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 12,
+      marginTop: 6,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.row,
+      color: colors.text,
+    },
+    readonly: { backgroundColor: colors.background, color: colors.textMuted },
+    error: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.danger, marginTop: 4 },
+    swatches: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 },
+    swatch: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: colors.surface },
+    swatchOn: { borderColor: colors.text },
+    save: {
+      height: 48,
+      borderRadius: radii.button,
+      backgroundColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 16,
+    },
+    saveText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.onPrimary },
+    delete: { height: 44, alignItems: "center", justifyContent: "center", marginTop: 8 },
+    deleteText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.danger },
+  });

@@ -2,6 +2,8 @@ import { fireEvent, render } from "@testing-library/react-native";
 
 import { EntryModeSwitch } from "../EntryModeSwitch";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 describe("EntryModeSwitch", () => {
   it("selects Nhập tay and fires the callbacks", async () => {
     const onVoice = jest.fn();

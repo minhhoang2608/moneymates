@@ -1,11 +1,11 @@
 import { useMemo } from "react";
-import { QR_INK, QR_PAPER } from "@/theme/tokens";
 import QRCode from "react-native-qrcode-svg";
 import { StyleSheet, View } from "react-native";
 
 import { QrImageTemplate } from "@/components/share/QrImageTemplate";
 import type { PayConfirmModel } from "@/lib/payConfirm/params";
 import { buildConfirmedQrPayload } from "@/lib/payConfirm/qrPayload";
+import { QR_INK, QR_PAPER } from "@/theme/tokens";
 
 export type QrRef = { toDataURL: (cb: (data: string) => void) => void };
 

@@ -7,6 +7,8 @@ import { StyleSheet } from "react-native";
 
 import { TargetPickerSheet, targetSheetMaxHeight } from "../TargetPickerSheet";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 const groups = [
   grp("dalat", "Đà Lạt 12/2026"),
   grp("antrua", "Ăn trưa văn phòng"),

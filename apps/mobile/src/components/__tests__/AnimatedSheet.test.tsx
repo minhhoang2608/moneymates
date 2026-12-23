@@ -8,6 +8,8 @@ import { SheetPicker } from "@/components/transaction/SheetPicker";
 
 import { AnimatedSheet } from "../AnimatedSheet";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 jest.mock("@/lib/motion/useReduceMotion", () => ({ useReduceMotion: jest.fn(() => false) }));
 jest.mock("@/e2e/isE2E", () => ({ isE2E: jest.fn(() => false) }));
 

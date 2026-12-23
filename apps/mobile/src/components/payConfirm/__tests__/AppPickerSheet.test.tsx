@@ -4,6 +4,8 @@ import { StyleSheet } from "react-native";
 import { PAY_APPS } from "@/lib/payConfirm/apps";
 import { AppPickerSheet, appSheetMaxHeight } from "../AppPickerSheet";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 const TPB_BIN = "970423";
 
 const setup = async (over: Partial<React.ComponentProps<typeof AppPickerSheet>> = {}) => {

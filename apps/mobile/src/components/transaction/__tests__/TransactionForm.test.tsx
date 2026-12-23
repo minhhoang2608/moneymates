@@ -5,6 +5,8 @@ import { createGroupExpenseRepository, createGroupRepository, createMoneySourceR
 import type { AnyDb } from "@/db/seed";
 import { catId, setup } from "@/testing/repoTestUtils";
 
+jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
+
 // The first render cold-loads the form tree; the default 5s is too tight on loaded CI runners.
 jest.setTimeout(20000);
 

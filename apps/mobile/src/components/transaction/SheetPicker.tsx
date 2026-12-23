@@ -4,7 +4,10 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-n
 import { PressableScale } from "@/components/PressableScale";
 
 import { vi } from "@/i18n/vi";
-import { colors, fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useTheme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
 
 export type SheetOption = { key: string; label: string; testID: string };
 
@@ -30,6 +33,7 @@ export function SheetPicker({
   onClose: () => void;
 }) {
   const { height } = useWindowDimensions();
+  const styles = useThemedStyles(makeStyles);
   return (
     <AnimatedSheet
       visible={visible}
@@ -61,20 +65,21 @@ export function SheetPicker({
   );
 }
 
-const styles = StyleSheet.create({
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.sheet,
-    borderTopRightRadius: radii.sheet,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 28,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-  },
-  list: { flexGrow: 0 },
-  title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text, marginBottom: 8 },
-  item: { minHeight: 48, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: colors.divider },
-  itemText: { fontFamily: fontFamily.regular, fontSize: fontSize.row, color: colors.text },
-  itemSelected: { fontFamily: fontFamily.semibold, color: colors.primary },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    sheet: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: radii.sheet,
+      borderTopRightRadius: radii.sheet,
+      paddingHorizontal: 20,
+      paddingTop: 16,
+      paddingBottom: 28,
+      borderTopWidth: 1,
+      borderColor: colors.border,
+    },
+    list: { flexGrow: 0 },
+    title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text, marginBottom: 8 },
+    item: { minHeight: 48, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: colors.divider },
+    itemText: { fontFamily: fontFamily.regular, fontSize: fontSize.row, color: colors.text },
+    itemSelected: { fontFamily: fontFamily.semibold, color: colors.primary },
+  });

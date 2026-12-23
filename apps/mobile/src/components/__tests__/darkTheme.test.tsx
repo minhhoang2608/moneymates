@@ -1,14 +1,27 @@
 import { StyleSheet } from "react-native";
 import { render, screen } from "@testing-library/react-native";
-import Svg from "react-native-svg";
 
 import { AccountQrPreview } from "@/components/bankAccounts/AccountQrPreview";
 import { FilterChips } from "@/components/history/FilterChips";
 import { UndoSnackbar } from "@/components/history/UndoSnackbar";
-import { GradientButton } from "@/components/GradientButton";
+import { GradientButton, GradientFill } from "@/components/GradientButton";
 import { Toast } from "@/components/Toast";
 import { useToast } from "@/stores/toast";
 import { brand, darkColors, lightColors, QR_INK, QR_PAPER } from "@/theme/tokens";
+
+jest.mock("react-native-svg", () => {
+  const React = require("react");
+  const { View } = require("react-native");
+  const box = ({ children }: { children?: React.ReactNode }) => <View>{children}</View>;
+  return {
+    __esModule: true,
+    default: box,
+    Defs: box,
+    LinearGradient: box,
+    Rect: box,
+    Stop: (props: { stopColor: string }) => <View testID="svg-stop" {...props} />,
+  };
+});
 
 let mockScheme: "light" | "dark" = "dark";
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor(mockScheme) }));
@@ -57,7 +70,13 @@ describe("dark theme components", () => {
     await render(<GradientButton label="Chia sẻ" onPress={jest.fn()} testID="gb" />);
     expect(screen.getByText("Chia sẻ")).toBeTruthy();
     expect(StyleSheet.flatten(screen.getByText("Chia sẻ").props.style).color).toBe(darkColors.onPrimary);
-    expect(Svg).toBeDefined();
-    expect(brand.gradient.from).toBe("#00836B");
+    const stops = screen.getAllByTestId("svg-stop").map((n) => n.props.stopColor);
+    expect(stops).toEqual([brand.gradient.from, brand.gradient.to]);
+  });
+
+  it("GradientFill renders the given Mate gradient stops", async () => {
+    await render(<GradientFill gradient={brand.mateGradient} id="mate" />);
+    const stops = screen.getAllByTestId("svg-stop").map((n) => n.props.stopColor);
+    expect(stops).toEqual([brand.mateGradient.from, brand.mateGradient.to]);
   });
 });
