@@ -40,6 +40,7 @@ const STATUS_CODES: Record<number, ApiErrorCode> = {
   403: "ai_disabled",
   429: "quota_exceeded",
   502: "ai_unavailable",
+  503: "ai_unavailable",
 };
 
 /** Maps an HTTP error response (status + parsed body) to an ApiError. */
