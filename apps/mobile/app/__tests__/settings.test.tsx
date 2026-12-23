@@ -138,10 +138,13 @@ describe("Cài đặt screen", () => {
     it("AC4: the end of the page stays clear of the tab bar and its raised + button", async () => {
       await open();
       const scroll = screen.getByTestId("settings-scroll");
-      // The bar sits below the screen in the layout, so only the "+" (raised 26 px) reaches over the page.
-      const raised = -StyleSheet.flatten(screen.getByTestId("bottom-bar-plus").props.style).marginTop;
-      expect(raised).toBeGreaterThan(0);
-      expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(raised);
+      // The bar sits below the screen in the layout, so only the "+" and the floating Mate button reach over the page.
+      const styleOf = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+      const plusTop = -styleOf("bottom-bar-plus").marginTop;
+      const mateTop = styleOf("mate-button").bottom + styleOf("mate-button").height - styleOf("bottom-bar").height;
+      expect(plusTop).toBeGreaterThan(0);
+      expect(mateTop).toBeGreaterThan(plusTop);
+      expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(mateTop);
       expect(within(screen.getByTestId("screen-settings")).queryByTestId("bottom-bar")).toBeNull();
     });
   });
