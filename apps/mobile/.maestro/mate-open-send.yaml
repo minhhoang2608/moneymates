@@ -1,11 +1,7 @@
 # Mate: the button opens the popup, a typed message gets the E2E echo reply, and it shows on other pages.
 appId: com.moneymates.app
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible: "Tổng quan"
-    timeout: 30000
+- runFlow: subflows/launch-fresh.yaml
 - tapOn:
     id: "mate-button"
 - assertVisible:
