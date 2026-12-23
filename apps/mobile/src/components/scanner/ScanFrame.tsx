@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { durations, useAppActive, useReduceMotion } from "@/lib/motion";
+import { durations, useLoopsAllowed, useReduceMotion } from "@/lib/motion";
 import { colors } from "@/theme";
 
 const corner = { position: "absolute", width: 44, height: 44, borderColor: colors.accent } as const;
@@ -34,7 +34,7 @@ export function ScanFrame({ detected = false, width = DEFAULT_SIZE, height = DEF
   const lineBottom = height - LINE_BOTTOM_GAP;
   const lineCenter = height / 2 - 8;
   const reduceMotion = useReduceMotion();
-  const appActive = useAppActive();
+  const appActive = useLoopsAllowed();
   const animating = !reduceMotion && !detected && line && appActive;
   const lineY = useSharedValue(lineCenter);
   const flash = useSharedValue(0);

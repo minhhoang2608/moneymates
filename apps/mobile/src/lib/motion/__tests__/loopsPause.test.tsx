@@ -2,11 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { act, render } from "@testing-library/react-native";
-import type { ReactElement } from "react";
+import { cloneElement, type ReactElement } from "react";
 import { AppState } from "react-native";
 
 import { TypingDots } from "@/components/mate/TypingDots";
-import { MateRobot } from "@/components/mate/MateRobot";
 import { ScanFrame } from "@/components/scanner/ScanFrame";
 import { Skeleton } from "@/components/Skeleton";
 import { VoiceRings } from "@/components/VoiceRings";
@@ -35,6 +34,8 @@ jest.mock("react-native-reanimated", () => {
     },
   };
 });
+let mockFocused = true;
+jest.mock("expo-router", () => ({ useIsFocused: () => mockFocused }));
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
 
 const running = () => [...mockValues].filter((v) => v.value === LOOP).length;
@@ -44,6 +45,7 @@ const goTo = (state: "active" | "background" | "inactive") => act(async () => ha
 
 beforeEach(() => {
   mockValues.clear();
+  mockFocused = true;
   handlers = [];
   jest.spyOn(AppState, "addEventListener").mockImplementation(((_: string, h: (s: string) => void) => {
     handlers.push(h);
@@ -53,7 +55,6 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 const LOOPING: [string, ReactElement, number][] = [
-  ["MateRobot", <MateRobot key="r" size={40} active />, 2],
   ["TypingDots", <TypingDots key="t" reduceMotion={false} />, 3],
   ["Skeleton", <Skeleton key="s" />, 1],
   ["ScanFrame", <ScanFrame key="f" />, 1],
@@ -79,18 +80,18 @@ describe("looping animations (#582 AC3, AC4)", () => {
     },
   );
 
-  it("the Mate robot stops when it is hidden and resumes when it is shown", async () => {
-    const { rerender } = await render(<MateRobot size={40} active />);
-    await rerender(<MateRobot size={40} active={false} />);
+  it.each(LOOPING)("%s stops while its screen is not focused and resumes on focus", async (_, el, loops) => {
+    const view = await render(el);
+    expect(running()).toBe(loops);
+    mockFocused = false;
+    await view.rerender(cloneElement(el));
     expect(running()).toBe(0);
-    await goTo("background");
-    await goTo("active");
-    expect(running()).toBe(0);
-    await rerender(<MateRobot size={40} active />);
-    expect(running()).toBe(2);
+    mockFocused = true;
+    await view.rerender(cloneElement(el));
+    expect(running()).toBe(loops);
   });
 
-  it("every file with a loop is covered here and uses useAppActive", () => {
+  it("every file with a loop is covered here and uses useLoopsAllowed", () => {
     const root = path.join(__dirname, "../../../..");
     const sources = ["src", "app"]
       .flatMap((dir) =>
@@ -100,6 +101,9 @@ describe("looping animations (#582 AC3, AC4)", () => {
     const read = (f: string) => fs.readFileSync(path.join(root, f), "utf8");
     const looping = sources.filter((f) => /\bwithRepeat\(|\bAnimated\.loop\(/.test(read(f)));
     expect(looping.map((f) => path.basename(f, ".tsx")).sort()).toEqual(LOOPING.map(([name]) => name).sort());
-    for (const f of looping) expect(read(f)).toMatch(/useAppActive\(\)/);
+    for (const f of looping) expect(read(f)).toMatch(/useLoopsAllowed\(\)/);
+    const robot = read("src/components/mate/MateRobot.tsx");
+    expect(robot).not.toMatch(/withRepeat\(/);
+    expect(robot).toMatch(/useLoopsAllowed\(\)/);
   });
 });
