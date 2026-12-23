@@ -6,6 +6,7 @@ import {
   normalizeNonAutofillMode,
   type NonAutofillMode,
 } from "../../lib/preferences/defaults";
+import { THEME_PREFERENCES, normalizeThemePreference, type ThemePreference } from "../../theme/preference";
 import { createAppSettingRepository } from "./appSettingRepository";
 import type { AnyDb } from "../seed";
 
@@ -49,6 +50,13 @@ export function createPreferencesRepository(db: AnyDb) {
     async setNonAutofillMode(mode: NonAutofillMode): Promise<void> {
       if (!NON_AUTOFILL_MODES.includes(mode)) throw new PreferencesError("invalid_mode");
       await settings.set(PREF_KEYS.nonAutofillMode, mode);
+    },
+    async getThemePreference(): Promise<ThemePreference> {
+      return normalizeThemePreference(await settings.get<unknown>(PREF_KEYS.themePreference));
+    },
+    async setThemePreference(pref: ThemePreference): Promise<void> {
+      if (!THEME_PREFERENCES.includes(pref)) throw new PreferencesError("invalid_mode");
+      await settings.set(PREF_KEYS.themePreference, pref);
     },
   };
 }

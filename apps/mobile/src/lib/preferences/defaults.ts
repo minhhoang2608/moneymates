@@ -22,6 +22,7 @@ export const PREF_KEYS = {
   lastPayAppByBank: "pay.last_app_by_bank",
   nonAutofillMode: "non_autofill_mode",
   qrAutoDelete: "qr.auto_delete",
+  themePreference: "theme_preference",
 } as const;
 
 export type NonAutofillMode = "qr_image" | "no_image";
