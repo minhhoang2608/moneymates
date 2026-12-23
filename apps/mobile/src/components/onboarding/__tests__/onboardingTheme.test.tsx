@@ -57,5 +57,11 @@ describe.each([
     expect(flat("onboarding-permissions").backgroundColor).toBe(c.background);
     expect(flat("perm-bar-off-3").backgroundColor).toBe(c.border);
     expect(screen.getByTestId("perm-bar-on-0", { includeHiddenElements: true })).toBeTruthy();
+    const stops = screen.getAllByTestId("svg-stop").map((s) => s.props.stopColor);
+    expect(stops).toContain(brand.gradient.from);
+    expect(stops).toContain(brand.gradient.to);
+    expect(flat("perm-next")).toEqual(expect.objectContaining({ height: 54, borderRadius: 14 }));
+    expect(screen.getByText("Tiếp tục").props.style).toEqual(expect.objectContaining({ color: c.onPrimary }));
+    expect(screen.getByText("Để sau").props.style).toEqual(expect.objectContaining({ color: c.primary }));
   });
 });

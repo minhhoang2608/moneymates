@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Image, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { pickAvatar } from "@/components/AvatarPicker";
+import { GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 import { CameraIcon } from "@/components/icons";
 import { OnboardingStep, useOnboardingTextStyles } from "@/components/onboarding/OnboardingStep";
@@ -11,7 +12,6 @@ import { vi } from "@/i18n/vi";
 import { initials, validateDisplayName } from "@/lib/profile/displayName";
 import { fontFamily, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
-import { brand } from "@/theme/tokens";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 /** Onboarding step 1/4: display name and optional avatar. */
@@ -26,6 +26,7 @@ export default function OnboardingProfileScreen() {
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [pickedNew, setPickedNew] = useState(false);
   const [error, setError] = useState(false);
+  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -79,21 +80,26 @@ export default function OnboardingProfileScreen() {
           ) : (
             <Text style={styles.avatarText}>{initials(name)}</Text>
           )}
-          <View style={styles.badge}>
+          <View style={styles.badge} testID="onb-avatar-badge">
+            <GradientFill id="onb-badge" />
             <CameraIcon color={colors.onPrimary} size={16} />
           </View>
         </PressableScale>
         <View style={styles.field}>
           <Text style={styles.label}>{t.nameLabel}</Text>
-          <TextInput
-            testID="onb-name-input"
-            value={name}
-            onChangeText={(v) => {
-              setName(v);
-              setError(false);
-            }}
-            style={styles.input}
-          />
+          <View testID="onb-name-ring" style={[styles.ring, focused && styles.ringOn]}>
+            <TextInput
+              testID="onb-name-input"
+              value={name}
+              onChangeText={(v) => {
+                setName(v);
+                setError(false);
+              }}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              style={[styles.input, focused && styles.inputFocused]}
+            />
+          </View>
           {error ? (
             <Text testID="onb-name-error" style={styles.error}>
               {vi.profile.nameRequired}
@@ -126,7 +132,7 @@ const makeStyles = ({ colors }: Theme) =>
       width: 36,
       height: 36,
       borderRadius: 18,
-      backgroundColor: brand.gradient.from,
+      overflow: "hidden",
       borderWidth: 3,
       borderColor: colors.background,
       alignItems: "center",
@@ -138,13 +144,16 @@ const makeStyles = ({ colors }: Theme) =>
       height: 52,
       borderRadius: radii.input,
       borderWidth: 1.5,
-      borderColor: colors.primary,
+      borderColor: colors.border,
       backgroundColor: colors.surface,
       paddingHorizontal: 14,
       fontFamily: fontFamily.regular,
       fontSize: 16,
       color: colors.text,
     },
+    inputFocused: { borderColor: colors.primary },
+    ring: { margin: -3, padding: 3, borderRadius: radii.input + 3 },
+    ringOn: { backgroundColor: colors.primarySoft2 },
     hint: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },
     error: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.danger },
   });
