@@ -48,10 +48,12 @@ export function toSummaryView(
     balance: formatSigned(r.balance),
     tone: r.balance > 0 ? "positive" : r.balance < 0 ? "negative" : "zero",
   }));
-  const items = summary.items.map<SummaryItemView>((it) => {
-    const memberId = it.from === meId ? it.to : it.from;
-    return { memberId, label: formatSettlementItem(it, nameOf), amount: it.amount, hasQr: it.to === meId };
-  });
-  const toCollect = summary.items.filter((it) => it.to === meId).reduce((s, it) => s + it.amount, 0);
+  const items = summary.items
+    .filter((it) => !it.fullyPaid)
+    .map<SummaryItemView>((it) => {
+      const memberId = it.from === meId ? it.to : it.from;
+      return { memberId, label: formatSettlementItem(it, nameOf), amount: it.amount, hasQr: it.to === meId };
+    });
+  const toCollect = summary.items.filter((it) => it.to === meId).reduce((s, it) => s + it.remaining, 0);
   return { rows, items, toCollect };
 }

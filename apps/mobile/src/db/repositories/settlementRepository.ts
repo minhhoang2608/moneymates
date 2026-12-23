@@ -8,6 +8,7 @@ import {
   type SettleMember,
   type SettlementItem,
   type SettlementPayment,
+  validatePartialPayment,
 } from "../../lib/settlement";
 import { nowUtc } from "../columns";
 import { newId } from "../ids";
@@ -23,9 +24,22 @@ export type GroupSettlementRow = {
   paid: number;
   owed: number;
   balance: number;
+  /** Still to settle (absolute post-payment balance). */
+  remaining: number;
+  fullyPaid: boolean;
 };
 
-export type GroupSettlementSummary = { rows: GroupSettlementRow[]; items: SettlementItem[] };
+/** A settlement item; `amount === remaining`. Fully paid members stay in the list with `remaining: 0`. */
+export type GroupSettlementItem = SettlementItem & {
+  memberId: string;
+  direction: "pay_to_me" | "pay_from_me";
+  totalAmount: number;
+  paidAmount: number;
+  remaining: number;
+  fullyPaid: boolean;
+};
+
+export type GroupSettlementSummary = { rows: GroupSettlementRow[]; items: GroupSettlementItem[] };
 
 export type MemberExpense = { transaction: TransactionRow; paidByMe: boolean; myShare: number };
 
@@ -120,9 +134,56 @@ export function createSettlementRepository(db: AnyDb) {
     const settleMembers = members;
     const balances = computeBalances({ members: settleMembers, expenses, payments });
     const isMe = new Map(members.map((m) => [m.id, m.isMe ?? false]));
+    const items: GroupSettlementItem[] = [];
+    if (me) {
+      const live = settlementList(settleMembers, balances);
+      const byMember = new Map(live.map((i) => [i.from === me.id ? i.to : i.from, i]));
+      const paidTo = new Map<string, number>(); // member paid me
+      const paidFrom = new Map<string, number>(); // I paid member
+      for (const p of payments) {
+        if (p.to === me.id) paidTo.set(p.from, (paidTo.get(p.from) ?? 0) + p.amount);
+        else paidFrom.set(p.to, (paidFrom.get(p.to) ?? 0) + p.amount);
+      }
+      for (const m of settleMembers) {
+        if (m.id === me.id) continue;
+        const item = byMember.get(m.id);
+        const toMe = paidTo.get(m.id) ?? 0;
+        const fromMe = paidFrom.get(m.id) ?? 0;
+        if (item) {
+          const direction = item.to === me.id ? "pay_to_me" : "pay_from_me";
+          const paidAmount = direction === "pay_to_me" ? toMe : fromMe;
+          items.push({
+            ...item,
+            memberId: m.id,
+            direction,
+            totalAmount: item.amount + paidAmount,
+            paidAmount,
+            remaining: item.amount,
+            fullyPaid: false,
+          });
+        } else if (toMe > 0 || fromMe > 0) {
+          const direction = toMe >= fromMe ? "pay_to_me" : "pay_from_me";
+          const paidAmount = direction === "pay_to_me" ? toMe : fromMe;
+          items.push({
+            from: direction === "pay_to_me" ? m.id : me.id,
+            to: direction === "pay_to_me" ? me.id : m.id,
+            amount: 0,
+            memberId: m.id,
+            direction,
+            totalAmount: paidAmount,
+            paidAmount,
+            remaining: 0,
+            fullyPaid: true,
+          });
+        }
+      }
+    }
     return {
-      rows: balances.map((b) => ({ ...b, isMe: isMe.get(b.memberId) ?? false })),
-      items: me ? settlementList(settleMembers, balances) : [],
+      rows: balances.map((b) => {
+        const fullyPaid = items.some((i) => i.memberId === b.memberId && i.fullyPaid);
+        return { ...b, isMe: isMe.get(b.memberId) ?? false, remaining: Math.abs(b.balance), fullyPaid };
+      }),
+      items,
     };
   }
 
@@ -137,7 +198,7 @@ export function createSettlementRepository(db: AnyDb) {
       for (const g of gs) {
         const { rows, items } = await summary(g.id);
         const meId = rows.find((r) => r.isMe)?.memberId;
-        for (const i of items) if (i.to === meId) total += i.amount;
+        for (const i of items) if (i.to === meId) total += i.remaining;
       }
       return total;
     },
@@ -148,13 +209,13 @@ export function createSettlementRepository(db: AnyDb) {
       const members = await orderedMembers(groupId);
       const member = members.find((m) => m.id === memberId);
       if (!member || member.is_me) throw new GroupError("member_not_found");
-      if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0) {
-        throw new GroupError("invalid_amount");
-      }
       const { rows } = await summary(groupId);
       const balance = rows.find((r) => r.memberId === memberId)?.balance ?? 0;
-      if (balance === 0) throw new GroupError("nothing_to_settle");
-      if (amount > Math.abs(balance)) throw new GroupError("invalid_amount");
+      const check = validatePartialPayment(amount, Math.abs(balance));
+      if (!check.ok) {
+        if (check.reason === "nothing_remaining") throw new GroupError("nothing_to_settle", { reason: check.reason });
+        throw new GroupError("invalid_amount", { reason: check.reason });
+      }
       const now = nowUtc();
       const id = newId();
       await db.insert(settlementPayments).values({
@@ -170,6 +231,36 @@ export function createSettlementRepository(db: AnyDb) {
       });
       const out = await db.select().from(settlementPayments).where(eq(settlementPayments.id, id));
       return out[0];
+    },
+
+    /** Live payments of a member in a group, newest first (one indexed query). */
+    async listPayments(groupId: string, memberId: string): Promise<SettlementPaymentRow[]> {
+      await requireGroup(groupId);
+      return db
+        .select()
+        .from(settlementPayments)
+        .where(
+          and(
+            eq(settlementPayments.group_id, groupId),
+            isNull(settlementPayments.deleted_at),
+            eq(settlementPayments.member_id, memberId),
+          ),
+        )
+        .orderBy(desc(settlementPayments.paid_at), desc(sql`rowid`));
+    },
+
+    /** Undo: soft-deletes one payment. Other payments are untouched. */
+    async undoPayment(paymentId: string): Promise<void> {
+      const rows = await db
+        .select({ id: settlementPayments.id })
+        .from(settlementPayments)
+        .where(and(eq(settlementPayments.id, paymentId), isNull(settlementPayments.deleted_at)));
+      if (rows.length === 0) throw new GroupError("payment_not_found");
+      const now = nowUtc();
+      await db
+        .update(settlementPayments)
+        .set({ deleted_at: now, updated_at: now })
+        .where(eq(settlementPayments.id, paymentId));
     },
 
     /** Live group expenses the member paid or has a share in, newest first. `myShare` is that member's share. */

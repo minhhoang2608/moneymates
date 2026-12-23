@@ -13,7 +13,8 @@ export type GroupErrorCode =
   | "invalid_share_member"
   | "invalid_amount"
   | "not_group_expense"
-  | "nothing_to_settle";
+  | "nothing_to_settle"
+  | "payment_not_found";
 
 export class GroupError extends Error {
   readonly code: GroupErrorCode;
