@@ -1,40 +1,45 @@
-import { StyleSheet, useColorScheme } from "react-native";
-import { render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { act, renderRouter, screen } from "expo-router/testing-library";
+import { setStatusBarStyle } from "expo-status-bar";
 
-import { useThemedStyles } from "@/theme/useThemedStyles";
-import { ThemeProvider, type Theme } from "@/theme/ThemeProvider";
+import { openTestDb } from "@/db/testing/testDb";
+import { useThemeStore } from "@/stores/theme";
 import { darkColors, lightColors } from "@/theme/tokens";
-import { View } from "react-native";
 
-jest.mock("@/db/RepositoriesProvider", () => ({
-  useRepositories: () => ({
-    preferences: { getThemePreference: async () => "auto", setThemePreference: async () => {} },
-  }),
+jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
+jest.mock("@/db/DatabaseProvider", () => ({
+  DatabaseProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
-jest.mock("react-native/Libraries/Utilities/useColorScheme", () => ({ default: jest.fn(), __esModule: true }));
+jest.mock("@/db/client", () => {
+  const db = new Proxy({}, { get: (_t, key) => (global.__LIVE_TEST_DB__ as never)[key] });
+  return { db };
+});
+jest.mock("expo-status-bar", () => ({ ...jest.requireActual("expo-status-bar"), setStatusBarStyle: jest.fn() }));
 
-const makeStyles = ({ colors }: Theme) => StyleSheet.create({ root: { backgroundColor: colors.background } });
-function Probe() {
-  const styles = useThemedStyles(makeStyles);
-  return <View testID="root" style={styles.root} />;
+declare global {
+  var __LIVE_TEST_DB__: object;
 }
 
-describe("themed screens follow the system scheme live", () => {
-  it("switches the root background from light to dark without remounting", async () => {
-    const mocked = jest.requireMock("react-native/Libraries/Utilities/useColorScheme").default as jest.Mock;
-    mocked.mockReturnValue("light");
-    void useColorScheme;
-    const ui = () => (
-      <ThemeProvider>
-        <Probe />
-      </ThemeProvider>
-    );
-    const view = await render(ui());
-    const node = screen.getByTestId("root");
-    expect(StyleSheet.flatten(node.props.style).backgroundColor).toBe(lightColors.background);
-    mocked.mockReturnValue("dark");
-    await view.rerender(ui());
-    expect(screen.getByTestId("root")).toBe(node);
-    expect(StyleSheet.flatten(screen.getByTestId("root").props.style).backgroundColor).toBe(darkColors.background);
+beforeEach(() => {
+  global.__LIVE_TEST_DB__ = openTestDb().db;
+  useThemeStore.setState({ preference: "light", hydrated: true });
+  (setStatusBarStyle as jest.Mock).mockClear();
+});
+
+describe("real screens follow the theme live", () => {
+  it("switches Settings from light to dark without remounting and syncs the status bar", async () => {
+    await renderRouter("./app", { initialUrl: "/settings" });
+    const node = await screen.findByTestId("screen-settings", {}, { timeout: 5000 });
+    const bg = () => StyleSheet.flatten(screen.getByTestId("screen-settings").props.style).backgroundColor;
+    expect(bg()).toBe(lightColors.background);
+    expect(setStatusBarStyle).toHaveBeenLastCalledWith("dark");
+
+    await act(async () => {
+      useThemeStore.getState().setPreference("dark");
+    });
+
+    expect(screen.getByTestId("screen-settings")).toBe(node);
+    expect(bg()).toBe(darkColors.background);
+    expect(setStatusBarStyle).toHaveBeenLastCalledWith("light");
   });
 });
