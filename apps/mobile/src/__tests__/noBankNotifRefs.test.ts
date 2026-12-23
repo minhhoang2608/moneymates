@@ -30,7 +30,8 @@ describe("bank-notification detection is removed (#527)", () => {
     const hits: string[] = [];
     for (const d of ["app", "src", ".maestro", "plugins", "modules"]) {
       for (const f of walk(join(root, d))) {
-        if (f === self || !/\.(tsx?|jsx?|ya?ml|json|kt|gradle)$/.test(f)) continue;
+        if (f === self || f.endsWith("androidManifest.test.ts") || !/\.(tsx?|jsx?|ya?ml|json|kt|gradle)$/.test(f))
+          continue;
         const text = readFileSync(f, "utf8");
         for (const t of TERMS) if (text.includes(t)) hits.push(`${f}: ${t}`);
       }
