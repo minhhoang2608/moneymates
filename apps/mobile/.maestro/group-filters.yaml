@@ -1,4 +1,4 @@
-# Group page filters: two expenses (Tôi pays Ăn uống, An pays Di chuyển) -> search narrows the list -> An chip -> Tất cả.
+# Group page filters (the page is taller than the 320x640 emulator, so the flow scrolls to each element): two expenses (Tôi pays Ăn uống, An pays Di chuyển) -> search narrows the list -> An chip -> Tất cả.
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -46,33 +46,77 @@ appId: com.moneymates.app
     id: "screen-group-detail"
 - assertVisible:
     id: "group-to-collect"
+- scrollUntilVisible:
+    element:
+      id: "group-hint"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: "Chạm để xem chi tiết. Vuốt sang trái để sửa hoặc xoá."
+- scrollUntilVisible:
+    element: "Ăn uống"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: "Ăn uống"
+- scrollUntilVisible:
+    element: "Di chuyển"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: "Di chuyển"
 # Search by the category name of an expense without a note.
+- scrollUntilVisible:
+    element:
+      id: "group-search"
+    direction: UP
+    timeout: 20000
 - tapOn:
     id: "group-search"
 - inputText: "di chuyển"
 - extendedWaitUntil:
     notVisible: "Ăn uống"
     timeout: 5000
-- assertVisible: "Di chuyển"
-- eraseText: 20
-- extendedWaitUntil:
-    visible: "Ăn uống"
-    timeout: 5000
 - hideKeyboard
+- scrollUntilVisible:
+    element: "Di chuyển"
+    direction: DOWN
+    timeout: 20000
+- eraseText: 20
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Ăn uống"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Ăn uống"
 # One payer chip.
+- scrollUntilVisible:
+    element:
+      id: "group-payer-chips"
+    direction: UP
+    timeout: 20000
 - tapOn:
     id: "group-chip-.*"
     index: 2
 - extendedWaitUntil:
     notVisible: "Ăn uống"
     timeout: 5000
+- scrollUntilVisible:
+    element: "Di chuyển"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: "Di chuyển"
+- scrollUntilVisible:
+    element:
+      id: "group-chip-all"
+    direction: UP
+    timeout: 20000
 - tapOn:
     id: "group-chip-all"
-- extendedWaitUntil:
-    visible: "Ăn uống"
-    timeout: 5000
+- scrollUntilVisible:
+    element: "Ăn uống"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Ăn uống"
+- scrollUntilVisible:
+    element: "Di chuyển"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: "Di chuyển"
