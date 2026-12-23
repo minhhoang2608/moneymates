@@ -108,7 +108,13 @@ describe("Tổng quan screen", () => {
   it("AC1: shows monthly expense and income", async () => {
     await add(50_000, "2026-11-05T03:00:00Z");
     await add(150_000, "2026-11-06T03:00:00Z");
-    await repo().create({ type: "income", amount: 25_000_000, occurred_at: "2026-11-01T03:00:00Z", note: "", category_id: catId("Lương", "income") });
+    await repo().create({
+      type: "income",
+      amount: 25_000_000,
+      occurred_at: "2026-11-01T03:00:00Z",
+      note: "",
+      category_id: catId("Lương", "income"),
+    });
     await renderOverview();
     await waitFor(() => expect(text("overview-expense")).toBe("200.000đ"));
     // Personal income is hidden in v1.1 and never counted.
@@ -198,7 +204,13 @@ describe("Tổng quan screen", () => {
   });
 
   it("a month with only income still shows the Thống kê link", async () => {
-    await repo().create({ type: "income", amount: 25_000_000, occurred_at: "2026-11-01T03:00:00Z", note: "", category_id: catId("Lương", "income") });
+    await repo().create({
+      type: "income",
+      amount: 25_000_000,
+      occurred_at: "2026-11-01T03:00:00Z",
+      note: "",
+      category_id: catId("Lương", "income"),
+    });
     await renderOverview();
     await screen.findByTestId("overview-top-empty");
     expect(screen.getByTestId("overview-stats-link")).toBeTruthy();

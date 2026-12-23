@@ -319,4 +319,56 @@ describe("onboarding migration", () => {
       onboarding_completed_at: null,
     });
   });
+
+  it("v1.0.1 data survives migrations: counts and rows are identical after migrating again", () => {
+    const sqlite = new Database(":memory:");
+    const db = drizzle(sqlite);
+    migrate(db, { migrationsFolder: folder });
+    const now = "2026-11-20T03:00:00.000Z";
+    const ins = (table: string, row: Record<string, unknown>) => {
+      const keys = Object.keys(row);
+      sqlite
+        .prepare(`insert into ${table} (${keys.join(",")}) values (${keys.map(() => "?").join(",")})`)
+        .run(...Object.values(row));
+    };
+    const base = (id: string) => ({ id, created_at: now, updated_at: now });
+    const cat = (sqlite.prepare("select id from category where type = 'expense' limit 1").get() as { id: string }).id;
+    const txn = (id: string, type: string, groupId: string | null) => ({
+      ...base(id),
+      type,
+      amount: 100_000,
+      currency: "VND",
+      category_id: cat,
+      note: "",
+      occurred_at: now,
+      money_source: "Tiền mặt",
+      source: "manual",
+      group_id: groupId,
+    });
+    ins("groups", { ...base("g1"), name: "Nhóm" });
+    ins("group_members", { ...base("m1"), group_id: "g1", name: "Tôi", is_me: 1 });
+    ins("group_members", { ...base("m2"), group_id: "g1", name: "An", is_me: 0 });
+    ins("transactions", txn("t-personal", "expense", null));
+    ins("transactions", txn("t-income", "income", null));
+    ins("transactions", txn("t-group", "expense", "g1"));
+    ins("expense_shares", { ...base("s1"), transaction_id: "t-group", member_id: "m1", amount: 50_000 });
+    ins("expense_shares", { ...base("s2"), transaction_id: "t-group", member_id: "m2", amount: 50_000 });
+
+    const tables = (
+      sqlite
+        .prepare(
+          "select name from sqlite_master where type = 'table' and name not like 'sqlite_%' and name not like '\\_\\_%' escape '\\'",
+        )
+        .all() as { name: string }[]
+    ).map((t) => t.name);
+    const snapshot = () =>
+      Object.fromEntries(tables.map((t) => [t, sqlite.prepare(`select * from ${t} order by rowid`).all()]));
+    const before = snapshot();
+    expect((before.transactions as unknown[]).length).toBe(3);
+
+    migrate(db, { migrationsFolder: folder });
+    const after = snapshot();
+    for (const t of tables) expect(after[t].length).toBe(before[t].length);
+    expect(after).toEqual(before);
+  });
 });

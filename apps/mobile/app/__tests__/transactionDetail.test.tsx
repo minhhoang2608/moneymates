@@ -68,22 +68,29 @@ async function add(
     photo_uri?: string;
     qr_data?: string;
     source?: "manual" | "qr";
-    type?: "expense" | "income";
     cat?: string;
     money_source?: string;
   } = {},
 ) {
-  const type = extra.type ?? "expense";
-  return repo().create({
-    type,
+  // v1.1: only group expenses are listed, so every test row is a group expense (me + An, split equally).
+  const db = global.__DETAIL_TEST_DB__ as unknown as AnyDb;
+  const g = await createGroupRepository(db).createGroup({ name: "Nhóm", members: ["An"] });
+  const ids = g.members.map((m) => m.id);
+  const t = await createGroupExpenseRepository(db).createGroupExpense({
+    groupId: g.id,
     amount,
-    occurred_at,
+    payerMemberId: ids[0],
+    splitMode: "equal",
+    shares: ids.map((memberId) => ({ memberId })),
+    occurredAt: occurred_at,
     note: extra.note ?? "",
+    categoryId: catId(extra.cat ?? "Ăn uống", "expense"),
+  });
+  return repo().update(t.id, {
     money_source: extra.money_source,
     photo_uri: extra.photo_uri,
     qr_data: extra.qr_data,
     source: extra.source,
-    category_id: catId(extra.cat ?? (type === "expense" ? "Ăn uống" : "Lương"), type),
   });
 }
 
@@ -239,11 +246,17 @@ describe("Chi tiết giao dịch screen", () => {
       expect(screen.getByTestId(`detail-share-${binh}`).props.children).toBe("333.333đ");
     });
 
-    it("personal transactions have no split card", async () => {
-      const t = await add(50_000, "2026-11-21T07:02:00Z");
-      await open(t.id);
-      await screen.findByText("−50.000đ");
-      expect(screen.queryByTestId("detail-split")).toBeNull();
+    it("personal transactions are not listed in History", async () => {
+      const t = await repo().create({
+        type: "expense",
+        amount: 50_000,
+        occurred_at: "2026-11-21T07:02:00Z",
+        note: "xăng",
+        category_id: catId("Ăn uống", "expense"),
+      });
+      await renderRouter("./app", { initialUrl: "/history" });
+      await screen.findByTestId("screen-history");
+      expect(screen.queryByTestId(`history-open-${t.id}`)).toBeNull();
     });
 
     it("AC2: editing the amount recomputes the shares", async () => {

@@ -1,6 +1,5 @@
 import type { Repositories } from "@/db/RepositoriesProvider";
 import type { TransactionRow } from "@/db/repositories";
-import { monthBounds } from "@/lib/history/filter";
 
 import { monthKeyOf } from "./monthKey";
 import type { MyShareSource } from "./myShareSource";
