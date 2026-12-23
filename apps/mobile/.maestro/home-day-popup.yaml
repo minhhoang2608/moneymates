@@ -6,7 +6,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:
-    text: "Đà Lạt"
+    id: "group-card-.*"
 - tapOn:
     id: "group-add-expense"
 - tapOn:

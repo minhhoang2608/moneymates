@@ -36,6 +36,11 @@ appId: com.moneymates.app
       id: "group-save"
 - tapOn:
     id: "group-save"
+- assertVisible:
+    id: "groups-receivable"
+- assertVisible:
+    id: "groups-payable"
+- assertVisible: "Đang diễn ra"
 - assertVisible: "Đà Lạt"
 - assertVisible: "0đ"
 - tapOn:

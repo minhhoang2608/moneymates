@@ -34,7 +34,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:
-    text: "Đà Lạt"
+    id: "group-card-.*"
 - assertVisible:
     id: "group-total"
     text: "50.000đ"

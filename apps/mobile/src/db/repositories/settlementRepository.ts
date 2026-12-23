@@ -44,6 +44,39 @@ export type GroupSettlementSummary = { rows: GroupSettlementRow[]; items: GroupS
 
 export type MemberExpense = { transaction: TransactionRow; paidByMe: boolean; myShare: number };
 
+/** What one other member still has to settle with me. Negative: they owe me. Positive: I owe them. */
+export type OpenBalance = { groupId: string; memberId: string; name: string; balance: number };
+
+/**
+ * `balances(group_id, member_id, balance)` of every group in one aggregated query, with the same maths as
+ * `computeBalances` + `settlementList`: balance = paid - owed + payments made - payments received.
+ */
+const balancesCte = sql`
+    WITH deltas(group_id, member_id, delta) AS (
+      SELECT t.group_id, t.paid_by_member_id, t.amount
+      FROM ${transactions} t
+      WHERE t.type = 'expense' AND t.deleted_at IS NULL AND t.group_id IS NOT NULL AND t.paid_by_member_id IS NOT NULL
+      UNION ALL
+      SELECT t.group_id, s.member_id, -s.amount
+      FROM ${expenseShares} s
+      JOIN ${transactions} t ON t.id = s.transaction_id
+      WHERE s.deleted_at IS NULL AND t.type = 'expense' AND t.deleted_at IS NULL
+        AND t.group_id IS NOT NULL AND t.paid_by_member_id IS NOT NULL
+      UNION ALL
+      SELECT p.group_id, p.member_id, CASE WHEN p.direction = 'pay_to_me' THEN p.amount ELSE -p.amount END
+      FROM ${settlementPayments} p
+      WHERE p.deleted_at IS NULL AND p.paid_at IS NOT NULL
+      UNION ALL
+      SELECT p.group_id, me.id, CASE WHEN p.direction = 'pay_to_me' THEN -p.amount ELSE p.amount END
+      FROM ${settlementPayments} p
+      JOIN ${groupMembers} me ON me.group_id = p.group_id AND me.is_me = 1 AND me.deleted_at IS NULL
+      WHERE p.deleted_at IS NULL AND p.paid_at IS NOT NULL
+    ),
+    balances AS (
+      SELECT group_id, member_id, SUM(delta) AS balance FROM deltas GROUP BY group_id, member_id
+    )
+`;
+
 export function createSettlementRepository(db: AnyDb) {
   async function requireGroup(groupId: string) {
     const rows = await db
@@ -194,34 +227,10 @@ export function createSettlementRepository(db: AnyDb) {
 
     /**
      * "Còn được nhận": sum of "m trả Tôi" amounts across all live groups (integer VND, not month-scoped).
-     * One aggregated query with the same maths as `computeBalances` + `settlementList`: per member
-     * balance = paid - owed + payments made - payments received; a negative balance is owed to me.
      */
     async totalReceivable(): Promise<number> {
       const rows = (await (db as any).all(sql`
-        WITH deltas(group_id, member_id, delta) AS (
-          SELECT t.group_id, t.paid_by_member_id, t.amount
-          FROM ${transactions} t
-          WHERE t.type = 'expense' AND t.deleted_at IS NULL AND t.group_id IS NOT NULL AND t.paid_by_member_id IS NOT NULL
-          UNION ALL
-          SELECT t.group_id, s.member_id, -s.amount
-          FROM ${expenseShares} s
-          JOIN ${transactions} t ON t.id = s.transaction_id
-          WHERE s.deleted_at IS NULL AND t.type = 'expense' AND t.deleted_at IS NULL
-            AND t.group_id IS NOT NULL AND t.paid_by_member_id IS NOT NULL
-          UNION ALL
-          SELECT p.group_id, p.member_id, CASE WHEN p.direction = 'pay_to_me' THEN p.amount ELSE -p.amount END
-          FROM ${settlementPayments} p
-          WHERE p.deleted_at IS NULL AND p.paid_at IS NOT NULL
-          UNION ALL
-          SELECT p.group_id, me.id, CASE WHEN p.direction = 'pay_to_me' THEN -p.amount ELSE p.amount END
-          FROM ${settlementPayments} p
-          JOIN ${groupMembers} me ON me.group_id = p.group_id AND me.is_me = 1 AND me.deleted_at IS NULL
-          WHERE p.deleted_at IS NULL AND p.paid_at IS NOT NULL
-        ),
-        balances AS (
-          SELECT group_id, member_id, SUM(delta) AS balance FROM deltas GROUP BY group_id, member_id
-        )
+        ${balancesCte}
         SELECT COALESCE(SUM(-b.balance), 0) AS total
         FROM balances b
         JOIN ${groups} g ON g.id = b.group_id AND g.deleted_at IS NULL
@@ -233,6 +242,24 @@ export function createSettlementRepository(db: AnyDb) {
           )
       `)) as { total: number | null }[];
       return Number(rows[0]?.total ?? 0);
+    },
+
+    /** Every balance other members still have with me, across all live groups, in member order (one query). */
+    async listOpenBalances(): Promise<OpenBalance[]> {
+      const rows = (await (db as any).all(sql`
+        ${balancesCte}
+        SELECT b.group_id AS groupId, b.member_id AS memberId, m.name AS name, b.balance AS balance
+        FROM balances b
+        JOIN ${groups} g ON g.id = b.group_id AND g.deleted_at IS NULL
+        JOIN ${groupMembers} m ON m.id = b.member_id AND m.group_id = b.group_id AND m.deleted_at IS NULL AND m.is_me = 0
+        WHERE b.balance <> 0
+          AND EXISTS (
+            SELECT 1 FROM ${groupMembers} me
+            WHERE me.group_id = b.group_id AND me.is_me = 1 AND me.deleted_at IS NULL
+          )
+        ORDER BY m.rowid
+      `)) as OpenBalance[];
+      return rows.map((r) => ({ ...r, balance: Number(r.balance) }));
     },
 
     /** Records that `memberId` paid me (balance < 0) or I paid them (balance > 0). Partial payments are allowed. */

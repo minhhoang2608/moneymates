@@ -4,7 +4,7 @@ describe("group format helpers", () => {
   it("formats date ranges", () => {
     expect(formatGroupDates("2026-12-01", "2026-12-04")).toBe("01–04/12");
     expect(formatGroupDates("2026-11-28", "2026-12-03")).toBe("28/11–03/12");
-    expect(formatGroupDates(null, null)).toBe("không giới hạn ngày");
+    expect(formatGroupDates(null, null)).toBe("dài hạn");
     expect(formatGroupDates("2026-12-01", null)).toBe("từ 01/12");
   });
 

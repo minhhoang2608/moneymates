@@ -192,7 +192,10 @@ describe("overview", () => {
 describe("groups", () => {
   it("AC2: shows a skeleton first, then the cards", async () => {
     const d = deferred<unknown[]>();
-    mockRepos.current = { groups: { listGroups: () => d.promise } };
+    mockRepos.current = {
+      groups: { listGroups: () => d.promise },
+      settlements: { listOpenBalances: async () => [] },
+    };
     await render(<GroupsScreen />);
     expect(screen.getByTestId("groups-skeleton")).toBeTruthy();
     d.resolve([
