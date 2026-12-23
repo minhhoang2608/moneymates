@@ -204,7 +204,7 @@ describe("Chi tiết giao dịch screen", () => {
       const t = await add(50_000, "2026-11-21T07:02:00Z", { note: "phở bò" });
       await open(t.id);
       await screen.findByText("−50.000đ");
-      pressButton("Xóa");
+      pressButton("Xoá");
       await fireEvent.press(screen.getByTestId("detail-delete"));
       await screen.findByTestId("screen-history");
       await waitFor(() => expect(screen.queryByText("phở bò")).toBeNull());
@@ -216,7 +216,7 @@ describe("Chi tiết giao dịch screen", () => {
       const t = await add(50_000, "2026-11-21T07:02:00Z", { note: "phở bò" });
       await open(t.id);
       await screen.findByText("−50.000đ");
-      const spy = pressButton("Hủy");
+      const spy = pressButton("Huỷ");
       await fireEvent.press(screen.getByTestId("detail-delete"));
       expect(spy).toHaveBeenCalled();
       expect(screen.getByTestId("screen-transaction-detail")).toBeTruthy();
@@ -286,7 +286,7 @@ describe("Chi tiết giao dịch screen", () => {
       await open(t.id);
       await screen.findByTestId("detail-split");
       jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => {
-        buttons?.find((b) => b.text === "Xóa")?.onPress?.();
+        buttons?.find((b) => b.text === "Xoá")?.onPress?.();
       });
       await fireEvent.press(screen.getByTestId("detail-delete"));
       await screen.findByTestId("screen-history");

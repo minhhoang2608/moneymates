@@ -43,7 +43,7 @@ appId: com.moneymates.app
     id: "history-open-.*"
 - tapOn:
     id: "detail-delete"
-- tapOn: "Xóa"
+- tapOn: "Xoá"
 - assertVisible:
     id: "screen-history"
 - assertNotVisible: "−60.000đ"

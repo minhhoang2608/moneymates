@@ -1,5 +1,5 @@
 export type DefaultExpenseName =
-  "Ăn uống" | "Di chuyển" | "Lưu trú" | "Mua sắm" | "Dịch vụ" | "Hóa đơn" | "Giải trí" | "Sức khỏe";
+  "Ăn uống" | "Di chuyển" | "Lưu trú" | "Mua sắm" | "Dịch vụ" | "Hoá đơn" | "Giải trí" | "Sức khoẻ";
 
 export type CategoryKeywords = {
   category: DefaultExpenseName;
@@ -56,7 +56,7 @@ export const CATEGORY_KEYWORDS: readonly CategoryKeywords[] = [
     keywords: ["SHOPEE", "LAZADA", "TIKI", "WINMART", "COOPMART", "BACH HOA XANH", "CIRCLE K", "GS25", "UNIQLO"],
   },
   {
-    category: "Hóa đơn",
+    category: "Hoá đơn",
     keywords: ["TIEN DIEN", "EVN", "TIEN NUOC", "INTERNET", "VIETTEL", "VNPT", "FPT", "HOC PHI"],
   },
   {
@@ -64,7 +64,7 @@ export const CATEGORY_KEYWORDS: readonly CategoryKeywords[] = [
     keywords: ["CGV", "LOTTE CINEMA", "NETFLIX", "SPOTIFY", "KARAOKE"],
   },
   {
-    category: "Sức khỏe",
+    category: "Sức khoẻ",
     keywords: ["PHARMACITY", "LONG CHAU", "NHA THUOC", "BENH VIEN"],
   },
   {
