@@ -233,3 +233,68 @@ def test_injection(post_mate, fake, caplog, sentence, reply_payload):
     assert body == REFUSE or body["expense"]["name"] is None
     assert "SYSTEM" not in json.dumps(body)
     assert sentence not in caplog.text
+
+
+UNACCENTED = "hom bua an sang o quan goc duong ton hai tram ba chuc ngan minh ung truoc"
+
+
+def _spy_system(monkeypatch):
+    sent = []
+    orig = httpx.post
+
+    def spy(url, **kw):
+        sent.append(kw["json"]["messages"])
+        return orig(url, **kw)
+
+    monkeypatch.setattr(httpx, "post", spy)
+    return sent
+
+
+def test_prompt_has_unaccented_expense_example(post_mate, fake, monkeypatch):
+    sent = _spy_system(monkeypatch)
+    model(fake, expense())
+    post_mate()
+    content = sent[0][0]["content"]
+    assert UNACCENTED in content
+    assert '"amount":230000' in content and '"payer":"Tôi"' in content
+    assert "without Vietnamese accents" in content
+    from ai.prompts import build_mate_messages
+
+    direct = build_mate_messages("x", ["Ăn uống"], ["Tôi"], "2026-12-23")[0]["content"]
+    assert UNACCENTED in direct
+
+
+@pytest.mark.parametrize(
+    "phrase,value", [("trăm rưỡi", 150000), ("triệu hai", 1200000), ("năm chục", 50000)]
+)
+def test_prompt_has_amount_words(phrase, value):
+    from ai.prompts import build_mate_messages
+
+    content = build_mate_messages("x", ["Ăn uống"], ["Tôi"], "2026-12-23")[0]["content"]
+    assert f'"{phrase}" = {value}' in content
+    assert f'"amount":{value}' in content
+
+
+@pytest.mark.parametrize("verb", ["tốn", "trả", "ứng", "mua", "hết"])
+def test_prompt_has_spending_verb_rule(verb):
+    from ai.prompts import build_mate_messages
+
+    content = build_mate_messages("x", ["Ăn uống"], ["Tôi"], "2026-12-23")[0]["content"]
+    assert verb in content
+    assert "is always add_expense, never a query" in content
+
+
+@pytest.mark.parametrize(
+    "sentence,name",
+    [
+        (UNACCENTED, "an sang"),
+        ("hôm bữa ăn sáng tốn hai trăm ba chục ngàn mình ứng trước", "ăn sáng"),
+    ],
+)
+def test_unaccented_expense_passed_through(post_mate, fake, sentence, name):
+    payload = expense(amount=230000, name=name, payer="Tôi")
+    model(fake, payload)
+    body = {**MATE_BODY, "sentence": sentence, "members": ["Tôi", "An", "Bình", "Chi"]}
+    r = post_mate(body)
+    assert r.status_code == 200
+    assert r.json() == payload
