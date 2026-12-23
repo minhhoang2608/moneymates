@@ -20,6 +20,7 @@ export const BACKUP_TABLES = [
   "group_members",
   "transactions",
   "expense_shares",
+  "expense_bill_items",
   "settlement_payments",
   "payment_app_prefs",
   "money_sources",

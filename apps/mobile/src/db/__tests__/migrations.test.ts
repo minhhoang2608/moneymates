@@ -262,8 +262,8 @@ describe("receipt migration", () => {
     const after = sqlite.prepare("select * from transactions order by id").all() as Record<string, unknown>[];
     expect(after).toHaveLength(4);
     after.forEach((row, i) => {
-      const { attachment_uri, ...rest } = row;
-      expect(attachment_uri).toBeNull();
+      const { attachment_uri, service_fee, tax, discount, ...rest } = row;
+      expect([attachment_uri, service_fee, tax, discount]).toEqual([null, null, null, null]);
       expect(rest).toEqual(before[i]);
     });
     expect(sqlite.pragma("foreign_key_check")).toEqual([]);
@@ -405,6 +405,49 @@ describe("onboarding migration", () => {
     const after = snapshot();
     for (const t of tables) expect(after[t].length).toBe(before[t].length);
     expect(after).toEqual(before);
+  });
+});
+
+describe("expense bill items migration", () => {
+  it("AC5: adds the table and bill columns to a v1.0.1 database and keeps every current row", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mm-mig-"));
+    fs.cpSync(folder, dir, { recursive: true });
+    const jp = path.join(dir, "meta", "_journal.json");
+    const j = JSON.parse(fs.readFileSync(jp, "utf8"));
+    j.entries = j.entries.filter((e: { idx: number }) => e.idx <= 12);
+    fs.writeFileSync(jp, JSON.stringify(j));
+
+    const sqlite = new Database(":memory:");
+    migrate(drizzle(sqlite), { migrationsFolder: dir });
+    const now = "2026-11-20T03:00:00.000Z";
+    const cat = (sqlite.prepare("select id from category where type = 'expense' limit 1").get() as { id: string }).id;
+    sqlite.exec(`
+      insert into groups (id, created_at, updated_at, name) values ('g1', '${now}', '${now}', 'Nhóm');
+      insert into group_members (id, created_at, updated_at, group_id, name, is_me) values ('m1', '${now}', '${now}', 'g1', '', 1);
+      insert into transactions (id, created_at, updated_at, type, amount, category_id, occurred_at, group_id, paid_by_member_id, split_mode)
+        values ('t1', '${now}', '${now}', 'expense', 100000, '${cat}', '${now}', 'g1', 'm1', 'amount'),
+               ('t2', '${now}', '${now}', 'expense', 50000, '${cat}', '${now}', null, null, null);
+      insert into expense_shares (id, created_at, updated_at, transaction_id, member_id, amount) values ('s1', '${now}', '${now}', 't1', 'm1', 100000);
+    `);
+    const tables = (
+      sqlite.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%'").all() as {
+        name: string;
+      }[]
+    )
+      .map((t) => t.name)
+      .filter((n) => !n.startsWith("__drizzle"));
+    const snapshot = () =>
+      Object.fromEntries(tables.map((t) => [t, sqlite.prepare(`select * from "${t}" order by rowid`).all()]));
+    const before = snapshot();
+
+    migrate(drizzle(sqlite), { migrationsFolder: folder });
+    const after = snapshot();
+    const bill = { service_fee: null, tax: null, discount: null };
+    expect(after).toEqual({
+      ...before,
+      transactions: (before.transactions as object[]).map((t) => ({ ...t, ...bill })),
+    });
+    expect(sqlite.prepare("select count(*) n from expense_bill_items").get()).toEqual({ n: 0 });
   });
 });
 

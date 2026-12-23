@@ -3,7 +3,16 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { GroupError } from "../../lib/group/types";
 import { nowUtc } from "../columns";
 import { newId } from "../ids";
-import { bankAccount, expenseShares, groupMembers, groups, profile, settlementPayments, transactions } from "../schema";
+import {
+  bankAccount,
+  expenseBillItems,
+  expenseShares,
+  groupMembers,
+  groups,
+  profile,
+  settlementPayments,
+  transactions,
+} from "../schema";
 import type { AnyDb } from "../seed";
 
 export type GroupRow = typeof groups.$inferSelect;
@@ -210,6 +219,10 @@ export function createGroupRepository(db: AnyDb) {
           tx.update(expenseShares)
             .set(gone)
             .where(and(inArray(expenseShares.transaction_id, txnIds), isNull(expenseShares.deleted_at)))
+            .run();
+          tx.update(expenseBillItems)
+            .set(gone)
+            .where(and(inArray(expenseBillItems.expense_id, txnIds), isNull(expenseBillItems.deleted_at)))
             .run();
         }
         tx.update(transactions)
