@@ -531,4 +531,49 @@ describe("Tạo/Sửa nhóm: field focus and leaving (#722)", () => {
     await screen.findByTestId("screen-groups");
     expect(screen.queryByText(vi.discardChanges.title)).toBeNull();
   });
+
+  describe("Sửa nhóm", () => {
+    async function openEdit() {
+      freshFile();
+      const g = await groupsRepo().createGroup({ name: "Cũ", members: ["An", "Bình"] });
+      await renderRouter("./app", { initialUrl: `/group/${g.id}` });
+      await fireEvent.press(await screen.findByTestId("group-edit"));
+      await screen.findByTestId("member-rename-1");
+      return g;
+    }
+
+    it("AC2: closing an unchanged Sửa nhóm leaves at once", async () => {
+      await openEdit();
+      await fireEvent.press(screen.getByTestId("group-close"));
+      await screen.findByTestId("group-edit");
+      expect(screen.queryByText(vi.discardChanges.title)).toBeNull();
+    });
+
+    it("AC2: renaming a member then ✕ asks", async () => {
+      await openEdit();
+      await fireEvent.press(screen.getByTestId("member-rename-1"));
+      await fireEvent.changeText(screen.getByTestId("member-rename-input-1"), "Anh");
+      await fireEvent.press(screen.getByTestId("member-rename-save-1"));
+      await fireEvent.press(screen.getByTestId("group-close"));
+      expect(await screen.findByText(vi.discardChanges.title)).toBeTruthy();
+    });
+
+    it("AC2: removing a member then ✕ asks", async () => {
+      await openEdit();
+      await fireEvent.press(screen.getByTestId("member-remove-1"));
+      const confirm = screen.queryByTestId("member-remove-popup-confirm");
+      if (confirm) await fireEvent.press(confirm);
+      await fireEvent.press(screen.getByTestId("group-close"));
+      expect(await screen.findByText(vi.discardChanges.title)).toBeTruthy();
+    });
+
+    it("AC2: saving after a change leaves without asking", async () => {
+      const g = await openEdit();
+      await fireEvent.changeText(screen.getByTestId("group-name"), "Mới");
+      await fireEvent.press(screen.getByTestId("group-save"));
+      await waitFor(async () => expect((await groupsRepo().getGroup(g.id)).name).toBe("Mới"));
+      await screen.findByTestId("group-edit");
+      expect(screen.queryByText(vi.discardChanges.title)).toBeNull();
+    });
+  });
 });

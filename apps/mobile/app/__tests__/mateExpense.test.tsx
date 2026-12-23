@@ -140,6 +140,45 @@ it("AC2 (#722): a changed Thêm chi tiêu asks before closing; Ở lại keeps i
   await waitFor(() => expect(useMate.getState().open).toBe(true));
 });
 
+async function openManualFromMate() {
+  await daLat();
+  await openMate();
+  await say("ăn tối 200k 300k");
+  await fireEvent.press(await screen.findByTestId("mate-action-1"));
+  await screen.findByTestId("add-expense-sheet");
+}
+
+it("AC2 (#722): saving a Thêm chi tiêu closes without the discard popup", async () => {
+  await openManualFromMate();
+  await fireEvent.changeText(screen.getByTestId("amount-input"), "200000");
+  await fireEvent.press(await screen.findByTestId("save-button"));
+  await waitFor(() => expect(useMate.getState().open).toBe(true));
+  expect(screen.queryByText("Bỏ thay đổi?")).toBeNull();
+  expect(await rows()).toHaveLength(1);
+});
+
+it("AC2 (#722): opening an expense to edit and pressing ✕ without changes closes at once", async () => {
+  await daLat();
+  await openMate();
+  await say("An trả lẩu 800k");
+  await fireEvent.press(await screen.findByTestId("mate-card-fix"));
+  await screen.findByTestId("delete-button");
+  await fireEvent.press(screen.getByTestId("close-button"));
+  await waitFor(() => expect(useMate.getState().open).toBe(true));
+  expect(screen.queryByText("Bỏ thay đổi?")).toBeNull();
+});
+
+it("AC2 (#722): after Lưu, thêm tiếp the cleared form closes without asking", async () => {
+  await openManualFromMate();
+  await fireEvent.changeText(screen.getByTestId("amount-input"), "200000");
+  await fireEvent.press(await screen.findByTestId("save-another-button"));
+  await waitFor(async () => expect(await rows()).toHaveLength(1));
+  await waitFor(() => expect(screen.getByTestId("amount-input").props.value).toBe(""));
+  await fireEvent.press(screen.getByTestId("close-button"));
+  await waitFor(() => expect(useMate.getState().open).toBe(true));
+  expect(screen.queryByText("Bỏ thay đổi?")).toBeNull();
+});
+
 it("a voice expense saved in Thêm chi tiêu opens Mate with its card", async () => {
   const { id } = await daLat();
   const { members } = await createGroupRepository(db()).getGroup(id);
