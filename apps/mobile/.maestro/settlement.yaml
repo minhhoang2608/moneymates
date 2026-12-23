@@ -1,4 +1,4 @@
-# Settlement QR: add account -> group with An and Bình -> 900.000 expense -> Tổng kết -> QR popup -> Đã trả.
+# Settlement QR: add account -> group with An and Bình -> 900.000 expense -> Tổng kết -> QR popup -> Đã trả (part, Hoàn tác, full).
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -97,7 +97,55 @@ appId: com.moneymates.app
     id: "qr-popup-code"
 - tapOn:
     id: "qr-popup-close"
+# Trả một phần: 100.000 of An's 300.000, then Hoàn tác.
 - tapOn:
     id: "mark-paid-.*"
     index: 0
-- assertNotVisible: "An trả Tôi 300.000đ"
+- extendedWaitUntil:
+    visible:
+      id: "partial-pay-sheet"
+    timeout: 10000
+- assertVisible: "An đã trả bao nhiêu?"
+- assertVisible: "Trả đủ 300.000đ"
+- takeScreenshot: PartialPay
+- tapOn:
+    id: "partial-pay-input"
+- eraseText: 12
+- inputText: "100000"
+- pressKey: Enter
+- waitForAnimationToEnd
+- assertVisible: "200.000đ"
+- tapOn:
+    id: "partial-pay-save"
+- extendedWaitUntil:
+    visible: "An trả Tôi 200.000đ"
+    timeout: 10000
+- assertVisible: "Đã trả 100.000đ"
+- scrollUntilVisible:
+    element:
+      id: "summary-remaining"
+      text: "500.000đ"
+- tapOn:
+    id: "undo-paid-.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "An trả Tôi 300.000đ"
+    timeout: 10000
+# Trả đủ: the row stays, struck through, with Hoàn tác.
+- tapOn:
+    id: "mark-paid-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "partial-pay-sheet"
+    timeout: 10000
+- tapOn:
+    id: "partial-pay-save"
+- extendedWaitUntil:
+    visible:
+      id: "undo-paid-.*"
+    timeout: 10000
+- assertVisible:
+    id: "summary-remaining"
+    text: "300.000đ"
+- takeScreenshot: GroupSummary

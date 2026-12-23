@@ -8,6 +8,7 @@ import { PressableScale } from "@/components/PressableScale";
 
 import { QrPopup, type QrMode } from "@/components/group/QrPopup";
 import { MemberExpensesSheet } from "@/components/group/MemberExpensesSheet";
+import { PartialPaySheet, type PartialPayTarget } from "@/components/group/PartialPaySheet";
 import { SettlementRow } from "@/components/group/SettlementRow";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { BankAccountRow, GroupWithMembers, MemberExpense } from "@/db/repositories";
@@ -15,6 +16,7 @@ import { useMateFooter } from "@/stores/mateLayout";
 import { vi } from "@/i18n/vi";
 import { buildPaybackQr } from "@/lib/group/paybackQr";
 import { toSummaryView, type SummaryView } from "@/lib/group/summaryView";
+import { haptics } from "@/lib/haptics";
 import { formatVnd } from "@/lib/money";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -54,9 +56,10 @@ export default function GroupSummaryScreen() {
     }
     if (!group)
       return { group: null, total: 0, view: EMPTY_VIEW, account: null, accountLabel: null, categoryNames: new Map() };
-    const [total, summary, accounts, cats] = await Promise.all([
+    const [total, summary, latestPayments, accounts, cats] = await Promise.all([
       groupExpenses.groupTotal(groupId),
       settlements.getGroupSummary(groupId),
+      settlements.latestPayments(groupId),
       bankAccounts.listAccounts(),
       categories.listByKind("expense"),
     ]);
@@ -64,7 +67,7 @@ export default function GroupSummaryScreen() {
     return {
       group,
       total,
-      view: toSummaryView(group.members, summary, vi.groups.me),
+      view: toSummaryView(group.members, summary, vi.groups.me, latestPayments),
       account: account ?? null,
       accountLabel: account ? `${account.bank_name} •••• ${account.account_no.slice(-4)}` : null,
       categoryNames: new Map(cats.map((c) => [c.id, c.name])),
@@ -83,11 +86,27 @@ export default function GroupSummaryScreen() {
     }, [load]),
   );
 
-  const markPaid = async (memberId: string, amount: number) => {
+  const [pay, setPay] = useState<{ target: PartialPayTarget; open: boolean; seq: number } | null>(null);
+  const closePay = () => setPay((p) => (p ? { ...p, open: false } : p));
+
+  const savePayment = async (target: PartialPayTarget, amount: number) => {
+    closePay();
     try {
-      await settlements.markPaid(groupId, memberId, amount);
+      await settlements.markPaid(groupId, target.memberId, amount);
     } catch {
+      haptics.error();
       Alert.alert(t.errorTitle, t.markPaidError);
+    }
+    setData(await load());
+  };
+
+  const undoPayment = async (paymentId: string) => {
+    try {
+      await settlements.undoPayment(paymentId);
+      haptics.light();
+    } catch {
+      haptics.error();
+      Alert.alert(t.errorTitle, t.undoError);
     }
     setData(await load());
   };
@@ -197,7 +216,14 @@ export default function GroupSummaryScreen() {
                   item={it}
                   last={i === view.items.length - 1}
                   onQr={() => setQr({ memberId: it.memberId, mode: "member" })}
-                  onMarkPaid={() => markPaid(it.memberId, it.amount)}
+                  onMarkPaid={() =>
+                    setPay((p) => ({
+                      target: { memberId: it.memberId, name: it.name, iPay: it.iPay, remaining: it.amount },
+                      open: true,
+                      seq: (p?.seq ?? 0) + 1,
+                    }))
+                  }
+                  onUndo={(paymentId) => void undoPayment(paymentId)}
                 />
               ))}
             </View>
@@ -252,6 +278,13 @@ export default function GroupSummaryScreen() {
           setQr(null);
           router.push("/bank-accounts");
         }}
+      />
+      <PartialPaySheet
+        key={pay?.seq ?? 0}
+        visible={pay?.open ?? false}
+        target={pay?.target ?? null}
+        onClose={closePay}
+        onSave={(target, amount) => void savePayment(target, amount)}
       />
       <MemberExpensesSheet
         visible={sheet !== null}

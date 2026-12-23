@@ -66,13 +66,59 @@ describe("toSummaryView", () => {
         ],
       },
       "Tôi",
+      new Map([["pay_to_me:an", { id: "p2", paid_at: "2026-12-21T18:00:00.000Z" }]]),
     );
     expect(v.rows.map((r) => r.tone)).toEqual(["positive", "negative", "positive"]);
     expect(v.rows[0].name).toBe("Tôi");
     expect(v.items).toEqual([
-      { memberId: "an", label: "An trả Tôi 400.000đ", amount: 400000, hasQr: true },
-      { memberId: "binh", label: "Tôi trả Bình 100.000đ", amount: 100000, hasQr: false },
+      {
+        memberId: "an",
+        label: "An trả Tôi 400.000đ",
+        amount: 400000,
+        hasQr: true,
+        name: "An",
+        iPay: false,
+        fullyPaid: false,
+        paidCaption: "Đã trả 300.000đ",
+        lastPaymentId: "p2",
+      },
+      {
+        memberId: "binh",
+        label: "Tôi trả Bình 100.000đ",
+        amount: 100000,
+        hasQr: false,
+        name: "Bình",
+        iPay: true,
+        fullyPaid: false,
+        paidCaption: null,
+        lastPaymentId: null,
+      },
     ]);
     expect(v.toCollect).toBe(400000);
+  });
+
+  it("keeps a cleared row with the total paid and the date in Vietnam time", () => {
+    const item = {
+      from: "an",
+      to: "me",
+      amount: 0,
+      memberId: "an",
+      direction: "pay_to_me" as const,
+      totalAmount: 150000,
+      paidAmount: 150000,
+      remaining: 0,
+      fullyPaid: true,
+    };
+    const latest = new Map([["pay_to_me:an", { id: "p1", paid_at: "2026-12-21T18:00:00.000Z" }]]);
+    const v = toSummaryView(members, { rows: [], items: [item] }, "Tôi", latest);
+    expect(v.items[0]).toMatchObject({
+      label: "An trả Tôi 150.000đ",
+      amount: 0,
+      hasQr: false,
+      fullyPaid: true,
+      paidCaption: "Đã trả 22/12",
+      lastPaymentId: "p1",
+    });
+    expect(v.toCollect).toBe(0);
   });
 });
