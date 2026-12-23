@@ -22,12 +22,6 @@ import { openTestDb } from "../testing/testDb";
  * runners are noisy, so a check fails only above target × CI_MARGIN. The real targets are measured on a phone.
  */
 const CI_MARGIN = 2;
-/**
- * Known gap: "Còn được nhận" (`totalReceivable`) reads every share of every group on each month change and misses the
- * 150 ms target on this data set. Optimising it is part of #543. Until then this ceiling only catches it getting worse;
- * when it is fixed, delete the constant and use PERF_TARGET_MS.monthChange.
- */
-const MONTH_CHANGE_KNOWN_GAP_MS = 500;
 const NOW = new Date("2026-12-15T05:00:00Z");
 const MONTH = "2026-12";
 
@@ -73,7 +67,7 @@ describe("performance targets on the seeded data set (#580)", () => {
     await check("Month change, day totals", PERF_TARGET_MS.monthChange, () =>
       repos.groupExpenses.getDayTotals(2026, next()),
     );
-    await check("Month change with Còn được nhận (known gap)", MONTH_CHANGE_KNOWN_GAP_MS, () =>
+    await check("Month change with Còn được nhận", PERF_TARGET_MS.monthChange, () =>
       loadHomeMonth(repos, 2026, next()),
     );
   });
