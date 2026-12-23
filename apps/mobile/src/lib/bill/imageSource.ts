@@ -3,6 +3,7 @@ import { createE2eBillImageSource } from "@/e2e/bill";
 
 import { BILL_JPEG_QUALITY } from "./constants";
 import { resizeTarget } from "./resizeTarget";
+import { createThumbnail } from "./thumbnail";
 
 export interface BillImageSource {
   /** Compressed JPEG uri, or null on cancel / denied permission. */
@@ -12,7 +13,7 @@ export interface BillImageSource {
 
 type Picked = { uri: string; width: number; height: number };
 
-/** Shrinks to the max long side and recompresses as JPEG. */
+/** Shrinks to the max long side and recompresses as JPEG, with a small thumbnail next to it. */
 export async function compressBill(asset: Picked): Promise<string> {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const M = require("expo-image-manipulator");
@@ -21,6 +22,7 @@ export async function compressBill(asset: Picked): Promise<string> {
     compress: BILL_JPEG_QUALITY,
     format: M.SaveFormat.JPEG,
   });
+  await createThumbnail(res);
   return res.uri as string;
 }
 

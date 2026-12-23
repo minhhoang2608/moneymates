@@ -6,6 +6,7 @@ import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { CloseIcon } from "@/components/icons";
 import { PressableScale } from "@/components/PressableScale";
 import { vi } from "@/i18n/vi";
+import { thumbUriOf } from "@/lib/bill/thumbnail";
 import { fontFamily, fontSize } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
 import { camera } from "@/theme/tokens";
@@ -18,6 +19,9 @@ export function BillPhotoCard({ uri, notice, onRetake }: { uri: string; notice: 
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
+  // Photos saved before thumbnails existed have none: show the photo itself.
+  const [noThumbFor, setNoThumbFor] = useState<string | null>(null);
+  const thumb = noThumbFor === uri ? uri : thumbUriOf(uri);
   return (
     <View style={[styles.card, !!notice && styles.cardWarning]} testID="bill-photo-card">
       <PressableScale
@@ -27,7 +31,7 @@ export function BillPhotoCard({ uri, notice, onRetake }: { uri: string; notice: 
         onPress={() => setOpen(true)}
         style={styles.main}
       >
-        <Image testID="bill-photo" source={{ uri }} style={styles.thumb} />
+        <Image testID="bill-photo" source={{ uri: thumb }} onError={() => setNoThumbFor(uri)} style={styles.thumb} />
         <View style={styles.texts}>
           <Text style={[styles.title, !!notice && styles.warningText]}>{notice ? t.failed : t.done}</Text>
           {notice ? (

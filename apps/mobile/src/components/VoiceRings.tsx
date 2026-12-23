@@ -9,7 +9,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { durations } from "@/lib/motion";
+import { durations, useAppActive } from "@/lib/motion";
 import type { Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
@@ -27,7 +27,7 @@ type Props = {
 export function VoiceRings({ active, reduceMotion, level }: Props) {
   const styles = useThemedStyles(makeStyles);
   const scale = useSharedValue(1);
-  const animate = active && !reduceMotion;
+  const animate = useAppActive() && active && !reduceMotion;
   const metered = level !== null;
 
   useEffect(() => {
@@ -39,6 +39,7 @@ export function VoiceRings({ active, reduceMotion, level }: Props) {
         withRepeat(withSequence(withTiming(1.25, { duration: PULSE_MS }), withTiming(1, { duration: PULSE_MS })), -1),
       );
     }
+    return () => cancelAnimation(scale);
   }, [animate, metered, scale]);
 
   useEffect(() => {

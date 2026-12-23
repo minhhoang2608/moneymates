@@ -476,9 +476,9 @@ export function createGroupExpenseRepository(db: AnyDb) {
         .limit(limit);
     },
 
-    /** Live expenses of a group, newest first, with the number of live shares. */
-    async listGroupExpenses(groupId: string): Promise<GroupExpenseListRow[]> {
-      const rows = await db
+    /** Live expenses of a group, newest first, with the number of live shares. All of them without `page`. */
+    async listGroupExpenses(groupId: string, page?: { offset: number; limit: number }): Promise<GroupExpenseListRow[]> {
+      const query = db
         .select({
           txn: transactions,
           share_count: sql<number>`(select count(*) from expense_shares es where es.transaction_id = transactions.id and es.deleted_at is null)`,
@@ -486,6 +486,7 @@ export function createGroupExpenseRepository(db: AnyDb) {
         .from(transactions)
         .where(and(eq(transactions.group_id, groupId), liveTxn, eq(transactions.type, "expense")))
         .orderBy(desc(transactions.occurred_at), desc(sql`transactions.rowid`));
+      const rows = page ? await query.limit(page.limit).offset(page.offset) : await query;
       return rows.map((r) => ({ ...r.txn, share_count: Number(r.share_count) }));
     },
 

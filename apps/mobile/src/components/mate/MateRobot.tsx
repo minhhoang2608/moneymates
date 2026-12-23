@@ -12,23 +12,29 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
+import { useAppActive } from "@/lib/motion";
 import { brand } from "@/theme/tokens";
 
 type Props = {
   size: number;
   /** Body fill: the brand gradient (default) or white on the gradient header. */
   variant?: "gradient" | "white";
-  /** Blink and bob only while true. When false the loops are cancelled and the robot rests. */
+  /**
+   * Blink and bob only while true, and only while the app is in the foreground. Otherwise the loops are cancelled and
+   * the robot rests.
+   */
   active: boolean;
   testID?: string;
 };
 
 /** The Mate robot from the logo (32x32 viewBox). Eyes blink and the body bobs on the UI thread. */
 export function MateRobot({ size, variant = "gradient", active, testID }: Props) {
+  const appActive = useAppActive();
+  const running = active && appActive;
   const bob = useSharedValue(0);
   const blink = useSharedValue(1);
   useEffect(() => {
-    if (active) {
+    if (running) {
       bob.set(
         withRepeat(
           withSequence(
@@ -54,7 +60,7 @@ export function MateRobot({ size, variant = "gradient", active, testID }: Props)
       cancelAnimation(bob);
       cancelAnimation(blink);
     };
-  }, [active, bob, blink]);
+  }, [running, bob, blink]);
 
   const bobStyle = useAnimatedStyle(() => ({ transform: [{ translateY: bob.value }] }));
   const blinkStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: blink.value }] }));
