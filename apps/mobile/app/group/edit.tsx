@@ -1,4 +1,3 @@
-import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { useGroupsVersion } from "@/stores/groupsVersion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -183,7 +182,7 @@ export default function GroupEditScreen() {
   const account = accounts.find((a) => a.id === accountId);
 
   return (
-    <KeyboardInsetView style={styles.root} testID="screen-group-edit">
+    <View style={styles.root} testID="screen-group-edit">
       <View testID="screen-header" style={[styles.header, { marginTop: insets.top }]}>
         <PressableScale
           testID="group-close"
@@ -204,7 +203,7 @@ export default function GroupEditScreen() {
         </PressableScale>
       </View>
 
-      <KeyboardScrollView ref={scrollRef} contentContainerStyle={[styles.body, keyboardOpen && styles.bodyTyping]}>
+      <KeyboardScrollView page ref={scrollRef} contentContainerStyle={[styles.body, keyboardOpen && styles.bodyTyping]}>
         <View style={styles.card}>
           <View style={styles.field}>
             <Text testID="group-name-label" style={styles.label}>
@@ -417,7 +416,7 @@ export default function GroupEditScreen() {
         }}
         onCancel={() => setConfirmItem(null)}
       />
-    </KeyboardInsetView>
+    </View>
   );
 }
 

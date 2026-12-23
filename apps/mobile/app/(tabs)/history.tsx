@@ -2,7 +2,6 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 
-import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
 import { SearchField } from "@/components/SearchField";
 import { SkeletonList } from "@/components/Skeleton";
 import { FilterChips, type Chip } from "@/components/history/FilterChips";
@@ -266,7 +265,7 @@ export default function HistoryScreen() {
   const active = picker ? pickerConfig[picker] : null;
 
   return (
-    <KeyboardInsetView style={styles.root} testID="screen-history">
+    <View style={styles.root} testID="screen-history">
       <Text style={styles.title}>{vi.history.title}</Text>
       <View style={styles.searchBox} testID="history-search-box">
         <SearchField
@@ -319,7 +318,7 @@ export default function HistoryScreen() {
         }}
         onClose={() => setPicker(null)}
       />
-    </KeyboardInsetView>
+    </View>
   );
 }
 

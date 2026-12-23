@@ -2,7 +2,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Image, StyleSheet, Text, TextInput, View } from "react-native";
-import { KeyboardInsetView } from "@/components/keyboard/KeyboardInsetView";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { PressableScale } from "@/components/PressableScale";
 
@@ -109,8 +108,8 @@ export default function ProfileScreen() {
   ];
 
   return (
-    <KeyboardInsetView style={[styles.root, { paddingTop: insets.top }]} testID="screen-profile">
-      <KeyboardScrollView style={styles.scroll} contentContainerStyle={styles.content} testID="profile-scroll">
+    <View style={[styles.root, { paddingTop: insets.top }]} testID="screen-profile">
+      <KeyboardScrollView page style={styles.scroll} contentContainerStyle={styles.content} testID="profile-scroll">
         <Text style={styles.title}>{vi.profile.title}</Text>
 
         <View style={styles.card}>
@@ -198,7 +197,7 @@ export default function ProfileScreen() {
           ))}
         </View>
       </KeyboardScrollView>
-    </KeyboardInsetView>
+    </View>
   );
 }
 

@@ -31,20 +31,40 @@ beforeEach(async () => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-describe("pages with a text field stay above the Android keyboard (#705)", () => {
+const open = async (url: string, id: string) => {
+  const keyboard = mockKeyboard("android");
+  await renderRouter("./app", { initialUrl: url });
+  await screen.findByTestId(id);
+  const margin = () => StyleSheet.flatten(screen.getByTestId(id).props.style).marginBottom;
+  return { keyboard, margin };
+};
+
+describe("pages with a text field and the Android keyboard (#705)", () => {
+  // The E2E run on 8598aca lost the fields of these pages after the keyboard closed: they had been made shorter.
   it.each([
     ["/group/edit", "screen-group-edit"],
-    ["/bank-accounts", "screen-bank-accounts"],
     ["/payment-apps", "screen-payment-apps"],
     ["/backup", "screen-backup"],
-    ["/history", "screen-history"],
     ["/profile", "screen-profile"],
-  ])("%s", async (url, id) => {
-    const keyboard = mockKeyboard("android");
-    await renderRouter("./app", { initialUrl: url });
-    await screen.findByTestId(id);
-    const margin = () => StyleSheet.flatten(screen.getByTestId(id).props.style).marginBottom;
+  ])("%s keeps its height and gets room to scroll while the keyboard is open", async (url, id) => {
+    const { keyboard, margin } = await open(url, id);
+    expect(screen.queryByTestId("keyboard-space")).toBeNull();
+    await keyboard.show(KEYBOARD);
     expect(margin()).toBeUndefined();
+    expect(screen.getByTestId("keyboard-space").props.style).toEqual({ height: KEYBOARD });
+    await keyboard.hide();
+    expect(margin()).toBeUndefined();
+    expect(screen.queryByTestId("keyboard-space")).toBeNull();
+  });
+
+  it("/history keeps its height: its search field is at the top", async () => {
+    const { keyboard, margin } = await open("/history", "screen-history");
+    await keyboard.show(KEYBOARD);
+    expect(margin()).toBeUndefined();
+  });
+
+  it("/bank-accounts has its button above the keyboard, so it ends there", async () => {
+    const { keyboard, margin } = await open("/bank-accounts", "screen-bank-accounts");
     await keyboard.show(KEYBOARD);
     expect(margin()).toBe(KEYBOARD);
     await keyboard.hide();
