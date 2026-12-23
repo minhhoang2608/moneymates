@@ -7,9 +7,10 @@ import { GroupCardPicker } from "@/components/target/GroupCardPicker";
 import { TargetPickerSheet } from "@/components/target/TargetPickerSheet";
 import { useTargetDefault } from "@/components/target/useTargetDefault";
 import { useRepositories } from "@/db/RepositoriesProvider";
-import { createMateExpense, type MateExpense } from "@/lib/mate";
+import { createMateExpense, loadMateCard, type MateExpense } from "@/lib/mate";
 import { useIsOnline } from "@/lib/network/useIsOnline";
 import type { Target } from "@/lib/target";
+import { setVoiceSavedHandler } from "@/lib/voice/afterVoiceSave";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { setSubmitHandler, useMate } from "@/stores/mate";
 
@@ -24,6 +25,19 @@ type Picking = { sentence: string; done: (groupId: string | null) => void };
 
 /** Mounted once under the root stack; nothing is read from the database before the first open. */
 export function MateHost() {
+  const repos = useRepositories();
+  // "Gửi" in the Voice tab of Thêm chi tiêu (#554) hands the saved expense over to the chat.
+  useEffect(() => {
+    setVoiceSavedHandler((txnId) => {
+      useMate.getState().openPopup();
+      void useMate.getState().receive(async () => {
+        const card = await loadMateCard(repos, txnId);
+        return card ? [{ text: "", card }] : [];
+      });
+    });
+    return () => setVoiceSavedHandler(null);
+  }, [repos]);
+
   const open = useMate((s) => s.open);
   const [everOpened, setEverOpened] = useState(open);
   if (open && !everOpened) setEverOpened(true);

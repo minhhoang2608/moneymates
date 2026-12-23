@@ -2,10 +2,11 @@ import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { renderRouter, screen } from "expo-router/testing-library";
 import { StyleSheet } from "react-native";
 
-import { createGroupRepository } from "@/db/repositories";
+import { createGroupExpenseRepository, createGroupRepository } from "@/db/repositories";
 import { transactions } from "@/db/schema";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
+import { notifyVoiceSaved } from "@/lib/voice/afterVoiceSave";
 import { useMate } from "@/stores/mate";
 import { useThemeStore } from "@/stores/theme";
 import { darkColors, lightColors } from "@/theme/tokens";
@@ -107,6 +108,28 @@ it("AC5: Nhập tay opens the add sheet with the sentence", async () => {
   await screen.findByTestId("add-expense-sheet");
   expect(screen.getByTestId("note-input").props.value).toBe("ăn tối 200k 300k");
   expect(screen.getByTestId("group-card-name")).toHaveTextContent("Đà Lạt 12/2026");
+});
+
+it("a voice expense saved in Thêm chi tiêu opens Mate with its card", async () => {
+  const { id } = await daLat();
+  const { members } = await createGroupRepository(db()).getGroup(id);
+  const row = await createGroupExpenseRepository(db()).createGroupExpense({
+    groupId: id,
+    amount: 400_000,
+    payerMemberId: members[2].id,
+    splitMode: "equal",
+    shares: members.map((m) => ({ memberId: m.id })),
+    occurredAt: new Date().toISOString(),
+    note: "tiền xăng",
+    source: "voice",
+  });
+  await renderRouter("./app", { initialUrl: "/groups" });
+  await screen.findByTestId("mate-button", {}, { timeout: 5000 });
+  await act(async () => {
+    expect(notifyVoiceSaved(row.id)).toBe(true);
+  });
+  expect(await screen.findByTestId("mate-card-name")).toHaveTextContent("Tiền xăng");
+  expect(screen.getByTestId("mate-card-meta")).toHaveTextContent(/^Bình trả · chia đều 4 người/);
 });
 
 it.each([
