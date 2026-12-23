@@ -7,6 +7,7 @@ Expo (React Native, TypeScript). See `.env.example` for placeholders.
 - `EXPO_PUBLIC_API_URL`: base URL of the Django API.
 - `EXPO_PUBLIC_APP_SECRET`: shared secret sent as `X-App-Secret` (server `APP_SHARED_SECRET`). It is embedded in the bundle: a rate-limit secret, not an API key. CI build jobs must pass `APP_SHARED_SECRET` and `API_URL` as these two variables.
 - `EXPO_PUBLIC_E2E`: `1` swaps in mock adapters (no network); `0` in production.
+- `EXPO_PUBLIC_BUILD_SHA` (optional): short commit hash (7–12 hex characters) shown next to the version in Cài đặt. Without it, `app.config.ts` uses `git rev-parse --short HEAD`; when neither works, only the version is shown.
 
 ## API client (`src/api`)
 

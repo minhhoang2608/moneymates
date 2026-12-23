@@ -25,7 +25,8 @@ appId: com.moneymates.app
 - scrollUntilVisible:
     element:
       id: "settings-footer"
-- assertVisible: "Dữ liệu chỉ lưu trên máy này.*"
+- assertVisible: "Dữ liệu chỉ lưu trên máy này · Phiên bản 1\\.1\\.0( \\([0-9a-f]{7,12}\\))?"
+- takeScreenshot: Settings
 - scrollUntilVisible:
     direction: UP
     element:
