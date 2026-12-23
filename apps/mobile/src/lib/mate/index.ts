@@ -4,6 +4,7 @@ export { parseDayWords, toLocalDate } from "./dayWords";
 export { shortGroupName, splitGroupPrefix, matchGroupsByName, findBareMentions } from "./groupDetect";
 export type { MateGroup, MateMember } from "./groupDetect";
 export * from "./replies";
+export { isOutOfScope } from "./guard";
 export { createMateExpense } from "./mateExpense";
 export type { MateExpense, MateExpenseDeps } from "./mateExpense";
 export { loadMateCard } from "./mateCard";

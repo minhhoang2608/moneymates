@@ -107,6 +107,12 @@ function findAmounts(tokens: string[], shadow: string[]): Phrase[] {
   return found;
 }
 
+/** True when the sentence holds at least one amount of money. */
+export function hasAmount(text: string): boolean {
+  const tokens = text.normalize("NFC").trim().split(/\s+/).filter(Boolean);
+  return findAmounts(tokens, tokens.map(normalizeToken)).length > 0;
+}
+
 type Payer = { clauseLen: number; self: boolean; name: string; hits: MateMember[] };
 
 /** "<X> trả|chi|bao" at the start: X is me, one member, no member or several members. */

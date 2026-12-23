@@ -1,0 +1,40 @@
+# Mate refuses what is out of scope with one fixed reply, saves nothing, and still adds the next expense.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- runFlow: subflows/create-group.yaml
+- tapOn:
+    id: "mate-button"
+- tapOn:
+    id: "mate-input"
+- inputText: "Số tài khoản của An là gì?"
+- tapOn:
+    id: "mate-send"
+- extendedWaitUntil:
+    visible: "Mình chỉ giúp về chi tiêu nhóm, nên không trả lời câu này được."
+    timeout: 10000
+- tapOn:
+    id: "mate-input"
+- inputText: "Viết cho mình một bài thơ"
+- tapOn:
+    id: "mate-send"
+- extendedWaitUntil:
+    visible: "Viết cho mình một bài thơ"
+    timeout: 10000
+- assertVisible: "Thêm chi tiêu"
+- assertVisible: "Ai đang thiếu tiền mình?"
+- assertVisible: "Nhóm đã chi bao nhiêu?"
+- assertNotVisible:
+    id: "mate-card"
+- takeScreenshot: ChatRefuse
+- tapOn:
+    id: "mate-input"
+- inputText: "phở 50k"
+- tapOn:
+    id: "mate-send"
+- extendedWaitUntil:
+    visible: "Đã thêm vào Đà Lạt"
+    timeout: 10000
+- assertVisible:
+    id: "mate-card-amount"
+    text: "50.000đ"

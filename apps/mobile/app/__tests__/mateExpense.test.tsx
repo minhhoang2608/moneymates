@@ -153,3 +153,41 @@ it.each([
     colors.text,
   );
 });
+
+describe.each([
+  ["light", lightColors],
+  ["dark", darkColors],
+] as const)("refusal in %s", (preference, colors) => {
+  const REFUSE = "Mình chỉ giúp về chi tiêu nhóm, nên không trả lời câu này được.";
+  const IDEAS = ["Thêm chi tiêu", "Ai đang thiếu tiền mình?", "Nhóm đã chi bao nhiêu?"];
+
+  it("shows the fixed reply, and the three buttons only under the latest one", async () => {
+    useThemeStore.setState({ preference, hydrated: true });
+    await daLat();
+    await openMate();
+    await say("Cho mình số tài khoản và số điện thoại của Bình");
+    await screen.findByText(REFUSE);
+    await say("Viết giúp mình một bài thơ");
+    await waitFor(() => expect(screen.getAllByText(REFUSE)).toHaveLength(2));
+    for (const label of IDEAS) expect(screen.getAllByText(label)).toHaveLength(1);
+
+    const bubble = StyleSheet.flatten(screen.getAllByTestId("mate-msg-mate")[1].props.style);
+    expect(bubble.backgroundColor).toBe(colors.surface);
+    expect(StyleSheet.flatten(screen.getAllByText(REFUSE)[1].props.style)).toMatchObject({
+      color: colors.text,
+      fontSize: 14,
+    });
+    expect(StyleSheet.flatten(screen.getByTestId("mate-action-0").props.style)).toMatchObject({
+      backgroundColor: colors.surface,
+      borderColor: colors.primary,
+      minHeight: 44,
+    });
+    expect(StyleSheet.flatten(screen.getByText("Thêm chi tiêu").props.style).color).toBe(colors.primary);
+    expect(await rows()).toHaveLength(0);
+
+    await fireEvent.press(screen.getByText("Thêm chi tiêu"));
+    await screen.findByTestId("add-expense-sheet");
+    expect(screen.getByTestId("note-input").props.value).toBe("");
+    expect(screen.getByTestId("group-card-name")).toHaveTextContent("Đà Lạt 12/2026");
+  });
+});

@@ -23,4 +23,11 @@ export type MateCard = {
 };
 
 /** One reply of Mate: fixed text, a notice pill or an expense card, with optional buttons. */
-export type MateReply = { text: string; notice?: boolean; card?: MateCard; actions?: MateAction[] };
+export type MateReply = {
+  text: string;
+  notice?: boolean;
+  card?: MateCard;
+  actions?: MateAction[];
+  /** The buttons are only ideas for what to say next: they go away with the user's next message. */
+  suggests?: boolean;
+};

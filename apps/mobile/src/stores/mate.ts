@@ -12,6 +12,8 @@ export type MateChatMessage = {
   card?: MateCard;
   /** Buttons that still wait for an answer. */
   actions?: MateAction[];
+  /** The buttons go away with the user's next message. */
+  suggests?: boolean;
 };
 export type MateSubmitHandler = (sentence: string) => Promise<MateReply[]>;
 
@@ -41,8 +43,14 @@ export function setSubmitHandler(fn: MateSubmitHandler | null): void {
 
 function toMessage(r: MateReply): MateChatMessage {
   const kind = r.card ? "card" : r.notice ? "notice" : "mate";
-  return { id: nextId++, kind, text: r.text, card: r.card, actions: r.actions };
+  return { id: nextId++, kind, text: r.text, card: r.card, actions: r.actions, suggests: r.suggests };
 }
+
+/** Adds the user's message and drops the ideas for what to say that stood above it. */
+const withUserMessage = (messages: MateChatMessage[], text: string): MateChatMessage[] => [
+  ...messages.map((m) => (m.suggests && m.actions ? { ...m, actions: undefined } : m)),
+  { id: nextId++, kind: "user", text },
+];
 
 const errorMessage = (): MateChatMessage => ({ id: nextId++, kind: "error", text: vi.mate.error });
 
@@ -67,7 +75,7 @@ export const useMate = create<State>((set, get) => {
     submit: async (sentence) => {
       const text = sentence.trim();
       if (!text || get().status === "processing") return;
-      set((s) => ({ messages: [...s.messages, { id: nextId++, kind: "user", text }], draft: "" }));
+      set((s) => ({ messages: withUserMessage(s.messages, text), draft: "" }));
       await receive(() => handler(text));
     },
     act: async (messageId, index) => {
@@ -79,7 +87,7 @@ export const useMate = create<State>((set, get) => {
       set({ status: "processing" });
       if (action.echo) {
         setActions(undefined);
-        set((s) => ({ messages: [...s.messages, { id: nextId++, kind: "user", text: action.label }] }));
+        set((s) => ({ messages: withUserMessage(s.messages, action.label) }));
       }
       try {
         const replies = await action.run();

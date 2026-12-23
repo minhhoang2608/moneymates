@@ -73,4 +73,15 @@ describe("message buttons", () => {
     expect(useMate.getState().messages.at(-1)?.kind).toBe("error");
     expect(useMate.getState().messages.find((m) => m.id === failing)?.actions).toHaveLength(1);
   });
+
+  it("ideas under a reply go away with the next message, other buttons stay", async () => {
+    const actions = [{ label: "Ý khác", echo: true, run: async () => [{ text: "ok" }] }];
+    setSubmitHandler(async (s) => [{ text: s, actions, suggests: s === "idea" }]);
+    await useMate.getState().submit("question");
+    await useMate.getState().submit("idea");
+    const buttons = () => useMate.getState().messages.map((m) => m.actions?.length ?? 0);
+    expect(buttons()).toEqual([0, 1, 0, 1]);
+    await useMate.getState().submit("next");
+    expect(buttons()).toEqual([0, 1, 0, 0, 0, 1]);
+  });
 });
