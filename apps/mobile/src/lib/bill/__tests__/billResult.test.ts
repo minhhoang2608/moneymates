@@ -1,7 +1,14 @@
 import { billDateToLocal, formatBillDate, toBillCard, toFormParams } from "../billResult";
 import { resizeTarget } from "../resizeTarget";
 
-const full = { amount: 345000, currency: "VND", shop: "Bánh căn Nhà Chung", date: "2026-11-22", category: "Ăn uống" };
+const full = {
+  amount: 345000,
+  currency: "VND",
+  shop: "Bánh căn Nhà Chung",
+  date: "2026-11-22",
+  category: "Ăn uống",
+  uncertain: [],
+};
 
 describe("billResult", () => {
   it("formats amount, shop, date and category", () => {
@@ -13,7 +20,9 @@ describe("billResult", () => {
     });
   });
   it("shows a dash for null fields", () => {
-    expect(toBillCard({ amount: null, currency: "VND", shop: null, date: null, category: null })).toEqual({
+    expect(
+      toBillCard({ amount: null, currency: "VND", shop: null, date: null, category: null, uncertain: [] }),
+    ).toEqual({
       amount: "—",
       shop: "—",
       date: "—",

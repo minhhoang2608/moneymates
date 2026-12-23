@@ -12,8 +12,8 @@ DATA = json.loads(FIXTURE.read_text(encoding="utf-8"))
 CONTRACT = DATA["contract"]
 RESPONSE = DATA["response"]
 CATEGORIES = [RESPONSE["category"], "Khác"]
-# Added in v1.1 (#575); the mobile fixture keeps the v1.0 keys.
-NEW_KEYS = ["items", "service_fee", "tax", "discount", "uncertain"]
+# Added in v1.1 (#575); the mobile app does not read these keys yet.
+NEW_KEYS = ["items", "service_fee", "tax", "discount"]
 
 
 def _model_output():

@@ -62,7 +62,6 @@ export default function NewTransactionScreen() {
         startAt={isLocalDate(p.date) ? localDateToDate(p.date) : undefined}
         onClose={() => router.back()}
         onVoice={(g) => router.replace({ pathname: "/voice", params: g ? { groupId: g } : {} })}
-        onBill={(g) => router.replace({ pathname: "/bill", params: g ? { groupId: g } : {} })}
       />
     );
   }

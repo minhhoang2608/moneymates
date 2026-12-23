@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { PressableScale } from "@/components/PressableScale";
+import type { BillField } from "@/api/parseBill";
 import type { CategoryRow, GroupMember } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import type { DraftMode } from "@/lib/group/splitDraft";
@@ -11,6 +13,10 @@ import type { Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 type Props = {
+  /** Shown above the amount, for example the bill photo. */
+  top?: ReactNode;
+  /** Fields read from a bill that the AI is not sure about. */
+  toCheck?: BillField[];
   amountText: string;
   amountVnd: number | null;
   onAmountText: (t: string) => void;
@@ -37,6 +43,15 @@ type Props = {
 
 const memberLabel = (m: GroupMember) => (m.isMe ? vi.groups.me : m.displayName);
 
+function CheckTag({ field, toCheck }: { field: BillField; toCheck?: BillField[] }) {
+  const styles = useThemedStyles(makeStyles);
+  return toCheck?.includes(field) ? (
+    <Text testID={`check-${field}`} style={styles.checkTag}>
+      {vi.addExpense.checkAgain}
+    </Text>
+  ) : null;
+}
+
 /** The Nhập tay form: amount card, name, category chips, "Ai trả?" grid, split summary and time. */
 export function ManualPane(p: Props) {
   const styles = useThemedStyles(makeStyles);
@@ -47,8 +62,12 @@ export function ManualPane(p: Props) {
       : vi.addExpense.splitOther(vi.splitSheet[p.splitMode], p.splitCount));
   return (
     <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      {p.top}
       <View style={styles.card}>
-        <Text style={styles.label}>{vi.txn.amount}</Text>
+        <View style={styles.labelRow}>
+          <Text style={styles.label}>{vi.txn.amount}</Text>
+          <CheckTag field="amount" toCheck={p.toCheck} />
+        </View>
         <TextInput
           testID="amount-input"
           value={p.amountText}
@@ -71,6 +90,7 @@ export function ManualPane(p: Props) {
         )}
       </View>
 
+      <CheckTag field="shop" toCheck={p.toCheck} />
       <TextInput
         testID="note-input"
         value={p.name}
@@ -80,6 +100,7 @@ export function ManualPane(p: Props) {
         style={styles.nameInput}
       />
 
+      <CheckTag field="category" toCheck={p.toCheck} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {p.categories.map((c) => {
           const active = c.id === p.categoryId;
@@ -148,7 +169,10 @@ export function ManualPane(p: Props) {
           style={[styles.row, styles.lastRow]}
         >
           <Text style={styles.rowLabel}>{vi.addExpense.time}</Text>
-          <Text style={styles.rowValue}>{`${formatTxnDateLabel(p.occurredAt, new Date())} ›`}</Text>
+          <View style={styles.rowEnd}>
+            <CheckTag field="date" toCheck={p.toCheck} />
+            <Text style={[styles.rowValue, styles.shrink]}>{`${formatTxnDateLabel(p.occurredAt, new Date())} ›`}</Text>
+          </View>
         </PressableScale>
       </View>
       {p.error === "save" ? (
@@ -171,6 +195,18 @@ const makeStyles = ({ colors }: Theme) =>
       gap: 4,
     },
     rows: { paddingVertical: 2 },
+    labelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    checkTag: {
+      alignSelf: "flex-start",
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 8,
+      overflow: "hidden",
+      backgroundColor: colors.warningBg,
+      fontFamily: fontFamily.semibold,
+      fontSize: fontSize.caption,
+      color: colors.warningText,
+    },
     label: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
     amountInput: { padding: 0, fontFamily: fontFamily.bold, fontSize: 30, color: colors.text },
     hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
