@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
-import { Keyboard, StyleSheet } from "react-native";
+import { Keyboard, Platform, StyleSheet } from "react-native";
 import * as safeArea from "react-native-safe-area-context";
 
 import { AddExpenseSheet } from "../AddExpenseSheet";
@@ -257,5 +257,48 @@ describe.each(["light", "dark"] as const)("Thêm chi tiêu design (#659), %s", (
       "save-button",
     ];
     for (const id of ids) expect([id, Number(height(id)) >= 44]).toEqual([id, true]);
+  });
+});
+
+describe.each(["light", "dark"] as const)("the raw amount input stays hidden (#707), %s", (scheme) => {
+  const original = Platform.OS;
+  beforeEach(() => {
+    mockScheme = scheme;
+  });
+  afterEach(() => {
+    Platform.OS = original;
+  });
+
+  it.each(["android", "ios"] as const)("is invisible on %s", async (os) => {
+    Platform.OS = os;
+    await openSheet();
+    const input = screen.getByTestId("amount-input");
+    const st = StyleSheet.flatten(input.props.style);
+    expect(st.color).toBe("transparent");
+    expect(st.opacity).toBeGreaterThan(0);
+    expect(st.opacity).toBeLessThan(0.02);
+    expect(st.fontSize).toBeLessThanOrEqual(1);
+    expect(input.props.selectionColor).toBe("transparent");
+    expect(input.props.cursorColor).toBe("transparent");
+    expect(input.props.underlineColorAndroid).toBe("transparent");
+    expect(input.props.caretHidden).toBe(true);
+  });
+
+  it("shows only the formatted amount and the hint after typing", async () => {
+    await openSheet();
+    await fireEvent.changeText(screen.getByTestId("amount-input"), "200");
+    const texts = within(screen.getByTestId("amount-card"))
+      .queryAllByText(/\d|Chạm/)
+      .map((n) => n.props.children)
+      .flat();
+    expect(texts).toEqual(["200.000đ", "Chạm để sửa số tiền"]);
+  });
+
+  it("still takes typing from a hardware keyboard with the pad closed", async () => {
+    await openSheet();
+    const input = screen.getByTestId("amount-input");
+    expect(input.props.showSoftInputOnFocus).toBe(false);
+    await fireEvent.changeText(input, "200");
+    expect(screen.getByTestId("amount-preview")).toHaveTextContent("200.000đ");
   });
 });
