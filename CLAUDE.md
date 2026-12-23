@@ -88,6 +88,7 @@ All sub-tickets closed → Tester verifies the parent feature end to end → clo
 - **Sync-ready schema from day one:** UUID primary keys generated on the device; `created_at`, `updated_at` (UTC) and `deleted_at` (soft delete) on every table; nullable `owner_id`; table and field names identical in Drizzle and Django.
 - **No secrets in code or in the app.** Keys live only in GitHub secrets and in server environment variables. Commit `.env.example` with placeholders. Never read, print or commit `.env` files or tokens.
 - **The mobile app never talks to a database or third-party AI directly.** Everything goes through the Django API.
+- **Performance is a priority.** Meet the targets in the plan (section "Hiệu năng") with 5,000 expenses. Aggregate in SQL with indexes, virtualise and page lists, animate on the UI thread, never block the UI on the network.
 - **Every change ships with tests.** Use unit tests for logic, API tests for endpoints (mock OpenRouter, never call it), and a Maestro flow for any new main user flow. See the `testing-strategy` skill.
 - **`tests/golden/` is read-only for agents.** If a golden case looks wrong, stop and report `blocked`. Never change the fixture to make code pass.
 - Keep each PR to one ticket. Make no drive-by refactors. Follow the existing style.

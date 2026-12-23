@@ -50,8 +50,8 @@ jobs:
             Read `CLAUDE.md`, `.claude/agents/tester.md` and `docs/design/README.md` (screen table and design tokens).
 
             For EVERY screen in the README table, compare the implementation in `apps/mobile` (the expo-router screen
-            and its components) with `docs/design/screens/<Name>.dc.html` (and `VoiceStates.dc.html` for the voice
-            states). Check: layout and element order, colours and tokens, font sizes and weights, radii, spacing,
+            and its components) with `docs/design/screens/<Name>.dc.html`, in the light and
+            the dark theme. Check: layout and element order, colours and tokens, font sizes and weights, radii, spacing,
             icons, the Vietnamese strings, empty/loading/error states shown in the design, and tab bar. Ignore sample
             data. Only report real, specific deviations you can point at (file and line vs the design CSS); do not
             report taste or things the design does not show. Run `gh issue list --state open --label type:bug` first

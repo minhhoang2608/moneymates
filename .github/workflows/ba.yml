@@ -92,7 +92,7 @@ jobs:
             - All existing issues (open and closed): `.factory/existing.json`
             - Optional focus from the human: "${{ inputs.focus }}"
 
-            Create the user-facing **feature tickets** that are missing for v1 scope (core flows first).
+            Create the user-facing **feature tickets** that are missing for the version being built, named at the top of the plan (order: see your agent file).
             Do not split work into FE/BE and do not set `area:*`: Tech Lead triage splits each feature into sub-tickets.
             Create **at most ${{ env.MAX_BA_ISSUES_PER_RUN }} issues** in this run; the rest will come in later runs.
             Never create a ticket that duplicates an existing issue (open or closed). If the docs changed a
@@ -101,7 +101,7 @@ jobs:
 
             Write `.factory/result.json`:
             `{"created":[N,...],"commented":[N,...],"more":true|false,"notes":"<what is still left to create>"}`
-            Set `"more": true` when the per-run cap stopped you and v1 features from the docs still have no ticket;
+            Set `"more": true` when the per-run cap stopped you and features of that version from the docs still have no ticket;
             another BA run is then started automatically. Set `"more": false` when the docs are fully covered.
       - name: Apply
         env:
