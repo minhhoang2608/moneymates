@@ -39,7 +39,7 @@ Allowed: `gh issue view|list`, `gh issue edit` (body and non-status labels), `gh
 
 Input: `.factory/input.json` with `idle_roles`, `eligible` (dependencies already merged, not epics or needs-human) and `in_flight`.
 
-- `dev-fe`, `dev-be` and `dev-fullstack` are all full stack. Any of them can take any ticket, whatever its `area:*` labels.
+- `dev-fe`, `dev-be`, `dev-fullstack`, `dev-4` and `dev-5` are all full stack. Any of them can take any ticket, whatever its `area:*` labels.
 - Order: priority, then bugs before features, then the oldest ticket.
 - **Never** assign two tickets touching the same module in the same round (same tables/schema, same screen, same package, same endpoint). Never assign one that overlaps an in-flight ticket either. Skip it; it goes in a later round.
 - At most one ticket per idle role. No tool calls are needed. Read the file and write the result.

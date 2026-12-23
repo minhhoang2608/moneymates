@@ -10,7 +10,7 @@ cmd="${1:?command required}"
 INPUT=.factory/input.json
 
 enabled_roles() {
-  tr ',' '\n' <<<"${DEV_ROLES_PRIORITY:-dev-fullstack,dev-be,dev-fe}" | head -n "${MAX_PARALLEL_DEVS:-3}" | tr '\n' ' '
+  tr ',' '\n' <<<"${DEV_ROLES_PRIORITY:-dev-fullstack,dev-be,dev-fe,dev-4,dev-5}" | head -n "${MAX_PARALLEL_DEVS:-5}" | tr '\n' ' '
 }
 
 busy_issue_for_role() { # role -> issue number holding the role, if any
@@ -30,18 +30,25 @@ collect() {
   idle="${idle# }"
 
   local eligible='[]' row n body dep ok
+  local -A dep_ok=() # many tickets share a dependency: look each one up once
   while IFS= read -r row; do
     [[ -z "$row" ]] && continue
     n="$(jq -r .number <<<"$row")"
     body="$(jq -r '.body // ""' <<<"$row")"
     ok=true
     for dep in $( { deps_of_body "$body"; waiting_blockers "$n"; } | sort -u); do
-      if ! dep_satisfied "$dep"; then ok=false; log "#$n waits for #$dep"; fi
+      if [[ -z "${dep_ok[$dep]:-}" ]]; then
+        if dep_satisfied "$dep"; then dep_ok[$dep]=true; else dep_ok[$dep]=false; fi
+      fi
+      if [[ "${dep_ok[$dep]}" == false ]]; then ok=false; log "#$n waits for #$dep"; fi
     done
-    if [[ "$ok" == true ]]; then eligible="$(jq -c --argjson r "$row" '. + [$r]' <<<"$eligible")"; fi
+    # Shorten the body only here: "Depends on" is near the end of a ticket, so the check above needs all of it.
+    if [[ "$ok" == true ]]; then
+      eligible="$(jq -c --argjson r "$row" '. + [$r | .body = (.body // "")[0:1500]]' <<<"$eligible")"
+    fi
   done < <(gh issue list --state open --label status:ready --limit 100 --json number,title,body,labels \
     --jq '.[] | select([.labels[].name] | (index("needs-human") or index("type:epic")) | not)
-              | {number, title, body: (.body[0:1500]), labels: [.labels[].name]} | @json')
+              | {number, title, body, labels: [.labels[].name]} | @json')
 
   local inflight
   inflight="$(gh issue list --state open --limit 100 --json number,title,body,labels \

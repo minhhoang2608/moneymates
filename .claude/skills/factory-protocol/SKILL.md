@@ -24,7 +24,7 @@ Always write valid JSON to `.factory/result.json` as the **last** step. A missin
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | BA            | `{"created":[N],"commented":[N],"more":true,"notes":"..."}` (`more: true` starts another BA run)                                                                          |
 | Triage        | `{"issues":[{"number":N,"decision":"ready\|split\|epic\|duplicate\|needs_human","reason":"...","children":[N],"duplicate_of":N}]}`                                        |
-| Assign        | `{"assignments":[{"issue":N,"role":"dev-fe\|dev-be\|dev-fullstack","reason":"..."}]}`                                                                                     |
+| Assign        | `{"assignments":[{"issue":N,"role":"dev-fe\|dev-be\|dev-fullstack\|dev-4\|dev-5","reason":"..."}]}`                                                                       |
 | Dev plan      | `{"outcome":"planned"}` or `{"outcome":"blocked","reason":"..."}`, plus `.factory/plan.md`                                                                                |
 | Dev implement | `{"outcome":"pr_opened\|pushed\|no_changes\|blocked","pr":N,"summary":"...","reason":"..."}`                                                                              |
 | Review        | `{"verdict":"approve\|changes_requested\|needs_human","body":"markdown"}`                                                                                                 |

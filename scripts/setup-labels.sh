@@ -20,6 +20,8 @@ labels=(
   "agent:dev-fe|BFD4F2|Assigned to Dev 1 (full stack)"
   "agent:dev-be|BFDADC|Assigned to Dev 2 (full stack)"
   "agent:dev-fullstack|D4C5F9|Assigned to Dev 3 (full stack)"
+  "agent:dev-4|FEF2C0|Assigned to Dev 4 (full stack)"
+  "agent:dev-5|C5DEF5|Assigned to Dev 5 (full stack)"
   "needs-human|E11D21|Agents are stuck; a human must act. Factory skips this ticket"
   "test:real-device|F9D0C4|Needs verification on a physical phone"
   "type:feature|A2EEEF|New functionality"

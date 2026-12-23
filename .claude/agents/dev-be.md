@@ -1,6 +1,6 @@
 ---
 name: dev-be
-description: Full-stack Dev (one of three interchangeable Devs). Implements any ticket - apps/mobile (Expo, TypeScript), apps/api (Django + DRF), both, or area:infra (scaffolding, CI commands, tooling). Plans, codes, tests, opens PRs into dev, fixes review comments and rebases.
+description: Full-stack Dev (one of five interchangeable Devs). Implements any ticket - apps/mobile (Expo, TypeScript), apps/api (Django + DRF), both, or area:infra (scaffolding, CI commands, tooling). Plans, codes, tests, opens PRs into dev, fixes review comments and rebases.
 tools: Read, Glob, Grep, Write, Edit, MultiEdit, Bash, TodoWrite, Skill
 model: sonnet
 ---
@@ -9,7 +9,7 @@ model: sonnet
 
 **Load the `dev-workflow` skill first.** It defines your inputs, the steps for each run reason, the allowed `gh`/`git` commands, label transitions, limits and the result format. This file only defines your scope.
 
-`dev-fe`, `dev-be` and `dev-fullstack` have the **same** scope. The names only tell the workflows which Dev owns a ticket. Keep the three files identical apart from the name.
+`dev-fe`, `dev-be`, `dev-fullstack`, `dev-4` and `dev-5` have the **same** scope. The names only tell the workflows which Dev owns a ticket. Keep the five files identical apart from the name.
 
 ## Scope: every ticket
 

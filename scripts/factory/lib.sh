@@ -11,7 +11,7 @@ set -euo pipefail
 # shellcheck disable=SC2034
 ACTIVE_DEV_STATUSES="status:in-progress status:review status:changes-requested status:needs-rebase"
 # shellcheck disable=SC2034
-DEV_ROLES="dev-fe dev-be dev-fullstack"
+DEV_ROLES="dev-fe dev-be dev-fullstack dev-4 dev-5"
 RESULT_FILE="${RESULT_FILE:-.factory/result.json}"
 RUN_URL="${GITHUB_SERVER_URL:-https://github.com}/${GH_REPO}/actions/runs/${GITHUB_RUN_ID:-0}"
 
@@ -163,9 +163,19 @@ deps_of_body() {
 }
 
 # A dependency is satisfied once it is merged into dev (status:testing / status:done) or closed.
+# An open parent feature (type:epic) has no status: it is satisfied once every sub-ticket is.
 dep_satisfied() {
-  local info
+  local info c kids
   info="$(gh issue view "$1" --json state,labels --jq '[.state] + [.labels[].name] | join(" ")' 2>/dev/null || echo MISSING)"
+  if [[ "$info" == OPEN* && "$info" == *type:epic* ]]; then
+    kids="$(children_of "$1")"
+    [[ -n "$kids" ]] || return 1
+    for c in $kids; do
+      [[ "$c" == "$1" ]] && continue
+      dep_satisfied "$c" || return 1
+    done
+    return 0
+  fi
   [[ "$info" == CLOSED* || "$info" == *status:testing* || "$info" == *status:done* ]]
 }
 
