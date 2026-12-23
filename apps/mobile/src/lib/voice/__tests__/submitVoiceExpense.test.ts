@@ -74,6 +74,7 @@ describe("submitVoiceExpense", () => {
 
   it("AC3: unknown category is saved as Khác first, then patched from the AI", async () => {
     const { s, preview } = await base("quà lưu niệm 50k");
+    const onPatched = jest.fn();
     const r = await submitVoiceExpense({
       text: "quà lưu niệm 50k",
       preview,
@@ -83,16 +84,19 @@ describe("submitVoiceExpense", () => {
       groupExpenses: s.repo,
       aiAvailable: true,
       parseTextFn: async () => ({ amount: 50_000, note: null, category: "Ăn uống", payer: null }),
+      onPatched,
     });
     expect(r.ok).toBe(true);
     await new Promise((res) => setTimeout(res, 50));
     const [row] = await s.rows();
     expect(row.category_id).toBe(catId("Ăn uống"));
+    expect(onPatched).toHaveBeenCalledTimes(1);
   });
 
   it("a late AI answer does not overwrite an edit made after the save", async () => {
     const { s, preview } = await base("quà lưu niệm 50k");
     let answer: (v: AiParseResult) => void = () => undefined;
+    const onPatched = jest.fn();
     const r = await submitVoiceExpense({
       text: "quà lưu niệm 50k",
       preview,
@@ -103,6 +107,7 @@ describe("submitVoiceExpense", () => {
       aiAvailable: true,
       parseTextFn: () => new Promise((res) => (answer = res)),
       currentRow: createTransactionRepository(s.db as unknown as AnyDb).getById,
+      onPatched,
     });
     if (!r.ok) throw new Error("not saved");
     await new Promise((res) => setTimeout(res, 5));
@@ -112,6 +117,7 @@ describe("submitVoiceExpense", () => {
     const [row] = await s.rows();
     expect(row.category_id).toBe(catId("Khác"));
     expect(row.note).toBe("Quà cho mẹ");
+    expect(onPatched).not.toHaveBeenCalled();
   });
 
   it.each(["rate_limited", "ai_unavailable", "timeout"])("AC3: AI error %s keeps the saved fields", async (code) => {

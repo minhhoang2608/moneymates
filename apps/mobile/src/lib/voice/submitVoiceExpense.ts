@@ -19,6 +19,8 @@ export type SubmitVoiceInput = {
   now?: Date;
   /** Reads the saved row again, so a late AI answer never overwrites an edit the user made meanwhile. */
   currentRow?: (id: string) => Promise<{ updated_at: string } | null>;
+  /** The AI filled a field after the save: what already shows the expense has to reload. */
+  onPatched?: () => void;
 };
 
 export type SubmitVoiceResult =
@@ -120,6 +122,7 @@ export async function submitVoiceExpense(i: SubmitVoiceInput): Promise<SubmitVoi
         if (Object.keys(patch).length === 0) return;
         if (i.currentRow && (await i.currentRow(txnId))?.updated_at !== savedAt) return;
         await i.groupExpenses.updateGroupExpense(txnId, patch);
+        i.onPatched?.();
       })
       .catch(() => undefined);
   }

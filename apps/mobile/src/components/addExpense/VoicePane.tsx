@@ -17,6 +17,7 @@ import { formatVnd } from "@/lib/money";
 import { useReduceMotion } from "@/lib/motion";
 import { buildVoicePreview, notifyVoiceSaved, submitVoiceExpense } from "@/lib/voice";
 import { useAddExpenseDraft } from "@/stores/addExpenseDraft";
+import { useExpenseChanges } from "@/stores/expenseChanges";
 import { getSpeechRecognizer, VOICE_LANG } from "@/voice/speech";
 import { fontFamily, fontSize, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -144,6 +145,7 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
       parseTextFn: parseText,
       now: occurredAt,
       currentRow: transactions.getById,
+      onPatched: () => useExpenseChanges.getState().bump(),
     });
     setSending(false);
     if (!r.ok) {

@@ -1,4 +1,4 @@
-# Thêm chi tiêu sheet, Voice tab: + -> Nhập tay -> Voice -> fixture sentence -> stop -> review -> Gửi -> detail -> group total.
+# Thêm chi tiêu sheet, Voice tab: + -> Nhập tay -> Voice -> fixture sentence -> stop -> review -> Gửi -> Mate card -> close Mate -> group total.
 appId: com.moneymates.app
 ---
 - launchApp:
@@ -30,9 +30,11 @@ appId: com.moneymates.app
     id: "voice-send"
 - extendedWaitUntil:
     visible:
-      id: "screen-transaction-detail"
+      id: "mate-card-amount"
+      text: "50.000đ"
     timeout: 10000
-- back
+- tapOn:
+    id: "mate-close"
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:
