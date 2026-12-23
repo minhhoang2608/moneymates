@@ -1,0 +1,93 @@
+import { StyleSheet, Text, View } from "react-native";
+
+import { PressableScale } from "@/components/PressableScale";
+import { GroupGlyph } from "@/components/group/GroupIconTile";
+import { vi } from "@/i18n/vi";
+import { groupIconFor } from "@/lib/group/icons";
+import type { Target } from "@/lib/target";
+import { fontFamily, radii } from "@/theme";
+import type { Theme } from "@/theme/ThemeProvider";
+import { useThemedStyles } from "@/theme/useThemedStyles";
+
+export type GroupCardProps = {
+  value: Target;
+  hasGroups: boolean;
+  onPress: () => void;
+  onCreateGroup: () => void;
+};
+
+/** "Đang ghi vào nhóm <tên> · Đổi nhóm" card; the whole card opens the picker. */
+export function GroupCard({ value, hasGroups, onPress, onCreateGroup }: GroupCardProps) {
+  const styles = useThemedStyles(makeStyles);
+  if (!hasGroups) {
+    return (
+      <View style={styles.card} testID="group-card-empty">
+        <View style={styles.flex}>
+          <Text style={styles.name}>{vi.target.empty}</Text>
+        </View>
+        <PressableScale
+          testID="group-card-create"
+          accessibilityRole="button"
+          onPress={onCreateGroup}
+          style={styles.pill}
+        >
+          <Text style={styles.pillText}>{vi.target.createGroup}</Text>
+        </PressableScale>
+      </View>
+    );
+  }
+  const name = value.kind === "group" ? value.name : vi.target.none;
+  const icon = value.kind === "group" ? groupIconFor(value.icon) : null;
+  return (
+    <PressableScale
+      testID="group-card"
+      accessibilityRole="button"
+      accessibilityLabel={`${vi.target.cardLabel} ${name}. ${vi.target.change}`}
+      onPress={onPress}
+      style={styles.card}
+    >
+      <View style={[styles.tile, { backgroundColor: icon?.bg ?? styles.tileEmpty.backgroundColor }]}>
+        {icon && <GroupGlyph path={icon.path} color={icon.fg} size={22} />}
+      </View>
+      <View style={styles.flex}>
+        <Text style={styles.label}>{vi.target.cardLabel}</Text>
+        <Text style={styles.name} numberOfLines={1} testID="group-card-name">
+          {name}
+        </Text>
+      </View>
+      <View style={styles.pill}>
+        <Text style={styles.pillText}>{vi.target.change}</Text>
+      </View>
+    </PressableScale>
+  );
+}
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    card: {
+      minHeight: 60,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderRadius: 16,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    tile: { width: 40, height: 40, borderRadius: radii.sm, alignItems: "center", justifyContent: "center" },
+    tileEmpty: { backgroundColor: colors.primarySoft },
+    label: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },
+    name: { fontFamily: fontFamily.bold, fontSize: 17, color: colors.text },
+    pill: {
+      paddingHorizontal: 12,
+      minHeight: 32,
+      justifyContent: "center",
+      borderRadius: 16,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+    },
+    pillText: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.primary },
+  });

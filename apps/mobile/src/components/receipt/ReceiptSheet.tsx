@@ -181,7 +181,7 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
       </View>
       <TargetLine
         value={target}
-        onChange={targetState.setTarget}
+        onChange={targetState.choose}
         groups={targetState.groups}
         lastUsedByGroup={targetState.lastUsedByGroup}
         memberCounts={targetState.memberCounts}

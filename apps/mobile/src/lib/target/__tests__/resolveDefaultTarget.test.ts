@@ -51,6 +51,40 @@ describe("resolveDefaultTarget", () => {
   });
 });
 
+describe("resolveDefaultTarget with recent map", () => {
+  const hagiang = grp("hg", "Hà Giang", { end_date: "2026-01-01" });
+  const byGroup = (e: [string, string][]) => new Map(e);
+  const run = (m: Map<string, string>, groups = [dalat, hagiang], fromGroupId?: string) =>
+    resolveDefaultTarget({ lastUsed: null, lastUsedByGroup: m, groups, now: NOW, fromGroupId });
+
+  it("Đà Lạt wins when Hà Giang (ended) was used more recently", () => {
+    expect(
+      run(
+        byGroup([
+          ["dl", hoursAgo(50)],
+          ["hg", hoursAgo(1)],
+        ]),
+      ),
+    ).toMatchObject({ groupId: "dl" });
+  });
+  it("picks the most recently used active group", () => {
+    const hue = grp("h", "Huế");
+    expect(
+      run(
+        byGroup([
+          ["dl", hoursAgo(10)],
+          ["h", hoursAgo(2)],
+        ]),
+        [dalat, hue],
+      ),
+    ).toMatchObject({ groupId: "h" });
+  });
+  it("only ended groups gives none; explicit group context wins even if ended", () => {
+    expect(run(byGroup([["hg", hoursAgo(1)]]), [hagiang])).toEqual(none);
+    expect(run(byGroup([["dl", hoursAgo(1)]]), [dalat, hagiang], "hg")).toMatchObject({ groupId: "hg", ended: true });
+  });
+});
+
 describe("vnToday / isGroupEnded", () => {
   it("rolls to the next day at 17:00 UTC", () => {
     expect(vnToday(new Date("2026-12-09T17:30:00Z"))).toBe("2026-12-10");

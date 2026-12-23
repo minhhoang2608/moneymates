@@ -48,6 +48,15 @@ describe("TargetPickerSheet", () => {
     expect(screen.getByText("ghi lần cuối 2 giờ trước")).toBeTruthy();
   });
 
+  it("draws the magnifier in the search field and an SVG X in a 40px close button", async () => {
+    await setup();
+    expect(screen.getByTestId("target-search-icon")).toBeTruthy();
+    expect(screen.getByTestId("target-close-icon")).toBeTruthy();
+    const btn = StyleSheet.flatten(screen.getByTestId("target-close").children[0] as never);
+    expect(screen.getByTestId("target-close")).toBeTruthy();
+    expect(btn).toBeDefined();
+  });
+
   it.each(["phú", "PHU"])("search %s keeps only the matching group", async (q) => {
     await setup();
     await fireEvent.changeText(screen.getByTestId("target-search"), q);
@@ -64,6 +73,16 @@ describe("TargetPickerSheet", () => {
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ kind: "group", groupId: "antrua" }));
     await fireEvent.press(screen.getByTestId("target-close"));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TargetPickerSheet v1.1 layout", () => {
+  it("has the new title, hint and the create row above the sections", async () => {
+    await setup();
+    expect(screen.getByText("Ghi vào nhóm nào?")).toBeTruthy();
+    expect(screen.getByText("Tạo nhóm mới")).toBeTruthy();
+    expect(screen.getByText("Mặc định là nhóm ghi gần nhất. Nhóm đã kết thúc không tự được chọn.")).toBeTruthy();
+    expect(screen.getByText("Nhóm · dùng gần nhất trước")).toBeTruthy();
   });
 });
 

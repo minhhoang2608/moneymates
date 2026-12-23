@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
 import { PressableScale } from "@/components/PressableScale";
 
 import { GroupGlyph } from "@/components/group/GroupIconTile";
@@ -125,32 +126,63 @@ export function TargetPickerSheet({
               onPress={close}
               hitSlop={8}
             >
-              <Text style={styles.close}>✕</Text>
+              <View style={styles.closeBtn}>
+                <Svg
+                  testID="target-close-icon"
+                  width={18}
+                  height={18}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke={colors.text}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                >
+                  <Path d="M6 6l12 12M18 6 6 18" />
+                </Svg>
+              </View>
             </PressableScale>
           </View>
-          <TextInput
-            testID="target-search"
-            style={styles.search}
-            value={query}
-            onChangeText={setQuery}
-            placeholder={vi.target.search}
-            placeholderTextColor={colors.textMuted}
-            autoCorrect={false}
-          />
+          <View style={styles.searchField}>
+            <Svg
+              testID="target-search-icon"
+              width={18}
+              height={18}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke={colors.textMuted}
+              strokeWidth={1.8}
+              strokeLinecap="round"
+            >
+              <Circle cx={11} cy={11} r={7} />
+              <Path d="m20 20-3.5-3.5" />
+            </Svg>
+            <TextInput
+              testID="target-search"
+              style={styles.search}
+              value={query}
+              onChangeText={setQuery}
+              placeholder={vi.target.search}
+              placeholderTextColor={colors.textMuted}
+              autoCorrect={false}
+            />
+          </View>
           <ScrollView testID="target-list" style={styles.list} keyboardShouldPersistTaps="handled">
-            {active.length > 0 && <Text style={styles.section}>{vi.target.sectionGroups}</Text>}
-            {groups.length === 0 && <Text style={styles.empty}>{vi.target.empty}</Text>}
-            {active.map(groupRow)}
-            {ended.length > 0 && <Text style={styles.section}>{vi.target.sectionEnded}</Text>}
-            {ended.map(groupRow)}
             <PressableScale
               testID="target-create-group"
               accessibilityRole="button"
               onPress={createGroup}
               style={styles.createRow}
             >
-              <Text style={styles.createText}>+ {vi.target.createGroup}</Text>
+              <View style={styles.createTile}>
+                <Text style={styles.createPlus}>+</Text>
+              </View>
+              <Text style={styles.createText}>{vi.target.createGroupNew}</Text>
             </PressableScale>
+            {active.length > 0 && <Text style={styles.section}>{vi.target.sectionGroups}</Text>}
+            {groups.length === 0 && <Text style={styles.empty}>{vi.target.empty}</Text>}
+            {active.map(groupRow)}
+            {ended.length > 0 && <Text style={styles.section}>{vi.target.sectionEnded}</Text>}
+            {ended.map(groupRow)}
             <Text style={styles.hint}>{vi.target.hint}</Text>
           </ScrollView>
         </View>
@@ -218,18 +250,25 @@ const makeStyles = ({ colors }: Theme) =>
     },
     header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
     title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-    close: { fontFamily: fontFamily.medium, fontSize: fontSize.title, color: colors.textMuted },
-    search: {
+    searchField: {
       height: 44,
       borderRadius: radii.input,
       backgroundColor: colors.background,
       borderWidth: 1,
       borderColor: colors.border,
       paddingHorizontal: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 8,
+    },
+    search: {
+      flex: 1,
+      height: 44,
+      padding: 0,
       fontFamily: fontFamily.regular,
       fontSize: fontSize.body,
       color: colors.text,
-      marginBottom: 8,
     },
     section: {
       fontFamily: fontFamily.semibold,
@@ -247,12 +286,38 @@ const makeStyles = ({ colors }: Theme) =>
       borderBottomColor: colors.divider,
     },
     muted: { opacity: 0.6 },
-    tile: { width: 36, height: 36, borderRadius: radii.sm, alignItems: "center", justifyContent: "center" },
+    tile: { width: 40, height: 40, borderRadius: radii.sm, alignItems: "center", justifyContent: "center" },
     rowTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
     rowSub: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     check: { fontFamily: fontFamily.bold, fontSize: fontSize.title, color: colors.primary },
     empty: { fontFamily: fontFamily.regular, fontSize: fontSize.row, color: colors.textMuted, marginTop: 14 },
-    createRow: { minHeight: 48, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: colors.divider },
+    createRow: {
+      minHeight: 56,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    createTile: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      borderWidth: 1.5,
+      borderStyle: "dashed",
+      borderColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    createPlus: { fontFamily: fontFamily.semibold, fontSize: 20, color: colors.primary },
+    closeBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.segmentBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     createText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },
     hint: {
       fontFamily: fontFamily.regular,

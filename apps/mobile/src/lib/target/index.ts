@@ -7,3 +7,5 @@ export { listTargets } from "./listTargets";
 export type { ListTargetsInput } from "./listTargets";
 export type { Target, TargetGroup, LastUsed } from "./types";
 export { formatLastUsed, formatEndedOn, targetName } from "./format";
+export { mergeRecent, recordPick } from "./recent";
+export type { RecentMap } from "./recent";

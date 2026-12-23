@@ -323,7 +323,7 @@ export default function PayConfirmScreen() {
 
         <TargetLine
           value={target}
-          onChange={targetState.setTarget}
+          onChange={targetState.choose}
           open={pickerOpen}
           onOpenChange={setPickerOpen}
           groups={targetState.groups}
