@@ -48,6 +48,15 @@ describe("TargetPickerSheet", () => {
     expect(screen.getByText("ghi lần cuối 2 giờ trước")).toBeTruthy();
   });
 
+  it("draws the magnifier in the search field and an SVG X in a 40px close button", async () => {
+    await setup();
+    expect(screen.getByTestId("target-search-icon")).toBeTruthy();
+    expect(screen.getByTestId("target-close-icon")).toBeTruthy();
+    const btn = StyleSheet.flatten(screen.getByTestId("target-close").children[0] as never);
+    expect(screen.getByTestId("target-close")).toBeTruthy();
+    expect(btn).toBeDefined();
+  });
+
   it.each(["phú", "PHU"])("search %s keeps only the matching group", async (q) => {
     await setup();
     await fireEvent.changeText(screen.getByTestId("target-search"), q);

@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
 import { PressableScale } from "@/components/PressableScale";
 
 import { GroupGlyph } from "@/components/group/GroupIconTile";
@@ -126,19 +127,45 @@ export function TargetPickerSheet({
               hitSlop={8}
             >
               <View style={styles.closeBtn}>
-                <Text style={styles.close}>✕</Text>
+                <Svg
+                  testID="target-close-icon"
+                  width={18}
+                  height={18}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke={colors.text}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                >
+                  <Path d="M6 6l12 12M18 6 6 18" />
+                </Svg>
               </View>
             </PressableScale>
           </View>
-          <TextInput
-            testID="target-search"
-            style={styles.search}
-            value={query}
-            onChangeText={setQuery}
-            placeholder={vi.target.search}
-            placeholderTextColor={colors.textMuted}
-            autoCorrect={false}
-          />
+          <View style={styles.searchField}>
+            <Svg
+              testID="target-search-icon"
+              width={18}
+              height={18}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke={colors.textMuted}
+              strokeWidth={1.8}
+              strokeLinecap="round"
+            >
+              <Circle cx={11} cy={11} r={7} />
+              <Path d="m20 20-3.5-3.5" />
+            </Svg>
+            <TextInput
+              testID="target-search"
+              style={styles.search}
+              value={query}
+              onChangeText={setQuery}
+              placeholder={vi.target.search}
+              placeholderTextColor={colors.textMuted}
+              autoCorrect={false}
+            />
+          </View>
           <ScrollView testID="target-list" style={styles.list} keyboardShouldPersistTaps="handled">
             <PressableScale
               testID="target-create-group"
@@ -223,18 +250,25 @@ const makeStyles = ({ colors }: Theme) =>
     },
     header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
     title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-    close: { fontFamily: fontFamily.medium, fontSize: fontSize.row, color: colors.textMuted },
-    search: {
+    searchField: {
       height: 44,
       borderRadius: radii.input,
       backgroundColor: colors.background,
       borderWidth: 1,
       borderColor: colors.border,
       paddingHorizontal: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 8,
+    },
+    search: {
+      flex: 1,
+      height: 44,
+      padding: 0,
       fontFamily: fontFamily.regular,
       fontSize: fontSize.body,
       color: colors.text,
-      marginBottom: 8,
     },
     section: {
       fontFamily: fontFamily.semibold,
@@ -277,10 +311,10 @@ const makeStyles = ({ colors }: Theme) =>
     },
     createPlus: { fontFamily: fontFamily.semibold, fontSize: 20, color: colors.primary },
     closeBtn: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: colors.background,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.segmentBg,
       alignItems: "center",
       justifyContent: "center",
     },
