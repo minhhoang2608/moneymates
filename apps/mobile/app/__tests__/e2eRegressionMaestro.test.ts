@@ -281,8 +281,30 @@ describe("group-filters on the small emulator (#768)", () => {
   it("still types a search and taps one payer chip", () => {
     expect(src).toContain('inputText: "di chuyển"');
     expect(src).toContain("eraseText");
-    expect(src).toMatch(/group-chip-\.\*"\n\s+index: 2/);
+    expect(src).toContain('tapOn: ".*An đã chi.*"');
     expect(src).toContain('id: "group-chip-all"');
+  });
+});
+
+describe("group-filters chip by name (#822)", () => {
+  const src = read("group-filters");
+  it("does not tap a payer chip by index", () => {
+    expect(src).not.toMatch(/group-chip-\.\*/);
+  });
+  it("taps the An chip by its label and does not assert selected", () => {
+    expect(src).toContain('tapOn: ".*An đã chi.*"');
+    expect(src).not.toMatch(/selected: true/);
+  });
+  it("asserts the list is not empty after the search and the chip", () => {
+    const enter = src.indexOf("pressKey: Enter");
+    expect(src.slice(enter, enter + 160)).toContain('id: "group-expenses-empty"');
+    const tap = src.indexOf('tapOn: ".*An đã chi.*"');
+    expect(src.slice(tap, tap + 260)).toContain('assertNotVisible:\n    id: "group-expenses-empty"');
+  });
+  it("accepts a row that is only half visible", () => {
+    const blocks = src.match(/scrollUntilVisible:\n\s+element: "[^"]+"[^-]*/g) ?? [];
+    expect(blocks.length).toBeGreaterThan(3);
+    for (const b of blocks) expect(b).toContain("visibilityPercentage: 50");
   });
 });
 
