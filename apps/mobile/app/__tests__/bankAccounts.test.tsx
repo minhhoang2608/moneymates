@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { Keyboard } from "react-native";
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 
@@ -227,5 +228,49 @@ describe("Tài khoản nhận tiền screen: haptics", () => {
     await screen.findByText(vi.bankAccounts.defaultBadge);
     expect(Haptics.impactAsync).not.toHaveBeenCalled();
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe("keyboard keys (#849)", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("AC1: số tài khoản has Tiếp, chủ tài khoản has Hoàn tất and only closes the keyboard", async () => {
+    jest.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
+    freshFile();
+    await renderScreen();
+    await fireEvent.press(await screen.findByTestId("account-add"));
+    expect(screen.getByTestId("account-no").props.returnKeyType).toBe("next");
+    expect(screen.getByTestId("account-holder").props.returnKeyType).toBe("done");
+    await fireEvent.press(screen.getByTestId("account-bank"));
+    await fireEvent.press(await screen.findByTestId("bank-option-TPB"));
+    await fireEvent.changeText(screen.getByTestId("account-no"), "0123456789");
+    await fireEvent(screen.getByTestId("account-holder"), "submitEditing");
+    expect(Keyboard.dismiss).toHaveBeenCalled();
+    expect(await repo().listAccounts()).toHaveLength(0);
+    expect(screen.getByTestId("account-save")).toBeTruthy();
+  });
+
+  it("AC2: Tiếp-focus order and an invalid save shows the reasons, saves nothing", async () => {
+    freshFile();
+    await renderScreen();
+    await fireEvent.press(await screen.findByTestId("account-add"));
+    await fireEvent.press(screen.getByTestId("account-save"));
+    expect(await screen.findByText(vi.bankAccounts.bankRequired)).toBeTruthy();
+    expect(screen.getByText(vi.bankAccounts.accountNoRequired)).toBeTruthy();
+    expect(await repo().listAccounts()).toHaveLength(0);
+  });
+
+  it("AC3: pressing Lưu twice quickly saves once", async () => {
+    freshFile();
+    await renderScreen();
+    await fireEvent.press(await screen.findByTestId("account-add"));
+    await fireEvent.press(screen.getByTestId("account-bank"));
+    await fireEvent.press(await screen.findByTestId("bank-option-TPB"));
+    await fireEvent.changeText(screen.getByTestId("account-no"), "0123456789");
+    await fireEvent.changeText(screen.getByTestId("account-holder"), "LE MINH HOANG");
+    fireEvent.press(screen.getByTestId("account-save"));
+    fireEvent.press(screen.getByTestId("account-save"));
+    await screen.findByText(vi.bankAccounts.defaultBadge);
+    expect(await repo().listAccounts()).toHaveLength(1);
   });
 });

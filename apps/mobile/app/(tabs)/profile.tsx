@@ -12,6 +12,7 @@ import { useRepositories } from "@/db/RepositoriesProvider";
 import type { BankAccountRow } from "@/db/repositories";
 import { useResetOnboarding } from "@/hooks/useOnboardingStatus";
 import { vi } from "@/i18n/vi";
+import { useFormKeys } from "@/components/keyboard";
 import { initials, validateDisplayName } from "@/lib/profile/displayName";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -66,6 +67,12 @@ export default function ProfileScreen() {
     setError(false);
     setEditing(false);
   }, [draft, profile]);
+
+  const keys = useFormKeys(["profile-name-input"], {
+    validate: () => (validateDisplayName(draft).ok ? null : "invalid"),
+    onInvalid: () => setError(true),
+    onAction: save,
+  });
 
   const changeAvatar = useCallback(async () => {
     const uri = await pickAvatar();
@@ -133,6 +140,7 @@ export default function ProfileScreen() {
             {editing ? (
               <TextInput
                 testID="profile-name-input"
+                {...keys.field("profile-name-input", { mode: "done-submit" })}
                 value={draft}
                 onChangeText={setDraft}
                 placeholder={vi.profile.namePlaceholder}
@@ -147,7 +155,7 @@ export default function ProfileScreen() {
             <Text style={styles.subtitle}>{vi.profile.subtitle}</Text>
           </View>
           {editing ? (
-            <PressableScale testID="profile-name-save" onPress={save} style={styles.smallButton}>
+            <PressableScale testID="profile-name-save" onPress={keys.submit} style={styles.smallButton}>
               <Text style={styles.smallButtonText}>{vi.profile.save}</Text>
             </PressableScale>
           ) : (

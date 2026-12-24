@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useFormKeys } from "@/components/keyboard";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -35,11 +36,13 @@ export function CategoryEditSheet({
 
   const isDefault = item?.is_default ?? false;
 
+  const keys = useFormKeys(isDefault ? ["category-icon-input"] : ["category-name-input", "category-icon-input"], {
+    validate: () => (name.trim() ? null : vi.categories.nameRequired),
+    onInvalid: setError,
+    onAction: save,
+  });
+
   async function save() {
-    if (!name.trim()) {
-      setError(vi.categories.nameRequired);
-      return;
-    }
     const fallback = name.trim().slice(0, 2).toUpperCase();
     await onSave({ name, icon: icon.trim() || fallback, color });
   }
@@ -58,6 +61,7 @@ export function CategoryEditSheet({
             style={[styles.input, isDefault && styles.readonly]}
             value={name}
             editable={!isDefault}
+            {...(isDefault ? {} : keys.field("category-name-input", { mode: "next" }))}
             onChangeText={(v) => {
               setName(v);
               setError(null);
@@ -73,6 +77,7 @@ export function CategoryEditSheet({
             testID="category-icon-input"
             style={styles.input}
             value={icon}
+            {...keys.field("category-icon-input", { mode: "done-close" })}
             maxLength={2}
             autoCapitalize="characters"
             onChangeText={setIcon}
@@ -89,12 +94,7 @@ export function CategoryEditSheet({
               />
             ))}
           </View>
-          <GradientButton
-            testID="category-save"
-            label={vi.categories.save}
-            onPress={() => void save()}
-            style={styles.save}
-          />
+          <GradientButton testID="category-save" label={vi.categories.save} onPress={keys.submit} style={styles.save} />
           {item && !isDefault ? (
             <PressableScale
               testID="category-delete"

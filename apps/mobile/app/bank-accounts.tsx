@@ -1,4 +1,5 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardAccessoryBar, useFormKeys } from "@/components/keyboard";
 import { KeyboardLift } from "@/components/keyboard/KeyboardLift";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { haptics } from "@/lib/haptics";
@@ -82,13 +83,21 @@ export default function BankAccountsScreen() {
     setErrors({});
   }
 
-  async function save() {
-    const found = validateAccountForm({ bank_bin: bank?.bin ?? null, account_no: accountNo });
-    setErrors(found);
-    if (Object.keys(found).length > 0 || !bank) {
+  const keys = useFormKeys(["account-no", "account-holder"], {
+    validate: () => {
+      const found = validateAccountForm({ bank_bin: bank?.bin ?? null, account_no: accountNo });
+      return Object.keys(found).length > 0 || !bank ? "invalid" : null;
+    },
+    onInvalid: () => {
+      setErrors(validateAccountForm({ bank_bin: bank?.bin ?? null, account_no: accountNo }));
       haptics.error();
-      return;
-    }
+    },
+    onAction: () => save(),
+  });
+
+  async function save() {
+    if (!bank) return;
+    setErrors({});
     haptics.light();
     const input = { bank_bin: bank.bin, account_no: accountNo, account_name: holder };
     if (mode === "new") {
@@ -217,6 +226,7 @@ export default function BankAccountsScreen() {
                 <TextInput
                   testID="account-no"
                   style={[styles.input, styles.inputText]}
+                  {...keys.field("account-no", { mode: "next", keyboardType: "number-pad" })}
                   keyboardType="number-pad"
                   placeholder={t.accountNoPlaceholder}
                   placeholderTextColor={colors.textMuted}
@@ -230,6 +240,7 @@ export default function BankAccountsScreen() {
                 <TextInput
                   testID="account-holder"
                   style={[styles.input, styles.inputText]}
+                  {...keys.field("account-holder", { mode: "done-close" })}
                   autoCapitalize="characters"
                   value={holder}
                   onChangeText={setHolder}
@@ -272,13 +283,14 @@ export default function BankAccountsScreen() {
           <GradientButton
             testID="account-save"
             label={t.save}
-            onPress={save}
+            onPress={keys.submit}
             style={styles.primaryBtn}
             textStyle={styles.primaryText}
           />
         </KeyboardLift>
       )}
 
+      <KeyboardAccessoryBar keys={keys} />
       <BankPicker
         visible={picking}
         onClose={() => setPicking(false)}
