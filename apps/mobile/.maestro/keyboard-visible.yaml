@@ -15,13 +15,19 @@ appId: com.moneymates.app
     timeout: 2000
 - waitForAnimationToEnd:
     timeout: 2000
+# #791: with an empty draft the row shows the mic, and `mate-send` only renders once there is text. The row and the
+# mic must be visible above the open keyboard.
 - assertVisible:
-    id: "mate-send"
+    id: "mate-input-row"
+- assertVisible:
+    id: "mate-mic"
 - inputText: "An trả lẩu 800k"
 - waitForAnimationToEnd
 - assertVisible:
     id: "mate-input"
     text: "An trả lẩu 800k"
+- assertVisible:
+    id: "mate-input-row"
 - assertVisible:
     id: "mate-send"
 - takeScreenshot: KeyboardMate
