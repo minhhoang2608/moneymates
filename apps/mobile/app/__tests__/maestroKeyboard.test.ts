@@ -75,7 +75,9 @@ describe("maestro keyboard dismissal", () => {
   it("keyboard-visible waits for the Mate modal to close and keeps its group-save check", () => {
     const src = read("keyboard-visible");
     expect(src).toMatch(/id: "mate-close"\n(#.*\n)?- waitForAnimationToEnd/);
-    expect(src).toMatch(/- pressKey: Enter\n- waitForAnimationToEnd\n(#.*\n)?- extendedWaitUntil:\n    visible:\n      id: "group-save"/);
+    expect(src).toMatch(
+      /- pressKey: Enter\n- waitForAnimationToEnd\n(#.*\n)?- extendedWaitUntil:\n    visible:\n      id: "group-save"/,
+    );
   });
 
   it("the add-member subflow dismisses the keyboard with Enter", () => {
