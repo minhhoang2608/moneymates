@@ -1,3 +1,4 @@
+import { measure } from "@/lib/perf/measure";
 import { catId } from "@/testing/repoTestUtils";
 
 import { newId } from "../ids";
@@ -31,12 +32,14 @@ describe("settlement perf (AC6)", () => {
       for (let i = 0; i < 200; i++) insPay.run(newId(), now, now, g.id, an, 10, "VND", "pay_to_me", now);
     })();
     const st = createSettlementRepository(d);
-    const t0 = Date.now();
-    const p = await st.markPaid(g.id, binh, 1000);
-    await st.getGroupSummary(g.id);
-    await st.undoPayment(p.id);
-    await st.getGroupSummary(g.id);
-    expect(Date.now() - t0).toBeLessThan(1000);
+    // #778: one cold sample is flaky on a loaded CI runner, so warm up and compare the median of several runs.
+    const timing = await measure("settlement save/undo", async () => {
+      const p = await st.markPaid(g.id, binh, 1000);
+      await st.getGroupSummary(g.id);
+      await st.undoPayment(p.id);
+      await st.getGroupSummary(g.id);
+    });
+    expect(timing.medianMs).toBeLessThan(1000);
     const plan = sqlite
       .prepare("explain query plan select * from settlement_payments where group_id = ? and deleted_at is null")
       .all(g.id) as { detail: string }[];
