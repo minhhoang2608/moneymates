@@ -42,6 +42,7 @@ describe("maestro flow syntax (#656)", () => {
           "group-currency-usd-rate.yaml",
           "group-fx-summary.yaml",
           "groups-unconverted.yaml",
+          "history-stats-unconverted.yaml",
           "group-bill-usd.yaml",
           "home-unconverted.yaml",
         ].includes(f),

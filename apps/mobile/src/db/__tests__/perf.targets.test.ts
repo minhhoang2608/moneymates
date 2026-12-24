@@ -1,4 +1,4 @@
-import { emptyFilters, toTransactionFilter, type HistoryFilters } from "@/lib/history/filter";
+import { emptyFilters, monthBounds, toTransactionFilter, type HistoryFilters } from "@/lib/history/filter";
 import { buildGroupsPage } from "@/lib/group/groupsPage";
 import { parseMateExpense, type MateGroup } from "@/lib/mate";
 import type { MateQuery } from "@/lib/mate/parseQuery";
@@ -268,5 +268,24 @@ describe("performance targets with foreign groups (#886)", () => {
     await check("Nhóm page, foreign groups", PERF_TARGET_MS.tapResponse, async () =>
       buildGroupsPage(await repos.groups.listGroups(), await repos.settlements.listOpenBalances(), NOW),
     );
+  });
+
+  it("Lịch sử with foreign groups stays within its target (#898)", async () => {
+    const hist = (f: Partial<HistoryFilters>) =>
+      repos.transactions.listHistoryPage(toTransactionFilter({ ...emptyFilters, ...f }), null, 30);
+    const { from, to } = monthBounds(MONTH);
+    expect((await hist({ month: MONTH })).rows.length).toBeGreaterThan(0);
+    expect((await repos.groupExpenses.myUnconvertedInRange(from, to)).length).toBeGreaterThan(0);
+    await check("Lịch sử first page, foreign groups", PERF_TARGET_MS.history, () => hist({ month: MONTH }));
+    await check("Lịch sử unconverted row, month", PERF_TARGET_MS.history, () =>
+      repos.groupExpenses.myUnconvertedInRange(from, to),
+    );
+    await check("Lịch sử unconverted row, all time", PERF_TARGET_MS.history, () =>
+      repos.groupExpenses.myUnconvertedInRange("0000", "9999"),
+    );
+    await check("Lịch sử filter, foreign groups", PERF_TARGET_MS.history, () =>
+      hist({ month: MONTH, groupId: data.groups[1].id! }),
+    );
+    await check("Lịch sử search, foreign groups", PERF_TARGET_MS.history, () => hist({ search: PERF_SEARCH_WORD }));
   });
 });

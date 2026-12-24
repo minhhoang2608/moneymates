@@ -65,6 +65,35 @@ describe("screens render with dark tokens", () => {
   });
 });
 
+describe("Chưa quy đổi row in Lịch sử and Thống kê uses dark tokens (#898 AC5)", () => {
+  it.each([
+    ["/history", "screen-history", "history-unconverted-row"],
+    ["/stats", "screen-stats", "stats-unconverted-row"],
+  ])("%s", async (url, testID, rowId) => {
+    const d = global.__DARK_TEST_DB__ as unknown as AnyDb;
+    const g = await createGroupRepository(d).createGroup({
+      name: "New York",
+      currency: "USD",
+      exchange_rate: null,
+      members: ["An"],
+    });
+    const [me, an] = g.members.map((m) => m.id);
+    await createGroupExpenseRepository(d).createGroupExpense({
+      groupId: g.id,
+      amount: 24_000,
+      payerMemberId: me,
+      splitMode: "equal",
+      shares: [{ memberId: me }, { memberId: an }],
+      occurredAt: new Date().toISOString(),
+    });
+    await renderRouter("./app", { initialUrl: url });
+    await screen.findByTestId(rowId, {}, { timeout: 5000 });
+    expect(rootBackground(testID)).toBe(darkColors.background);
+    const row = StyleSheet.flatten(screen.getByTestId(rowId).props.style);
+    expect(row.backgroundColor).toBe(darkColors.surface);
+  });
+});
+
 describe("Thêm chi tiêu sheet renders with theme tokens in both themes (#552 AC6)", () => {
   it.each([
     ["dark", darkColors],

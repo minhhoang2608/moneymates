@@ -57,6 +57,8 @@ describe("history", () => {
       },
       categories: { listByKind: async () => [{ id: "c1", name: "Ăn uống" }] },
       groups: { listGroups: async () => [] },
+      groupExpenses: { myUnconvertedInRange: async () => [] },
+      customCurrencies: { list: async () => [] },
     };
     return { release: () => list.resolve(rows), softDelete };
   };

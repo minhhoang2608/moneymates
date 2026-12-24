@@ -1,0 +1,62 @@
+# Lịch sử and Thống kê: a USD group without a rate shows "Chưa quy đổi"; adding the rate in Sửa nhóm clears it (#898).
+# The launch URL is read once from the initial URL, so the app must be stopped first.
+appId: com.moneymates.app
+---
+- clearState
+- stopApp
+- openLink: "moneymates:///?e2e_fx_group=1"
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 60000
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    text: "New York"
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-manual"
+- tapOn:
+    id: "amount-input"
+- tapOn:
+    id: "pad-key-1"
+- tapOn:
+    id: "pad-key-8"
+- tapOn:
+    id: "pad-key-0"
+- tapOn:
+    id: "amount-continue"
+- tapOn: "Ăn uống"
+- tapOn:
+    id: "save-button"
+- assertVisible:
+    id: "screen-group-detail"
+- tapOn:
+    id: "bottom-tab-history"
+- assertVisible:
+    id: "history-unconverted-row"
+- assertVisible: "Chưa quy đổi: 120,00 USD"
+- tapOn:
+    id: "bottom-tab-home"
+- tapOn:
+    id: "overview-stats-link"
+- assertVisible:
+    id: "stats-unconverted-row"
+- tapOn:
+    id: "stats-unconverted-row"
+- tapOn:
+    id: "group-rate-input"
+- inputText: "26.000"
+- pressKey: Enter
+- tapOn:
+    id: "group-save"
+- tapOn:
+    id: "bottom-tab-history"
+- assertNotVisible:
+    id: "history-unconverted-row"

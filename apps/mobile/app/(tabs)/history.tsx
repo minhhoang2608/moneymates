@@ -9,20 +9,26 @@ import type { RowPlace } from "@/components/history/rowPlace";
 import { HistoryListRow } from "@/components/history/HistoryListRow";
 import { useExpenseDelete, type DeletableExpense } from "@/components/expense/useExpenseDelete";
 import { SheetPicker, type SheetOption } from "@/components/transaction/SheetPicker";
+import { UnconvertedRow } from "@/components/summary/UnconvertedRow";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { CategoryRow, HistoryCursor, HistoryRowData } from "@/db/repositories";
+import { useOwnCurrencies } from "@/hooks/useOwnCurrencies";
 import { vi } from "@/i18n/vi";
 import {
   defaultFilters,
   emptyFilters,
   groupByDay,
   type DayGroup,
+  monthBounds,
   monthNumber,
   parseHistoryParams,
   recentMonths,
   toTransactionFilter,
   type HistoryFilters,
 } from "@/lib/history";
+import { convertDayTotals } from "@/lib/history/dayTotals";
+import type { Unconverted } from "@/lib/stats/fxTotals";
+import { dayBounds } from "@/lib/stats/homeCalendar";
 import { formatVnd } from "@/lib/money";
 import { useReduceMotion } from "@/lib/motion";
 import { useExpenseChanges } from "@/stores/expenseChanges";
@@ -57,12 +63,20 @@ function flatten(rows: HistoryRowData[]): Item[] {
   return items;
 }
 
+/** Date range of the unconverted row: the day, else the month, else all time. */
+function unconvertedRange(f: HistoryFilters): { from: string; to: string } {
+  if (f.day) return dayBounds(f.day);
+  if (f.month) return monthBounds(f.month);
+  return { from: "0000", to: "9999" };
+}
+
 export default function HistoryScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const router = useRouter();
   const reduceMotion = useReduceMotion();
-  const { transactions, categories, groups: groupRepo } = useRepositories();
+  const { transactions, categories, groups: groupRepo, groupExpenses } = useRepositories();
+  const { own } = useOwnCurrencies();
   const params = useLocalSearchParams<{ date?: string }>();
   const [filters, setFilters] = useState<HistoryFilters>(() => {
     const p = parseHistoryParams(params);
@@ -83,6 +97,7 @@ export default function HistoryScreen() {
   const [groupNames, setGroupNames] = useState<Record<string, string>>({});
   // Exchange rate per group id, from the same listGroups() call.
   const [groupRates, setGroupRates] = useState<Record<string, number | null>>({});
+  const [unconverted, setUnconverted] = useState<Unconverted[]>([]);
   const [allCategories, setAllCategories] = useState<CategoryRow[]>([]);
   const [picker, setPicker] = useState<Picker>(null);
   const version = useExpenseChanges((s) => s.version); // reload after delete / undo
@@ -99,14 +114,17 @@ export default function HistoryScreen() {
   useFocusEffect(
     useCallback(() => {
       const mine = ++token.current;
+      const range = unconvertedRange(effective);
       void version; // reload after delete / undo
       Promise.all([
         transactions.listHistoryPage(toTransactionFilter(effective), null, HISTORY_PAGE_SIZE),
         categories.listByKind("expense"),
         groupRepo.listGroups(),
-      ]).then(([page, cats, gs]) => {
+        groupExpenses.myUnconvertedInRange(range.from, range.to),
+      ]).then(([page, cats, gs, unc]) => {
         if (mine !== token.current) return; // a newer request replaced this one
         setRows(page.rows);
+        setUnconverted(effective.groupId ? unc.filter((u) => u.groupId === effective.groupId) : unc);
         setCursor(page.cursor);
         setGroupNames(Object.fromEntries(gs.map((g) => [g.id, g.name])));
         setGroupRates(Object.fromEntries(gs.map((g) => [g.id, g.exchange_rate ?? null])));
@@ -117,7 +135,7 @@ export default function HistoryScreen() {
       return () => {
         token.current++;
       };
-    }, [transactions, categories, groupRepo, effective, version]),
+    }, [transactions, categories, groupRepo, groupExpenses, effective, version]),
   );
 
   const loadMore = useCallback(() => {
@@ -137,6 +155,8 @@ export default function HistoryScreen() {
   }, [cursor, transactions, effective]);
 
   const items = useMemo(() => flatten(rows), [rows]);
+  const dayTotals = useMemo(() => convertDayTotals(rows, groupRates, own), [rows, groupRates, own]);
+  const groupNameMap = useMemo(() => new Map(Object.entries(groupNames)), [groupNames]);
   const categoryById = useMemo(() => new Map(allCategories.map((c) => [c.id, c])), [allCategories]);
   const patch = (p: Partial<HistoryFilters>) => setFilters((f) => ({ ...f, ...p }));
   const { request: requestDelete, popup: deletePopup } = useExpenseDelete({
@@ -171,7 +191,7 @@ export default function HistoryScreen() {
           >
             <Text style={styles.dayLabel}>{g.label}</Text>
             <Text style={styles.dayTotal}>
-              {g.expenseTotal > 0 ? vi.history.myShareDay(formatVnd(g.expenseTotal)) : ""}
+              {(dayTotals.get(g.dayKey) ?? 0) > 0 ? vi.history.myShareDay(formatVnd(dayTotals.get(g.dayKey) ?? 0)) : ""}
             </Text>
           </View>
         );
@@ -190,7 +210,7 @@ export default function HistoryScreen() {
         />
       );
     },
-    [styles, names, groupRates, categoryById, reduceMotion, open, edit, askDelete],
+    [styles, dayTotals, names, groupRates, categoryById, reduceMotion, open, edit, askDelete],
   );
 
   const now = new Date();
@@ -282,6 +302,17 @@ export default function HistoryScreen() {
         />
       </View>
       <FilterChips chips={chips} showClear={customized} onClear={() => setFilters(defaultFilters(now))} />
+      {loaded && unconverted.length > 0 ? (
+        <View style={styles.unconverted}>
+          <UnconvertedRow
+            testID="history-unconverted-row"
+            items={unconverted}
+            groups={groupNameMap}
+            own={own}
+            onPress={(id) => router.push({ pathname: "/group/edit", params: { id } })}
+          />
+        </View>
+      ) : null}
       {loaded && items.length > 0 ? (
         <Text style={styles.hint} testID="history-hint">
           {vi.history.hint}
@@ -338,6 +369,7 @@ const makeStyles = ({ colors }: Theme) =>
       fontSize: fontSize.caption,
       color: colors.textMuted,
     },
+    unconverted: { marginTop: historyLayout.headerGap },
     listScroll: { flex: 1 },
     list: { paddingTop: historyLayout.listTop, paddingBottom: layout.bottomBarClearance },
     dayGroupSpaced: { marginTop: historyLayout.dayGap },

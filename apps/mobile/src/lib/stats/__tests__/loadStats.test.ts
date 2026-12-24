@@ -10,7 +10,7 @@ import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { catId } from "@/testing/repoTestUtils";
 
-import { loadCategoryBreakdown, loadMonthlyTrend } from "../loadStats";
+import { loadCategoryBreakdown, loadMonthlyTrend, loadMonthlyTrendDetail } from "../loadStats";
 
 const food = catId("Ăn uống", "expense");
 
@@ -45,7 +45,7 @@ async function setup() {
       occurredAt,
       categoryId: food,
     });
-  return { repos, add, group, transactions, groupExpenses };
+  return { repos, add, group, transactions, groupExpenses, db: d };
 }
 
 describe("loadStats", () => {
@@ -96,5 +96,33 @@ describe("loadStats", () => {
       unconverted: [],
     });
     expect((await loadMonthlyTrend(s.repos, "2026-11")).every((p) => p.total === 0)).toBe(true);
+  });
+
+  it("#898 AC3: the breakdown and the 6-month trend ignore a USD group without a rate", async () => {
+    const s = await setup();
+    await s.group(1_000_000, "2026-11-20T08:00:00Z");
+    const usd = await createGroupRepository(s.db).createGroup({
+      name: "New York",
+      currency: "USD",
+      exchange_rate: null,
+      members: ["An"],
+    });
+    const [me, an] = usd.members.map((m) => m.id);
+    await s.groupExpenses.createGroupExpense({
+      groupId: usd.id,
+      amount: 10_000,
+      payerMemberId: me,
+      splitMode: "equal",
+      shares: [{ memberId: me }, { memberId: an }],
+      occurredAt: "2026-11-21T08:00:00Z",
+      categoryId: food,
+    });
+    const b = await loadCategoryBreakdown(s.repos, "2026-11", "expense");
+    expect(b.total).toBe(250_000);
+    expect(b.unconverted).toEqual([expect.objectContaining({ currency: "USD", amount: 5000 })]);
+    const t = await loadMonthlyTrendDetail(s.repos, "2026-11", 6);
+    expect(t.points[5]).toEqual({ month: "2026-11", total: 250_000 });
+    expect(t.points.slice(0, 5).every((p) => p.total === 0)).toBe(true);
+    expect(t.unconverted).toEqual([expect.objectContaining({ currency: "USD", amount: 5000 })]);
   });
 });
