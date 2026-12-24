@@ -57,7 +57,7 @@ afterEach(() => useThemeStore.setState({ preference: "auto", hydrated: false }))
 
 type Expense = { note: string; amount: number; category: string; at: string; payer?: number };
 
-async function seedTrip(expenses: Expense[], dates = true) {
+async function seedTrip(expenses: Expense[], dates = true, currency?: string) {
   await createProfileRepository(d()).setDisplayName("Hoàng");
   const account = await createBankAccountRepository(d()).addAccount({
     bank_bin: "970423",
@@ -69,6 +69,7 @@ async function seedTrip(expenses: Expense[], dates = true) {
     name: "Đà Lạt",
     members: ["An", "Bình", "Chi"],
     receiving_account_id: account.id,
+    ...(currency ? { currency } : {}),
     ...(dates ? { start_date: "2027-01-10", end_date: "2027-01-12" } : {}),
   });
   const repo = createGroupExpenseRepository(d());
@@ -117,6 +118,37 @@ const textOf = (id: string): string => {
   return read(screen.getByTestId(id)).replace(/\s+/g, " ").trim();
 };
 const styleOf = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+
+const USD_TRIP: Expense[] = [
+  { note: "Khách sạn", amount: 12_000, category: "Lưu trú", at: "2027-01-10T05:00:00Z" },
+  { note: "Lẩu", amount: 3550, category: "Ăn uống", at: "2027-01-11T12:00:00Z", payer: 1 },
+  { note: "Cà phê", amount: 1999, category: "Ăn uống", at: "2027-01-11T02:00:00Z", payer: 1 },
+];
+
+const allText = (n: unknown): string =>
+  typeof n === "string"
+    ? n
+    : Array.isArray(n)
+      ? n.map(allText).join(" ")
+      : n && typeof n === "object" && "children" in n
+        ? allText((n as { children: unknown }).children)
+        : "";
+
+describe("#888 recap of a foreign-currency group", () => {
+  it.each(["light", "dark"] as const)("shows USD only in the %s theme and still shares", async (scheme) => {
+    useThemeStore.setState({ preference: scheme, hydrated: true });
+    const g = await seedTrip(USD_TRIP, true, "USD");
+    await openRecap(g.id);
+    const text = allText(screen.getByTestId("trip-recap-image")).replace(/\s+/g, " ");
+    expect(text).toContain("175,49 USD");
+    expect(text).not.toMatch(/\dđ|\d ₫|VND/);
+    const amounts = text.match(/[\d.,]+ USD/g) ?? [];
+    expect(amounts.length).toBeGreaterThanOrEqual(8);
+    await fireEvent.press(await screen.findByText("Chia sẻ ảnh"));
+    await waitFor(() => expect(capture).toHaveBeenCalled());
+    await waitFor(() => expect(shareAsync).toHaveBeenCalled());
+  });
+});
 
 describe("#584 Nhìn lại chuyến đi", () => {
   it("AC1: a group with no expenses has no entry", async () => {

@@ -1,9 +1,17 @@
 import { dayKeyOf } from "../history/groupByDay";
+import { findCurrency, type Currency } from "../currency";
 
 /** Fields of a group row the recap needs. Dates are the group's optional trip dates. */
-export type RecapGroup = { id: string; name: string; start_date: string | null; end_date: string | null };
+export type RecapGroup = {
+  id: string;
+  name: string;
+  start_date: string | null;
+  end_date: string | null;
+  /** ISO currency code; missing means VND. */
+  currency?: string;
+};
 export type RecapMember = { id: string; name: string; is_me: boolean; deleted_at?: string | null };
-/** One group expense. `amount` is integer VND; `occurred_at` is ISO UTC. */
+/** One group expense. `amount` is integer minor units of the group currency; `occurred_at` is ISO UTC. */
 export type RecapExpense = {
   id: string;
   amount: number;
@@ -30,9 +38,10 @@ export type TripRecap = {
   endDate: string | null;
   people: number;
   expenses: number;
-  /** Integer VND. */
+  /** Group currency; every amount below is integer minor units of it (no rate, no VND conversion). */
+  currency: Currency;
   total: number;
-  /** Total per person, floored to integer VND. */
+  /** Total per person, floored to integer minor units. */
   average: number;
   topPayer: { memberId: string; name: string; isMe: boolean; amount: number } | null;
   /** `day` is the Vietnam-local date "YYYY-MM-DD". */
@@ -42,6 +51,11 @@ export type TripRecap = {
   /** Largest first. */
   categories: { categoryId: string; name: string; amount: number }[];
 };
+
+function resolveCurrency(code: string | undefined): Currency {
+  const c = code ?? "VND";
+  return findCurrency(c) ?? { code: c, nameVi: c, minorDigits: 2 as const };
+}
 
 const MEAL_CATEGORY = "Ăn uống";
 const OTHER_CATEGORY = "Khác";
@@ -166,6 +180,7 @@ export function computeTripRecap(
 
   return {
     groupName: group.name,
+    currency: resolveCurrency(group.currency),
     startDate: group.start_date ?? null,
     endDate: group.end_date ?? null,
     people: people.length,

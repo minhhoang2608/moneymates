@@ -6,7 +6,7 @@ import { formatGroupDates } from "@/lib/group/format";
 import { formatRecapDay } from "@/lib/group/recapFormat";
 import { categoryChartColors } from "@/lib/stats/categoryColors";
 import type { RecapExpenseHighlight, TripRecap } from "@/lib/group/tripRecap";
-import { formatVnd } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { fontFamily, fontSize, radii } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -65,6 +65,7 @@ export function TripRecapImage({ recap }: { recap: TripRecap }) {
       : []),
   ];
   const dates = recap.startDate || recap.endDate ? formatGroupDates(recap.startDate, recap.endDate) : null;
+  const money = (n: number) => formatMoney(n, recap.currency);
   const meta = [dates, t.people(recap.people), t.expenses(recap.expenses)].filter(Boolean).join(" · ");
   const categories = recap.categories.filter((c) => c.amount > 0);
   const barColors = categoryChartColors(
@@ -84,10 +85,10 @@ export function TripRecapImage({ recap }: { recap: TripRecap }) {
           {meta}
         </Text>
         <Text style={styles.total} testID="trip-recap-total" numberOfLines={1} adjustsFontSizeToFit>
-          {formatVnd(recap.total)}
+          {money(recap.total)}
         </Text>
         <Text style={styles.heroText} testID="trip-recap-average">
-          {t.average(formatVnd(recap.average))}
+          {t.average(money(recap.average))}
         </Text>
       </View>
 
@@ -102,7 +103,7 @@ export function TripRecapImage({ recap }: { recap: TripRecap }) {
             <Text style={styles.tileValue} numberOfLines={2}>
               {tile.value}
             </Text>
-            <Text style={styles.tileAmount}>{formatVnd(tile.amount)}</Text>
+            <Text style={styles.tileAmount}>{money(tile.amount)}</Text>
           </View>
         ))}
       </View>
@@ -123,7 +124,7 @@ export function TripRecapImage({ recap }: { recap: TripRecap }) {
               <View key={c.categoryId} style={styles.legendRow} testID={`trip-recap-category-${i}`}>
                 <View style={[styles.dot, { backgroundColor: barColors[i] }]} />
                 <Text style={styles.legendName}>{c.name}</Text>
-                <Text style={styles.legendAmount}>{formatVnd(c.amount)}</Text>
+                <Text style={styles.legendAmount}>{money(c.amount)}</Text>
               </View>
             ))}
           </View>
