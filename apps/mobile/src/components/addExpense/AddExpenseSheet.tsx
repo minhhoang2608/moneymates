@@ -132,11 +132,17 @@ export function AddExpenseSheet({
   const setField = useAddExpenseDraft((s) => s.setField);
 
   const [list, setList] = useState<CategoryRow[]>([]);
-  const [loaded, setLoaded] = useState<{ groupId: string; members: GroupMember[]; currency: Currency } | null>(null);
+  const [loaded, setLoaded] = useState<{
+    groupId: string;
+    members: GroupMember[];
+    currency: Currency;
+    rate: number | null;
+  } | null>(null);
   // Members of the current target only: a stale list from a previously picked group is ignored.
   const members = loaded && loaded.groupId === targetGroupId ? loaded.members : NO_MEMBERS;
   // The group currency; `amountVnd` and every amount below are minor units of it (VND: đồng).
   const currency = loaded && loaded.groupId === targetGroupId ? loaded.currency : VND;
+  const rateX10000 = loaded && loaded.groupId === targetGroupId ? loaded.rate : null;
   const [padOpen, setPadOpen] = useState(false);
   const windowHeight = useWindowDimensions().height;
   const [rootHeight, setRootHeight] = useState<number | null>(null);
@@ -234,11 +240,16 @@ export function AddExpenseSheet({
   useEffect(() => {
     if (!targetGroupId) return;
     let alive = true;
-    groups
-      .getGroup(targetGroupId)
-      .then(
-        (g) => alive && setLoaded({ groupId: targetGroupId, members: g.members, currency: currencyOf(g.currency) }),
-      );
+    groups.getGroup(targetGroupId).then(
+      (g) =>
+        alive &&
+        setLoaded({
+          groupId: targetGroupId,
+          members: g.members,
+          currency: currencyOf(g.currency),
+          rate: g.exchange_rate ?? null,
+        }),
+    );
     return () => {
       alive = false;
     };
@@ -576,6 +587,7 @@ export function AddExpenseSheet({
         form={split}
         view={splitView}
         currency={currency}
+        rateX10000={rateX10000}
         onChange={(next) => useAddExpenseDraft.getState().setSplit(next)}
         onClose={() => setSplitOpen(false)}
       />
@@ -589,6 +601,7 @@ export function AddExpenseSheet({
         form={items ?? NO_ITEMS}
         groupCard={groupCard}
         currency={currency}
+        rateX10000={rateX10000}
         onChange={(next) => setField("items", next)}
         onUse={applyItems}
         onStop={

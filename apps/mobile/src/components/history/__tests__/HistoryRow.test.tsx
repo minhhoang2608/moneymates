@@ -49,3 +49,28 @@ describe("HistoryRow receipt flag", () => {
     expect(screen.getByText("phần bạn 6,25 USD")).toBeTruthy();
   });
 });
+
+describe("HistoryRow ≈ VND line (#878)", () => {
+  const usd = { ...txn, id: "u1", amount: 3550, currency: "USD" } as unknown as TransactionRow;
+
+  it("shows ≈ VND for a USD expense with a rate, and the share stays in USD", async () => {
+    await render(
+      <HistoryRow
+        txn={usd}
+        categoryName="Ăn uống"
+        groupName="NY"
+        payerLabel="An trả"
+        myShare={1775}
+        rateX10000={260_000_000}
+      />,
+    );
+    expect(screen.getByTestId("history-amount-u1").props.children).toBe("35,50 USD");
+    expect(screen.getByTestId("history-amount-u1-vnd").props.children).toBe("≈ 923.000đ");
+    expect(screen.getByText("phần bạn 17,75 USD")).toBeTruthy();
+  });
+
+  it("shows no ≈ line without a rate", async () => {
+    await render(<HistoryRow txn={usd} categoryName="Ăn uống" />);
+    expect(screen.queryByText(/≈/)).toBeNull();
+  });
+});

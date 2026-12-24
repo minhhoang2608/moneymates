@@ -373,3 +373,55 @@ describe("Chi tiết nhóm in a USD group (#874)", () => {
     expect(screen.queryByText(/\d\.\d{3}đ/)).toBeNull();
   });
 });
+
+describe("Chi tiết nhóm shows VND next to a foreign amount (#878)", () => {
+  async function seed(rate: number | null) {
+    await createProfileRepository(d()).setDisplayName("Hoàng");
+    const g = await groupsRepo().createGroup({
+      name: "New York",
+      currency: "USD",
+      members: ["An"],
+      exchange_rate: rate,
+    });
+    const [me, an] = g.members.map((m) => m.id);
+    const e = await createGroupExpenseRepository(d()).createGroupExpense({
+      groupId: g.id,
+      amount: 3550,
+      payerMemberId: me,
+      splitMode: "equal",
+      shares: [{ memberId: me }, { memberId: an }],
+      occurredAt: "2026-11-20T08:00:00Z",
+      note: "Dinner",
+    });
+    return { g, e };
+  }
+
+  it("AC1/AC2: rows and total show ≈ VND, the rate appears once", async () => {
+    const { g, e } = await seed(260_000_000);
+    await open(g.id);
+    await waitFor(() => expect(screen.getByTestId("group-total").props.children).toBe("35,50 USD"));
+    expect(screen.getByTestId("group-total-vnd").props.children).toBe("≈ 923.000đ");
+    expect(screen.getByTestId(`group-expense-amount-${e.id}-vnd`).props.children).toBe("≈ 923.000đ");
+    expect(screen.getAllByText("1 USD = 26.000đ")).toHaveLength(1);
+  });
+
+  it("AC3: no rate means no ≈ and no rate line", async () => {
+    const { g } = await seed(null);
+    await open(g.id);
+    await waitFor(() => expect(screen.getByTestId("group-total").props.children).toBe("35,50 USD"));
+    expect(screen.queryByText(/≈/)).toBeNull();
+    expect(screen.queryByTestId("group-rate")).toBeNull();
+  });
+
+  it("AC4: a changed rate changes the VND lines when the screen is opened again", async () => {
+    const { g, e } = await seed(260_000_000);
+    await open(g.id);
+    await waitFor(() => expect(screen.getByTestId(`group-expense-amount-${e.id}-vnd`)).toBeTruthy());
+    await groupsRepo().updateGroup(g.id, { exchange_rate: 250_000_000 });
+    await open(g.id);
+    await waitFor(() =>
+      expect(screen.getByTestId(`group-expense-amount-${e.id}-vnd`).props.children).toBe("≈ 887.500đ"),
+    );
+    expect(screen.getByTestId("group-total-vnd").props.children).toBe("≈ 887.500đ");
+  });
+});

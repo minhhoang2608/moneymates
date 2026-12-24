@@ -81,6 +81,8 @@ export default function HistoryScreen() {
   const [loaded, setLoaded] = useState(false);
   const [names, setNames] = useState<Record<string, string>>({});
   const [groupNames, setGroupNames] = useState<Record<string, string>>({});
+  // Exchange rate per group id, from the same listGroups() call.
+  const [groupRates, setGroupRates] = useState<Record<string, number | null>>({});
   const [allCategories, setAllCategories] = useState<CategoryRow[]>([]);
   const [picker, setPicker] = useState<Picker>(null);
   const version = useExpenseChanges((s) => s.version); // reload after delete / undo
@@ -107,6 +109,7 @@ export default function HistoryScreen() {
         setRows(page.rows);
         setCursor(page.cursor);
         setGroupNames(Object.fromEntries(gs.map((g) => [g.id, g.name])));
+        setGroupRates(Object.fromEntries(gs.map((g) => [g.id, g.exchange_rate ?? null])));
         setAllCategories(cats);
         setNames(Object.fromEntries(cats.map((c) => [c.id, c.name])));
         setLoaded(true);
@@ -179,6 +182,7 @@ export default function HistoryScreen() {
           place={item.place}
           categoryName={names[item.txn.category_id] ?? ""}
           categoryTile={categoryById.get(item.txn.category_id)}
+          rateX10000={item.txn.group_id ? (groupRates[item.txn.group_id] ?? null) : null}
           reduceMotion={reduceMotion}
           onOpen={open}
           onEdit={edit}
@@ -186,7 +190,7 @@ export default function HistoryScreen() {
         />
       );
     },
-    [styles, names, categoryById, reduceMotion, open, edit, askDelete],
+    [styles, names, groupRates, categoryById, reduceMotion, open, edit, askDelete],
   );
 
   const now = new Date();

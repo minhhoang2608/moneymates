@@ -10,7 +10,8 @@ import type { TransactionRow } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import { categoryTileColors } from "@/lib/category/palette";
 import { currencyOf } from "@/lib/currency";
-import { formatMoney } from "@/lib/money";
+import { DualAmount } from "@/components/money/DualAmount";
+import { formatMoney, rateLine, vndLine } from "@/lib/money";
 import { formatDetailDateTime, qrDetails } from "@/lib/transaction/detail";
 import { buildGroupSplitView, type GroupSplitView } from "@/lib/transaction/groupDetail";
 import { useExpenseChanges } from "@/stores/expenseChanges";
@@ -36,6 +37,13 @@ function Row({ label, value, last, testID }: { label: string; value: string; las
       </Text>
     </View>
   );
+}
+
+function fxHeroLine(amount: number, code: string, rate: number | null): string | null {
+  const cur = currencyOf(code);
+  const vnd = vndLine(amount, cur, rate);
+  const r = rateLine(cur, rate);
+  return vnd && r ? `${vnd} · ${r}` : null;
 }
 
 export default function TransactionDetailScreen() {
@@ -95,6 +103,8 @@ export default function TransactionDetailScreen() {
   const tile = categoryTileColors(data?.categoryTile?.color, theme);
   const initials = data?.categoryTile?.icon || (data?.categoryName ?? "").slice(0, 2).toLocaleUpperCase("vi") || "?";
 
+  const fxHero = txn && split ? fxHeroLine(txn.amount, txn.currency, split.rateX10000) : null;
+
   return (
     <View style={styles.root} testID="screen-transaction-detail">
       <View testID="screen-header" style={[styles.header, { paddingTop: insets.top, height: 64 + insets.top }]}>
@@ -139,6 +149,11 @@ export default function TransactionDetailScreen() {
               <Text style={styles.amount} testID="detail-amount">
                 {formatMoney(txn.amount, currencyOf(txn.currency))}
               </Text>
+              {fxHero ? (
+                <Text style={styles.heroFx} testID="detail-amount-vnd">
+                  {fxHero}
+                </Text>
+              ) : null}
               {split ? (
                 <View style={styles.groupBadge}>
                   <Text style={styles.groupBadgeText} testID="detail-group-badge">
@@ -172,9 +187,13 @@ export default function TransactionDetailScreen() {
                 {split.rows.map((r) => (
                   <View key={r.memberId} style={styles.shareRow}>
                     <Text style={styles.shareName}>{r.name}</Text>
-                    <Text style={styles.shareAmount} testID={`detail-share-${r.memberId}`}>
-                      {formatMoney(r.amount, currencyOf(txn.currency))}
-                    </Text>
+                    <DualAmount
+                      amount={r.amount}
+                      currency={txn.currency}
+                      rateX10000={split.rateX10000}
+                      mainStyle={styles.shareAmount}
+                      testID={`detail-share-${r.memberId}`}
+                    />
                   </View>
                 ))}
               </View>
@@ -237,6 +256,7 @@ const makeStyles = ({ colors }: Theme) =>
     badgeText: { fontFamily: fontFamily.bold, fontSize: 16 },
     heroTitle: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },
     amount: { fontFamily: fontFamily.bold, fontSize: 30, color: colors.text },
+    heroFx: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },
     splitCard: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 10 },
     splitHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     splitTitle: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },

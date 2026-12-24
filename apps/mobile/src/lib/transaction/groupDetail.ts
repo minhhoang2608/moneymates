@@ -2,6 +2,8 @@ import { vi } from "@/i18n/vi";
 
 export type GroupSplitView = {
   groupName: string;
+  currency: string;
+  rateX10000: number | null;
   payerName: string;
   modeLabel: string;
   count: number;
@@ -13,7 +15,7 @@ type MemberLike = { id: string; displayName: string; isMe: boolean };
 /** Pure view model for the payer and shares of a group expense (integer VND, no float math). */
 export function buildGroupSplitView(
   txn: { split_mode: string | null; paid_by_member_id: string | null },
-  group: { name: string; members: MemberLike[] },
+  group: { name: string; currency?: string; exchange_rate?: number | null; members: MemberLike[] },
   shares: { member_id: string; amount: number }[],
 ): GroupSplitView {
   const nameOf = (id: string | null): string => {
@@ -24,6 +26,8 @@ export function buildGroupSplitView(
   const mode = (txn.split_mode ?? "equal") as keyof typeof vi.detail.splitModes;
   return {
     groupName: group.name,
+    currency: group.currency ?? "VND",
+    rateX10000: group.exchange_rate ?? null,
     payerName: nameOf(txn.paid_by_member_id),
     modeLabel: vi.detail.splitModes[mode] ?? vi.detail.splitModes.equal,
     count: shares.length,
