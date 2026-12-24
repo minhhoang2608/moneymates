@@ -1,4 +1,4 @@
-# Group page filters (the page is taller than the 320x640 emulator, so the flow scrolls to each element: rows top-down first, then the footer hint, and always UP after the footer): two expenses (Tôi pays Ăn uống, An pays Di chuyển) -> search narrows the list -> An chip -> Tất cả.
+# Group page filters (the page is taller than the 320x640 emulator, so the flow scrolls to each element: rows top-down first, then the footer hint, and always UP after the footer; no hideKeyboard, because on Android it sends Back and would leave the page if the keyboard is already closed, so Enter closes it instead): two expenses (Tôi pays Ăn uống, An pays Di chuyển) -> search narrows the list -> An chip -> Tất cả.
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -71,11 +71,17 @@ appId: com.moneymates.app
     timeout: 20000
 - tapOn:
     id: "group-search"
+- waitForAnimationToEnd
 - inputText: "di chuyển"
+- assertVisible:
+    id: "group-search"
+    text: "di chuyển"
 - extendedWaitUntil:
     notVisible: "Ăn uống"
     timeout: 5000
-- hideKeyboard
+- pressKey: Enter
+- assertVisible:
+    id: "screen-group-detail"
 - scrollUntilVisible:
     element: "Di chuyển"
     direction: DOWN
@@ -89,7 +95,9 @@ appId: com.moneymates.app
 - tapOn:
     id: "group-search"
 - eraseText: 20
-- hideKeyboard
+- pressKey: Enter
+- assertVisible:
+    id: "screen-group-detail"
 - scrollUntilVisible:
     element: "Ăn uống"
     direction: DOWN
