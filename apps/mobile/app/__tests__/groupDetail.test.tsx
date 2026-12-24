@@ -10,6 +10,7 @@ import { createGroupExpenseRepository, createGroupRepository, createProfileRepos
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { vi } from "@/i18n/vi";
+import { catId } from "@/testing/repoTestUtils";
 import { pastels } from "@/theme/tokens";
 import { useThemeStore } from "@/stores/theme";
 
@@ -111,6 +112,38 @@ describe("Chi tiết nhóm", () => {
     expect(screen.getByText("Tôi trả · chia đều 2")).toBeTruthy();
     expect(screen.getByText("An trả · chia đều 2")).toBeTruthy();
     expect(screen.queryByText(vi.groupDetail.empty)).toBeNull();
+  });
+
+  it("#822: E2E data – search and An chip both keep Di chuyển", async () => {
+    const { g, me, an } = await setup();
+    const exp = createGroupExpenseRepository(d());
+    const add = (amount: number, payerMemberId: string, categoryId: string) =>
+      exp.createGroupExpense({
+        groupId: g.id,
+        amount,
+        payerMemberId,
+        splitMode: "equal",
+        shares: [{ memberId: me }, { memberId: an }],
+        occurredAt: "2026-11-20T08:00:00Z",
+        note: "",
+        categoryId: catId(categoryId),
+      });
+    await add(3000, me, "Ăn uống");
+    await add(6000, an, "Di chuyển");
+    await open(g.id);
+    await screen.findByText("Ăn uống");
+    await fireEvent.changeText(screen.getByTestId("group-search"), "di chuyển");
+    await waitFor(() => expect(screen.queryByText("Ăn uống")).toBeNull());
+    expect(screen.getByText("Di chuyển")).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId("group-search"), "");
+    await screen.findByText("Ăn uống");
+    await fireEvent.press(screen.getByTestId(`group-chip-${an}`));
+    await waitFor(() => expect(screen.queryByText("Ăn uống")).toBeNull());
+    expect(screen.getByText("Di chuyển")).toBeTruthy();
+    expect(screen.getByText("An đã chi")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("group-chip-all"));
+    await screen.findByText("Ăn uống");
+    expect(screen.getByText("Di chuyển")).toBeTruthy();
   });
 
   describe("#710 summary, search and payer chips", () => {
