@@ -1,3 +1,4 @@
+import { Keyboard } from "react-native";
 import * as safeArea from "react-native-safe-area-context";
 import fs from "node:fs";
 import os from "node:os";
@@ -144,6 +145,32 @@ describe("Chi tiết nhóm", () => {
     await fireEvent.press(screen.getByTestId("group-chip-all"));
     await screen.findByText("Ăn uống");
     expect(screen.getByText("Di chuyển")).toBeTruthy();
+  });
+
+  it("#851 AC3: Tìm closes the keyboard and keeps the filtered results", async () => {
+    const { g, me } = await setup();
+    const exp = createGroupExpenseRepository(d());
+    for (const note of ["Khách sạn", "Lẩu"])
+      await exp.createGroupExpense({
+        groupId: g.id,
+        amount: 1000,
+        payerMemberId: me,
+        splitMode: "equal",
+        shares: [{ memberId: me }],
+        occurredAt: "2026-11-20T08:00:00Z",
+        note,
+      });
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    await open(g.id);
+    await screen.findByText("Lẩu");
+    const input = screen.getByTestId("group-search");
+    expect(input.props.returnKeyType).toBe("search");
+    expect(input.props.submitBehavior).toBe("blurAndSubmit");
+    await fireEvent.changeText(input, "khách");
+    await waitFor(() => expect(screen.queryByText("Lẩu")).toBeNull());
+    await fireEvent(input, "submitEditing");
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Khách sạn")).toBeTruthy();
   });
 
   describe("#710 summary, search and payer chips", () => {

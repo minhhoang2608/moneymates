@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useFormKeys } from "@/components/keyboard";
 import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { AnimatedSheet } from "@/components/AnimatedSheet";
@@ -43,6 +44,7 @@ export function AppPickerSheet({
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const [query, setQuery] = useState("");
+  const searchKeys = useFormKeys(["search"]);
   const rows = useMemo(
     () => pickerApps(enabled, qrBin, recentIds, query, catalogue),
     [enabled, qrBin, recentIds, query, catalogue],
@@ -61,6 +63,7 @@ export function AppPickerSheet({
         <Text style={styles.heading}>{vi.appSheet.heading}</Text>
         <TextInput
           testID="pay-app-search"
+          {...searchKeys.field("search", { mode: "search" })}
           value={query}
           onChangeText={setQuery}
           placeholder={vi.appSheet.search}

@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { setHapticsEnabled } from "@/lib/haptics";
 import { grp, hoursAgo, NOW } from "@/lib/target/testFixtures";
 
-import { StyleSheet } from "react-native";
+import { Keyboard, StyleSheet } from "react-native";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
@@ -144,5 +144,22 @@ describe("TargetPickerSheet haptics", () => {
     expect(screen.getAllByTestId(/^target-row-g/)).toHaveLength(15);
     fireEvent.press(screen.getByTestId("target-row-g3"));
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ kind: "group", groupId: "g3" }));
+  });
+});
+
+describe("TargetPickerSheet search key", () => {
+  it("AC3: Tìm closes the keyboard and keeps the filtered groups", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    const onSelect = jest.fn();
+    await setup({ onSelect });
+    const input = screen.getByTestId("target-search");
+    expect(input.props.returnKeyType).toBe("search");
+    expect(input.props.submitBehavior).toBe("blurAndSubmit");
+    await fireEvent.changeText(input, "Đà Lạt");
+    await fireEvent(input, "submitEditing");
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("target-row-dalat")).toBeTruthy();
+    expect(screen.queryByTestId("target-row-antrua")).toBeNull();
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });
