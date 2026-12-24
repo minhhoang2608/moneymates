@@ -63,7 +63,14 @@ export function SettlementRow({
   return (
     <View style={[styles.item, !last && styles.border]} testID={`settle-item-${item.memberId}`}>
       <View style={styles.row}>
-        <Text style={[styles.label, styles.text]}>{item.label}</Text>
+        <View style={styles.text}>
+          <Text style={styles.label}>{item.label}</Text>
+          {item.originalLine ? (
+            <Text style={styles.original} testID={`settle-original-${item.memberId}`}>
+              {item.originalLine}
+            </Text>
+          ) : null}
+        </View>
         {item.hasQr ? (
           <PressableScale
             testID={`qr-${item.memberId}`}
@@ -104,6 +111,7 @@ const makeStyles = ({ colors }: Theme) =>
     border: { borderBottomWidth: 1, borderBottomColor: colors.divider },
     text: { flex: 1, gap: 2 },
     label: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    original: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     done: { color: colors.textMuted, textDecorationLine: "line-through" },
     caption: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.primary },
     qrBtn: {

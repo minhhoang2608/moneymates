@@ -15,10 +15,10 @@ import type { BankAccountRow, GroupWithMembers, MemberExpense } from "@/db/repos
 import { useMateFooter } from "@/stores/mateLayout";
 import { vi } from "@/i18n/vi";
 import { buildPaybackQr } from "@/lib/group/paybackQr";
-import { toSummaryView, type SummaryView } from "@/lib/group/summaryView";
+import { toFxSummaryView, toSummaryView, type SummaryView } from "@/lib/group/summaryView";
 import { haptics } from "@/lib/haptics";
 import { currencyOf } from "@/lib/currency";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, rateLine, vndLine } from "@/lib/money";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -33,6 +33,8 @@ type Loaded = {
   account: BankAccountRow | null;
   accountLabel: string | null;
   categoryNames: Map<string, string>;
+  /** Foreign group with a rate: the Tổng kết shows both currencies. */
+  fx: { rate: number; lockedBy: string | null } | null;
 };
 
 const EMPTY_VIEW: SummaryView = { rows: [], items: [], toCollect: 0 };
@@ -58,7 +60,15 @@ export default function GroupSummaryScreen() {
       group = null;
     }
     if (!group)
-      return { group: null, total: 0, view: EMPTY_VIEW, account: null, accountLabel: null, categoryNames: new Map() };
+      return {
+        group: null,
+        total: 0,
+        view: EMPTY_VIEW,
+        account: null,
+        accountLabel: null,
+        categoryNames: new Map(),
+        fx: null,
+      };
     const [total, summary, latestPayments, accounts, cats] = await Promise.all([
       groupExpenses.groupTotal(groupId),
       settlements.getGroupSummary(groupId),
@@ -67,10 +77,25 @@ export default function GroupSummaryScreen() {
       categories.listByKind("expense"),
     ]);
     const account = accounts.find((a) => a.id === group.receiving_account_id);
+    const cur = currencyOf(group.currency);
+    const rate = group.exchange_rate ?? null;
+    const vnd = cur.code !== "VND" && rate ? await settlements.getVndSettlement(groupId) : null;
+    const fxView =
+      vnd && vnd.kind === "vnd" && rate
+        ? toFxSummaryView(group.members, summary, vnd.items, cur, rate, vi.groups.me, latestPayments)
+        : null;
+    let lockedBy: string | null = null;
+    if (fxView && latestPayments.size > 0) {
+      const earliest = [...latestPayments.entries()].sort((a, b) => a[1].paid_at.localeCompare(b[1].paid_at))[0];
+      const memberId = earliest[0].split(":")[1];
+      const m = group.members.find((x) => x.id === memberId);
+      lockedBy = m ? (m.isMe ? vi.groups.me : m.displayName) : null;
+    }
     return {
       group,
       total,
-      view: toSummaryView(group.members, summary, vi.groups.me, latestPayments, currencyOf(group.currency)),
+      fx: fxView && rate ? { rate, lockedBy } : null,
+      view: fxView ?? toSummaryView(group.members, summary, vi.groups.me, latestPayments, cur),
       account: account ?? null,
       accountLabel: account ? `${account.bank_name} •••• ${account.account_no.slice(-4)}` : null,
       categoryNames: new Map(cats.map((c) => [c.id, c.name])),
@@ -134,6 +159,8 @@ export default function GroupSummaryScreen() {
 
   const group = data?.group ?? null;
   const view = data?.view ?? EMPTY_VIEW;
+  const cur = currencyOf(group?.currency ?? "VND");
+  const fx = data?.fx ?? null;
 
   return (
     <View style={styles.root} testID="screen-group-summary">
@@ -166,9 +193,31 @@ export default function GroupSummaryScreen() {
       {group ? (
         <>
           <ScrollView contentContainerStyle={styles.content}>
+            {fx ? (
+              <View style={[styles.card, styles.totalCard]} testID="summary-fx-total">
+                <View style={styles.totalLeft}>
+                  <Text style={styles.headText}>{t.totalSpent}</Text>
+                  <Text style={styles.totalMain}>{formatMoney(data?.total ?? 0, cur)}</Text>
+                  <Text style={styles.headText} testID="summary-total-vnd">
+                    {vndLine(data?.total ?? 0, cur, fx.rate)}
+                  </Text>
+                </View>
+                <View style={styles.totalRight}>
+                  <Text style={styles.headText}>{t.rateTitle}</Text>
+                  <Text style={styles.totalRate} testID="summary-rate">
+                    {rateLine(cur, fx.rate)}
+                  </Text>
+                  {fx.lockedBy ? (
+                    <Text style={styles.headText} testID="summary-rate-locked">
+                      {t.rateLocked(fx.lockedBy)}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
             <View style={styles.card}>
               <View style={[styles.grid, styles.gridHead]}>
-                <Text style={[styles.cell1, styles.headText]}>{t.person}</Text>
+                <Text style={[styles.cell1, styles.headText]}>{fx ? cur.code : t.person}</Text>
                 <Text style={[styles.cell, styles.headText]}>{t.paid}</Text>
                 <Text style={[styles.cell, styles.headText]}>{t.owed}</Text>
                 <Text style={[styles.cell2, styles.headText]}>{t.balance}</Text>
@@ -184,22 +233,31 @@ export default function GroupSummaryScreen() {
                   <Text style={[styles.cell1, styles.name]} numberOfLines={1}>
                     {r.name}
                   </Text>
-                  <Text style={[styles.cell, styles.num]}>{r.paid}</Text>
-                  <Text style={[styles.cell, styles.num]}>{r.owed}</Text>
-                  <Text
-                    style={[
-                      styles.cell2,
-                      styles.balance,
-                      r.tone === "positive" && styles.positive,
-                      r.tone === "negative" && styles.negative,
-                      r.tone === "zero" && styles.zero,
-                    ]}
-                  >
-                    {r.balance}
-                  </Text>
+                  <View style={styles.cell}>
+                    <Text style={[styles.right, styles.num]}>{r.paid}</Text>
+                    {r.paidVnd ? <Text style={[styles.right, styles.sub]}>{r.paidVnd}</Text> : null}
+                  </View>
+                  <View style={styles.cell}>
+                    <Text style={[styles.right, styles.num]}>{r.owed}</Text>
+                    {r.owedVnd ? <Text style={[styles.right, styles.sub]}>{r.owedVnd}</Text> : null}
+                  </View>
+                  <View style={styles.cell2}>
+                    <Text
+                      style={[
+                        styles.right,
+                        styles.balance,
+                        r.tone === "positive" && styles.positive,
+                        r.tone === "negative" && styles.negative,
+                        r.tone === "zero" && styles.zero,
+                      ]}
+                    >
+                      {r.balance}
+                    </Text>
+                    {r.balanceVnd ? <Text style={[styles.right, styles.sub]}>{r.balanceVnd}</Text> : null}
+                  </View>
                 </PressableScale>
               ))}
-              <Text style={styles.hint}>{t.hint}</Text>
+              <Text style={styles.hint}>{fx ? t.fxHint : t.hint}</Text>
             </View>
 
             <View style={styles.sectionHead}>
@@ -236,9 +294,20 @@ export default function GroupSummaryScreen() {
 
             <View style={styles.remaining}>
               <Text style={styles.remainingLabel}>{t.remaining}</Text>
-              <Text style={styles.remainingValue} testID="summary-remaining">
-                {formatMoney(view.toCollect, currencyOf(group.currency))}
-              </Text>
+              {fx ? (
+                <View style={styles.remainingRight}>
+                  <Text style={styles.remainingValue} testID="summary-remaining">
+                    {formatMoney(view.toCollect, currencyOf("VND"))}
+                  </Text>
+                  <Text style={styles.remainingOriginal} testID="summary-remaining-original">
+                    {view.toCollectOriginal}
+                  </Text>
+                </View>
+              ) : (
+                <Text style={styles.remainingValue} testID="summary-remaining">
+                  {formatMoney(view.toCollect, cur)}
+                </Text>
+              )}
             </View>
           </ScrollView>
           <View style={styles.footer} onLayout={onFooterLayout}>
@@ -297,6 +366,7 @@ export default function GroupSummaryScreen() {
         name={sheet?.name ?? ""}
         expenses={sheet?.expenses ?? []}
         categoryNames={data?.categoryNames ?? new Map()}
+        rateX10000={fx?.rate ?? null}
         onClose={() => setSheet(null)}
       />
     </View>
@@ -325,8 +395,17 @@ const makeStyles = ({ colors }: Theme) =>
     gridHead: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.divider },
     gridBorder: { borderBottomWidth: 1, borderBottomColor: colors.divider },
     cell1: { flex: 1.1 },
-    cell: { flex: 1, textAlign: "right" },
-    cell2: { flex: 1.1, textAlign: "right" },
+    cell: { flex: 1 },
+    cell2: { flex: 1.1 },
+    right: { textAlign: "right" },
+    sub: { fontFamily: fontFamily.regular, fontSize: 11, color: colors.textMuted },
+    totalCard: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 14, gap: 12 },
+    totalLeft: { gap: 2 },
+    totalRight: { gap: 2, alignItems: "flex-end" },
+    totalMain: { fontFamily: fontFamily.bold, fontSize: fontSize.title, color: colors.text },
+    totalRate: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    remainingRight: { alignItems: "flex-end" },
+    remainingOriginal: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.primary },
     headText: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     name: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
     num: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },

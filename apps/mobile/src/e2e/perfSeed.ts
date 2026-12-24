@@ -1,6 +1,6 @@
 import * as Linking from "expo-linking";
 
-import { seedFxGroup, wantsFxGroup, wantsFxRate } from "./fxSeed";
+import { seedFxGroup, wantsFxGroup, wantsFxRate, wantsFxSummary } from "./fxSeed";
 
 /** E2E launch parameter: `moneymates:///?e2e_perf_seed=1` starts the app on the performance data set (#580). */
 export function wantsPerfSeed(url: string | null): boolean {
@@ -12,7 +12,7 @@ export async function seedPerfDataFromLaunchUrl(now: Date = new Date()): Promise
   const url = await Linking.getInitialURL();
   if (wantsFxGroup(url)) {
     const { db } = require("@/db/client") as typeof import("@/db/client");
-    await seedFxGroup(db as unknown as import("@/db/seed").AnyDb, wantsFxRate(url));
+    await seedFxGroup(db as unknown as import("@/db/seed").AnyDb, wantsFxRate(url), wantsFxSummary(url));
     return;
   }
   if (!wantsPerfSeed(url)) return;

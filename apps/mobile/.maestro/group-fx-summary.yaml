@@ -1,0 +1,30 @@
+# Tổng kết of a USD group with a rate (#880): debts in VND with the original below, table in both currencies, rate once.
+# The seed creates "New York" with the rate and two expenses. The launch URL is read once, so the app must be stopped first.
+appId: com.moneymates.app
+---
+- clearState
+- stopApp
+- openLink: "moneymates:///?e2e_fx_group=summary"
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 60000
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    text: "New York"
+- tapOn:
+    id: "group-summary"
+- assertVisible:
+    id: "screen-group-summary"
+- assertVisible: "Bình trả Tôi 923.000đ"
+- assertVisible: "35,50 USD"
+- assertVisible: "Tôi trả An 260.000đ"
+- assertVisible: "10,00 USD"
+- assertVisible: "1 USD = 26.000đ"
+- takeScreenshot: FxSummary

@@ -12,4 +12,4 @@ export type { ParseExchangeRateResult } from "./exchangeRate";
 export { parseGroupAmount } from "./parseGroupAmount";
 export type { GroupAmountResult } from "./parseGroupAmount";
 export { groupCurrencyQuestion } from "./currencyQuestion";
-export { vndLine, rateLine } from "./fxLabel";
+export { vndLine, rateLine, formatMinor, vndLineBare } from "./fxLabel";
