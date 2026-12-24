@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { BUILT_IN_CURRENCIES } from "@/lib/currency";
 
 import { CurrencyPicker } from "../CurrencyPicker";
 
@@ -32,7 +33,7 @@ describe("CurrencyPicker", () => {
   it("renders under the dark theme", async () => {
     mockScheme = "dark";
     await setup();
-    expect(optionIds()).toHaveLength(14);
+    expect(optionIds()).toHaveLength(BUILT_IN_CURRENCIES.length);
   });
 
   it("shows the default section and every catalog row for an empty query", async () => {
@@ -40,7 +41,7 @@ describe("CurrencyPicker", () => {
     expect(screen.getByText("Mặc định trong Cài đặt")).toBeTruthy();
     expect(screen.getByTestId("currency-default-EUR")).toBeTruthy();
     expect(screen.getByText("Tất cả")).toBeTruthy();
-    expect(optionIds()).toHaveLength(14);
+    expect(optionIds()).toHaveLength(BUILT_IN_CURRENCIES.length);
     expect(screen.queryByText("Thêm loại tiền khác")).toBeNull();
   });
 
