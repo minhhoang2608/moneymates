@@ -6,6 +6,7 @@ import { vi } from "@/i18n/vi";
 import { categoryTileColors } from "@/lib/category/palette";
 import { timeOf } from "@/lib/history";
 import { currencyOf } from "@/lib/currency";
+import { DualAmount } from "@/components/money/DualAmount";
 import { formatMoney } from "@/lib/money";
 import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -20,6 +21,7 @@ export function HistoryRow({
   payerLabel,
   myShare,
   place = "single",
+  rateX10000 = null,
 }: {
   txn: TransactionRow;
   categoryName: string;
@@ -33,6 +35,8 @@ export function HistoryRow({
   myShare?: number;
   /** Position inside the day card; rows after the first get a divider on top. */
   place?: RowPlace;
+  /** Rate × 10 000 of the group; adds a muted ≈ VND line for foreign currencies (#878). */
+  rateX10000?: number | null;
 }) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
@@ -67,7 +71,13 @@ export function HistoryRow({
         ) : null}
       </View>
       <View style={styles.right}>
-        <Text style={styles.amount}>{formatMoney(txn.amount, currencyOf(txn.currency))}</Text>
+        <DualAmount
+          amount={txn.amount}
+          currency={txn.currency}
+          rateX10000={rateX10000}
+          mainStyle={styles.amount}
+          testID={`history-amount-${txn.id}`}
+        />
         {myShare !== undefined ? (
           <Text style={styles.share} testID={`history-share-${txn.id}`}>
             {vi.history.myShareRow(formatMoney(myShare, currencyOf(txn.currency)))}

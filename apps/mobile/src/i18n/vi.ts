@@ -1,4 +1,8 @@
 export const vi = {
+  fx: {
+    approx: (vnd: string) => `≈ ${vnd}`,
+    rate: (code: string, rate: string) => `1 ${code} = ${rate}đ`,
+  },
   backup: {
     title: "Sao lưu và khôi phục",
     back: "Quay lại",

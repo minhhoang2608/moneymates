@@ -372,3 +372,52 @@ describe("Chi tiết khoản chi in a USD group (#874)", () => {
     expect(screen.getByTestId(`detail-share-${ids[0]}`).props.children).toBe("6,25 USD");
   });
 });
+
+describe("Chi tiết khoản chi shows VND next to a foreign amount (#878)", () => {
+  async function usdExpense(rate: number | null) {
+    const db = global.__DETAIL_TEST_DB__ as unknown as AnyDb;
+    const g = await createGroupRepository(db).createGroup({
+      name: "New York",
+      currency: "USD",
+      members: ["An"],
+      exchange_rate: rate,
+    });
+    const ids = g.members.map((m) => m.id);
+    const t = await createGroupExpenseRepository(db).createGroupExpense({
+      groupId: g.id,
+      amount: 24000,
+      payerMemberId: ids[0],
+      splitMode: "equal",
+      shares: ids.map((memberId) => ({ memberId })),
+      occurredAt: "2026-11-21T07:02:00Z",
+      note: "Dinner",
+      categoryId: catId("Ăn uống", "expense"),
+    });
+    return { g, t, ids, db };
+  }
+
+  it("AC1/AC2: hero shows ≈ VND and the rate once; share rows show ≈ VND only", async () => {
+    const { t, ids } = await usdExpense(260_000_000);
+    await open(t.id);
+    expect(screen.getByTestId("detail-amount-vnd").props.children).toBe("≈ 6.240.000đ · 1 USD = 26.000đ");
+    expect(screen.getAllByText(/1 USD = 26\.000đ/)).toHaveLength(1);
+    expect(screen.getByTestId(`detail-share-${ids[0]}-vnd`).props.children).toBe("≈ 3.120.000đ");
+  });
+
+  it("AC3: no rate means no ≈ line", async () => {
+    const { t } = await usdExpense(null);
+    await open(t.id);
+    expect(screen.getByTestId("detail-amount").props.children).toBe("240,00 USD");
+    expect(screen.queryByTestId("detail-amount-vnd")).toBeNull();
+    expect(screen.queryByText(/≈/)).toBeNull();
+  });
+
+  it("AC4: a changed rate changes every VND line when the screen is opened again", async () => {
+    const { t, g, db } = await usdExpense(260_000_000);
+    await open(t.id);
+    expect(screen.getByTestId("detail-amount-vnd").props.children).toContain("6.240.000đ");
+    await createGroupRepository(db).updateGroup(g.id, { exchange_rate: 250_000_000 });
+    await open(t.id);
+    expect(screen.getByTestId("detail-amount-vnd").props.children).toBe("≈ 6.000.000đ · 1 USD = 25.000đ");
+  });
+});

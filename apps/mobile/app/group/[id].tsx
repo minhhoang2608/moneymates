@@ -17,7 +17,8 @@ import { expenseLine } from "@/lib/group/expenseLine";
 import { groupByDay } from "@/lib/history";
 import { toCollectTotal } from "@/lib/group/summaryView";
 import { currencyOf } from "@/lib/currency";
-import { formatMoney } from "@/lib/money";
+import { DualAmount } from "@/components/money/DualAmount";
+import { formatMoney, rateLine } from "@/lib/money";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -187,6 +188,7 @@ export default function GroupDetailScreen() {
 
   const group = data?.group ?? null;
   const cur = currencyOf(group?.currency ?? "VND");
+  const rate = group?.exchange_rate ?? null;
   const items = useMemo(() => flatten(data?.expenses ?? []), [data?.expenses]);
   const members = useMemo(() => new Map(group?.members.map((m) => [m.id, m])), [group]);
   const categoryNames = data?.categoryNames;
@@ -212,12 +214,13 @@ export default function GroupDetailScreen() {
           title={row.note || categoryNames?.get(row.category_id) || ""}
           payerName={payer?.displayName ?? ""}
           payerIsMe={payer?.isMe ?? false}
+          rateX10000={rate}
           onEdit={edit}
           onDelete={askDelete}
         />
       );
     },
-    [styles, members, categoryNames, edit, askDelete],
+    [styles, members, rate, categoryNames, edit, askDelete],
   );
 
   return (
@@ -273,9 +276,19 @@ export default function GroupDetailScreen() {
                   <View style={styles.heroGrid}>
                     <View style={styles.heroCell}>
                       <Text style={styles.heroLabel}>{t.total}</Text>
-                      <Text style={styles.heroTotal} testID="group-total">
-                        {formatMoney(data?.total ?? 0, cur)}
-                      </Text>
+                      <DualAmount
+                        amount={data?.total ?? 0}
+                        currency={cur.code}
+                        rateX10000={rate}
+                        align="left"
+                        mainStyle={styles.heroTotal}
+                        testID="group-total"
+                      />
+                      {rateLine(cur, rate) ? (
+                        <Text style={styles.heroRate} testID="group-rate">
+                          {rateLine(cur, rate)}
+                        </Text>
+                      ) : null}
                     </View>
                     <View style={styles.heroCell}>
                       <Text style={styles.heroLabel}>{t.toCollect}</Text>
@@ -425,6 +438,7 @@ const ExpenseRow = memo(function ExpenseRow({
   title,
   payerName,
   payerIsMe,
+  rateX10000,
   onEdit,
   onDelete,
 }: {
@@ -432,6 +446,7 @@ const ExpenseRow = memo(function ExpenseRow({
   title: string;
   payerName: string;
   payerIsMe: boolean;
+  rateX10000: number | null;
   onEdit: (id: string) => void;
   onDelete: (row: DeletableExpense) => void;
 }) {
@@ -451,7 +466,13 @@ const ExpenseRow = memo(function ExpenseRow({
               {expenseLine({ payerName, payerIsMe, splitMode: row.split_mode, shareCount: row.share_count })}
             </Text>
           </View>
-          <Text style={styles.rowAmount}>{formatMoney(row.amount, currencyOf(row.currency))}</Text>
+          <DualAmount
+            amount={row.amount}
+            currency={row.currency}
+            rateX10000={rateX10000}
+            mainStyle={styles.rowAmount}
+            testID={`group-expense-amount-${row.id}`}
+          />
         </View>
       </SwipeableRow>
     </View>
@@ -460,6 +481,7 @@ const ExpenseRow = memo(function ExpenseRow({
 
 const makeStyles = ({ colors, pastels }: Theme) =>
   StyleSheet.create({
+    heroRate: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },
     root: { flex: 1, backgroundColor: colors.background },
     header: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
     iconBtn: { minWidth: 44, height: 44, alignItems: "center", justifyContent: "center" },

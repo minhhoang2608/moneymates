@@ -13,7 +13,8 @@ import type { DraftMode } from "@/lib/group/splitDraft";
 import { splitProblem, toggleSplitMember, typeSplitValue, type SplitForm, type SplitView } from "@/lib/group/splitForm";
 import { haptics } from "@/lib/haptics";
 import { VND, type Currency } from "@/lib/currency";
-import { formatMoney } from "@/lib/money";
+import { DualAmount } from "@/components/money/DualAmount";
+import { formatMoney, rateLine } from "@/lib/money";
 import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -34,12 +35,24 @@ type Props = {
   view: SplitView;
   /** Currency of the group; VND when left out. */
   currency?: Currency;
+  /** Group exchange rate × 10 000 (#878); no ≈ VND lines without it. */
+  rateX10000?: number | null;
   onChange: (form: SplitForm) => void;
   onClose: () => void;
 };
 
 /** "Đổi cách chia": changes apply to the form at once; "Xong" stays off while the parts don't match the amount. */
-export function SplitSheet({ visible, amount, members, form, view, currency = VND, onChange, onClose }: Props) {
+export function SplitSheet({
+  visible,
+  amount,
+  members,
+  form,
+  view,
+  currency = VND,
+  rateX10000 = null,
+  onChange,
+  onClose,
+}: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
@@ -155,9 +168,13 @@ export function SplitSheet({ visible, amount, members, form, view, currency = VN
                 {on && form.mode === "percent" ? (
                   <>
                     {share !== undefined ? (
-                      <Text style={styles.percentShare} testID={`split-share-${m.id}`}>
-                        {formatMoney(share, currency)}
-                      </Text>
+                      <DualAmount
+                        amount={share}
+                        currency={currency.code}
+                        rateX10000={rateX10000}
+                        mainStyle={styles.percentShare}
+                        testID={`split-share-${m.id}`}
+                      />
                     ) : null}
                     <TextInput
                       testID={`split-percent-${m.id}`}
@@ -175,9 +192,13 @@ export function SplitSheet({ visible, amount, members, form, view, currency = VN
                   </>
                 ) : null}
                 {on && form.mode === "equal" && share !== undefined ? (
-                  <Text style={styles.share} testID={`split-share-${m.id}`}>
-                    {formatMoney(share, currency)}
-                  </Text>
+                  <DualAmount
+                    amount={share}
+                    currency={currency.code}
+                    rateX10000={rateX10000}
+                    mainStyle={styles.share}
+                    testID={`split-share-${m.id}`}
+                  />
                 ) : null}
               </View>
             );
@@ -190,8 +211,21 @@ export function SplitSheet({ visible, amount, members, form, view, currency = VN
           </View>
         ) : amount ? (
           <View style={[styles.banner, styles.bannerOk]} testID="split-sheet-ok">
-            <Text style={styles.bannerOkText}>{t.complete}</Text>
-            <Text style={[styles.bannerStrong, styles.bannerOkText]}>{formatMoney(amount, currency)}</Text>
+            <View>
+              <Text style={styles.bannerOkText}>{t.complete}</Text>
+              {rateLine(currency, rateX10000) ? (
+                <Text style={styles.bannerRate} testID="split-sheet-rate">
+                  {rateLine(currency, rateX10000)}
+                </Text>
+              ) : null}
+            </View>
+            <DualAmount
+              amount={amount}
+              currency={currency.code}
+              rateX10000={rateX10000}
+              mainStyle={[styles.bannerStrong, styles.bannerOkText]}
+              testID="split-sheet-total"
+            />
           </View>
         ) : (
           <View style={[styles.banner, styles.bannerOk]} testID="split-sheet-no-amount">
@@ -280,6 +314,7 @@ const makeStyles = ({ colors }: Theme) =>
       paddingHorizontal: 14,
     },
     bannerOk: { backgroundColor: colors.primarySoft },
+    bannerRate: { fontSize: 12, color: colors.primary },
     bannerOkText: { fontSize: fontSize.secondary, color: colors.primary },
     bannerBad: { backgroundColor: colors.warningBg },
     bannerBadText: { fontSize: fontSize.secondary, color: colors.warningText },

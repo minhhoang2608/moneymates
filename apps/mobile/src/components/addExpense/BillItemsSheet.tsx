@@ -27,7 +27,8 @@ import {
 } from "@/lib/bill/itemSplit";
 import { haptics } from "@/lib/haptics";
 import { VND, type Currency } from "@/lib/currency";
-import { formatMoney, minorToInputText } from "@/lib/money";
+import { DualAmount } from "@/components/money/DualAmount";
+import { formatMoney, minorToInputText, rateLine, vndLine } from "@/lib/money";
 import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { headerButton } from "@/theme/tokens";
@@ -52,6 +53,8 @@ type Props = {
   groupCard: ReactNode;
   /** Currency of the group; VND when left out. */
   currency?: Currency;
+  /** Group exchange rate × 10 000 (#878); no ≈ VND lines without it. */
+  rateX10000?: number | null;
   onChange: (form: ItemForm) => void;
   onUse: (result: ItemSplitResult) => void;
   /** Goes back to an ordinary split; only while the expense is split by item. */
@@ -67,6 +70,7 @@ export function BillItemsSheet({
   form,
   groupCard,
   currency = VND,
+  rateX10000 = null,
   onChange,
   onUse,
   onStop,
@@ -197,9 +201,19 @@ export function BillItemsSheet({
                   <Text style={styles.shareName} numberOfLines={1}>
                     {memberName(m)}
                   </Text>
-                  <Text style={styles.shareAmount} testID={`bill-share-${m.id}`}>
-                    {shares ? formatMoney(shareOf(m.id), currency) : "–"}
-                  </Text>
+                  {shares ? (
+                    <DualAmount
+                      amount={shareOf(m.id)}
+                      currency={currency.code}
+                      rateX10000={rateX10000}
+                      mainStyle={styles.shareAmount}
+                      testID={`bill-share-${m.id}`}
+                    />
+                  ) : (
+                    <Text style={styles.shareAmount} testID={`bill-share-${m.id}`}>
+                      –
+                    </Text>
+                  )}
                 </View>
               ))}
             </View>
@@ -217,6 +231,16 @@ export function BillItemsSheet({
             <Text style={styles.problem} accessibilityRole="alert" testID="bill-items-problem">
               {problem}
             </Text>
+          ) : null}
+          {total && rateLine(currency, rateX10000) ? (
+            <View style={styles.fxTotal}>
+              <Text style={styles.fxText} testID="bill-items-rate">
+                {rateLine(currency, rateX10000)}
+              </Text>
+              <Text style={styles.fxText} testID="bill-items-total-vnd">
+                {vndLine(total, currency, rateX10000)}
+              </Text>
+            </View>
           ) : null}
           <GradientButton
             testID="bill-items-use"
@@ -459,6 +483,8 @@ const makeStyles = ({ colors }: Theme) =>
     share: { width: "48%", flexDirection: "row", alignItems: "center", gap: 8 },
     shareName: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },
     shareAmount: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
+    fxTotal: { flexDirection: "row", justifyContent: "space-between" },
+    fxText: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },
     footer: {
       gap: 10,
       paddingTop: 12,

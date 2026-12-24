@@ -89,3 +89,28 @@ describe("AddExpenseSheet in a USD group (#874)", () => {
     expect(parsePrice("350", currencyOf("JPY"))).toBe(350);
   });
 });
+
+describe("Split sheet in a USD group with a rate (#878)", () => {
+  it("AC1/AC2: member shares show ≈ VND, the banner shows the rate once", async () => {
+    const s = setup(() => <AddExpenseSheet onClose={jest.fn()} />);
+    const db = s.db as unknown as AnyDb;
+    const g = await createGroupRepository(db).createGroup({
+      name: "New York",
+      currency: "USD",
+      members: ["An"],
+      exchange_rate: 260_000_000,
+    });
+    await s.mount();
+    await screen.findByTestId("add-expense-sheet");
+    await waitFor(() => expect(screen.getAllByTestId(/^payer-/).length).toBeGreaterThan(1));
+    await fireEvent(screen.getByTestId("amount-input"), "focus");
+    for (const k of ["3", "5", "comma", "5", "0"]) await press(k);
+    await fireEvent.press(screen.getByTestId("amount-continue"));
+    await fireEvent.press(screen.getByTestId("split-row"));
+    await screen.findByTestId("split-sheet");
+    const id = g.members[0].id;
+    expect(screen.getByTestId(`split-share-${id}-vnd`).props.children).toBe("≈ 461.500đ");
+    expect(screen.getByTestId("split-sheet-total-vnd").props.children).toBe("≈ 923.000đ");
+    expect(screen.getAllByText("1 USD = 26.000đ")).toHaveLength(1);
+  });
+});

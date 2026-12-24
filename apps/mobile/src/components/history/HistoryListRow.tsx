@@ -18,6 +18,8 @@ type Props = {
   txn: HistoryRowData;
   categoryName: string;
   categoryTile?: { icon: string; color: string };
+  /** Rate × 10 000 of the expense's group (#878). */
+  rateX10000?: number | null;
   reduceMotion: boolean;
   place: RowPlace;
   onOpen: (id: string) => void;
@@ -52,6 +54,7 @@ export const HistoryListRow = memo(function HistoryListRow(p: Props) {
                     : undefined
               }
               myShare={txn.my_share}
+              rateX10000={p.rateX10000}
               place={p.place}
             />
           </View>
