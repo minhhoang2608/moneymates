@@ -17,7 +17,8 @@ import { vi } from "@/i18n/vi";
 import { buildPaybackQr } from "@/lib/group/paybackQr";
 import { toSummaryView, type SummaryView } from "@/lib/group/summaryView";
 import { haptics } from "@/lib/haptics";
-import { formatVnd } from "@/lib/money";
+import { currencyOf } from "@/lib/currency";
+import { formatMoney } from "@/lib/money";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -69,7 +70,7 @@ export default function GroupSummaryScreen() {
     return {
       group,
       total,
-      view: toSummaryView(group.members, summary, vi.groups.me, latestPayments),
+      view: toSummaryView(group.members, summary, vi.groups.me, latestPayments, currencyOf(group.currency)),
       account: account ?? null,
       accountLabel: account ? `${account.bank_name} •••• ${account.account_no.slice(-4)}` : null,
       categoryNames: new Map(cats.map((c) => [c.id, c.name])),
@@ -150,7 +151,7 @@ export default function GroupSummaryScreen() {
           <Text style={styles.title}>{t.title}</Text>
           {group ? (
             <Text style={styles.subtitle} testID="summary-subtitle">
-              {`${group.name} · ${formatVnd(data?.total ?? 0)}`}
+              {`${group.name} · ${formatMoney(data?.total ?? 0, currencyOf(data?.group?.currency ?? "VND"))}`}
             </Text>
           ) : null}
         </View>
@@ -236,7 +237,7 @@ export default function GroupSummaryScreen() {
             <View style={styles.remaining}>
               <Text style={styles.remainingLabel}>{t.remaining}</Text>
               <Text style={styles.remainingValue} testID="summary-remaining">
-                {formatVnd(view.toCollect)}
+                {formatMoney(view.toCollect, currencyOf(group.currency))}
               </Text>
             </View>
           </ScrollView>

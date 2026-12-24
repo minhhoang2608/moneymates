@@ -26,19 +26,20 @@ describe("maestro flow syntax (#656)", () => {
     const src = fs.readFileSync(path.join(root, flow), "utf8");
     const plus = src.indexOf('id: "plus-menu-manual"');
     if (plus < 0 || !src.includes('id: "save-button"')) return;
-    expect(src.slice(0, plus)).toMatch(/subflows\/create-group\.yaml|id: "group-save"/);
+    expect(src.slice(0, plus)).toMatch(/subflows\/create-group\.yaml|id: "group-save"|e2e_fx_group=1/);
   });
 
   // The emulator sometimes shows a blank screen after a clear-state launch (#498); the subflow tries again.
-  // `onboarding` and `perf-seed` test the launch itself and start from a link.
-  it.each(flows.filter((f) => !f.includes(path.sep) && !["onboarding.yaml", "perf-seed.yaml"].includes(f)))(
-    "%s starts through launch-fresh (#680)",
-    (flow) => {
-      const src = fs.readFileSync(path.join(root, flow), "utf8");
-      expect(src.split("\n---\n")[1]).toMatch(/^- runFlow: subflows\/launch-fresh\.yaml\n/);
-      expect(src).not.toMatch(/launchApp:\s*\n\s*clearState/);
-    },
-  );
+  // `onboarding`, `perf-seed` and `group-currency-usd` test the launch itself and start from a link.
+  it.each(
+    flows.filter(
+      (f) => !f.includes(path.sep) && !["onboarding.yaml", "perf-seed.yaml", "group-currency-usd.yaml"].includes(f),
+    ),
+  )("%s starts through launch-fresh (#680)", (flow) => {
+    const src = fs.readFileSync(path.join(root, flow), "utf8");
+    expect(src.split("\n---\n")[1]).toMatch(/^- runFlow: subflows\/launch-fresh\.yaml\n/);
+    expect(src).not.toMatch(/launchApp:\s*\n\s*clearState/);
+  });
 
   // The Home buttons are below the calendar on the 320 dp emulator.
   it.each(flows)("%s scrolls to a Home entry button before using it (#680)", (flow) => {

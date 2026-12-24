@@ -5,7 +5,8 @@ import type { RowPlace } from "./rowPlace";
 import { vi } from "@/i18n/vi";
 import { categoryTileColors } from "@/lib/category/palette";
 import { timeOf } from "@/lib/history";
-import { formatVnd } from "@/lib/money";
+import { currencyOf } from "@/lib/currency";
+import { formatMoney } from "@/lib/money";
 import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -66,10 +67,10 @@ export function HistoryRow({
         ) : null}
       </View>
       <View style={styles.right}>
-        <Text style={styles.amount}>{formatVnd(txn.amount)}</Text>
+        <Text style={styles.amount}>{formatMoney(txn.amount, currencyOf(txn.currency))}</Text>
         {myShare !== undefined ? (
           <Text style={styles.share} testID={`history-share-${txn.id}`}>
-            {vi.history.myShareRow(formatVnd(myShare))}
+            {vi.history.myShareRow(formatMoney(myShare, currencyOf(txn.currency)))}
           </Text>
         ) : null}
       </View>

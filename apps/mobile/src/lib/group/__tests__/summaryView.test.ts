@@ -133,3 +133,12 @@ describe("toCollectTotal", () => {
     expect(toCollectTotal({ items: [item("me", 5)] }, undefined)).toBe(0);
   });
 });
+
+describe("in a USD group (#874)", () => {
+  const usd = { code: "USD", nameVi: "Đô la Mỹ", minorDigits: 2 } as const;
+  it("formats signed balances in the currency", () => {
+    expect(formatSigned(666, usd)).toBe("+6,66 USD");
+    expect(formatSigned(-333, usd)).toBe("−3,33 USD");
+    expect(formatSigned(0, usd)).toBe("0,00 USD");
+  });
+});

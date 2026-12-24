@@ -36,7 +36,8 @@ export function findCurrency(code: string, own: readonly Currency[] = []): Curre
   return mergeCatalog(own).find((c) => c.code === upper);
 }
 
-/** Lookup that never fails: a code outside the catalog behaves as a 0-decimal currency. */
-export function currencyOf(code: string, own: readonly Currency[] = []): Currency {
+/** Lookup that never fails: a missing code is VND, a code outside the catalog a 0-decimal currency. */
+export function currencyOf(code: string | null | undefined, own: readonly Currency[] = []): Currency {
+  if (!code) return VND;
   return findCurrency(code, own) ?? { code, nameVi: code, minorDigits: 0 };
 }

@@ -4,7 +4,8 @@ import { PressableScale } from "@/components/PressableScale";
 
 import type { MemberExpense } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
-import { formatVnd } from "@/lib/money";
+import { currencyOf } from "@/lib/currency";
+import { formatMoney } from "@/lib/money";
 import { fontFamily, fontSize, radii } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -56,10 +57,10 @@ export function MemberExpensesSheet({
                   <Text style={styles.meta}>
                     {x.occurred_at.slice(0, 10).split("-").reverse().join("/")}
                     {e.paidByMe ? ` · ${t.paidBy}` : ""}
-                    {e.myShare > 0 ? ` · ${t.owedShare(formatVnd(e.myShare))}` : ""}
+                    {e.myShare > 0 ? ` · ${t.owedShare(formatMoney(e.myShare, currencyOf(x.currency)))}` : ""}
                   </Text>
                 </View>
-                <Text style={styles.amount}>{formatVnd(Number(x.amount))}</Text>
+                <Text style={styles.amount}>{formatMoney(Number(x.amount), currencyOf(x.currency))}</Text>
               </View>
             );
           }}

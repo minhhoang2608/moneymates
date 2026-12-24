@@ -39,7 +39,7 @@ export function interpretPadInputIn(text: string, currency: { code: string; mino
   if (currency.code === "VND") return interpretPadInput(text);
   const s = text.trim();
   if (!s) return EMPTY;
-  const p = parseMoneyInput(s, currency.minorDigits);
+  const p = parseMoneyInput(s.replace(/,$/, ""), currency.minorDigits);
   return p.ok ? { vnd: p.minor, suggestions: [] } : EMPTY;
 }
 
