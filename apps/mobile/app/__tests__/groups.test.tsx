@@ -315,6 +315,22 @@ describe("Tạo/sửa nhóm", () => {
     expect(screen.getByTestId("group-save")).toBeTruthy();
   });
 
+  it("saving a member rename (input unmounts without blur) does not leave a stale focus (#950)", async () => {
+    freshFile();
+    const g = await groupsRepo().createGroup({ name: "Đà Lạt", members: ["Bình"] });
+    const kb = mockKeyboardEvents();
+    await renderEdit(g.id);
+    await screen.findByTestId("member-rename-1");
+    await fireEvent.press(screen.getByTestId("member-rename-1"));
+    await fireEvent(screen.getByTestId("member-rename-input-1"), "focus");
+    await kb.show();
+    expect(screen.queryByTestId("group-save")).toBeNull();
+    await fireEvent.press(screen.getByTestId("member-rename-save-1"));
+    expect(screen.queryByTestId("member-rename-input-1")).toBeNull();
+    await kb.show();
+    expect(screen.getByTestId("group-save")).toBeTruthy();
+  });
+
   it("submitting the group name dismisses the keyboard", async () => {
     freshFile();
     const spy = jest.spyOn(Keyboard, "dismiss");

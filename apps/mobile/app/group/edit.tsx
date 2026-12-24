@@ -101,26 +101,38 @@ export default function GroupEditScreen() {
   // Only reveal the add row when the keyboard closes from the member add field.
   const revealOnHide = useRef(false);
 
-  // Count of focused text fields on this page. A show event with no focused field is stale (issues 930, 950).
-  const focusedFields = useRef(0);
+  // Focused text fields of this page, keyed by field id. A show event with no focused field is stale
+  // (issues 930, 950). A set cannot drift: unmounting a focused input may skip onBlur.
+  const focusedFields = useRef(new Set<string>());
   const blurFrame = useRef<number | null>(null);
-  function fieldFocus() {
-    focusedFields.current += 1;
+  function fieldFocus(id: string) {
+    focusedFields.current.add(id);
     if (blurFrame.current !== null) cancelAnimationFrame(blurFrame.current);
     blurFrame.current = null;
   }
-  function fieldBlur() {
-    focusedFields.current = Math.max(0, focusedFields.current - 1);
+  function fieldBlur(id: string) {
+    focusedFields.current.delete(id);
     if (blurFrame.current !== null) cancelAnimationFrame(blurFrame.current);
     blurFrame.current = requestAnimationFrame(() => {
       blurFrame.current = null;
-      if (focusedFields.current === 0) setKeyboardOpen(false);
+      if (focusedFields.current.size === 0) setKeyboardOpen(false);
     });
   }
 
+  useEffect(
+    () => () => {
+      if (blurFrame.current !== null) cancelAnimationFrame(blurFrame.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (renaming === null) focusedFields.current.delete("rename");
+  }, [renaming]);
+
   useEffect(() => {
     const show = Keyboard.addListener("keyboardDidShow", () => {
-      if (focusedFields.current > 0) setKeyboardOpen(true);
+      if (focusedFields.current.size > 0) setKeyboardOpen(true);
     });
     const hide = Keyboard.addListener("keyboardDidHide", () => {
       setKeyboardOpen(false);
@@ -330,10 +342,10 @@ export default function GroupEditScreen() {
               style={[styles.input, styles.inputText]}
               value={name}
               onFocus={() => {
-                fieldFocus();
+                fieldFocus("name");
                 revealOnHide.current = false;
               }}
-              onBlur={fieldBlur}
+              onBlur={() => fieldBlur("name")}
               onChangeText={(v) => {
                 setName(v);
                 setError(null);
@@ -447,8 +459,8 @@ export default function GroupEditScreen() {
                     setRateText(v);
                     setError(null);
                   }}
-                  onFocus={fieldFocus}
-                  onBlur={fieldBlur}
+                  onFocus={() => fieldFocus("rate")}
+                  onBlur={() => fieldBlur("rate")}
                   returnKeyType="done"
                   submitBehavior="blurAndSubmit"
                   onSubmitEditing={() => {
@@ -502,15 +514,20 @@ export default function GroupEditScreen() {
                     onChangeText={(v) => renameMember(m, v)}
                     autoFocus
                     onFocus={() => {
-                      fieldFocus();
+                      fieldFocus("rename");
                       revealOnHide.current = false;
                     }}
-                    onBlur={fieldBlur}
+                    onBlur={() => fieldBlur("rename")}
                   />
                   <PressableScale
                     testID={`member-rename-save-${i}`}
                     style={styles.smallBtn}
-                    onPress={() => setRenaming(null)}
+                    onPress={() => {
+                      // The focused input unmounts without a reliable onBlur.
+                      focusedFields.current.delete("rename");
+                      if (focusedFields.current.size === 0) setKeyboardOpen(false);
+                      setRenaming(null);
+                    }}
                   >
                     <Text style={styles.smallBtnText}>{t.renameSave}</Text>
                   </PressableScale>
@@ -551,13 +568,13 @@ export default function GroupEditScreen() {
               onChangeText={setNewName}
               onSubmitEditing={(e) => addMember(e?.nativeEvent?.text)}
               onFocus={() => {
-                fieldFocus();
+                fieldFocus("add");
                 revealOnHide.current = true;
                 scrollToAddRow();
               }}
               onBlur={() => {
                 clearReveal();
-                fieldBlur();
+                fieldBlur("add");
               }}
               returnKeyType="done"
               submitBehavior="submit"
