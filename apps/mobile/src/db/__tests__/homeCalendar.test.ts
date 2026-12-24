@@ -72,6 +72,8 @@ describe("home calendar queries (#541)", () => {
       receivable: 0,
       changeBp: null,
       alert: "none",
+      unconverted: [],
+      payableUnconverted: [],
     });
     expect(await exp.getExpensesForDay("2026-12-05")).toEqual([]);
   });
