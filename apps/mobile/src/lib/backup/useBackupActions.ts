@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { useCallback } from "react";
+import { Platform } from "react-native";
 
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { LAST_BACKUP_AT_KEY } from "@/hooks/useLastBackupAt";
@@ -10,7 +11,17 @@ import { useGroupsVersion } from "@/stores/groupsVersion";
 import { useThemeStore } from "@/stores/theme";
 
 import { buildBackup, readBackup, type BackupSnapshot, type BuildOptions, type ReadBackupResult } from "./index";
-import { shareBackupFile } from "./fileIo";
+import {
+  deleteCachedBackup,
+  saveCachedBackup,
+  shareBackupFile,
+  shareCachedBackup,
+  writeBackupCache,
+  type CachedBackup,
+} from "./fileIo";
+
+/** A backup file in the cache, waiting for the user to save or share it (Android). */
+export type PreparedBackup = { file: CachedBackup; createdAt: Date };
 
 /** Test hook: lets tests lower the PBKDF2 cost. */
 export const kdfOverride: { iterations?: number } = {};
@@ -20,18 +31,51 @@ export function useBackupActions() {
   const { backup, preferences } = useRepositories();
   const queryClient = useQueryClient();
 
-  const createBackup = useCallback(
-    async (password: string): Promise<void> => {
-      const now = new Date();
-      const snapshot = await backup.exportSnapshot();
-      const opts: BuildOptions = { appVersion: Constants.expoConfig?.version ?? "0.0.0", ...kdfOverride };
-      const bytes = await buildBackup(snapshot, password, now, opts);
-      await shareBackupFile(bytes, now);
-      await backup.recordBackup(now.toISOString());
+  const record = useCallback(
+    async (at: Date) => {
+      await backup.recordBackup(at.toISOString());
       await queryClient.invalidateQueries({ queryKey: LAST_BACKUP_AT_KEY });
     },
     [backup, queryClient],
   );
+
+  /** Android: returns the cached file for the "ready" sheet. iOS: shares right away and returns null. */
+  const createBackup = useCallback(
+    async (password: string): Promise<PreparedBackup | null> => {
+      const now = new Date();
+      const snapshot = await backup.exportSnapshot();
+      const opts: BuildOptions = { appVersion: Constants.expoConfig?.version ?? "0.0.0", ...kdfOverride };
+      const bytes = await buildBackup(snapshot, password, now, opts);
+      if (Platform.OS !== "android") {
+        await shareBackupFile(bytes, now);
+        await record(now);
+        return null;
+      }
+      return { file: writeBackupCache(bytes, now), createdAt: now };
+    },
+    [backup, record],
+  );
+
+  /** Records "Lần gần nhất" only after the file was saved. Cancel records nothing. */
+  const saveBackup = useCallback(
+    async (p: PreparedBackup): Promise<"saved" | "cancelled"> => {
+      const res = await saveCachedBackup(p.file);
+      if (res === "saved") await record(p.createdAt);
+      return res;
+    },
+    [record],
+  );
+
+  /** Records after the share sheet opened (it resolves when the sheet is dismissed). */
+  const shareBackup = useCallback(
+    async (p: PreparedBackup): Promise<void> => {
+      await shareCachedBackup(p.file);
+      await record(p.createdAt);
+    },
+    [record],
+  );
+
+  const discardBackup = useCallback((p: PreparedBackup) => deleteCachedBackup(p.file), []);
 
   const inspect = useCallback((bytes: Uint8Array, password: string): Promise<ReadBackupResult> => {
     return readBackup(bytes, password);
@@ -55,5 +99,5 @@ export function useBackupActions() {
     [backup, preferences, queryClient],
   );
 
-  return { createBackup, inspect, restore };
+  return { createBackup, saveBackup, shareBackup, discardBackup, inspect, restore };
 }

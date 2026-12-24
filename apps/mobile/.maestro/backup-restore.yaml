@@ -41,8 +41,16 @@ appId: com.moneymates.app
     id: "backup-create"
 # (#755) The key derivation can be slow on the emulator.
 - extendedWaitUntil:
-    visible: "Đã tạo file sao lưu"
+    visible: "File sao lưu đã sẵn sàng"
     timeout: 60000
+# (#845) Save to the phone (the E2E build keeps the file in memory), then close the sheet.
+- tapOn:
+    id: "backup-ready-save"
+- extendedWaitUntil:
+    visible: "Đã lưu file sao lưu"
+    timeout: 30000
+- tapOn:
+    id: "backup-ready-close"
 # (#767) The text is at the top of the card, scrolled out of view by now: scroll back up.
 - scrollUntilVisible:
     element:
