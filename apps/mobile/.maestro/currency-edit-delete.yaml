@@ -1,0 +1,35 @@
+# Cài đặt: add LAK as the default currency, then delete it from the edit screen and fall back to VND.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- tapOn:
+    id: "bottom-tab-settings"
+- tapOn:
+    id: "settings-currency"
+- tapOn:
+    id: "currency-add"
+- tapOn:
+    id: "currency-add-code"
+- inputText: "LAK"
+- tapOn:
+    id: "currency-add-name"
+- inputText: "Kíp Lào"
+- pressKey: Enter
+- tapOn:
+    id: "currency-add-submit"
+- waitForAnimationToEnd
+- tapOn:
+    id: "settings-currency"
+- tapOn:
+    id: "currency-edit-LAK"
+- assertVisible: "Sửa loại tiền"
+- assertVisible: "Xoá loại tiền"
+- tapOn:
+    id: "currency-edit-delete"
+- assertVisible: "Xoá loại tiền này?"
+- tapOn:
+    id: "currency-delete-confirm-confirm"
+- assertNotVisible: "Kíp Lào"
+- tapOn:
+    id: "currency-picker-close"
+- assertVisible: "VND"
