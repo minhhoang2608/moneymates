@@ -27,7 +27,10 @@ import { bankBadge } from "@/lib/vietqr";
 import { aiText, pickInitialCategory } from "@/lib/payConfirm/category";
 import { useBankApps } from "@/api/bankApps";
 import { buildPayApps, normalizeAppId } from "@/lib/payConfirm/apps";
-import { amountEditText, amountFieldText, buildQrGroupExpense, canSubmit } from "@/lib/payConfirm/form";
+import { amountEditText, amountFieldText, buildQrGroupExpense, canSubmit, payGroupRate } from "@/lib/payConfirm/form";
+import { ExchangeRateField } from "@/components/group/ExchangeRateField";
+import { useOwnCurrencies } from "@/hooks/useOwnCurrencies";
+import { currencyOf } from "@/lib/currency";
 import { buildClipboardText } from "@/lib/payConfirm/deeplink";
 import { makeHandOff } from "@/lib/payConfirm/handOffDeps";
 import { parsePayConfirmParams } from "@/lib/payConfirm/params";
@@ -151,8 +154,16 @@ export default function PayConfirmScreen() {
   const parsed = parseAmount(amountText);
   const needsGroup = target.kind !== "group";
   const [pickerOpen, setPickerOpen] = useState(false);
+  const ownCurrencies = useOwnCurrencies();
+  // The typed rate belongs to the group it was typed for, so changing the group drops it.
+  const [typedRate, setTypedRate] = useState<{ groupId: string; text: string } | null>(null);
+  const targetGroupId = target.kind === "group" ? target.groupId : null;
+  const rateText = typedRate && typedRate.groupId === targetGroupId ? typedRate.text : "";
+  const setRateText = (text: string) => targetGroupId && setTypedRate({ groupId: targetGroupId, text });
+  const targetGroup = targetGroupId ? targetState.groups.find((g) => g.id === targetGroupId) : undefined;
+  const rate = targetGroup ? payGroupRate(targetGroup, rateText) : null;
   // With no group the primary button opens the picker instead of paying.
-  const enabled = needsGroup || (canSubmit(amountText) && categoryId !== null);
+  const enabled = needsGroup || (canSubmit(amountText) && categoryId !== null && (rate?.ok ?? true));
   const chips = useMemo(() => {
     const first = cats.slice(0, 3);
     const chosen = cats.find((c) => c.id === categoryId);
@@ -196,8 +207,12 @@ export default function PayConfirmScreen() {
     let txId: string;
     try {
       const input = { amount: parsed.vnd, categoryId, note };
-      const g = await groupRepo.getGroup(target.groupId);
-      const tx = await groupExpenses.createGroupExpense(buildQrGroupExpense(model, input, g.id, g.members, new Date()));
+      let g = await groupRepo.getGroup(target.groupId);
+      const r = payGroupRate(g, rateText);
+      if (!r.ok || (r.needsField && r.rateX10000 === null)) throw new Error("needs_rate");
+      if (r.needsField) g = await groupRepo.updateGroup(g.id, { exchange_rate: r.rateX10000 });
+      const digits = currencyOf(g.currency, ownCurrencies.own).minorDigits;
+      const tx = await groupExpenses.createGroupExpense(buildQrGroupExpense(model, input, g.id, g, digits, new Date()));
       txId = tx.id;
     } catch {
       busy.current = false;
@@ -360,6 +375,15 @@ export default function PayConfirmScreen() {
           <Text testID="pay-group-hint" style={styles.hint}>
             {vi.payConfirm.groupHint(targetState.memberCounts.get(target.groupId) ?? 0)}
           </Text>
+        ) : null}
+
+        {targetGroup && rate?.needsField ? (
+          <ExchangeRateField
+            testIDPrefix="pay-rate"
+            currency={targetGroup.currency}
+            value={rateText}
+            onChangeText={setRateText}
+          />
         ) : null}
 
         <Text style={styles.section}>{vi.payConfirm.payWith}</Text>
