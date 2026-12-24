@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { formatMoney } from "../../src/lib/money/formatMoney";
 
 const dir = path.join(__dirname, "..", "..", ".maestro");
 const read = (f: string) => fs.readFileSync(path.join(dir, `${f}.yaml`), "utf8");
@@ -465,4 +466,12 @@ describe("FX seed with expenses (#956)", () => {
       expect(at).toEqual([...at].sort((a, b) => a - b));
     },
   );
+});
+
+describe("groups-unconverted pad value (#955)", () => {
+  it("asserts the amount pad with the formatted USD amount", () => {
+    const expected = formatMoney(18000, { code: "USD", minorDigits: 2 });
+    expect(expected).toBe("180,00 USD");
+    expect(body("groups-unconverted")).toContain(`text: "${expected}"`);
+  });
 });
