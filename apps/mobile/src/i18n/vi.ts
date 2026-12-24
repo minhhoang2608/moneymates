@@ -880,7 +880,6 @@ export const vi = {
     sectionAll: "Tất cả",
     note: "Mỗi nhóm dùng một loại tiền. Có khoản chi rồi thì không đổi được nữa.",
     close: "Đóng",
-    duplicate: "Loại tiền này đã có.",
     addOther: "Thêm loại tiền khác",
     sectionOwn: "Loại tiền tự thêm",
     noMatch: "Không tìm thấy loại tiền",
