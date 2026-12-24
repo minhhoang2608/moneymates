@@ -23,7 +23,7 @@ appId: com.moneymates.app
 - assertVisible: "Thanh toán 55\\.000đ qua TPBank"
 - assertVisible:
     id: "pay-amount"
-    text: "55\\.?000"
+    text: "55\\.000đ"
 - assertVisible: "PHO 24"
 - assertVisible:
     id: "pay-submit"
