@@ -13,6 +13,7 @@ export function BackupReadySheet({
   visible,
   fileName,
   error,
+  saved = false,
   busy = false,
   onSave,
   onShare,
@@ -21,6 +22,7 @@ export function BackupReadySheet({
   visible: boolean;
   fileName: string;
   error: string | null;
+  saved?: boolean;
   busy?: boolean;
   onSave: () => void;
   onShare: () => void;
@@ -40,6 +42,10 @@ export function BackupReadySheet({
         {error ? (
           <Text style={styles.error} testID="backup-ready-error">
             {error}
+          </Text>
+        ) : saved ? (
+          <Text style={styles.saved} testID="backup-ready-saved" accessibilityLiveRegion="polite">
+            {vi.backup.saved}
           </Text>
         ) : null}
         <GradientButton
@@ -80,6 +86,7 @@ const makeStyles = ({ colors }: Theme) =>
     item: { backgroundColor: colors.background, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
     itemName: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text, flexShrink: 1 },
     error: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.danger },
+    saved: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.primary },
     btn: { width: "100%", height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center" },
     outline: { borderWidth: 1.5, borderColor: colors.primary, backgroundColor: colors.surface },
     outlineText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.primary },

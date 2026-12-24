@@ -78,6 +78,8 @@ export default function BackupScreen() {
   const [prepared, setPrepared] = useState<PreparedBackup | null>(null);
   const [sheetBusy, setSheetBusy] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);
+  // "Saved" is shown inside the sheet: the global toast sits under the Android Modal window.
+  const [sheetSaved, setSheetSaved] = useState(false);
   // The cache copy is deleted when the sheet closes and when the screen goes away.
   const preparedRef = useRef<PreparedBackup | null>(null);
   const discardRef = useRef(discardBackup);
@@ -97,15 +99,17 @@ export default function BackupScreen() {
     if (prepared) discardBackup(prepared);
     setPrepared(null);
     setSheetError(null);
+    setSheetSaved(false);
   };
 
   const onSave = async () => {
     if (!prepared || sheetBusy) return;
     setSheetBusy(true);
     setSheetError(null);
+    setSheetSaved(false);
     try {
       const res = await saveBackup(prepared);
-      if (res === "saved") useToast.getState().show(vi.backup.saved);
+      if (res === "saved") setSheetSaved(true);
     } catch (e) {
       setSheetError(
         e instanceof BackupSaveError && e.kind === "unavailable" ? vi.backup.saveUnavailable : vi.backup.saveFailed,
@@ -119,6 +123,7 @@ export default function BackupScreen() {
     if (!prepared || sheetBusy) return;
     setSheetBusy(true);
     setSheetError(null);
+    setSheetSaved(false);
     try {
       await shareBackup(prepared);
     } catch {
@@ -466,6 +471,7 @@ export default function BackupScreen() {
         visible={prepared !== null}
         fileName={prepared?.file.name ?? ""}
         error={sheetError}
+        saved={sheetSaved}
         busy={sheetBusy}
         onSave={() => void onSave()}
         onShare={() => void onShare()}
