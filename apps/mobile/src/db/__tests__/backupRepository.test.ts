@@ -211,6 +211,27 @@ describe("backupRepository", () => {
     expect((await createGroupRepository(b.db as unknown as AnyDb).getGroup(g.id)).currency).toBe("USD");
   });
 
+  it("AC4: a group exchange rate round-trips; an old backup restores with null (#876)", async () => {
+    const a = openTestDb();
+    const ga = createGroupRepository(a.db as unknown as AnyDb);
+    const g = await ga.createGroup({ name: "Tokyo", currency: "JPY", exchange_rate: 1_705_000 });
+    const snap: BackupSnapshot = JSON.parse(
+      JSON.stringify(await createBackupRepository(a.db as unknown as AnyDb).exportSnapshot()),
+    );
+    const b = openTestDb();
+    await createBackupRepository(b.db as unknown as AnyDb).restoreSnapshot(snap);
+    expect((await createGroupRepository(b.db as unknown as AnyDb).getGroup(g.id)).exchange_rate).toBe(1_705_000);
+
+    const c = openTestDb();
+    const d = c.db as unknown as AnyDb;
+    const old = restoreV1 as unknown as BackupSnapshot;
+    expect(old.tables.groups.every((r) => !("exchange_rate" in r))).toBe(true);
+    await createBackupRepository(d).restoreSnapshot(old, 1);
+    const groups = await createGroupRepository(d).listGroups();
+    expect(groups.length).toBeGreaterThan(0);
+    expect(groups.every((r) => r.exchange_rate === null)).toBe(true);
+  });
+
   it("AC4: upgrade runs before insert and newer versions are rejected untouched", async () => {
     const { db, sqlite } = openTestDb();
     const repo = createBackupRepository(db as unknown as AnyDb);

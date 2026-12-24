@@ -10,6 +10,8 @@ export type GroupErrorCode =
   | "invalid_account"
   | "invalid_currency"
   | "currency_locked"
+  | "invalid_exchange_rate"
+  | "exchange_rate_locked"
   | "invalid_split"
   | "invalid_payer"
   | "invalid_share_member"

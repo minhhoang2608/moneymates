@@ -445,7 +445,7 @@ describe("expense bill items migration", () => {
     const bill = { service_fee: null, tax: null, discount: null };
     expect(after).toEqual({
       ...before,
-      groups: (before.groups as object[]).map((g) => ({ ...g, currency: "VND" })),
+      groups: (before.groups as object[]).map((g) => ({ ...g, currency: "VND", exchange_rate: null })),
       transactions: (before.transactions as object[]).map((t) => ({ ...t, ...bill })),
     });
     expect(sqlite.prepare("select count(*) n from expense_bill_items").get()).toEqual({ n: 0 });
@@ -537,11 +537,20 @@ describe("group currency migration", () => {
     const after = snapshot();
     expect(after).toEqual({
       ...before,
-      groups: (before.groups as object[]).map((g) => ({ ...g, currency: "VND" })),
+      groups: (before.groups as object[]).map((g) => ({ ...g, currency: "VND", exchange_rate: null })),
     });
 
     migrate(drizzle(sqlite), { migrationsFolder: folder });
     expect(snapshot()).toEqual(after);
+  });
+
+  it("adds a nullable groups.exchange_rate, NULL for existing groups (#876)", () => {
+    const sqlite = new Database(":memory:");
+    migrate(drizzle(sqlite), { migrationsFolder: folder });
+    const col = (sqlite.pragma("table_info(groups)") as { name: string; type: string; notnull: number }[]).find(
+      (c) => c.name === "exchange_rate",
+    );
+    expect(col).toMatchObject({ type: "INTEGER", notnull: 0 });
   });
 
   it("creates custom_currencies (#883)", () => {

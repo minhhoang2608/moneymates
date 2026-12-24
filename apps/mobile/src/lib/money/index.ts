@@ -6,3 +6,5 @@ export type { PadInterpretation } from "./padAmount";
 export { formatMoney } from "./formatMoney";
 export { parseMoneyInput } from "./parseMoneyInput";
 export type { ParseMoneyInputResult } from "./parseMoneyInput";
+export { RATE_SCALE, parseExchangeRate, formatExchangeRate, toVnd } from "./exchangeRate";
+export type { ParseExchangeRateResult } from "./exchangeRate";
