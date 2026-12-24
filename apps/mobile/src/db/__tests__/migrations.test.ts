@@ -445,6 +445,7 @@ describe("expense bill items migration", () => {
     const bill = { service_fee: null, tax: null, discount: null };
     expect(after).toEqual({
       ...before,
+      groups: (before.groups as object[]).map((g) => ({ ...g, currency: "VND" })),
       transactions: (before.transactions as object[]).map((t) => ({ ...t, ...bill })),
     });
     expect(sqlite.prepare("select count(*) n from expense_bill_items").get()).toEqual({ n: 0 });
@@ -496,5 +497,50 @@ describe("category spelling migration", () => {
     const sql = fs.readFileSync(path.join(folder, "0012_category_spelling.sql"), "utf8");
     for (const stmt of sql.split("--> statement-breakpoint")) sqlite.exec(stmt);
     expect(rows(sqlite)).toEqual(after);
+  });
+});
+
+describe("group currency migration", () => {
+  it("AC1: existing groups become VND and every other row is unchanged", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mm-mig-"));
+    fs.cpSync(folder, dir, { recursive: true });
+    const jp = path.join(dir, "meta", "_journal.json");
+    const j = JSON.parse(fs.readFileSync(jp, "utf8"));
+    j.entries = j.entries.filter((e: { idx: number }) => e.idx <= 14);
+    fs.writeFileSync(jp, JSON.stringify(j));
+
+    const sqlite = new Database(":memory:");
+    migrate(drizzle(sqlite), { migrationsFolder: dir });
+    const now = "2026-11-20T03:00:00.000Z";
+    const cat = (sqlite.prepare("select id from category where type = 'expense' limit 1").get() as { id: string }).id;
+    sqlite.exec(`
+      insert into groups (id, created_at, updated_at, name) values ('g1', '${now}', '${now}', 'Nhóm');
+      insert into group_members (id, created_at, updated_at, group_id, name, is_me) values ('m1', '${now}', '${now}', 'g1', '', 1);
+      insert into transactions (id, created_at, updated_at, type, amount, category_id, occurred_at, group_id, paid_by_member_id, split_mode)
+        values ('t1', '${now}', '${now}', 'expense', 100000, '${cat}', '${now}', 'g1', 'm1', 'amount');
+      insert into expense_shares (id, created_at, updated_at, transaction_id, member_id, amount) values ('s1', '${now}', '${now}', 't1', 'm1', 100000);
+      insert into settlement_payments (id, created_at, updated_at, group_id, member_id, amount, direction, paid_at)
+        values ('p1', '${now}', '${now}', 'g1', 'm1', 40000, 'pay_to_me', '${now}');
+    `);
+    const tables = (
+      sqlite.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%'").all() as {
+        name: string;
+      }[]
+    )
+      .map((t) => t.name)
+      .filter((n) => !n.startsWith("__drizzle"));
+    const snapshot = () =>
+      Object.fromEntries(tables.map((t) => [t, sqlite.prepare(`select * from "${t}" order by rowid`).all()]));
+    const before = snapshot();
+
+    migrate(drizzle(sqlite), { migrationsFolder: folder });
+    const after = snapshot();
+    expect(after).toEqual({
+      ...before,
+      groups: (before.groups as object[]).map((g) => ({ ...g, currency: "VND" })),
+    });
+
+    migrate(drizzle(sqlite), { migrationsFolder: folder });
+    expect(snapshot()).toEqual(after);
   });
 });

@@ -229,4 +229,36 @@ describe("hasTransactions", () => {
     await s.tx.softDelete(txnId);
     expect((await s.groups.getGroup(g.id)).members[1].hasTransactions).toBe(false);
   });
+
+  it("AC2: stores the currency, defaults to VND and normalises the code", async () => {
+    const s = setup();
+    expect((await s.groups.createGroup({ name: "A", currency: "USD" })).currency).toBe("USD");
+    expect((await s.groups.createGroup({ name: "B" })).currency).toBe("VND");
+    expect((await s.groups.createGroup({ name: "C", currency: " usd " })).currency).toBe("USD");
+    expect(await code(s.groups.createGroup({ name: "D", currency: "US$" }))).toBe("invalid_currency");
+    expect((await s.groups.listGroups()).map((g) => g.currency).sort()).toEqual(["USD", "USD", "VND"]);
+  });
+
+  it("AC3: the currency is locked once the group has a live expense", async () => {
+    const s = setup();
+    const g = await s.groups.createGroup({ name: "A" });
+    expect(await s.groups.groupHasExpenses(g.id)).toBe(false);
+    const before = g.updated_at;
+    await tick();
+    const changed = await s.groups.updateGroup(g.id, { currency: "USD" });
+    expect(changed.currency).toBe("USD");
+    expect(changed.updated_at).not.toBe(before);
+
+    const id = await addExpense(s, g.id, 50000);
+    expect(await s.groups.groupHasExpenses(g.id)).toBe(true);
+    expect(await code(s.groups.updateGroup(g.id, { currency: "EUR" }))).toBe("currency_locked");
+    expect((await s.groups.getGroup(g.id)).currency).toBe("USD");
+    expect((await s.groups.updateGroup(g.id, { currency: "usd" })).currency).toBe("USD");
+    expect((await s.groups.updateGroup(g.id, { name: "B" })).name).toBe("B");
+    expect(await code(s.groups.updateGroup(g.id, { currency: "x" }))).toBe("invalid_currency");
+
+    await s.tx.softDelete(id);
+    expect(await s.groups.groupHasExpenses(g.id)).toBe(false);
+    expect((await s.groups.updateGroup(g.id, { currency: "EUR" })).currency).toBe("EUR");
+  });
 });

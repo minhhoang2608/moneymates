@@ -1,6 +1,7 @@
 import { and, asc, eq, getTableColumns, inArray, isNull, sql } from "drizzle-orm";
 
 import { GroupError } from "../../lib/group/types";
+import { DEFAULT_CURRENCY } from "../../lib/preferences/defaults";
 import { nowUtc } from "../columns";
 import { newId } from "../ids";
 import {
@@ -37,6 +38,8 @@ export type NewGroup = {
   /** Names of the other members; "Tôi" is always added. */
   members?: string[];
   receiving_account_id?: string | null;
+  /** ISO-style 3-letter code. Defaults to VND. */
+  currency?: string;
 };
 export type GroupPatch = Partial<Omit<NewGroup, "members">>;
 
@@ -51,6 +54,12 @@ function cleanName(name: string): string {
 
 function checkDates(start: string | null | undefined, end: string | null | undefined): void {
   if (start && end && end < start) throw new GroupError("invalid_dates");
+}
+
+function cleanCurrency(code: string): string {
+  const cleaned = code.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(cleaned)) throw new GroupError("invalid_currency");
+  return cleaned;
 }
 
 export function createGroupRepository(db: AnyDb) {
@@ -74,6 +83,15 @@ export function createGroupRepository(db: AnyDb) {
       .from(bankAccount)
       .where(and(eq(bankAccount.is_default, true), isNull(bankAccount.deleted_at)));
     return rows[0]?.id ?? null;
+  }
+
+  async function groupHasExpenses(groupId: string): Promise<boolean> {
+    const rows = await db
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(and(eq(transactions.group_id, groupId), eq(transactions.type, "expense"), isNull(transactions.deleted_at)))
+      .limit(1);
+    return rows.length > 0;
   }
 
   async function findGroupRow(id: string): Promise<GroupRow> {
@@ -134,6 +152,7 @@ export function createGroupRepository(db: AnyDb) {
   return {
     async createGroup(input: NewGroup): Promise<GroupWithMembers> {
       const name = cleanName(input.name);
+      const currency = input.currency === undefined ? DEFAULT_CURRENCY : cleanCurrency(input.currency);
       checkDates(input.start_date, input.end_date);
       const memberNames = (input.members ?? []).map((m) => m.trim()).filter(Boolean);
       let accountId: string | null;
@@ -168,6 +187,7 @@ export function createGroupRepository(db: AnyDb) {
             start_date: input.start_date ?? null,
             end_date: input.end_date ?? null,
             receiving_account_id: accountId,
+            currency,
           })
           .run();
         tx.insert(groupMembers).values(memberRows).run();
@@ -186,6 +206,13 @@ export function createGroupRepository(db: AnyDb) {
       if (patch.receiving_account_id !== undefined) {
         await assertAccount(patch.receiving_account_id);
         set.receiving_account_id = patch.receiving_account_id;
+      }
+      if (patch.currency !== undefined) {
+        const currency = cleanCurrency(patch.currency);
+        if (currency !== current.currency) {
+          if (await groupHasExpenses(id)) throw new GroupError("currency_locked");
+          set.currency = currency;
+        }
       }
       await db.update(groups).set(set).where(eq(groups.id, id));
       return getGroup(id);
@@ -226,6 +253,9 @@ export function createGroupRepository(db: AnyDb) {
     },
 
     getGroup,
+
+    /** True when the group has at least one live expense (its currency is then locked). */
+    groupHasExpenses,
 
     /** Number of live groups, for screens that need no group data. */
     async countGroups(): Promise<number> {

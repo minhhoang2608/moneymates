@@ -187,6 +187,29 @@ describe("backupRepository", () => {
     expect(await createTransactionRepository(d).list({})).toBeDefined();
   });
 
+  it("AC5: an old backup without groups.currency restores every group as VND", async () => {
+    const { db } = openTestDb();
+    const d = db as unknown as AnyDb;
+    const snap = restoreV1 as unknown as BackupSnapshot;
+    expect(snap.tables.groups.every((g) => !("currency" in g))).toBe(true);
+    await createBackupRepository(d).restoreSnapshot(snap, 1);
+    const groups = await createGroupRepository(d).listGroups();
+    expect(groups.length).toBeGreaterThan(0);
+    expect(groups.every((g) => g.currency === "VND")).toBe(true);
+  });
+
+  it("AC5: a USD group round-trips through export and restore", async () => {
+    const a = openTestDb();
+    const ga = createGroupRepository(a.db as unknown as AnyDb);
+    const g = await ga.createGroup({ name: "Seoul", currency: "USD" });
+    const snap: BackupSnapshot = JSON.parse(
+      JSON.stringify(await createBackupRepository(a.db as unknown as AnyDb).exportSnapshot()),
+    );
+    const b = openTestDb();
+    await createBackupRepository(b.db as unknown as AnyDb).restoreSnapshot(snap);
+    expect((await createGroupRepository(b.db as unknown as AnyDb).getGroup(g.id)).currency).toBe("USD");
+  });
+
   it("AC4: upgrade runs before insert and newer versions are rejected untouched", async () => {
     const { db, sqlite } = openTestDb();
     const repo = createBackupRepository(db as unknown as AnyDb);

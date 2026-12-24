@@ -16,6 +16,7 @@ import m0011 from "./0011_onboarding_completed_at.sql";
 import m0012 from "./0012_category_spelling.sql";
 import m0013 from "./0013_expense_bill_items.sql";
 import m0014 from "./0014_latency_indexes.sql";
+import m0015 from "./0015_lovely_power_man.sql";
 
 export default {
   journal,
@@ -35,5 +36,6 @@ export default {
     m0012,
     m0013,
     m0014,
+    m0015,
   },
 };
