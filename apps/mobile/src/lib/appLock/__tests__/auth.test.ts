@@ -22,21 +22,33 @@ describe("app lock auth", () => {
   });
 
   it("allows device passcode fallback and maps success", async () => {
-    expect(await createLiveAppLockAuth().authenticate()).toBe(true);
+    expect(await createLiveAppLockAuth().authenticate()).toEqual({ ok: true });
     expect(m.authenticateAsync).toHaveBeenCalledWith(expect.objectContaining({ disableDeviceFallback: false }));
   });
 
-  it("maps failure and thrown errors to false", async () => {
-    const auth = createLiveAppLockAuth();
-    m.authenticateAsync.mockResolvedValue({ success: false });
-    expect(await auth.authenticate()).toBe(false);
+  it.each([
+    ["user_cancel", "user_cancel"],
+    ["user_fallback", "user_cancel"],
+    ["system_cancel", "not_ready"],
+    ["app_cancel", "not_ready"],
+    ["not_interactive", "not_ready"],
+    ["unknown", "not_ready"],
+    ["lockout", "failed"],
+    ["not_enrolled", "failed"],
+    ["authentication_failed", "failed"],
+  ])("maps error %s to %s", async (error, reason) => {
+    m.authenticateAsync.mockResolvedValue({ success: false, error });
+    expect(await createLiveAppLockAuth().authenticate()).toEqual({ ok: false, reason });
+  });
+
+  it("maps thrown errors to not_ready", async () => {
     m.authenticateAsync.mockRejectedValue(new Error("boom"));
-    expect(await auth.authenticate()).toBe(false);
+    expect(await createLiveAppLockAuth().authenticate()).toEqual({ ok: false, reason: "not_ready" });
   });
 
   it("E2E adapter resolves true without native calls", async () => {
     const auth = createE2eAppLockAuth();
-    expect(await auth.authenticate()).toBe(true);
+    expect(await auth.authenticate()).toEqual({ ok: true });
     expect(await auth.isLockAvailable()).toBe(true);
     expect(m.authenticateAsync).not.toHaveBeenCalled();
   });

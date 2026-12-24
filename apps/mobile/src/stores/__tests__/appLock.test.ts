@@ -1,6 +1,7 @@
+import type { AuthResult } from "@/lib/appLock/auth";
 import { useAppLock } from "../appLock";
 
-beforeEach(() => useAppLock.setState({ status: "loading", prompting: false, enabled: false }));
+beforeEach(() => useAppLock.setState({ status: "loading", prompting: false, enabled: false, pendingRetry: false }));
 
 describe("appLock store", () => {
   it("init unlocked when disabled, locked when enabled", () => {
@@ -18,24 +19,40 @@ describe("appLock store", () => {
 
   it("unlockAttempt unlocks on success, stays locked on failure or throw", async () => {
     useAppLock.getState().init(true);
-    await useAppLock.getState().unlockAttempt(async () => false);
+    await useAppLock.getState().unlockAttempt(async () => ({ ok: false, reason: "failed" }) as const);
     expect(useAppLock.getState()).toMatchObject({ status: "locked", prompting: false });
     await useAppLock.getState().unlockAttempt(async () => {
       throw new Error("x");
     });
     expect(useAppLock.getState().status).toBe("locked");
-    await useAppLock.getState().unlockAttempt(async () => true);
+    await useAppLock.getState().unlockAttempt(async () => ({ ok: true }) as const);
     expect(useAppLock.getState().status).toBe("unlocked");
+  });
+
+  it("arms one retry only for automatic not_ready attempts", async () => {
+    useAppLock.getState().init(true);
+    const notReady = async (): Promise<AuthResult> => ({ ok: false, reason: "not_ready" });
+    await useAppLock.getState().unlockAttempt(notReady);
+    expect(useAppLock.getState().pendingRetry).toBe(false);
+    await useAppLock.getState().unlockAttempt(async () => ({ ok: false, reason: "user_cancel" }), true);
+    expect(useAppLock.getState().pendingRetry).toBe(false);
+    await useAppLock.getState().unlockAttempt(notReady, true);
+    expect(useAppLock.getState().pendingRetry).toBe(true);
+    expect(useAppLock.getState().takeRetry()).toBe(true);
+    expect(useAppLock.getState().takeRetry()).toBe(false);
+    await useAppLock.getState().unlockAttempt(notReady, true);
+    await useAppLock.getState().unlockAttempt(async () => ({ ok: true }), true);
+    expect(useAppLock.getState()).toMatchObject({ status: "unlocked", pendingRetry: false });
   });
 
   it("does not prompt twice while prompting", async () => {
     useAppLock.getState().init(true);
-    let resolve!: (v: boolean) => void;
-    const auth = jest.fn(() => new Promise<boolean>((r) => (resolve = r)));
+    let resolve!: (v: AuthResult) => void;
+    const auth = jest.fn(() => new Promise<AuthResult>((r) => (resolve = r)));
     const first = useAppLock.getState().unlockAttempt(auth);
-    await useAppLock.getState().unlockAttempt(auth);
+    expect(await useAppLock.getState().unlockAttempt(auth)).toBeNull();
     expect(auth).toHaveBeenCalledTimes(1);
-    resolve(true);
+    resolve({ ok: true });
     await first;
     expect(useAppLock.getState().status).toBe("unlocked");
   });

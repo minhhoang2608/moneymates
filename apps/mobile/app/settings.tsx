@@ -66,7 +66,7 @@ export default function SettingsScreen() {
       try {
         const auth = getAppLockAuth();
         if (await auth.isLockAvailable()) {
-          ok = await auth.authenticate();
+          ok = (await auth.authenticate()).ok;
         } else {
           setLockAvailable(false);
         }
