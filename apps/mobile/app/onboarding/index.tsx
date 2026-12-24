@@ -6,6 +6,7 @@ import { pickAvatar } from "@/components/AvatarPicker";
 import { GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 import { CameraIcon } from "@/components/icons";
+import { useFormKeys } from "@/components/keyboard";
 import { OnboardingStep, useOnboardingTextStyles } from "@/components/onboarding/OnboardingStep";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
@@ -62,10 +63,17 @@ export default function OnboardingProfileScreen() {
     router.push("/onboarding/apps");
   };
 
+  const keys = useFormKeys(["onb-name-input"], {
+    validate: () => (validateDisplayName(name).ok ? null : "invalid"),
+    onInvalid: () => setError(true),
+    onAction: onNext,
+  });
+  const nameKey = keys.field("onb-name-input", { mode: "done-submit" });
+
   return (
     <OnboardingStep
       step={1}
-      onNext={() => void onNext()}
+      onNext={keys.submit}
       onSkip={() => router.push("/onboarding/apps")}
       testID="onboarding-profile"
     >
@@ -99,7 +107,11 @@ export default function OnboardingProfileScreen() {
                 setName(v);
                 setError(false);
               }}
-              onFocus={() => setFocused(true)}
+              {...nameKey}
+              onFocus={() => {
+                nameKey.onFocus();
+                setFocused(true);
+              }}
               onBlur={() => setFocused(false)}
               style={[styles.input, focused && styles.inputFocused]}
             />

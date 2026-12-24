@@ -250,3 +250,41 @@ function findColor(node: { children?: unknown[]; props?: Record<string, unknown>
   }
   return undefined;
 }
+
+describe("Hồ sơ keyboard key (#849)", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("AC1: Hoàn tất on the name field saves it", async () => {
+    freshFile();
+    await renderProfile();
+    await fireEvent.press(screen.getByTestId("profile-edit-name"));
+    const input = screen.getByTestId("profile-name-input");
+    expect(input.props.returnKeyType).toBe("done");
+    await fireEvent.changeText(input, "Hoàng");
+    await fireEvent(input, "submitEditing");
+    await waitFor(() => expect(screen.getByTestId("profile-name").props.children).toBe("Hoàng"));
+    expect((await dbRow()).display_name).toBe("Hoàng");
+  });
+
+  it("AC2: an empty name shows the error and keeps editing", async () => {
+    freshFile();
+    await renderProfile();
+    await fireEvent.press(screen.getByTestId("profile-edit-name"));
+    const input = screen.getByTestId("profile-name-input");
+    await fireEvent.changeText(input, "  ");
+    await fireEvent(input, "submitEditing");
+    expect(await screen.findByTestId("profile-name-error")).toBeTruthy();
+    expect(screen.getByTestId("profile-name-input")).toBeTruthy();
+  });
+
+  it("AC3: key and Lưu together save once", async () => {
+    freshFile();
+    await renderProfile();
+    await fireEvent.press(screen.getByTestId("profile-edit-name"));
+    const input = screen.getByTestId("profile-name-input");
+    await fireEvent.changeText(input, "Hoàng");
+    fireEvent(input, "submitEditing");
+    fireEvent.press(screen.getByTestId("profile-name-save"));
+    await waitFor(() => expect(screen.getByTestId("profile-name").props.children).toBe("Hoàng"));
+  });
+});

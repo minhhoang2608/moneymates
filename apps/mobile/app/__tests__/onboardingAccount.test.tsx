@@ -146,3 +146,40 @@ describe("onboarding step 4 Tài khoản nhận tiền", () => {
     expect(rows[0]).toMatchObject({ id: row.id, account_name: "NEW NAME", is_default: true });
   });
 });
+
+describe("keyboard keys (#849)", () => {
+  it("AC1: số tài khoản has Tiếp; Hoàn tất on the holder finishes like the button", async () => {
+    freshFile();
+    await renderStep4();
+    expect(screen.getByTestId("onb-account-no").props.returnKeyType).toBe("next");
+    expect(screen.getByTestId("onb-account-holder").props.returnKeyType).toBe("done");
+    await pickBank();
+    await fireEvent.changeText(screen.getByTestId("onb-account-no"), "0123456789");
+    await fireEvent.changeText(screen.getByTestId("onb-account-holder"), "NGUYEN VAN HOANG");
+    await fireEvent(screen.getByTestId("onb-account-holder"), "submitEditing");
+    expect(await screen.findByTestId("screen-overview")).toBeTruthy();
+    expect(await accounts().listAccounts()).toHaveLength(1);
+  });
+
+  it("AC2: a missing bank shows the reason and saves nothing", async () => {
+    freshFile();
+    await renderStep4();
+    await fireEvent.changeText(screen.getByTestId("onb-account-no"), "0123456789");
+    await fireEvent.changeText(screen.getByTestId("onb-account-holder"), "NGUYEN VAN HOANG");
+    await fireEvent(screen.getByTestId("onb-account-holder"), "submitEditing");
+    expect(await screen.findByTestId("onb-account-bank-error")).toBeTruthy();
+    expect(await accounts().listAccounts()).toHaveLength(0);
+  });
+
+  it("AC3: key and button together save once", async () => {
+    freshFile();
+    await renderStep4();
+    await pickBank();
+    await fireEvent.changeText(screen.getByTestId("onb-account-no"), "0123456789");
+    await fireEvent.changeText(screen.getByTestId("onb-account-holder"), "NGUYEN VAN HOANG");
+    fireEvent(screen.getByTestId("onb-account-holder"), "submitEditing");
+    fireEvent.press(screen.getByTestId("onb-next"));
+    await screen.findByTestId("screen-overview");
+    expect(await accounts().listAccounts()).toHaveLength(1);
+  });
+});

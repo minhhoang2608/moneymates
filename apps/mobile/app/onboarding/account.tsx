@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
+import { KeyboardAccessoryBar, useFormKeys } from "@/components/keyboard";
 import { BankPicker } from "@/components/bankAccounts/BankPicker";
 import { QrIcon } from "@/components/icons";
 import { OnboardingStep, useOnboardingTextStyles } from "@/components/onboarding/OnboardingStep";
@@ -57,11 +58,15 @@ export default function OnboardingAccountScreen() {
   const tile = bank ? bankTileColors(bank.code, theme) : null;
   const valid = !!bank && isAccountNoNumeric(accountNo) && normalizeHolderName(holder).length > 0;
 
+  const keys = useFormKeys(["onb-account-no", "onb-account-holder"], {
+    validate: () => (valid && bank ? null : "invalid"),
+    onInvalid: () => setErrors(validateAccountForm({ bank_bin: bank?.bin ?? null, account_no: accountNo })),
+    onAction: () => save(),
+  });
+
   async function save() {
-    if (busy) return;
-    const found = validateAccountForm({ bank_bin: bank?.bin ?? null, account_no: accountNo });
-    setErrors(found);
-    if (!valid || !bank) return;
+    if (busy || !bank) return;
+    setErrors({});
     setBusy(true);
     try {
       const input = {
@@ -84,7 +89,7 @@ export default function OnboardingAccountScreen() {
   return (
     <OnboardingStep
       step={4}
-      onNext={() => void save()}
+      onNext={keys.submit}
       onSkip={() => void finish()}
       onBack={back}
       nextLabel={t.finish}
@@ -118,6 +123,7 @@ export default function OnboardingAccountScreen() {
           <TextInput
             testID="onb-account-no"
             style={[styles.input, styles.inputText]}
+            {...keys.field("onb-account-no", { mode: "next", keyboardType: "number-pad" })}
             keyboardType="number-pad"
             value={accountNo}
             onChangeText={(v) => update({ accountNo: v })}
@@ -133,6 +139,7 @@ export default function OnboardingAccountScreen() {
           <TextInput
             testID="onb-account-holder"
             style={[styles.input, styles.inputText]}
+            {...keys.field("onb-account-holder", { mode: "done-submit" })}
             autoCapitalize="characters"
             value={holder}
             onChangeText={(v) => update({ holder: v })}
@@ -145,6 +152,7 @@ export default function OnboardingAccountScreen() {
           <Text style={styles.infoText}>{t.info}</Text>
         </View>
       </View>
+      <KeyboardAccessoryBar keys={keys} />
       <BankPicker
         visible={picking}
         onClose={() => setPicking(false)}
