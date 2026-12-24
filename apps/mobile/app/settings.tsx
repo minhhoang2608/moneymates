@@ -13,6 +13,7 @@ import { useEnabledPayApps } from "@/hooks/useEnabledPayApps";
 import { vi } from "@/i18n/vi";
 import { getAppLockAuth } from "@/lib/appLock/auth";
 import { suggestDefaultApp } from "@/lib/payConfirm/defaultSuggestion";
+import { CurrencyPicker } from "@/components/currency/CurrencyPicker";
 import { SheetPicker } from "@/components/transaction/SheetPicker";
 import { DEFAULT_NON_AUTOFILL_MODE, PREF_KEYS, type NonAutofillMode } from "@/lib/preferences/defaults";
 import { useLastBackupAt } from "@/hooks/useLastBackupAt";
@@ -40,6 +41,7 @@ export default function SettingsScreen() {
   const { enabled, reorder, reload } = useEnabledPayApps();
   const { data: lastBackupAt } = useLastBackupAt();
   const [currency, setCurrency] = useState("VND");
+  const [currencySheet, setCurrencySheet] = useState(false);
   const [alertOn, setAlertOn] = useState(true);
   const [lockOn, setLockOn] = useState(false);
   const [lockAvailable, setLockAvailable] = useState(true);
@@ -222,10 +224,15 @@ export default function SettingsScreen() {
               {lastBackupAt ? `${formatBackupShort(lastBackupAt)} ›` : "›"}
             </Text>
           </PressableScale>
-          <View style={[styles.row, styles.divider]} testID="settings-currency">
+          <PressableScale
+            testID="settings-currency"
+            accessibilityRole="button"
+            onPress={() => setCurrencySheet(true)}
+            style={[styles.row, styles.divider]}
+          >
             <Text style={styles.label}>{vi.settings.currency}</Text>
-            <Text style={styles.value}>{currency}</Text>
-          </View>
+            <Text style={styles.value} testID="settings-currency-value">{`${currency} ›`}</Text>
+          </PressableScale>
           <View style={[styles.row, styles.divider]}>
             <View style={styles.flex}>
               <Text style={styles.label}>{vi.settings.alert}</Text>
@@ -264,6 +271,18 @@ export default function SettingsScreen() {
           {`${vi.settings.footer} ${version}`}
         </Text>
       </ScrollView>
+      <CurrencyPicker
+        visible={currencySheet}
+        title={vi.currency.pickerTitleDefault}
+        selected={currency}
+        defaultCode={currency}
+        onSelect={(code) => {
+          setCurrency(code);
+          setCurrencySheet(false);
+          void preferences.setDefaultCurrency(code);
+        }}
+        onClose={() => setCurrencySheet(false)}
+      />
       <SheetPicker
         visible={modeOpen}
         title={vi.settings.nonAutofillRow}

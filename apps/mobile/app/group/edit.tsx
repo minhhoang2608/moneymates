@@ -13,6 +13,9 @@ import { PressableScale } from "@/components/PressableScale";
 import { Avatar } from "@/components/group/Avatar";
 import { GroupGlyph } from "@/components/group/GroupIconTile";
 import { DateTimeField } from "@/components/transaction/DateTimeField";
+import { CurrencyPicker } from "@/components/currency/CurrencyPicker";
+import { LockIcon } from "@/components/icons";
+import { findCurrency } from "@/lib/currency";
 import { SheetPicker } from "@/components/transaction/SheetPicker";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { BankAccountRow } from "@/db/repositories";
@@ -51,7 +54,7 @@ export default function GroupEditScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id, name: suggestedName } = useLocalSearchParams<{ id?: string; name?: string }>();
-  const { groups, bankAccounts, profile } = useRepositories();
+  const { groups, bankAccounts, profile, preferences } = useRepositories();
   const [name, setName] = useState(id ? "" : (suggestedName ?? ""));
   const [icon, setIcon] = useState<GroupIconKey>("mountain");
   const [start, setStart] = useState<string | null>(null);
@@ -60,6 +63,10 @@ export default function GroupEditScreen() {
   const [accounts, setAccounts] = useState<BankAccountRow[]>([]);
   const [accountId, setAccountId] = useState<string | null>(null);
   const [accountSheet, setAccountSheet] = useState(false);
+  const [currency, setCurrency] = useState("VND");
+  const [defaultCurrency, setDefaultCurrency] = useState("VND");
+  const [locked, setLocked] = useState(false);
+  const [currencySheet, setCurrencySheet] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
   const [confirmItem, setConfirmItem] = useState<Item | null>(null);
   const [removed, setRemoved] = useState<string[]>([]);
@@ -79,6 +86,7 @@ export default function GroupEditScreen() {
     start,
     end,
     accountId,
+    currency,
     items: items.map((m) => [m.id ?? null, m.name]),
     removed,
   });
@@ -139,6 +147,10 @@ export default function GroupEditScreen() {
         setStart(g.start_date);
         setEnd(g.end_date);
         setAccountId(g.receiving_account_id);
+        setCurrency(g.currency);
+        setLocked(await groups.groupHasExpenses(id));
+        setDefaultCurrency(await preferences.getDefaultCurrency());
+        if (!alive) return;
         setItems(
           g.members.map((m) => ({
             key: m.id,
@@ -153,6 +165,10 @@ export default function GroupEditScreen() {
       } else {
         const me = (await profile.getProfile()).display_name;
         if (!alive) return;
+        const dc = await preferences.getDefaultCurrency();
+        if (!alive) return;
+        setDefaultCurrency(dc);
+        setCurrency(dc);
         setAccountId(accs.find((a) => a.is_default)?.id ?? null);
         setItems([{ key: nextKey(), name: me, isMe: true, hasTransactions: false }]);
         setReady(true);
@@ -161,7 +177,7 @@ export default function GroupEditScreen() {
     return () => {
       alive = false;
     };
-  }, [id, groups, bankAccounts, profile]);
+  }, [id, groups, bankAccounts, profile, preferences]);
 
   useEffect(() => {
     // The first snapshot after the async load is the baseline.
@@ -210,6 +226,7 @@ export default function GroupEditScreen() {
           start_date: start,
           end_date: end,
           receiving_account_id: accountId,
+          ...(locked ? {} : { currency }),
         });
         for (const rid of removed) await groups.removeMember(rid);
         for (const m of others) {
@@ -223,6 +240,7 @@ export default function GroupEditScreen() {
           start_date: start,
           end_date: end,
           receiving_account_id: accountId,
+          currency,
           members: others.map((m) => m.name),
         });
         useGroupsVersion.getState().bump();
@@ -234,6 +252,7 @@ export default function GroupEditScreen() {
     }
   }
 
+  const cur = findCurrency(currency);
   const account = accounts.find((a) => a.id === accountId);
 
   return (
@@ -340,6 +359,32 @@ export default function GroupEditScreen() {
               );
             })}
           </View>
+          {ready && (
+            <View style={styles.accountRow}>
+              <View style={styles.accountInfo}>
+                <Text style={styles.label}>{t.currency}</Text>
+                <Text testID="group-currency" style={styles.accountText}>
+                  {cur ? `${cur.code} · ${cur.nameVi}` : currency}
+                </Text>
+                {locked && (
+                  <Text testID="group-currency-locked" style={styles.hint}>
+                    {t.currencyLocked}
+                  </Text>
+                )}
+              </View>
+              {locked ? (
+                <LockIcon color={colors.textMuted} size={18} />
+              ) : (
+                <PressableScale
+                  testID="group-currency-change"
+                  style={styles.link}
+                  onPress={() => setCurrencySheet(true)}
+                >
+                  <Text style={styles.linkText}>{t.change}</Text>
+                </PressableScale>
+              )}
+            </View>
+          )}
           <View style={styles.accountRow}>
             <View style={styles.accountInfo}>
               <Text style={styles.label}>{t.account}</Text>
@@ -463,6 +508,17 @@ export default function GroupEditScreen() {
           onClose={() => setPicking(null)}
         />
       )}
+      <CurrencyPicker
+        visible={currencySheet && !locked}
+        title={vi.currency.pickerTitleGroup}
+        selected={currency}
+        defaultCode={defaultCurrency}
+        onSelect={(code) => {
+          setCurrency(code);
+          setCurrencySheet(false);
+        }}
+        onClose={() => setCurrencySheet(false)}
+      />
       <SheetPicker
         visible={accountSheet}
         title={t.account}
