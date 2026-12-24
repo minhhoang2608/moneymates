@@ -13,10 +13,12 @@ type Props = {
   onText: (text: string) => void;
   /** Called when speech cannot run (no service, no network, no permission, nothing heard). */
   onError?: (kind: SpeechErrorKind) => void;
+  /** Live state for the listening sheet the parent shows over the composer; null when not listening. */
+  onListen?: (state: { text: string; level: number | null } | null) => void;
 };
 
 /** Mic button. Speech only fills the input as editable text; "Gửi" is the only thing that runs it. */
-export function MateVoiceInput({ onText, onError }: Props) {
+export function MateVoiceInput({ onText, onError, onListen }: Props) {
   const [listening, setListening] = useState(false);
   const live = useRef(false);
   useEffect(
@@ -42,12 +44,22 @@ export function MateVoiceInput({ onText, onError }: Props) {
     }
     live.current = true;
     setListening(true);
+    let current = "";
+    onListen?.({ text: "", level: null });
     const done = () => {
       live.current = false;
       setListening(false);
+      onListen?.(null);
     };
     rec.start(VOICE_LANG, {
-      onText,
+      onText: (t) => {
+        current = t;
+        onText(t);
+        if (live.current) onListen?.({ text: t, level: null });
+      },
+      onVolume: (l) => {
+        if (live.current) onListen?.({ text: current, level: l });
+      },
       onEnd: done,
       onError: (kind) => {
         done();

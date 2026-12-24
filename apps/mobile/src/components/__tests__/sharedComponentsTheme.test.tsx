@@ -14,7 +14,7 @@ import { PaymentAppRow } from "@/components/settings/PaymentAppRow";
 import { TargetLine } from "@/components/target/TargetLine";
 import { GroupSplitSection } from "@/components/transaction/GroupSplitSection";
 import { TransactionForm } from "@/components/transaction/TransactionForm";
-import { VoiceRings } from "@/components/VoiceRings";
+import { VoiceBars } from "@/components/voice/VoiceBars";
 import { RepositoriesProvider } from "@/db/RepositoriesProvider";
 import type { CategoryRow as CategoryItem, GroupMember } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
@@ -252,12 +252,9 @@ describe.each<ThemeScheme>(["dark", "light"])("#657 shared components in the %s 
     expect(styleOfText("H").color).toBe(colors.onPrimary);
   });
 
-  it("VoiceRings", async () => {
-    await renderThemed(<VoiceRings active reduceMotion={false} level={null} />);
-    expect(styleOf("voice-rings").backgroundColor).toBe(colors.primarySoft2);
-    await screen.unmount();
-    await renderThemed(<VoiceRings active reduceMotion level={null} />);
-    expect(styleOf("voice-rings").borderColor).toBe(colors.primary);
+  it("VoiceBars", async () => {
+    await renderThemed(<VoiceBars active reduceMotion level={null} />);
+    expect(screen.getAllByTestId(/^voice-bar-/, { hidden: true })).toHaveLength(10);
   });
 
   it("LockScreen, with a gradient button", async () => {
