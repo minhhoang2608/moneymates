@@ -18,6 +18,7 @@ export type GroupErrorCode =
   | "invalid_amount"
   | "not_group_expense"
   | "nothing_to_settle"
+  | "exchange_rate_missing"
   | "payment_not_found";
 
 export class GroupError extends Error {

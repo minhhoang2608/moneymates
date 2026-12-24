@@ -8,3 +8,5 @@ export { impactMessage } from "./impactMessage";
 export { parsePaymentInput } from "./parsePaymentInput";
 export { latestPaymentKey, remainingAmount, validatePartialPayment, quickAmounts } from "./partialPayment";
 export type { PartialPaymentReason, PartialPaymentCheck } from "./partialPayment";
+export { vndSettlement } from "./vndSettlement";
+export type { VndSettlementItem, VndSettlementResult } from "./vndSettlement";

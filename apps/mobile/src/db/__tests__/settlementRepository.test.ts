@@ -218,3 +218,68 @@ describe("partial payments", () => {
     expect((await s.groups.updateGroup(s.g.id, { exchange_rate: 2_000_000 })).exchange_rate).toBe(2_000_000);
   });
 });
+
+describe("foreign-currency group (#879)", () => {
+  async function usd(rate: number | null = 260_000_000) {
+    const { db } = openTestDb();
+    const d = db as unknown as AnyDb;
+    const groups = createGroupRepository(d);
+    const exp = createGroupExpenseRepository(d);
+    const st = createSettlementRepository(d);
+    await createProfileRepository(d).setDisplayName("Hoàng");
+    const g = await groups.createGroup({ name: "Mỹ", members: ["An", "Bình"], currency: "USD", exchange_rate: rate });
+    const [me, an, binh] = g.members.map((m) => m.id);
+    const spend = (amount: number, payer: string, who: string[]) =>
+      exp.createGroupExpense({
+        groupId: g.id,
+        amount,
+        payerMemberId: payer,
+        splitMode: "equal",
+        shares: who.map((memberId) => ({ memberId })),
+        occurredAt: "2026-11-20T08:00:00Z",
+      });
+    return { st, g, me, an, binh, spend };
+  }
+  const itemOf = async (s: Awaited<ReturnType<typeof usd>>, id: string) => {
+    const r = await s.st.getVndSettlement(s.g.id);
+    return r.kind === "vnd" ? r.items.find((i) => i.memberId === id) : undefined;
+  };
+
+  it("AC1/AC2: 923.000đ, pay 500.000đ in VND, bounds, undo", async () => {
+    const s = await usd();
+    await s.spend(7100, s.me, [s.me, s.binh]);
+    expect((await itemOf(s, s.binh))?.remaining).toBe(923_000);
+    const p = await s.st.markPaid(s.g.id, s.binh, 500_000);
+    expect(p.currency).toBe("VND");
+    expect(p.direction).toBe("pay_to_me");
+    expect((await itemOf(s, s.binh))?.remaining).toBe(423_000);
+    expect(await code(s.st.markPaid(s.g.id, s.binh, 0))).toBe("invalid_amount");
+    expect(await code(s.st.markPaid(s.g.id, s.binh, 423_001))).toBe("invalid_amount");
+    await s.st.undoPayment(p.id);
+    expect((await itemOf(s, s.binh))?.remaining).toBe(923_000);
+  });
+
+  it("AC3: Tôi trả An 260.000đ with a partial payment", async () => {
+    const s = await usd();
+    await s.spend(2000, s.an, [s.me, s.an]);
+    expect(await itemOf(s, s.an)).toMatchObject({ direction: "pay_from_me", remaining: 260_000 });
+    const p = await s.st.markPaid(s.g.id, s.an, 100_000);
+    expect(p.direction).toBe("pay_from_me");
+    expect((await itemOf(s, s.an))?.remaining).toBe(160_000);
+  });
+
+  it("AC4: no rate → no_rate and markPaid throws", async () => {
+    const s = await usd(null);
+    await s.spend(2000, s.an, [s.me, s.an]);
+    expect(await s.st.getVndSettlement(s.g.id)).toEqual({ kind: "no_rate" });
+    expect(await code(s.st.markPaid(s.g.id, s.an, 1000))).toBe("exchange_rate_missing");
+  });
+
+  it("AC5: VND group items equal getGroupSummary items", async () => {
+    const s = await setup();
+    await s.spend(900000, s.me);
+    await s.st.markPaid(s.g.id, s.an, 100000);
+    const r = await s.st.getVndSettlement(s.g.id);
+    expect(r).toEqual({ kind: "vnd", items: (await s.st.getGroupSummary(s.g.id)).items });
+  });
+});
