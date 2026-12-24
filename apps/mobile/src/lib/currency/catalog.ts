@@ -15,14 +15,23 @@ export const BUILT_IN_CURRENCIES: readonly Currency[] = [
   { code: "TWD", nameVi: "Đô la Đài Loan", minorDigits: 2 },
   { code: "HKD", nameVi: "Đô la Hồng Kông", minorDigits: 2 },
   { code: "MYR", nameVi: "Ringgit Malaysia", minorDigits: 2 },
-  { code: "LAK", nameVi: "Kíp Lào", minorDigits: 0 },
   { code: "KHR", nameVi: "Riel Campuchia", minorDigits: 0 },
 ];
 
 export const VND: Currency = BUILT_IN_CURRENCIES[0];
 
-/** Case-insensitive lookup by code. */
-export function findCurrency(code: string): Currency | undefined {
+export function isBuiltInCurrency(code: string): boolean {
   const upper = code.trim().toUpperCase();
-  return BUILT_IN_CURRENCIES.find((c) => c.code === upper);
+  return BUILT_IN_CURRENCIES.some((c) => c.code === upper);
+}
+
+/** Built-in currencies first, then the user's own. A built-in wins on a clash. */
+export function mergeCatalog(own: readonly Currency[]): Currency[] {
+  return [...BUILT_IN_CURRENCIES, ...own.filter((c) => !isBuiltInCurrency(c.code))];
+}
+
+/** Case-insensitive lookup by code, in the built-ins and then in `own`. */
+export function findCurrency(code: string, own: readonly Currency[] = []): Currency | undefined {
+  const upper = code.trim().toUpperCase();
+  return mergeCatalog(own).find((c) => c.code === upper);
 }

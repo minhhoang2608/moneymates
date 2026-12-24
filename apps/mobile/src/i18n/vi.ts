@@ -340,6 +340,9 @@ export const vi = {
     appLockUnavailable: "Hãy cài đặt Face ID, vân tay hoặc mật khẩu cho điện thoại trước.",
     footer: "Dữ liệu chỉ lưu trên máy này · Phiên bản",
   },
+  currency: {
+    duplicate: "Loại tiền này đã có.",
+  },
   paymentApps: {
     title: "App thanh toán",
     back: "Quay lại",

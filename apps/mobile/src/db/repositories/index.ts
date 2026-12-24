@@ -64,3 +64,5 @@ export { createHandOffRepository } from "./handOffRepository";
 export type { HandOffRepository, NewHandOff } from "./handOffRepository";
 export { createBackupRepository, LAST_BACKUP_KEY } from "./backupRepository";
 export type { BackupRepository } from "./backupRepository";
+export { createCustomCurrencyRepository } from "./customCurrencyRepository";
+export type { CustomCurrencyRepository } from "./customCurrencyRepository";

@@ -16,6 +16,7 @@ export const BACKUP_TABLES = [
   "category",
   "profile",
   "bank_account",
+  "custom_currencies",
   "groups",
   "group_members",
   "transactions",

@@ -277,3 +277,20 @@ export const handOffs = sqliteTable(
 export type HandOffMethod = (typeof HAND_OFF_METHODS)[number];
 export type PaidSignal = (typeof PAID_SIGNALS)[number];
 export type HandOffRow = typeof handOffs.$inferSelect;
+
+/** Currencies the user added that the built-in catalog doesn't list. `decimals` is the minor-unit digits (0 or 2). */
+export const customCurrencies = sqliteTable(
+  "custom_currencies",
+  {
+    ...baseColumns(),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    decimals: integer("decimals").notNull().default(0),
+  },
+  (t) => [
+    index("custom_currencies_deleted_at_code_idx").on(t.deleted_at, t.code),
+    check("custom_currencies_decimals_check", sql`${t.decimals} in (0, 2)`),
+  ],
+);
+
+export type CustomCurrencyRow = typeof customCurrencies.$inferSelect;
