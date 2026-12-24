@@ -3,7 +3,14 @@ appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
 - tapOn:
-    id: "bottom-tab-settings"
+    id: "bottom-tab-profile"
+- tapOn:
+    id: "row-settings"
+- assertVisible:
+    id: "screen-settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-currency"
 - tapOn:
     id: "settings-currency"
 - tapOn:
@@ -18,18 +25,38 @@ appId: com.moneymates.app
 - tapOn:
     id: "currency-add-submit"
 - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "settings-currency"
 - tapOn:
     id: "settings-currency"
 - tapOn:
     id: "currency-edit-LAK"
 - assertVisible: "Sửa loại tiền"
+- assertVisible: "Chưa nhóm nào dùng nên sửa và xoá được."
 - assertVisible: "Xoá loại tiền"
+- tapOn:
+    id: "currency-edit-name"
+- eraseText: 30
+- inputText: "Kíp"
+- hideKeyboard
+- tapOn:
+    id: "currency-edit-save"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "currency-edit-LAK"
+- tapOn:
+    id: "currency-edit-LAK"
 - tapOn:
     id: "currency-edit-delete"
 - assertVisible: "Xoá loại tiền này?"
 - tapOn:
     id: "currency-delete-confirm-confirm"
-- assertNotVisible: "Kíp Lào"
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "currency-edit-LAK"
 - tapOn:
     id: "currency-picker-close"
-- assertVisible: "VND"
+- assertVisible:
+    id: "settings-currency-value"
+    text: "VND ›"

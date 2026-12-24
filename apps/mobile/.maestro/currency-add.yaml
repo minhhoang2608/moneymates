@@ -33,7 +33,14 @@ appId: com.moneymates.app
 - tapOn:
     id: "group-save"
 - tapOn:
-    id: "bottom-tab-settings"
+    id: "bottom-tab-profile"
+- tapOn:
+    id: "row-settings"
+- assertVisible:
+    id: "screen-settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-currency"
 - tapOn:
     id: "settings-currency"
 - assertVisible: "Loại tiền tự thêm"
