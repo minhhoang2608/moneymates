@@ -246,3 +246,41 @@ describe("backupRepository", () => {
     expect(b.sqlite.prepare("select count(*) c from transactions").get()).toEqual({ c: 5000 });
   });
 });
+
+describe("restore chunk sizing", () => {
+  it("restores every row of a wide table in 999-variable chunks", async () => {
+    const a = openTestDb();
+    const d = a.db as unknown as AnyDb;
+    const g = await createGroupRepository(d).createGroup({ name: "Rộng", members: ["A", "B"] });
+    const now = "2026-03-10T05:00:00.000Z";
+    const ins = a.sqlite.prepare(
+      "insert into transactions (id, created_at, updated_at, type, amount, currency, category_id, note, occurred_at, money_source, source, group_id, paid_by_member_id, split_mode) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    );
+    a.sqlite.exec("begin");
+    for (let i = 0; i < 1500; i++)
+      ins.run(
+        `w${i}`,
+        now,
+        now,
+        "expense",
+        i + 1,
+        "VND",
+        food,
+        "",
+        now,
+        "Tiền mặt",
+        "manual",
+        g.id,
+        g.members[0].id,
+        "equal",
+      );
+    a.sqlite.exec("commit");
+    const snap = await createBackupRepository(d).exportSnapshot();
+    const b = openTestDb();
+    await createBackupRepository(b.db as unknown as AnyDb).restoreSnapshot(snap);
+    expect(b.sqlite.prepare("select count(*) c, sum(amount) s from transactions").get()).toEqual({
+      c: 1500,
+      s: (1500 * 1501) / 2,
+    });
+  });
+});

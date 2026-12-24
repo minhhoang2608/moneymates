@@ -1,0 +1,26 @@
+import { gcm } from "@noble/ciphers/aes";
+
+import { deriveKeys } from "@/lib/backup/crypto";
+import { buildBackup, readBackup } from "@/lib/backup";
+import { makeSnapshot } from "@/lib/backup/__fixtures__/snapshot";
+
+const time = async <T>(label: string, fn: () => Promise<T> | T): Promise<T> => {
+  const t0 = Date.now();
+  const r = await fn();
+  process.stdout.write(`${label}: ${Date.now() - t0} ms\n`);
+  return r;
+};
+
+/** `npm run perf:backup` (Node, JS PBKDF2): time per step. Asserts nothing time-based. */
+it("times the backup steps", async () => {
+  const snapshot = makeSnapshot();
+  const salt = new Uint8Array(16).fill(3);
+  await time("kdf (100k iterations)", () => deriveKeys("matkhau123", salt, 100000));
+  const blob = new Uint8Array(2_000_000).fill(7);
+  const nonce = new Uint8Array(12);
+  const ct = await time("gcm encrypt 2 MB", () => gcm(new Uint8Array(32), nonce).encrypt(blob));
+  await time("gcm decrypt 2 MB", () => gcm(new Uint8Array(32), nonce).decrypt(ct));
+  const file = await time("create (build)", () => buildBackup(snapshot, "matkhau123", new Date()));
+  const res = await time("open (read)", () => readBackup(file, "matkhau123"));
+  expect(res.ok).toBe(true);
+}, 120000);
