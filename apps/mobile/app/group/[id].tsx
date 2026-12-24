@@ -170,11 +170,16 @@ export default function GroupDetailScreen() {
   }, [more, loaded, groupExpenses, groupId, payerId, debouncedSearch]);
 
   const [confirming, setConfirming] = useState(false);
+  const deleted = useRef(false);
   const confirmDelete = () => setConfirming(true);
   const doDelete = async () => {
     await groups.deleteGroup(groupId);
     setConfirming(false);
-    router.back();
+    deleted.current = true;
+  };
+  // Leave only after the popup's Modal is gone (same-tick back() crashes Fabric).
+  const afterPopupHidden = () => {
+    if (deleted.current) router.back();
   };
 
   const group = data?.group ?? null;
@@ -376,6 +381,7 @@ export default function GroupDetailScreen() {
         cancelLabel={t.cancel}
         onConfirm={doDelete}
         onCancel={() => setConfirming(false)}
+        onHidden={afterPopupHidden}
       />
     </View>
   );

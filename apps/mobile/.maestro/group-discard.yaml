@@ -1,0 +1,28 @@
+# #760: tapping "Bỏ" in "Bỏ thay đổi?" leaves the form without crashing; "Ở lại" keeps what was typed.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "group-empty-create"
+- tapOn:
+    id: "group-name"
+- inputText: "Đà Lạt"
+- hideKeyboard
+- tapOn:
+    id: "group-close"
+- assertVisible: "Bỏ thay đổi?"
+- tapOn:
+    id: "discard-popup-cancel"
+- assertVisible:
+    id: "group-name"
+    text: "Đà Lạt"
+- tapOn:
+    id: "group-close"
+- assertVisible: "Bỏ thay đổi?"
+- tapOn:
+    id: "discard-popup-confirm"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "screen-groups"

@@ -23,6 +23,7 @@ export function ConfirmPopup({
   tone = "danger",
   onConfirm,
   onCancel,
+  onHidden,
   testID = "confirm-popup",
 }: {
   visible: boolean;
@@ -40,6 +41,8 @@ export function ConfirmPopup({
   tone?: "danger" | "primary";
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;
+  /** Called once the popup has fully disappeared (after its exit animation). */
+  onHidden?: () => void;
   testID?: string;
 }) {
   const styles = useThemedStyles(makeStyles);
@@ -59,7 +62,7 @@ export function ConfirmPopup({
   };
 
   return (
-    <AnimatedSheet visible={visible} onClose={onCancel} variant="popup" testID={testID}>
+    <AnimatedSheet visible={visible} onClose={onCancel} variant="popup" testID={testID} onHidden={onHidden}>
       <View accessibilityRole="alert" accessibilityLabel={title} style={styles.card}>
         <Text style={styles.title}>{title}</Text>
         {itemName ? (
