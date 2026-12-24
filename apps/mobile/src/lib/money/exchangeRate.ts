@@ -40,3 +40,52 @@ export function toVnd(minor: number, currency: { minorDigits: number }, rateX100
   }
   return Number(result);
 }
+
+export type VndToGroupResult = { ok: true; minor: number } | { ok: false; reason: "needs_rate" };
+
+function validRate(rate: number | null | undefined): rate is number {
+  return typeof rate === "number" && Number.isSafeInteger(rate) && rate > 0;
+}
+
+/** True when a group needs an exchange rate before VND amounts can be converted (never for VND groups). */
+export function needsRate(group: { currency: string; exchange_rate: number | null | undefined }): boolean {
+  return group.currency !== "VND" && !validRate(group.exchange_rate);
+}
+
+/**
+ * Converts VND to the group currency's minor units at the group rate, rounded half up to the minor unit
+ * (half away from zero for negatives). Without a valid rate it never converts and reports `needs_rate`.
+ */
+export function vndToGroupCurrency(
+  vnd: number,
+  rateX10000: number | null | undefined,
+  decimals: number,
+): VndToGroupResult {
+  if (!Number.isSafeInteger(vnd)) throw new RangeError("vnd must be a safe integer");
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 4)
+    throw new RangeError("decimals must be an integer from 0 to 4");
+  if (!validRate(rateX10000)) return { ok: false, reason: "needs_rate" };
+  const neg = vnd < 0;
+  const abs = BigInt(neg ? -vnd : vnd);
+  const rate = BigInt(rateX10000);
+  const num = abs * 10n ** BigInt(decimals) * BigInt(RATE_SCALE);
+  const q = (num * 2n + rate) / (rate * 2n);
+  const result = neg ? -q : q;
+  if (result > BigInt(Number.MAX_SAFE_INTEGER) || result < -BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new RangeError("group amount is too large");
+  }
+  return { ok: true, minor: Number(result) };
+}
+
+/** Like `vndToGroupCurrency`, but VND groups return the amount unchanged (any stray rate is ignored). */
+export function vndToGroupAmount(
+  vnd: number,
+  group: { currency: string; exchange_rate: number | null | undefined },
+  decimals: number,
+): VndToGroupResult {
+  if (group.currency === "VND") {
+    if (!Number.isSafeInteger(vnd)) throw new RangeError("vnd must be a safe integer");
+    return { ok: true, minor: vnd };
+  }
+  return vndToGroupCurrency(vnd, group.exchange_rate, decimals);
+}
