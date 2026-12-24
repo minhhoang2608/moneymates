@@ -1,4 +1,5 @@
 # Scan → pay hand-off in E2E mode: the bank app is not opened (stub), the return banner appears.
+# Then checks the saved category in Chi tiết khoản chi (History rows show "<group> · <payer>").
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -35,4 +36,10 @@ appId: com.moneymates.app
 - assertVisible:
     id: "screen-history"
 - assertVisible: "55.000đ"
-- assertVisible: "Mua sắm · .*"
+- tapOn:
+    id: "history-open-.*"
+- assertVisible:
+    id: "screen-transaction-detail"
+- assertVisible:
+    id: "detail-category"
+    text: "Mua sắm"
