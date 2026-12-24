@@ -92,7 +92,8 @@ describe("Android: save the backup file on the phone (#845)", () => {
     const build = jest.spyOn(require("@/lib/backup"), "buildBackup");
     await createAndWaitSheet();
     await fireEvent.press(screen.getByTestId("backup-ready-save"));
-    await screen.findByText("Đã lưu file sao lưu");
+    expect((await screen.findByTestId("backup-ready-saved")).props.children).toBe("Đã lưu file sao lưu");
+    expect(useToast.getState().text).toBeNull();
     const [src, name] = saveAs.mock.calls[0];
     expect(name).toMatch(/\.mmbk$/);
     expect(src).toContain(name);
@@ -110,7 +111,7 @@ describe("Android: save the backup file on the phone (#845)", () => {
     await fireEvent.press(screen.getByTestId("backup-ready-save"));
     await waitFor(() => expect(saveAs).toHaveBeenCalled());
     expect(screen.queryByTestId("backup-ready-error")).toBeNull();
-    expect(screen.queryByText("Đã lưu file sao lưu")).toBeNull();
+    expect(screen.queryByTestId("backup-ready-saved")).toBeNull();
     expect(screen.getByTestId("backup-ready-save")).toBeTruthy();
     expect(lastBackupRows()).toHaveLength(0);
   });
@@ -156,7 +157,7 @@ describe("Android: save the backup file on the phone (#845)", () => {
     const write = jest.spyOn(require("expo-file-system").File.prototype, "write");
     await createAndWaitSheet();
     await fireEvent.press(screen.getByTestId("backup-ready-save"));
-    await screen.findByText("Đã lưu file sao lưu");
+    await screen.findByTestId("backup-ready-saved");
     const rows = sqlite.prepare("select key, value from app_setting").all();
     expect(JSON.stringify(rows)).not.toContain(PW);
     expect(Buffer.from(write.mock.calls[0][0] as Uint8Array).toString("latin1")).not.toContain(PW);
