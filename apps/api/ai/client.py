@@ -55,15 +55,34 @@ def _extract_object(content):
     raise MalformedContent("no json object")
 
 
-def _call_model(model, messages, timeout):
+# Models that rejected the `reasoning` field with HTTP 400/422 in this process.
+_reasoning_rejected = set()
+
+
+def _wants_reasoning_field(model):
+    return (
+        bool(settings.OPENROUTER_REASONING_EFFORT)
+        and model not in settings.OPENROUTER_NO_REASONING_MODELS
+        and model not in _reasoning_rejected
+    )
+
+
+def _request_body(model, messages, reasoning):
+    body = {
+        "model": model,
+        "messages": messages,
+        "response_format": {"type": "json_object"},
+    }
+    if reasoning:
+        body["reasoning"] = {"effort": settings.OPENROUTER_REASONING_EFFORT, "exclude": True}
+    return body
+
+
+def _call_model(model, messages, timeout, reasoning=False):
     resp = httpx.post(
         OPENROUTER_URL,
         headers={"Authorization": f"Bearer {settings.OPENROUTER_API_KEY}"},
-        json={
-            "model": model,
-            "messages": messages,
-            "response_format": {"type": "json_object"},
-        },
+        json=_request_body(model, messages, reasoning),
         timeout=timeout,
     )
     resp.raise_for_status()
@@ -122,7 +141,22 @@ def call_openrouter(
         attempts += 1
         t0 = time.monotonic()
         try:
-            data = _call_model(model, messages, timeout)
+            try:
+                data = _call_model(model, messages, timeout, _wants_reasoning_field(model))
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code not in (400, 422) or not _wants_reasoning_field(model):
+                    raise
+                logger.warning(
+                    "openrouter model=%s outcome=reasoning_rejected latency_ms=%d endpoint=%s",
+                    model,
+                    _ms(time.monotonic() - t0),
+                    endpoint,
+                )
+                retry_s = min(per_model, max(total - (time.monotonic() - start), 0.5))
+                retry_timeout = httpx.Timeout(retry_s, connect=min(5.0, retry_s))
+                t0 = time.monotonic()
+                data = _call_model(model, messages, retry_timeout, False)
+                _reasoning_rejected.add(model)
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
             logger.warning(
                 "openrouter model=%s outcome=%s latency_ms=%d endpoint=%s",

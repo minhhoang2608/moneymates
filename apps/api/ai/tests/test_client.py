@@ -323,3 +323,115 @@ def test_bill_logs_contain_no_image_data(post_bill, fake, caplog):
     assert "all_models_failed attempts=2" in caplog.text
     assert base64.b64encode(JPEG).decode() not in caplog.text
     assert "test-key" not in caplog.text
+
+
+def _reasoning_of(fake, model):
+    return [b.get("reasoning") for b in fake.bodies if b["model"] == model]
+
+
+def test_reasoning_off_by_default_on_text_bill_mate(post, post_bill, post_mate, fake):
+    assert post().status_code == 200
+    assert post_bill().status_code == 200
+    assert post_mate().status_code == 200
+    assert len(fake.bodies) == 3
+    for body in fake.bodies:
+        assert body["reasoning"] == {"effort": "none", "exclude": True}
+
+
+def test_reasoning_effort_from_settings(post, fake, settings):
+    settings.OPENROUTER_REASONING_EFFORT = "low"
+    post()
+    assert fake.bodies[0]["reasoning"] == {"effort": "low", "exclude": True}
+
+
+def test_reasoning_empty_setting_sends_no_field(post, fake, settings):
+    settings.OPENROUTER_REASONING_EFFORT = ""
+    post()
+    assert "reasoning" not in fake.bodies[0]
+
+
+def test_reasoning_skipped_for_opted_out_model_only(post, fake, settings):
+    settings.OPENROUTER_NO_REASONING_MODELS = ["m1"]
+    fake.script["m1"] = _err(503)
+    post()
+    assert _reasoning_of(fake, "m1") == [None]
+    assert _reasoning_of(fake, "m2") == [{"effort": "none", "exclude": True}]
+
+
+@pytest.mark.parametrize("status", [400, 422])
+def test_reasoning_rejected_retries_without_field(post, fake, status, monkeypatch):
+    rejecting = {"on": True}
+    orig = fake.__call__
+
+    def call(url, **kwargs):
+        if "reasoning" in kwargs["json"] and rejecting["on"]:
+            fake.script["m1"] = _err(status)
+        else:
+            fake.script.pop("m1", None)
+        return orig(url, **kwargs)
+
+    monkeypatch.setattr(httpx, "post", call)
+    assert post().status_code == 200
+    assert fake.calls == ["m1", "m1"]
+    assert "reasoning" in fake.bodies[0] and "reasoning" not in fake.bodies[1]
+    # remembered: the next request does not send the field to m1 at all
+    assert post().status_code == 200
+    assert fake.calls == ["m1", "m1", "m1"]
+    assert "reasoning" not in fake.bodies[2]
+
+
+def test_400_without_reasoning_moves_to_next_model(post, fake, settings):
+    settings.OPENROUTER_REASONING_EFFORT = ""
+    fake.script["m1"] = _err(400)
+    assert post().status_code == 200
+    assert fake.calls == ["m1", "m2"]
+
+
+def test_400_even_after_retry_moves_to_next_model(post, fake):
+    fake.script["m1"] = _err(400)
+    assert post().status_code == 200
+    assert fake.calls == ["m1", "m1", "m2"]
+    # not remembered: the failure was not caused by the reasoning field
+    assert post().status_code == 200
+    assert fake.calls == ["m1", "m1", "m2", "m1", "m1", "m2"]
+    assert [b.get("reasoning") for b in fake.bodies if b["model"] == "m1"][2] == {
+        "effort": "none",
+        "exclude": True,
+    }
+
+
+def test_404_falls_through_immediately_and_is_logged(post, fake, caplog):
+    fake.script["m1"] = _err(404)
+    with caplog.at_level("WARNING"):
+        assert post().status_code == 200
+    assert fake.calls == ["m1", "m2"]
+    assert "model=m1 outcome=404" in caplog.text
+
+
+def test_all_models_404_is_502(post, fake):
+    fake.script["m1"] = _err(404)
+    fake.script["m2"] = _err(404)
+    r = post()
+    assert r.status_code == 502
+    assert r.json() == {"error": "ai_unavailable"}
+
+
+def test_reasoning_settings_defaults_from_env(monkeypatch):
+    import importlib
+
+    from config import settings as cfg
+
+    monkeypatch.delenv("OPENROUTER_REASONING_EFFORT", raising=False)
+    monkeypatch.delenv("OPENROUTER_NO_REASONING_MODELS", raising=False)
+    try:
+        s = importlib.reload(cfg)
+        assert s.OPENROUTER_REASONING_EFFORT == "none"
+        assert s.OPENROUTER_NO_REASONING_MODELS == []
+        monkeypatch.setenv("OPENROUTER_REASONING_EFFORT", "low")
+        monkeypatch.setenv("OPENROUTER_NO_REASONING_MODELS", "a/b, c/d")
+        s = importlib.reload(cfg)
+        assert s.OPENROUTER_REASONING_EFFORT == "low"
+        assert s.OPENROUTER_NO_REASONING_MODELS == ["a/b", "c/d"]
+    finally:
+        monkeypatch.undo()
+        importlib.reload(cfg)
