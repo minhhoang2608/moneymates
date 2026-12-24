@@ -155,6 +155,8 @@ describe("e2e regression maestro flows (#618)", () => {
 describe("small emulator (#680)", () => {
   it.each([
     ["group-bill", "payer-picker"],
+    ["backup-restore", "backup-password-confirm"],
+    ["backup-restore", "backup-create"],
     ["backup-restore", "restore-pick"],
     ["backup-restore", "restore-unlock"],
     ["add-expense-sheet", "split-row"],
@@ -219,5 +221,29 @@ describe("small emulator (#680)", () => {
     const src = read("bill-items");
     expect(src.indexOf('id: "history-pick-all"')).toBeGreaterThan(src.indexOf('id: "bottom-tab-history"'));
     expect(src.indexOf('id: "history-pick-all"')).toBeLessThan(src.indexOf('id: "history-open-.*"'));
+  });
+});
+
+describe("backup-restore on the small emulator (#755)", () => {
+  const src = read("backup-restore");
+
+  it("closes the keyboard between the two password inputs", () => {
+    const first = src.indexOf('inputText: "matkhau123"');
+    const confirm = src.indexOf('id: "backup-password-confirm"');
+    expect(src.slice(first, confirm)).toContain("hideKeyboard");
+  });
+
+  it("asserts backup-create is enabled before tapping it", () => {
+    const guard = src.indexOf('id: "backup-create"\n    enabled: true');
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(src.indexOf('- tapOn:\n    id: "backup-create"'));
+  });
+
+  it.each(["Đã tạo file sao lưu", "Khôi phục từ file này?", "Đã khôi phục dữ liệu"])("waits long for %s", (text) => {
+    const m = src.match(
+      new RegExp(`extendedWaitUntil:\\n {4}visible: "${text.replace("?", "\\?")}"\\n {4}timeout: (\\d+)`),
+    );
+    expect(m).not.toBeNull();
+    expect(Number(m![1])).toBeGreaterThanOrEqual(30000);
   });
 });
