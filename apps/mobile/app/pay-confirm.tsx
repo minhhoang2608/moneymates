@@ -305,7 +305,7 @@ export default function PayConfirmScreen() {
             />
             {model.amount !== undefined ? <Text style={styles.hint}>{vi.payConfirm.amountHint}</Text> : null}
           </View>
-          <View style={styles.noteRow}>
+          <View testID="pay-note-row" style={styles.noteRow}>
             <Text style={styles.muted}>{vi.payConfirm.note}</Text>
             <TextInput
               testID="pay-note"
@@ -319,7 +319,7 @@ export default function PayConfirmScreen() {
 
         <KeyboardAccessoryBar keys={keys} />
         <Text style={styles.section}>{vi.payConfirm.category}</Text>
-        <View style={styles.chips}>
+        <View testID="pay-chips" style={styles.chips}>
           {chips.map((c) => {
             const on = c.id === categoryId;
             return (

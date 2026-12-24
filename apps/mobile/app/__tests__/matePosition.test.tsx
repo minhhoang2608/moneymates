@@ -232,5 +232,12 @@ describe("PayConfirm keeps controls out of the Mate column (#914)", () => {
     const row = StyleSheet.flatten(screen.getByTestId("pay-app-row").props.style);
     expect(row.paddingRight).toBeGreaterThanOrEqual(inset);
     expect(screen.getByTestId("pay-app-change")).toBeTruthy();
+    // Group card "Đổi ›", note row and category chips get the same inset.
+    const card = StyleSheet.flatten(screen.getByTestId("target-line").props.style);
+    expect(card.paddingRight).toBeGreaterThanOrEqual(14 + inset);
+    for (const id of ["pay-note-row", "pay-chips"]) {
+      const el = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      expect(el.paddingRight).toBeGreaterThanOrEqual(inset);
+    }
   });
 });
