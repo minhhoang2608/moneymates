@@ -128,7 +128,7 @@ describe("Ghi vào default wiring", () => {
   it("pay-confirm saves a QR payment into the default group split equally", async () => {
     const g = await seedGroup("Đà Lạt", ["An", "Bình", "Chi"], true);
     await renderRouter("./app", { initialUrl: payUrl() });
-    expect(await screen.findByText("Đà Lạt ›")).toBeTruthy();
+    expect(await screen.findByText("Đà Lạt")).toBeTruthy();
     expect(screen.getByText("Trong nhóm: người chi là Tôi, chia đều 4 người.")).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId("pay-amount"), "400000");
     await fireEvent.press(screen.getByTestId("pay-submit"));
@@ -142,7 +142,8 @@ describe("Ghi vào default wiring", () => {
 
   it("AC3: pay-confirm with no group asks for one and writes nothing", async () => {
     await renderRouter("./app", { initialUrl: payUrl() });
-    expect(await screen.findByText("Chưa chọn nhóm · Chọn ›")).toBeTruthy();
+    expect(await screen.findByText("Chưa chọn nhóm")).toBeTruthy();
+    expect(screen.getByText("Chọn ›")).toBeTruthy();
     expect(screen.getByTestId("pay-submit")).toHaveTextContent("Chọn nhóm để tiếp tục");
     await fireEvent.press(screen.getByTestId("pay-submit"));
     expect(await screen.findByTestId("target-sheet")).toBeTruthy();

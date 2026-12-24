@@ -1,5 +1,5 @@
 import { hasValidCrc } from "./crc16";
-import { findBankByBin } from "./banks";
+import { bankLabel } from "./banks";
 import { decodeTlv } from "./tlv";
 
 export type ParseVietQrResult =
@@ -53,7 +53,7 @@ export function parseVietQr(text: unknown): ParseVietQrResult {
       const result: ParseVietQrResult = {
         kind: "vietqr",
         bankBin,
-        bankName: findBankByBin(bankBin)?.shortName ?? bankBin,
+        bankName: bankLabel(bankBin),
         account,
         isDynamic: f.get("01") === "12",
       };

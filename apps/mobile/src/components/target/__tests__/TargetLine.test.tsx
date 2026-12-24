@@ -45,6 +45,39 @@ describe("TargetLine", () => {
     expect(screen.queryByTestId("target-sheet")).toBeNull();
   });
 
+  it("card variant shows caption, group name and Đổi ›, and opens the picker", async () => {
+    await render(
+      <TargetLine
+        value={dalat}
+        onChange={jest.fn()}
+        groups={groups}
+        lastUsedByGroup={new Map()}
+        now={NOW}
+        variant="card"
+      />,
+    );
+    expect(screen.getByText("Ghi vào · dùng gần nhất")).toBeTruthy();
+    expect(screen.getByText("Đà Lạt 12/2026")).toBeTruthy();
+    expect(screen.getByText("Đổi ›")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("target-line"));
+    expect(screen.getByTestId("target-sheet")).toBeTruthy();
+  });
+
+  it("card variant with no group shows Chọn ›", async () => {
+    await render(
+      <TargetLine
+        value={{ kind: "none" }}
+        onChange={jest.fn()}
+        groups={groups}
+        lastUsedByGroup={new Map()}
+        now={NOW}
+        variant="card"
+      />,
+    );
+    expect(screen.getByText("Chưa chọn nhóm")).toBeTruthy();
+    expect(screen.getByText("Chọn ›")).toBeTruthy();
+  });
+
   it("none shows Chưa chọn nhóm and Chọn ›", async () => {
     await setup({ kind: "none" });
     expect(screen.getByText("Chưa chọn nhóm · Chọn ›")).toBeTruthy();

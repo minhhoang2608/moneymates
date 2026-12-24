@@ -22,6 +22,7 @@ import type { CategoryRow } from "@/db/repositories";
 import { useAiAvailable } from "@/api/features";
 import { useCategorySuggestion } from "@/api/parseText";
 import { vi } from "@/i18n/vi";
+import { bankBadge } from "@/lib/vietqr";
 import { aiText, pickInitialCategory } from "@/lib/payConfirm/category";
 import { useBankApps } from "@/api/bankApps";
 import { buildPayApps, normalizeAppId } from "@/lib/payConfirm/apps";
@@ -264,7 +265,7 @@ export default function PayConfirmScreen() {
           {model.kind === "vietqr" ? (
             <View style={styles.recipient}>
               <View style={styles.badge}>
-                <Text style={styles.badgeText}>{model.bankName.slice(0, 2).toUpperCase()}</Text>
+                <Text style={styles.badgeText}>{bankBadge(model.bankBin)}</Text>
               </View>
               <View style={styles.recipientText}>
                 {model.name ? (
@@ -334,6 +335,7 @@ export default function PayConfirmScreen() {
           lastUsedByGroup={targetState.lastUsedByGroup}
           memberCounts={targetState.memberCounts}
           now={targetState.now}
+          variant="card"
         />
         {target.kind === "group" ? (
           <Text testID="pay-group-hint" style={styles.hint}>
