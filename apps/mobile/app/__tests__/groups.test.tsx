@@ -293,6 +293,48 @@ describe("Tạo/sửa nhóm", () => {
     scrollToEnd.mockRestore();
   });
 
+  it("keyboard hide scrolls to the add row only after the member add field (#821)", async () => {
+    freshFile();
+    const all: Record<string, Array<() => void>> = {};
+    const spy = jest.spyOn(Keyboard, "addListener").mockImplementation(((event: string, cb: () => void) => {
+      (all[event] ??= []).push(cb);
+      return { remove: jest.fn() };
+    }) as never);
+    await renderEdit();
+    const scroller = screen.getByTestId("group-edit-scroll");
+    const scrollToEnd = jest.spyOn(ScrollView.prototype, "scrollToEnd").mockImplementation(() => {});
+    const rafQueue: Array<() => void> = [];
+    const raf = jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation(((cb: () => void) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    }) as never);
+    const runRaf = () => rafQueue.splice(0).forEach((cb) => cb());
+    const hide = async () => {
+      await act(async () => {
+        all.keyboardDidHide.forEach((cb) => cb());
+      });
+      await act(async () => {
+        runRaf();
+        await fireEvent(scroller, "contentSizeChange", 300, 700);
+      });
+    };
+    // Name field: submit closes the keyboard, the page stays where it is.
+    await fireEvent(screen.getByTestId("group-name"), "focus");
+    await fireEvent.changeText(screen.getByTestId("group-name"), "Đà Lạt");
+    await fireEvent(screen.getByTestId("group-name"), "submitEditing", { nativeEvent: { text: "Đà Lạt" } });
+    scrollToEnd.mockClear();
+    await hide();
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    // Member add field: closing the keyboard still reveals the add row (#819).
+    await fireEvent(screen.getByTestId("member-add-input"), "focus");
+    scrollToEnd.mockClear();
+    await hide();
+    expect(scrollToEnd).toHaveBeenCalled();
+    raf.mockRestore();
+    scrollToEnd.mockRestore();
+    spy.mockRestore();
+  });
+
   it("AC2: preselects the default account and switching saves receiving_account_id", async () => {
     freshFile();
     const accounts = createBankAccountRepository(d());
@@ -576,6 +618,7 @@ describe("Tạo/Sửa nhóm: field focus and leaving (#722)", () => {
   it("AC2: a changed form asks; Ở lại keeps it, Bỏ leaves", async () => {
     await openCreate();
     await fireEvent.changeText(screen.getByTestId("group-name"), "Đà Lạt");
+    await fireEvent(screen.getByTestId("group-name"), "submitEditing", { nativeEvent: { text: "Đà Lạt" } });
     await fireEvent.press(screen.getByTestId("group-close"));
     expect(await screen.findByText(vi.discardChanges.title)).toBeTruthy();
     await fireEvent.press(screen.getByTestId("discard-popup-cancel"));

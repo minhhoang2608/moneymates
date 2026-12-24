@@ -84,12 +84,14 @@ export default function GroupEditScreen() {
   });
   const guard = useDiscardGuard(baseline !== null && (snapshot !== baseline || newName.trim() !== ""));
   const loaded = useRef(false);
+  // Only reveal the add row when the keyboard closes from the member add field (#821).
+  const revealOnHide = useRef(false);
 
   useEffect(() => {
     const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardOpen(true));
     const hide = Keyboard.addListener("keyboardDidHide", () => {
       setKeyboardOpen(false);
-      scrollToAddRow();
+      if (revealOnHide.current) scrollToAddRow();
     });
     return () => {
       show.remove();
@@ -272,6 +274,9 @@ export default function GroupEditScreen() {
               testID="group-name"
               style={[styles.input, styles.inputText]}
               value={name}
+              onFocus={() => {
+                revealOnHide.current = false;
+              }}
               onChangeText={(v) => {
                 setName(v);
                 setError(null);
@@ -370,6 +375,9 @@ export default function GroupEditScreen() {
                     value={m.name}
                     onChangeText={(v) => renameMember(m, v)}
                     autoFocus
+                    onFocus={() => {
+                      revealOnHide.current = false;
+                    }}
                   />
                   <PressableScale
                     testID={`member-rename-save-${i}`}
@@ -414,7 +422,10 @@ export default function GroupEditScreen() {
               value={newName}
               onChangeText={setNewName}
               onSubmitEditing={(e) => addMember(e?.nativeEvent?.text)}
-              onFocus={scrollToAddRow}
+              onFocus={() => {
+                revealOnHide.current = true;
+                scrollToAddRow();
+              }}
               onBlur={clearReveal}
               returnKeyType="done"
               submitBehavior="submit"

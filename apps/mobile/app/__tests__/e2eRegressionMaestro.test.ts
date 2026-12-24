@@ -345,7 +345,14 @@ describe("group-discard flow (#792)", () => {
   it("waits for the popup to be gone before asserting the name", () => {
     const gone = src.indexOf('notVisible: "Bỏ thay đổi?"');
     expect(gone).toBeGreaterThan(src.indexOf('id: "discard-popup-cancel"'));
-    expect(gone).toBeLessThan(src.indexOf('text: "Đà Lạt"'));
+    expect(gone).toBeLessThan(src.lastIndexOf('text: "Đà Lạt"'));
+  });
+  it("asserts the name is visible after Enter and again after the popup (#821)", () => {
+    const enter = src.indexOf("pressKey: Enter");
+    const first = src.indexOf('text: "Đà Lạt"');
+    expect(first).toBeGreaterThan(enter);
+    expect(first).toBeLessThan(src.indexOf('id: "group-close"'));
+    expect(src.lastIndexOf('text: "Đà Lạt"')).toBeGreaterThan(first);
   });
   it("waits for the groups screen after Bỏ", () => {
     const after = src.slice(src.indexOf('id: "discard-popup-confirm"'));
