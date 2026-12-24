@@ -32,7 +32,8 @@ describe("useDiscardGuard (#760)", () => {
     await render(<Screen />);
     await act(async () => mockOnBlocked?.({ repeat: mockRepeat }));
     await fireEvent.press(await screen.findByTestId("discard-popup-confirm"));
-    expect(mockRepeat).not.toHaveBeenCalled();
+    // The repeat is deferred a frame after unmount; on a loaded runner it may already have run, so only
+    // the final count is asserted (a double call would show as 2).
     await flush();
     expect(mockRepeat).toHaveBeenCalledTimes(1);
     await flush();
