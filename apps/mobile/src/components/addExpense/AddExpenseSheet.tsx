@@ -127,6 +127,7 @@ export function AddExpenseSheet({
   const photoUri = useAddExpenseDraft((s) => s.photoUri);
   const toCheck = useAddExpenseDraft((s) => s.toCheck);
   const billNotice = useAddExpenseDraft((s) => s.billNotice);
+  const billQuestion = useAddExpenseDraft((s) => s.billQuestion);
   const items = useAddExpenseDraft((s) => s.items);
   const itemBill = useAddExpenseDraft((s) => s.itemBill);
   const setField = useAddExpenseDraft((s) => s.setField);
@@ -459,6 +460,7 @@ export function AddExpenseSheet({
                     <BillPhotoCard
                       uri={photoUri}
                       notice={billNotice}
+                      question={billQuestion}
                       onRetake={() => useAddExpenseDraft.getState().setMode("bill")}
                       onReread={() => useAddExpenseDraft.getState().rereadBill()}
                     />
@@ -496,7 +498,11 @@ export function AddExpenseSheet({
                 error={error}
               />
             ) : mode === "bill" ? (
-              <BillPane categories={list} />
+              <BillPane
+                categories={list}
+                currency={currency}
+                groupName={target.kind === "group" ? target.name : null}
+              />
             ) : (
               <VoicePane
                 groupId={targetGroupId}

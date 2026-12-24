@@ -79,4 +79,43 @@ describe("draftChanged (#722)", () => {
   ])("is true when %s differs", (key, value) => {
     expect(draftChanged(base, { ...base, [key]: value })).toBe(true);
   });
+
+  const BILL = {
+    amount: 4235,
+    currency: "USD",
+    shop: "Diner",
+    date: null,
+    category: null,
+    uncertain: [],
+    items: [{ name: "Burger", amount: 1500 }],
+    service_fee: 485,
+    tax: null,
+    discount: null,
+    other_currency: null,
+  };
+
+  it("#903 AC1: applyBill writes minor units as text in the group currency", () => {
+    useAddExpenseDraft.getState().applyBill("file:///b.jpg", BILL, null, { minorDigits: 2 });
+    const d = useAddExpenseDraft.getState();
+    expect([d.amountText, d.amountVnd]).toEqual(["42,35", 4235]);
+    expect(d.items?.items[0].amount).toBe(1500);
+    expect(d.items?.serviceFee).toBe(485);
+  });
+
+  it("#903 AC2: a question clears the amount and the items, marks it to check, and typing clears it", () => {
+    const s = useAddExpenseDraft.getState();
+    s.setField("amountText", "5");
+    s.applyBill(
+      "file:///b.jpg",
+      { ...BILL, amount: null, items: [], other_currency: "THB" },
+      null,
+      { minorDigits: 2 },
+      "Q?",
+    );
+    let d = useAddExpenseDraft.getState();
+    expect([d.billQuestion, d.amountText, d.amountVnd, d.items, d.toCheck]).toEqual(["Q?", "", null, null, ["amount"]]);
+    d.setField("amountText", "12,5");
+    d = useAddExpenseDraft.getState();
+    expect([d.billQuestion, d.toCheck]).toEqual([null, []]);
+  });
 });

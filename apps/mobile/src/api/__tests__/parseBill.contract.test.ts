@@ -74,6 +74,7 @@ describe("parseBill contract", () => {
       service_fee: null,
       tax: null,
       discount: null,
+      other_currency: null,
     });
   });
 

@@ -29,6 +29,6 @@ export function createE2eApiAdapter(): ApiAdapter {
   return {
     get: (path) => answer("GET", path),
     post: (path, body, opts) => answer("POST", path, body, opts),
-    postMultipart: (path) => answer("POST", path),
+    postMultipart: (path, form, opts) => answer("POST", path, form, opts),
   };
 }

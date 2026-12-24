@@ -78,7 +78,11 @@ afterEach(() => {
   queryClient.clear();
 });
 
-async function openBill({ accepted = true } = {}) {
+async function openBill({
+  accepted = true,
+  group = "Nhóm test",
+  currency,
+}: { accepted?: boolean; group?: string; currency?: string } = {}) {
   const onClose = jest.fn();
   const s = setup(() => (
     <QueryClientProvider client={queryClient}>
@@ -86,7 +90,7 @@ async function openBill({ accepted = true } = {}) {
     </QueryClientProvider>
   ));
   const db = s.db as unknown as AnyDb;
-  await createGroupRepository(db).createGroup({ name: "Nhóm test", members: ["An"] });
+  await createGroupRepository(db).createGroup({ name: group, members: ["An"], ...(currency ? { currency } : {}) });
   if (accepted) await createAppSettingRepository(db).set(BILL_PRIVACY_KEY, true);
   await s.mount();
   await screen.findByTestId("payer-picker");
@@ -352,5 +356,78 @@ describe.each(["light", "dark"] as const)("the dark camera area (#761), %s", (sc
     expect(style.marginTop).toBeUndefined();
     expect(style.flex).toBe(1);
     expect(screen.getByTestId("bill-scroll")).toBeTruthy();
+  });
+
+  describe("#903 group currency", () => {
+    const USD_BILL = {
+      amount: 4235,
+      currency: "USD",
+      shop: "Diner",
+      date: null,
+      category: "Ăn uống",
+      uncertain: [],
+      items: [
+        { name: "Burger", amount: 1500 },
+        { name: "Pasta", amount: 1800 },
+        { name: "Soda", amount: 450 },
+      ],
+      service_fee: 485,
+      tax: null,
+      discount: null,
+      other_currency: null,
+    };
+
+    it("AC1: a USD bill fills 42,35 and saves integer cents", async () => {
+      postMultipart.mockResolvedValue(USD_BILL);
+      const { db, onClose } = await openBill({ group: "New York", currency: "USD" });
+      await capture();
+      await screen.findByTestId("bill-photo-card");
+      const form = postMultipart.mock.calls[0][1] as FormData;
+      expect([form.get("currency"), form.get("decimals")]).toEqual(["USD", "2"]);
+      expect(screen.getByTestId("amount-input").props.value).toBe("42,35");
+      expect(screen.getByTestId("amount-preview")).toHaveTextContent("42,35 USD");
+      await fireEvent.press(screen.getByTestId("save-button"));
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      const [row] = await db.select().from(transactions);
+      expect(row).toMatchObject({ amount: 4235, currency: "USD" });
+    });
+
+    it("AC2: a bill in another currency asks the question and leaves the amount empty", async () => {
+      postMultipart.mockResolvedValue({
+        ...USD_BILL,
+        amount: null,
+        items: [],
+        service_fee: null,
+        currency: "THB",
+        other_currency: "THB",
+      });
+      const { db, onClose } = await openBill({ group: "Bangkok", currency: "USD" });
+      await capture();
+      expect(await screen.findByTestId("bill-currency-question")).toHaveTextContent(
+        "Nhóm Bangkok dùng USD. Khoản này hết bao nhiêu USD?",
+      );
+      expect(screen.getByTestId("amount-input").props.value).toBe("");
+      await fireEvent.changeText(screen.getByTestId("amount-input"), "12,50");
+      await waitFor(() => expect(screen.queryByTestId("bill-currency-question")).toBeNull());
+      await fireEvent.press(screen.getByTestId("save-button"));
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      const [row] = await db.select().from(transactions);
+      expect(row).toMatchObject({ amount: 1250, currency: "USD" });
+    });
+
+    it.each(["ai_unavailable", "quota_exceeded", "network"] as const)(
+      "AC3: %s keeps the USD form editable",
+      async (code) => {
+        postMultipart.mockRejectedValue(new ApiError(code));
+        const { db, onClose } = await openBill({ group: "New York", currency: "USD" });
+        await capture();
+        await screen.findByTestId("bill-notice");
+        await fireEvent.changeText(screen.getByTestId("amount-input"), "12,50");
+        await fireEvent.press(screen.getByTestId("save-button"));
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+        const [row] = await db.select().from(transactions);
+        expect(row).toMatchObject({ amount: 1250, currency: "USD" });
+      },
+    );
   });
 });

@@ -41,6 +41,7 @@ describe("parseBill", () => {
       service_fee: null,
       tax: null,
       discount: null,
+      other_currency: null,
     });
   });
   it("#810 AC4: the bill request waits 60 s, longer than the server's 45 s", async () => {
@@ -84,6 +85,7 @@ describe("parseBill", () => {
       service_fee: null,
       tax: null,
       discount: null,
+      other_currency: null,
     });
   });
 
@@ -111,8 +113,46 @@ describe("parseBill", () => {
       service_fee: 5000,
       tax: null,
       discount: null,
+      other_currency: null,
     });
     adapterReturning({ items: "none" });
     expect((await parseBill("u", ["Khác"])).items).toEqual([]);
+  });
+
+  it("#903 AC1: a USD group sends currency and decimals; a VND group sends neither", async () => {
+    const spy = adapterReturning({ amount: 4235, currency: "USD", items: [{ name: "Burger", amount: 1500 }] });
+    const res = await parseBill("file:///b.jpg", ["Khác"], { code: "USD", minorDigits: 2 });
+    const form = (spy.mock.calls[0] as unknown as [string, FormData])[1];
+    expect(form.get("currency")).toBe("USD");
+    expect(form.get("decimals")).toBe("2");
+    expect(res.amount).toBe(4235);
+    expect(res.items).toEqual([{ name: "Burger", amount: 1500 }]);
+
+    const vnd = adapterReturning({ amount: 50000, currency: "VND" });
+    await parseBill("file:///b.jpg", ["Khác"], { code: "VND", minorDigits: 0 });
+    const vndForm = (vnd.mock.calls[0] as unknown as [string, FormData])[1];
+    expect(vndForm.get("currency")).toBeNull();
+    expect(vndForm.get("decimals")).toBeNull();
+  });
+
+  it("#903 AC2: another currency empties every amount, even a stray one", async () => {
+    adapterReturning({
+      amount: 999,
+      currency: "USD",
+      other_currency: "THB",
+      items: [{ name: "x", amount: 5 }],
+      service_fee: 1,
+      tax: 2,
+      discount: 3,
+    });
+    const res = await parseBill("file:///b.jpg", ["Khác"], { code: "USD", minorDigits: 2 });
+    expect(res).toMatchObject({
+      other_currency: "THB",
+      amount: null,
+      items: [],
+      service_fee: null,
+      tax: null,
+      discount: null,
+    });
   });
 });
