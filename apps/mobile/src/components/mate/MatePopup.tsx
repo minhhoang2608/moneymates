@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { FlatList, Modal, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -18,6 +18,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 import { MateMessage } from "./MateMessage";
 import { MateRobot } from "./MateRobot";
+import type { SpeechErrorKind } from "@/voice/speech";
 import { MateVoiceInput } from "./MateVoiceInput";
 import { TypingDots } from "./TypingDots";
 
@@ -28,6 +29,14 @@ type Props = {
   onFix?: (txnId: string) => void;
   /** "Mở Tổng kết" on an answer card. */
   onOpenSummary?: (groupId: string) => void;
+};
+
+const VOICE_NOTICE: Record<SpeechErrorKind, string> = {
+  unavailable: vi.voice.unavailable,
+  "no-speech": vi.voice.noSpeech,
+  network: vi.voice.network,
+  permission: vi.voice.permissionDenied,
+  other: vi.voice.speechError,
 };
 
 const INPUT_PADDING = 12;
@@ -54,6 +63,8 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
   const appActive = useAppActive();
   const { profile } = useRepositories();
   const [name, setName] = useState("");
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const messages = useMate((s) => s.messages);
   const draft = useMate((s) => s.draft);
   const status = useMate((s) => s.status);
@@ -154,6 +165,25 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
             <Text style={[styles.offlineText, { color: colors.warningText }]}>{vi.mate.offline}</Text>
           </View>
         )}
+        {voiceNotice ? (
+          <View
+            testID="mate-voice-notice"
+            style={[styles.offline, styles.notice, { backgroundColor: colors.warningBg }]}
+          >
+            <Text style={[styles.offlineText, { color: colors.warningText }]}>{voiceNotice}</Text>
+            <PressableScale
+              testID="mate-voice-manual"
+              accessibilityRole="button"
+              onPress={() => {
+                setVoiceNotice(null);
+                input.current?.focus();
+              }}
+              style={[styles.noticeBtn, { borderColor: colors.warningText }]}
+            >
+              <Text style={[styles.offlineText, { color: colors.warningText }]}>{vi.voice.manual}</Text>
+            </PressableScale>
+          </View>
+        ) : null}
         <FlatList
           ref={list}
           testID="mate-list"
@@ -191,12 +221,16 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
           ]}
         >
           <TextInput
+            ref={input}
             testID="mate-input"
             accessibilityLabel={vi.mate.inputLabel}
             placeholder={vi.mate.placeholder}
             placeholderTextColor={colors.textMuted}
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={(t) => {
+              setVoiceNotice(null);
+              setDraft(t);
+            }}
             onSubmitEditing={send}
             returnKeyType="send"
             style={[
@@ -216,7 +250,7 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
               <Text style={styles.sendText}>{vi.mate.send}</Text>
             </PressableScale>
           ) : (
-            <MateVoiceInput onText={setDraft} />
+            <MateVoiceInput onText={setDraft} onError={(k) => setVoiceNotice(VOICE_NOTICE[k])} />
           )}
         </KeyboardLift>
       </View>
@@ -259,6 +293,8 @@ const styles = StyleSheet.create({
   },
   offline: { paddingVertical: 8, alignItems: "center" },
   offlineText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary },
+  notice: { gap: 8, paddingHorizontal: 16 },
+  noticeBtn: { minHeight: 36, borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 16, justifyContent: "center" },
   listContent: { paddingHorizontal: 16, paddingVertical: LIST_PADDING, gap: 12, flexGrow: 1 },
   empty: { alignItems: "center", gap: 12, paddingTop: 16 },
   hero: { width: 120, height: 120, borderRadius: 40, alignItems: "center", justifyContent: "center" },

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
+import { vi } from "@/i18n/vi";
 import { RepositoriesProvider } from "@/db/RepositoriesProvider";
 import { createCategoryRepository, createGroupRepository } from "@/db/repositories";
 import type { CategoryRow, GroupMember } from "@/db/repositories";
@@ -8,7 +9,7 @@ import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
 import { setVoiceSavedHandler } from "@/lib/voice";
 import { useAddExpenseDraft } from "@/stores/addExpenseDraft";
-import { setSpeechRecognizer, type SpeechHandlers } from "@/voice/speech";
+import { setSpeechRecognizer, type SpeechHandlers, type SpeechRecognizer } from "@/voice/speech";
 
 import { VoicePane } from "../VoicePane";
 
@@ -22,7 +23,8 @@ jest.mock("expo-router", () => ({ router: { push: (...a: unknown[]) => mockPush(
 jest.setTimeout(20000);
 
 let handlers: SpeechHandlers | null = null;
-const recognizer = {
+const recognizer: SpeechRecognizer = {
+  isAvailable: jest.fn(() => true),
   requestPermission: jest.fn(async () => true),
   start: jest.fn((_l: string, h: SpeechHandlers) => {
     handlers = h;
@@ -61,6 +63,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockFeatures.available = true;
   handlers = null;
+  (recognizer.isAvailable as jest.Mock).mockReturnValue(true);
   useAddExpenseDraft.getState().reset();
   setSpeechRecognizer(recognizer);
   setVoiceSavedHandler(null);
@@ -84,7 +87,7 @@ describe("VoicePane", () => {
 
   it("AC1: a final transcript delivered after stop is kept in the review", async () => {
     await mount();
-    recognizer.stop.mockImplementationOnce(() => undefined);
+    (recognizer.stop as jest.Mock).mockImplementationOnce(() => undefined);
     await say("phở 5");
     await fireEvent.press(screen.getByTestId("voice-stop"));
     await say("phở 50k");
@@ -206,5 +209,72 @@ describe("VoicePane", () => {
     await fireEvent.press(screen.getByTestId("voice-send"));
     expect(await screen.findByTestId("voice-error")).toBeTruthy();
     expect(await count()).toBe(0);
+  });
+
+  describe("speech errors (#807)", () => {
+    const renderPane = async () => {
+      const { db } = openTestDb();
+      await render(
+        <RepositoriesProvider db={db}>
+          <VoicePane
+            groupId={undefined}
+            groupName={null}
+            members={[]}
+            categories={[]}
+            available={580}
+            onSaved={jest.fn()}
+          />
+        </RepositoriesProvider>,
+      );
+    };
+
+    it("does not open the listening view when speech is unavailable", async () => {
+      (recognizer.isAvailable as jest.Mock).mockReturnValue(false);
+      await renderPane();
+      expect(await screen.findByTestId("voice-unavailable")).toBeTruthy();
+      expect(screen.getByText(vi.voice.unavailable)).toBeTruthy();
+      expect(recognizer.start).not.toHaveBeenCalled();
+      expect(recognizer.requestPermission).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("voice-stop")).toBeNull();
+      expect(screen.queryByTestId("voice-mic")).toBeNull();
+      expect(screen.queryByText(vi.addExpense.voiceListening)).toBeNull();
+      expect(screen.queryByTestId("voice-again")).toBeNull();
+    });
+
+    it("Nhập tay switches the sheet to manual entry", async () => {
+      (recognizer.isAvailable as jest.Mock).mockReturnValue(false);
+      useAddExpenseDraft.getState().setMode("voice");
+      await renderPane();
+      await fireEvent.press(await screen.findByTestId("voice-manual"));
+      expect(useAddExpenseDraft.getState().mode).toBe("manual");
+    });
+
+    it("a client error with the service gone shows the unavailable state", async () => {
+      await renderPane();
+      await waitFor(() => expect(recognizer.start).toHaveBeenCalled());
+      await act(async () => handlers?.onError("unavailable"));
+      expect(screen.getByTestId("voice-unavailable")).toBeTruthy();
+      expect(screen.queryByTestId("voice-mic")).toBeNull();
+    });
+
+    it.each([
+      ["no-speech", vi.voice.noSpeech],
+      ["network", vi.voice.network],
+      ["permission", vi.voice.permissionDenied],
+      ["other", vi.voice.speechError],
+    ] as const)("%s keeps its own message and the mic", async (kind, text) => {
+      await renderPane();
+      await waitFor(() => expect(recognizer.start).toHaveBeenCalled());
+      await act(async () => handlers?.onError(kind));
+      expect(screen.getByTestId("voice-error")).toHaveTextContent(text);
+      expect(screen.getByTestId("voice-mic")).toBeTruthy();
+      expect(screen.queryByTestId("voice-unavailable")).toBeNull();
+    });
+
+    it("refused permission shows the permission message", async () => {
+      (recognizer.requestPermission as jest.Mock).mockResolvedValueOnce(false);
+      await renderPane();
+      expect(await screen.findByTestId("voice-error")).toHaveTextContent(vi.voice.permissionDenied);
+    });
   });
 });

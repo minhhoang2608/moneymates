@@ -84,6 +84,7 @@ jest.mock("expo-speech-recognition", () => ({
   ExpoSpeechRecognitionModule: {
     requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
     getPermissionsAsync: jest.fn(async () => ({ granted: true })),
+    isRecognitionAvailable: jest.fn(() => true),
     addListener: jest.fn(() => ({ remove: jest.fn() })),
     start: jest.fn(),
     stop: jest.fn(),
