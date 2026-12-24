@@ -13,7 +13,7 @@ import { BILL_PRIVACY_KEY } from "@/lib/bill/constants";
 import { setBillImageSource } from "@/lib/bill/imageSource";
 import { useAddExpenseDraft } from "@/stores/addExpenseDraft";
 import { catId, setup } from "@/testing/repoTestUtils";
-import { tokensFor } from "@/theme/tokens";
+import { camera, tokensFor } from "@/theme/tokens";
 
 let mockScheme: "light" | "dark" = "light";
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor(mockScheme) }));
@@ -280,5 +280,36 @@ describe("Chụp bill", () => {
     await screen.findByTestId("bill-photo-card");
     expect(style("bill-photo-card").backgroundColor).toBe(colors.primarySoft);
     expect(style("check-date")).toMatchObject({ backgroundColor: colors.warningBg, color: colors.warningText });
+  });
+});
+
+describe.each(["light", "dark"] as const)("the dark camera area (#761), %s", (scheme) => {
+  beforeEach(() => {
+    mockScheme = scheme;
+    Object.assign(mockPermission, { granted: true, canAskAgain: true });
+  });
+
+  it("AC2, AC3: fills the space under the header with no strip, and scrolls (consent)", async () => {
+    await openBill({ accepted: false });
+    await toBill();
+    const root = await screen.findByTestId("bill-privacy");
+    const style = StyleSheet.flatten(root.props.style);
+    expect(style.marginTop).toBeUndefined();
+    expect(style.flex).toBe(1);
+    expect(style.backgroundColor).toBe(camera.bg);
+    const scroll = screen.getByTestId("bill-scroll");
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).flexGrow).toBe(1);
+  });
+
+  it("AC2, AC3: same in the no-permission state", async () => {
+    Object.assign(mockPermission, { granted: false, canAskAgain: false });
+    await openBill();
+    await toBill();
+    await screen.findByTestId("bill-camera-denied");
+    const root = screen.getByTestId("bill-camera");
+    const style = StyleSheet.flatten(root.props.style);
+    expect(style.marginTop).toBeUndefined();
+    expect(style.flex).toBe(1);
+    expect(screen.getByTestId("bill-scroll")).toBeTruthy();
   });
 });

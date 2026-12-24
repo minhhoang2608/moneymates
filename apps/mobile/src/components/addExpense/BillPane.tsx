@@ -1,6 +1,6 @@
 import { CameraView } from "expo-camera";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ApiError } from "@/api/errors";
@@ -290,24 +290,33 @@ function TextLink({ testID, label, onPress }: { testID: string; label: string; o
 function Dark({ testID, background, children }: { testID: string; background?: ReactNode; children?: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.root, { paddingBottom: Math.max(insets.bottom, 30) }]} testID={testID}>
+    <View style={styles.root} testID={testID}>
       {background}
-      {children}
+      <ScrollView
+        testID="bill-scroll"
+        style={styles.scroll}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 30) }]}
+      >
+        {children}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
-    minHeight: 320,
-    marginTop: 12,
+    flex: 1,
+    overflow: "hidden",
+    backgroundColor: camera.bg,
+  },
+  scroll: { flex: 1 },
+  scrollContent: {
+    flexGrow: 1,
     paddingTop: 18,
     paddingHorizontal: 20,
     alignItems: "center",
     justifyContent: "center",
     gap: 14,
-    overflow: "hidden",
-    backgroundColor: camera.bg,
   },
   center: { alignItems: "center", justifyContent: "center" },
   title: { fontFamily: fontFamily.semibold, fontSize: 16, color: camera.text, textAlign: "center" },
