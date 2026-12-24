@@ -30,11 +30,22 @@ limit_re='usage limit|hit your limit|limit reached|limit will reset|rate[_ ]limi
 valid_result=false
 if [[ -s "$result_file" ]] && jq -e 'type == "object"' "$result_file" >/dev/null 2>&1; then valid_result=true; fi
 
+# The action fails a run that finished normally but used more turns than allowed ("reported a successful result
+# after 69 turns, exceeding the configured maximum of 60"). The work is done, so its result counts.
+finished=false
+if [[ -n "$exec_file" && -f "$exec_file" ]] &&
+  jq -e '[ .[]? | select(.type == "result") ] | last | .subtype == "success" and .is_error == false' "$exec_file" >/dev/null 2>&1; then
+  finished=true
+fi
+
 outcome=failed
 if [[ "$step_outcome" == "success" && "$valid_result" == true ]]; then
   outcome=ok
 elif [[ -n "$errors" ]] && grep -qiE "$limit_re" <<<"$errors"; then
   outcome=paused
+elif [[ "$valid_result" == true && "$finished" == true ]]; then
+  echo "::warning::Agent finished but the step was marked failed (usually over the turn limit); using its result."
+  outcome=ok
 elif [[ "$valid_result" == true ]] && grep -q "error_max_turns" <<<"$errors"; then
   # Out of turns, but the agent kept a partial result up to date (e.g. triage): apply what was decided.
   echo "::warning::Agent ran out of turns; applying its partial result."
