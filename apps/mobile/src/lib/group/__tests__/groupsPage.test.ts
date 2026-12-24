@@ -48,6 +48,15 @@ describe("buildGroupsPage (#688)", () => {
   });
 });
 
+it("#956: a USD group without a rate where I owe An still lists its name as payable", () => {
+  const page = buildGroupsPage(
+    [group("ny", "New York")],
+    [{ ...open("ny", "An", 0), balance: 0, currency: "USD", originalBalance: 1000, converted: false }],
+    NOW,
+  );
+  expect(page.payableGroupNames).toEqual(["New York"]);
+});
+
 it("joinNames shortens long lists", () => {
   const more = (n: number) => `${n} người khác`;
   expect(joinNames([], more)).toBe("");

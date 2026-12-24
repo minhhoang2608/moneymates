@@ -1,5 +1,6 @@
 # Tổng kết of a USD group without a rate (#881): USD only, actions locked, "Thêm tỷ giá" opens Sửa nhóm and returns.
 # The seed creates "New York" with two expenses and no rate. The launch URL is read once, so the app must be stopped first.
+# The group is opened by its card id: the Cần trả caption above the card also shows "New York" (#956).
 appId: com.moneymates.app
 ---
 - clearState
@@ -17,7 +18,11 @@ appId: com.moneymates.app
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:
-    text: "New York"
+    id: "group-card-[0-9a-f-]+"
+- extendedWaitUntil:
+    visible:
+      id: "screen-group-detail"
+    timeout: 10000
 - tapOn:
     id: "group-summary"
 - assertVisible:
