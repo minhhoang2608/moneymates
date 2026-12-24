@@ -1,4 +1,4 @@
-import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import { Keyboard, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { fontFamily, fontSize, radii } from "@/theme";
@@ -6,7 +6,7 @@ import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 /** Search box with a magnifier on the left (History and onboarding boards). Other props go to the TextInput. */
-export function SearchField({ iconTestID, ...input }: TextInputProps & { iconTestID?: string }) {
+export function SearchField({ iconTestID, onSubmitEditing, ...input }: TextInputProps & { iconTestID?: string }) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   return (
@@ -24,7 +24,17 @@ export function SearchField({ iconTestID, ...input }: TextInputProps & { iconTes
         <Circle cx={11} cy={11} r={7} />
         <Path d="m20 20-3.5-3.5" />
       </Svg>
-      <TextInput placeholderTextColor={colors.textMuted} {...input} style={styles.input} />
+      <TextInput
+        placeholderTextColor={colors.textMuted}
+        returnKeyType="search"
+        submitBehavior="blurAndSubmit"
+        {...input}
+        onSubmitEditing={(e) => {
+          onSubmitEditing?.(e);
+          Keyboard.dismiss();
+        }}
+        style={styles.input}
+      />
     </View>
   );
 }

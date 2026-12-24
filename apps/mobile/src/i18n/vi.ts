@@ -49,6 +49,7 @@ export const vi = {
   common: {
     loading: "Đang tải",
   },
+  keyboard: { next: "Tiếp", done: "Hoàn tất" },
   bank: {
     unknown: (code: string) => `Ngân hàng khác (${code})`,
   },
