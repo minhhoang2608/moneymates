@@ -12,5 +12,8 @@ export function KeyboardLift({
   ...rest
 }: ViewProps & { /** Space under the bar's content that may stay behind the keyboard. */ below?: number }) {
   const lift = Math.max(0, useKeyboardInset() - below);
-  return <View {...rest} style={[style, lift > 0 && { transform: [{ translateY: -lift }] }]} />;
+  // `collapsable={false}` keeps one native view in both states. Without it Fabric flattens the view while it has no
+  // transform, and un-flattens it when the keyboard opens: the children get a new native parent, a `TextInput` inside
+  // loses focus and the keyboard closes at once (#762). It goes after `rest` so a caller can't turn it off.
+  return <View {...rest} collapsable={false} style={[style, lift > 0 && { transform: [{ translateY: -lift }] }]} />;
 }

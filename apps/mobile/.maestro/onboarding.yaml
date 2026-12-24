@@ -107,6 +107,8 @@ appId: com.moneymates.app
 - tapOn:
     id: "onb-account-no"
 - inputText: "0123456789"
+# Since #751 the lifted footer lies over the holder field while the keyboard is open.
+- hideKeyboard
 - scrollUntilVisible:
     element:
       id: "onb-account-holder"

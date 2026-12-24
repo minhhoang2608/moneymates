@@ -65,6 +65,17 @@ describe("KeyboardLift", () => {
     await keyboard.hide();
     expect(style()).toEqual({ height: 68 });
   });
+
+  it("keeps one native view while the keyboard opens and closes", async () => {
+    const keyboard = mockKeyboard("android");
+    await render(<KeyboardLift testID="bar" collapsable />);
+    const collapsable = () => screen.getByTestId("bar").props.collapsable;
+    expect(collapsable()).toBe(false);
+    await keyboard.show(300);
+    expect(collapsable()).toBe(false);
+    await keyboard.hide();
+    expect(collapsable()).toBe(false);
+  });
 });
 
 describe("KeyboardScrollView", () => {
