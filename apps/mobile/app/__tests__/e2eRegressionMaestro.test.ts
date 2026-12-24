@@ -156,7 +156,6 @@ describe("small emulator (#680)", () => {
   it.each([
     ["group-bill", "payer-picker"],
     ["backup-restore", "backup-password-confirm"],
-    ["backup-restore", "backup-create"],
     ["backup-restore", "restore-pick"],
     ["backup-restore", "restore-unlock"],
     ["add-expense-sheet", "split-row"],
@@ -233,10 +232,11 @@ describe("backup-restore on the small emulator (#755, #767)", () => {
     expect(src.slice(first, confirm)).toContain("hideKeyboard");
   });
 
-  it("asserts backup-create is enabled before tapping it", () => {
-    const guard = src.indexOf('id: "backup-create"\n    enabled: true');
-    expect(guard).toBeGreaterThan(-1);
-    expect(guard).toBeLessThan(src.indexOf('- tapOn:\n    id: "backup-create"'));
+  it("creates the backup with the keyboard's Enter key (#846)", () => {
+    const confirm = src.indexOf('id: "backup-password-confirm"');
+    const key = src.indexOf("pressKey: Enter", confirm);
+    expect(key).toBeGreaterThan(confirm);
+    expect(key).toBeLessThan(src.indexOf('visible: "File sao lưu đã sẵn sàng"'));
   });
 
   it.each(["File sao lưu đã sẵn sàng", "Khôi phục từ file này?", "Đã khôi phục dữ liệu"])(

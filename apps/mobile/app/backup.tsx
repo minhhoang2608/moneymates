@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
@@ -55,6 +55,13 @@ export default function BackupScreen() {
   const [banner, setBanner] = useState<Banner | null>(null);
   // State is stale until the next render, so two quick taps could both pass a `busy` check.
   const busyRef = useRef(false);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const restorePwRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
+  const createY = useRef(0);
+  const cardY = useRef(0);
+  const unlockY = useRef(0);
 
   const [picked, setPicked] = useState<Uint8Array | null>(null);
   const [restorePw, setRestorePw] = useState("");
@@ -116,6 +123,30 @@ export default function BackupScreen() {
   const check = validateBackupPassword(password, confirm);
   const reason = !touched || check.ok ? null : check.reason === "too_short" ? vi.backup.tooShort : vi.backup.mismatch;
 
+  // After the keyboard (and its spacer) is gone, bring the button with its spinner into view.
+  const revealButton = (y: number) => {
+    Keyboard.dismiss();
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - 120), animated: true }));
+  };
+
+  // The keyboard key does what the button does, with the same checks.
+  const submitCreate = () => {
+    setTouched(true);
+    if (!check.ok || busyRef.current) return;
+    revealButton(cardY.current + createY.current);
+    void onCreate();
+  };
+
+  const submitUnlock = () => {
+    if (!restorePw || busyRef.current || pending) return;
+    revealButton(unlockY.current);
+    void onUnlock();
+  };
+
+  useEffect(() => {
+    if (picked) restorePwRef.current?.focus();
+  }, [picked]);
+
   const onCreate = async () => {
     if (!check.ok || busyRef.current) return;
     busyRef.current = true;
@@ -156,7 +187,7 @@ export default function BackupScreen() {
   };
 
   const onUnlock = async () => {
-    if (!picked || !restorePw || busyRef.current) return;
+    if (!picked || !restorePw || busyRef.current || pending) return;
     busyRef.current = true;
     setBusy("open");
     setBanner(null);
@@ -219,14 +250,19 @@ export default function BackupScreen() {
         </PressableScale>
         <Text style={styles.title}>{vi.backup.title}</Text>
       </View>
-      <KeyboardScrollView page contentContainerStyle={styles.body}>
+      <KeyboardScrollView ref={scrollRef} page contentContainerStyle={styles.body}>
         {banner ? (
           <View style={styles.error} accessibilityRole="alert" testID={`backup-error-${banner}`}>
             <Text style={styles.errorText}>{bannerText[banner]}</Text>
           </View>
         ) : null}
 
-        <View style={styles.card}>
+        <View
+          style={styles.card}
+          onLayout={(e) => {
+            cardY.current = e.nativeEvent.layout.y;
+          }}
+        >
           <Text style={styles.h2}>{vi.backup.backupHeading}</Text>
           <Text style={styles.muted} testID="backup-last">
             {vi.backup.lastBackup(lastDate)}
@@ -235,6 +271,10 @@ export default function BackupScreen() {
             <Text style={styles.muted}>{vi.backup.password}</Text>
             <TextInput
               testID="backup-password"
+              ref={passwordRef}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => confirmRef.current?.focus()}
               accessibilityLabel={vi.backup.password}
               style={styles.input}
               secureTextEntry
@@ -252,6 +292,10 @@ export default function BackupScreen() {
             <Text style={styles.muted}>{vi.backup.confirmPassword}</Text>
             <TextInput
               testID="backup-password-confirm"
+              ref={confirmRef}
+              returnKeyType="done"
+              submitBehavior="submit"
+              onSubmitEditing={submitCreate}
               accessibilityLabel={vi.backup.confirmPassword}
               style={styles.input}
               secureTextEntry
@@ -280,6 +324,9 @@ export default function BackupScreen() {
           </Text>
           <PressableScale
             testID="backup-create"
+            onLayout={(e) => {
+              createY.current = e.nativeEvent.layout.y;
+            }}
             accessibilityRole="button"
             accessibilityState={{ disabled: !check.ok || busy !== null }}
             disabled={!check.ok || busy !== null}
@@ -306,6 +353,10 @@ export default function BackupScreen() {
               <Text style={styles.muted}>{vi.backup.askPassword}</Text>
               <TextInput
                 testID="restore-password"
+                ref={restorePwRef}
+                returnKeyType="done"
+                submitBehavior="submit"
+                onSubmitEditing={submitUnlock}
                 accessibilityLabel={vi.backup.askPassword}
                 style={styles.input}
                 secureTextEntry
@@ -316,6 +367,9 @@ export default function BackupScreen() {
               />
               <PressableScale
                 testID="restore-unlock"
+                onLayout={(e) => {
+                  unlockY.current = e.nativeEvent.layout.y;
+                }}
                 accessibilityRole="button"
                 accessibilityState={{ disabled: !restorePw || busy !== null }}
                 disabled={!restorePw || busy !== null}

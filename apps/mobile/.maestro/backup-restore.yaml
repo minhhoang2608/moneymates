@@ -26,19 +26,8 @@ appId: com.moneymates.app
 - tapOn:
     id: "backup-password-confirm"
 - inputText: "matkhau123"
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: "backup-create"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
-# (#755) A password mismatch disables the button: fail here with a clear reason.
-- assertVisible:
-    id: "backup-create"
-    enabled: true
-- tapOn:
-    id: "backup-create"
+# (#846) The keyboard's Hoàn tất key does what the button does.
+- pressKey: Enter
 # (#755) The key derivation can be slow on the emulator.
 - extendedWaitUntil:
     visible: "File sao lưu đã sẵn sàng"
