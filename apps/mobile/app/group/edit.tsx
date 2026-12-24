@@ -99,20 +99,29 @@ export default function GroupEditScreen() {
 
   // Scroll after the new row is laid out (onContentSizeChange), not on a timer.
   const pendingReveal = useRef(false);
+  const revealTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function clearReveal() {
+    pendingReveal.current = false;
+    if (revealTimer.current) clearTimeout(revealTimer.current);
+    revealTimer.current = null;
+  }
   function scrollToAddRow() {
     pendingReveal.current = true;
-    // Also scroll when the content size does not change (focus, keyboard hide).
+    // Scroll now (content size may not change: focus, keyboard hide) but keep the flag set,
+    // so onContentSizeChange still scrolls after the new row is laid out.
     requestAnimationFrame(() => {
-      if (!pendingReveal.current) return;
-      pendingReveal.current = false;
-      scrollRef.current?.scrollToEnd({ animated: true });
+      if (pendingReveal.current) scrollRef.current?.scrollToEnd({ animated: true });
     });
+    // Fallback so a later, unrelated size change does not cause a stray jump.
+    if (revealTimer.current) clearTimeout(revealTimer.current);
+    revealTimer.current = setTimeout(clearReveal, 600);
   }
   function onContentSizeChange() {
     if (!pendingReveal.current) return;
-    pendingReveal.current = false;
+    clearReveal();
     scrollRef.current?.scrollToEnd({ animated: true });
   }
+  useEffect(() => clearReveal, []);
 
   useEffect(() => {
     let alive = true;
@@ -406,6 +415,7 @@ export default function GroupEditScreen() {
               onChangeText={setNewName}
               onSubmitEditing={(e) => addMember(e?.nativeEvent?.text)}
               onFocus={scrollToAddRow}
+              onBlur={clearReveal}
               returnKeyType="done"
               submitBehavior="submit"
             />

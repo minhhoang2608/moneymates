@@ -252,10 +252,12 @@ describe("Tạo/sửa nhóm", () => {
     await renderEdit();
     const scroller = screen.getByTestId("group-edit-scroll");
     const scrollToEnd = jest.spyOn(ScrollView.prototype, "scrollToEnd").mockImplementation(() => {});
-    const raf = jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation((() => 0) as never);
-    await act(async () => {
-      jest.advanceTimersByTime(50);
-    });
+    const rafQueue: Array<() => void> = [];
+    const raf = jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation(((cb: () => void) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    }) as never);
+    const runRaf = () => rafQueue.splice(0).forEach((cb) => cb());
     scrollToEnd.mockClear();
     // No pending reveal: size changes do not scroll.
     await act(async () => {
@@ -265,13 +267,28 @@ describe("Tạo/sửa nhóm", () => {
     const input = screen.getByTestId("member-add-input");
     for (const n of ["An", "Bình", "Cường"]) {
       await fireEvent(input, "submitEditing", { nativeEvent: { text: n } });
-      expect(scrollToEnd).toHaveBeenCalledTimes(["An", "Bình", "Cường"].indexOf(n));
+      const before = scrollToEnd.mock.calls.length;
+      // The early frame scrolls but must not consume the pending reveal.
+      await act(async () => {
+        runRaf();
+      });
+      const afterRaf = scrollToEnd.mock.calls.length;
       await act(async () => {
         await fireEvent(scroller, "contentSizeChange", 300, 700);
       });
-      expect(scrollToEnd).toHaveBeenCalledTimes(["An", "Bình", "Cường"].indexOf(n) + 1);
+      expect(afterRaf).toBeGreaterThanOrEqual(before);
+      expect(scrollToEnd.mock.calls.length).toBe(afterRaf + 1);
     }
     expect(screen.getByTestId("member-add-input").props.value).toBe("");
+    // After the fallback window, a size change no longer scrolls.
+    await act(async () => {
+      jest.advanceTimersByTime(700);
+    });
+    const n0 = scrollToEnd.mock.calls.length;
+    await act(async () => {
+      await fireEvent(scroller, "contentSizeChange", 300, 800);
+    });
+    expect(scrollToEnd.mock.calls.length).toBe(n0);
     raf.mockRestore();
     scrollToEnd.mockRestore();
   });
