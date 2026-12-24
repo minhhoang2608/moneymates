@@ -160,6 +160,7 @@ describe("Mate button position (#661)", () => {
     await open("/group/edit", "screen-group-edit");
     await screen.findByTestId("group-save");
     await layOut("group-save", 95);
+    await fireEvent(screen.getByTestId("group-name"), "focus");
     await emit("keyboardDidShow");
     expect(screen.queryByTestId("bottom-bar")).toBeNull();
     expect(screen.queryByTestId("mate-button")).toBeNull();

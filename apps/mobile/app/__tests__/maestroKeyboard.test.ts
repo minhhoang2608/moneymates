@@ -74,9 +74,11 @@ describe("maestro keyboard dismissal", () => {
 
   it("keyboard-visible waits for the Mate modal to close and keeps its group-save check", () => {
     const src = read("keyboard-visible");
-    expect(src).toMatch(/id: "mate-close"\n(#.*\n)?- waitForAnimationToEnd/);
     expect(src).toMatch(
-      /- pressKey: Enter\n- waitForAnimationToEnd\n(#.*\n)?- extendedWaitUntil:\n    visible:\n      id: "group-save"/,
+      /id: "mate-close"\n(#.*\n)?- waitForAnimationToEnd\n- extendedWaitUntil:\n    notVisible:\n      id: "mate-popup"\n    timeout: 5000\n/,
+    );
+    expect(src).toMatch(
+      /- pressKey: Enter\n- takeScreenshot: KeyboardGroupAfterEnter\n- waitForAnimationToEnd\n(#.*\n)?- extendedWaitUntil:\n    visible:\n      id: "group-save"/,
     );
   });
 
