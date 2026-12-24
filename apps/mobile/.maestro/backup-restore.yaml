@@ -43,7 +43,16 @@ appId: com.moneymates.app
 - extendedWaitUntil:
     visible: "Đã tạo file sao lưu"
     timeout: 60000
-- assertVisible: ".*Lần gần nhất.*"
+# (#767) The text is at the top of the card, scrolled out of view by now: scroll back up.
+- scrollUntilVisible:
+    element:
+      id: "backup-last"
+    direction: UP
+    timeout: 20000
+    centerElement: true
+- assertVisible:
+    id: "backup-last"
+    text: ".*Lần gần nhất.*"
 # Data created after the backup must be gone after the restore.
 - tapOn:
     id: "backup-back"

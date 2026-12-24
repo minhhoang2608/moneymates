@@ -224,7 +224,7 @@ describe("small emulator (#680)", () => {
   });
 });
 
-describe("backup-restore on the small emulator (#755)", () => {
+describe("backup-restore on the small emulator (#755, #767)", () => {
   const src = read("backup-restore");
 
   it("closes the keyboard between the two password inputs", () => {
@@ -245,5 +245,14 @@ describe("backup-restore on the small emulator (#755)", () => {
     );
     expect(m).not.toBeNull();
     expect(Number(m![1])).toBeGreaterThanOrEqual(30000);
+  });
+
+  it("scrolls up to backup-last before asserting Lần gần nhất (#767)", () => {
+    const toast = src.indexOf('visible: "Đã tạo file sao lưu"');
+    const scroll = src.indexOf('id: "backup-last"\n    direction: UP');
+    const assertion = src.indexOf('- assertVisible:\n    id: "backup-last"\n    text: ".*Lần gần nhất.*"');
+    expect(toast).toBeGreaterThan(-1);
+    expect(scroll).toBeGreaterThan(toast);
+    expect(assertion).toBeGreaterThan(scroll);
   });
 });
