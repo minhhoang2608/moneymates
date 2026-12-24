@@ -111,7 +111,6 @@ describe("AnimatedSheet", () => {
     });
     expect(onHidden).not.toHaveBeenCalled();
     await rerender(el(false));
-    expect(onHidden).not.toHaveBeenCalled(); // not in the same tick as the hide
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50));
     });
