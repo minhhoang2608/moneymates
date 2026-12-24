@@ -3,6 +3,7 @@ import type { HistoryRowData } from "@/db/repositories";
 
 import { vi } from "@/i18n/vi";
 
+import type { Unconverted } from "./fxTotals";
 import { monthKeyOf } from "./monthKey";
 import type { MyShareSource } from "./myShareSource";
 import { buildOverview, prevMonthKey, type Overview } from "./overview";
@@ -24,6 +25,8 @@ export type OverviewData = {
   overview: Overview;
   recent: OverviewExpense[];
   hasAny: boolean;
+  /** This month's share of groups without a rate, in each group's currency. Not in `overview`. */
+  unconverted: Unconverted[];
 };
 
 /** Read-only, offline: SQL totals for this and last month feed the pure stats functions, plus the latest expenses. */
@@ -34,12 +37,13 @@ export async function loadOverview(
   const month = monthKeyOf((opts.now ?? new Date()).toISOString());
   const last = prevMonthKey(month);
   const myShares = opts.myShares ?? repos.groupExpenses.myCategoryTotalsInMonth;
-  const [page, exp, shares, lastShares] = await Promise.all([
+  const [page, exp, shares, lastShares, unconverted] = await Promise.all([
     // The first Lịch sử page: live groups only, with my share, the group and the payer.
     repos.transactions.listHistoryPage({}, null, RECENT_COUNT),
     repos.categories.listByKind("expense"),
     myShares(month),
     myShares(last),
+    repos.groupExpenses.myUnconvertedInMonth(month),
   ]);
   const categoryNames = Object.fromEntries(exp.map((c) => [c.id, c.name]));
   const categories = new Map(exp.map((c) => [c.id, c]));
@@ -68,5 +72,6 @@ export async function loadOverview(
     }),
     recent: page.rows.slice(0, RECENT_COUNT).map(toExpense),
     hasAny: page.rows.length > 0,
+    unconverted,
   };
 }

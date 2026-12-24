@@ -74,11 +74,13 @@ function split(index: number, amount: number, memberIds: string[]) {
 /**
  * The performance data set of the plan (§ 9): 5.000 group expenses in 30 groups of 10 people over 24 months, with
  * splits and settlements. Pure and deterministic: the same `endMonth` and `seed` always give identical rows.
+ * With `foreignGroups`, the first group is in USD with a rate (1 USD = 26.000đ) and the second in JPY without one.
  */
 export function buildPerfDataset({
   endMonth = PERF_END_MONTH,
   seed = PERF_SEED,
-}: { endMonth?: string; seed?: number } = {}): PerfDataset {
+  foreignGroups = false,
+}: { endMonth?: string; seed?: number; foreignGroups?: boolean } = {}): PerfDataset {
   const rng = createPrng(seed);
   const size = PERF_DATA_SIZE;
   const months = Array.from({ length: size.months }, (_, i) => shiftMonthKey(endMonth, i - size.months + 1));
@@ -162,6 +164,16 @@ export function buildPerfDataset({
         paid_at: paidAt,
       });
     });
+  }
+  if (foreignGroups) {
+    const [usd, jpy] = out.groups;
+    usd.currency = "USD";
+    usd.exchange_rate = 260_000_000;
+    jpy.currency = "JPY";
+    for (const t of out.transactions) {
+      if (t.group_id === usd.id) t.currency = "USD";
+      else if (t.group_id === jpy.id) t.currency = "JPY";
+    }
   }
   return out;
 }

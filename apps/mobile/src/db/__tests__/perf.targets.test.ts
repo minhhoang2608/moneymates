@@ -7,6 +7,7 @@ import { formatTiming, measure } from "@/lib/perf/measure";
 import { PERF_TARGET_MS } from "@/lib/perf/targets";
 import { loadHomeMonth } from "@/lib/stats/loadHomeMonth";
 import { loadOverview } from "@/lib/stats/loadOverview";
+import { loadCategoryBreakdown, loadMonthlyTrend } from "@/lib/stats/loadStats";
 import { catId } from "@/testing/repoTestUtils";
 
 import { buildPerfDataset, PERF_SEARCH_WORD } from "../perf/perfDataset";
@@ -217,6 +218,55 @@ describe("performance targets on the seeded data set (#580)", () => {
     const doomed = await Promise.all(Array.from({ length: 6 }, () => repos.groupExpenses.createGroupExpense(input)));
     await check("Delete expense", PERF_TARGET_MS.saveExpense, () =>
       repos.groupExpenses.softDeleteExpense(doomed.pop()!.id),
+    );
+  });
+});
+
+describe("performance targets with foreign groups (#886)", () => {
+  const data = buildPerfDataset({ foreignGroups: true });
+  const { db } = openTestDb();
+  const a = db as unknown as AnyDb;
+  const repos = {
+    transactions: createTransactionRepository(a),
+    groupExpenses: createGroupExpenseRepository(a),
+    categories: createCategoryRepository(a),
+    groups: createGroupRepository(a),
+    settlements: createSettlementRepository(a),
+  };
+
+  beforeAll(async () => {
+    await seedPerfData(a, data);
+  });
+
+  async function check(name: string, targetMs: number, fn: () => Promise<unknown> | unknown) {
+    const budget = targetMs * CI_MARGIN;
+    const timing = await measure(name, fn);
+    process.stdout.write(`${formatTiming(timing, budget)}\n`);
+    expect(timing.medianMs).toBeLessThan(budget);
+  }
+
+  it("totals convert the USD group and list the JPY group apart", async () => {
+    const home = await loadHomeMonth(repos, 2026, 12);
+    expect(home.unconverted).toHaveLength(1);
+    expect(home.unconverted[0].currency).toBe("JPY");
+    const jpyId = data.groups[1].id;
+    expect(home.unconverted[0].groupId).toBe(jpyId);
+    const page = buildGroupsPage(await repos.groups.listGroups(), await repos.settlements.listOpenBalances(), NOW);
+    expect(page.unconverted.every((u) => u.groupId === jpyId)).toBe(true);
+    expect(page.receivable).toBe(await repos.settlements.totalReceivable());
+  });
+
+  it("month change, overview, stats and the Nhóm page stay within their targets", async () => {
+    let month = 0;
+    const next = () => (month++ % 11) + 1;
+    await check("Month change, foreign groups", PERF_TARGET_MS.monthChange, () => loadHomeMonth(repos, 2026, next()));
+    await check("Overview, foreign groups", PERF_TARGET_MS.coldStart, () => loadOverview(repos, { now: NOW }));
+    await check("Stats breakdown, foreign groups", PERF_TARGET_MS.tapResponse, () =>
+      loadCategoryBreakdown(repos, MONTH, "expense"),
+    );
+    await check("Stats trend, foreign groups", PERF_TARGET_MS.tapResponse, () => loadMonthlyTrend(repos, MONTH));
+    await check("Nhóm page, foreign groups", PERF_TARGET_MS.tapResponse, async () =>
+      buildGroupsPage(await repos.groups.listGroups(), await repos.settlements.listOpenBalances(), NOW),
     );
   });
 });

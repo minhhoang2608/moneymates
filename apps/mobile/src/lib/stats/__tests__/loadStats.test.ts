@@ -93,6 +93,7 @@ describe("loadStats", () => {
       total: 0,
       groupShareTotal: 0,
       items: [],
+      unconverted: [],
     });
     expect((await loadMonthlyTrend(s.repos, "2026-11")).every((p) => p.total === 0)).toBe(true);
   });

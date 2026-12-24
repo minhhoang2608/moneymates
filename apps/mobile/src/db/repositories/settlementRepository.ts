@@ -14,6 +14,8 @@ import {
   type VndSettlementResult,
 } from "../../lib/settlement";
 import { currencyOf, type Currency } from "../../lib/currency";
+import { toVnd } from "../../lib/money/exchangeRate";
+import type { Unconverted } from "../../lib/stats/fxTotals";
 import { nowUtc } from "../columns";
 import { newId } from "../ids";
 import { customCurrencies, expenseShares, groupMembers, groups, settlementPayments, transactions } from "../schema";
@@ -48,12 +50,25 @@ export type GroupSettlementSummary = { rows: GroupSettlementRow[]; items: GroupS
 export type MemberExpense = { transaction: TransactionRow; paidByMe: boolean; myShare: number };
 
 /** What one other member still has to settle with me. Negative: they owe me. Positive: I owe them. */
-export type OpenBalance = { groupId: string; memberId: string; name: string; balance: number };
+export type OpenBalance = {
+  groupId: string;
+  memberId: string;
+  name: string;
+  /** Integer VND, payments included. 0 when `converted` is false (foreign group without a rate). */
+  balance: number;
+  /** The group's currency code. */
+  currency: string;
+  /** In the group's currency: payments included for a VND group, before the VND payments for a foreign group. */
+  originalBalance: number;
+  /** False for a foreign group without an exchange rate: its amount is left out of VND sums. */
+  converted: boolean;
+};
 
 /**
  * `balances(group_id, member_id, name, position, balance)` of the other live members of every live group that has me,
  * in one aggregated query, with the same maths as `computeBalances` + `settlementList`:
- * balance = paid - owed + payments made - payments received.
+ * `owed` = paid - owed shares (negative: the member owes me) and `paid` = payments made - payments received, so
+ * balance = owed + paid. In a foreign group the payments are VND and `owed` is in the group's currency.
  *
  * "Owed" is the index-only sum of all live shares minus the shares of expenses that don't count (deleted expenses keep
  * their live shares). That avoids joining every share to its expense (#581).
@@ -67,7 +82,7 @@ const balancesCte = sql`
       GROUP BY s.member_id
     ),
     balances AS (
-      SELECT m.group_id, m.id AS member_id, m.name, m.rowid AS position,
+      SELECT m.group_id, m.id AS member_id, m.name, m.rowid AS position, g.currency, g.exchange_rate AS rate,
         COALESCE((
           SELECT SUM(t.amount) FROM ${transactions} t
           WHERE t.paid_by_member_id = m.id AND t.deleted_at IS NULL AND t.type = 'expense' AND t.group_id = m.group_id
@@ -75,12 +90,12 @@ const balancesCte = sql`
         - COALESCE((
           SELECT SUM(s.amount) FROM ${expenseShares} s WHERE s.member_id = m.id AND s.deleted_at IS NULL
         ), 0)
-        + COALESCE((SELECT e.amount FROM excluded e WHERE e.member_id = m.id), 0)
-        + COALESCE((
+        + COALESCE((SELECT e.amount FROM excluded e WHERE e.member_id = m.id), 0) AS owed,
+        COALESCE((
           SELECT SUM(CASE WHEN p.direction = 'pay_to_me' THEN p.amount ELSE -p.amount END)
           FROM ${settlementPayments} p
           WHERE p.group_id = m.group_id AND p.member_id = m.id AND p.deleted_at IS NULL AND p.paid_at IS NOT NULL
-        ), 0) AS balance
+        ), 0) AS paid
       FROM ${groups} g
       JOIN ${groupMembers} m ON m.group_id = g.id AND m.deleted_at IS NULL AND m.is_me = 0
       WHERE g.deleted_at IS NULL
@@ -107,6 +122,14 @@ export function createSettlementRepository(db: AnyDb) {
       .where(and(eq(groupMembers.group_id, groupId), isNull(groupMembers.deleted_at)))
       .orderBy(sql`rowid`);
     return [...rows].sort((a, b) => Number(b.is_me) - Number(a.is_me));
+  }
+
+  async function ownCurrencies(): Promise<Currency[]> {
+    const rows = await db
+      .select({ code: customCurrencies.code, name: customCurrencies.name, decimals: customCurrencies.decimals })
+      .from(customCurrencies)
+      .where(isNull(customCurrencies.deleted_at));
+    return rows.map((c): Currency => ({ code: c.code, nameVi: c.name, minorDigits: c.decimals === 2 ? 2 : 0 }));
   }
 
   /** The group's currency (custom ones resolved from `custom_currencies`) and exchange rate. */
@@ -264,6 +287,55 @@ export function createSettlementRepository(db: AnyDb) {
     };
   }
 
+  /** Group-currency balance per (group, member) with VND conversion, see `OpenBalance`. */
+  async function listOpenBalances(): Promise<OpenBalance[]> {
+    const rows = (await (db as any).all(sql`
+      ${balancesCte}
+      SELECT group_id AS groupId, member_id AS memberId, name, currency, rate, owed, paid
+      FROM balances WHERE owed <> 0 OR paid <> 0 ORDER BY position
+    `)) as {
+      groupId: string;
+      memberId: string;
+      name: string;
+      currency: string;
+      rate: number | null;
+      owed: number;
+      paid: number;
+    }[];
+    const foreign = rows.some((r) => r.currency !== "VND" && r.rate !== null);
+    const own = foreign ? await ownCurrencies() : [];
+    const out: OpenBalance[] = [];
+    for (const r of rows) {
+      const owed = Number(r.owed);
+      const paid = Number(r.paid);
+      const base = { groupId: r.groupId, memberId: r.memberId, name: r.name, currency: r.currency };
+      if (r.currency === "VND") {
+        if (owed + paid !== 0)
+          out.push({ ...base, balance: owed + paid, originalBalance: owed + paid, converted: true });
+      } else if (r.rate === null || r.rate === undefined) {
+        if (owed !== 0) out.push({ ...base, balance: 0, originalBalance: owed, converted: false });
+      } else {
+        // The same rule as `vndSettlement`: convert the whole balance before payments, then add the VND payments.
+        const balance = toVnd(owed, currencyOf(r.currency, own), Number(r.rate)) + paid;
+        if (balance !== 0) out.push({ ...base, balance, originalBalance: owed, converted: true });
+      }
+    }
+    return out;
+  }
+
+  async function unconvertedBalances(): Promise<Unconverted[]> {
+    const sums = new Map<string, Unconverted>();
+    for (const b of await listOpenBalances()) {
+      if (b.converted) continue;
+      const cur = sums.get(b.groupId) ?? { groupId: b.groupId, currency: b.currency, amount: 0 };
+      cur.amount -= b.originalBalance;
+      sums.set(b.groupId, cur);
+    }
+    return [...sums.values()]
+      .filter((u) => u.amount !== 0)
+      .sort((a, b) => a.currency.localeCompare(b.currency) || a.groupId.localeCompare(b.groupId));
+  }
+
   return {
     getGroupSummary: summary,
     getGroupState,
@@ -271,24 +343,20 @@ export function createSettlementRepository(db: AnyDb) {
 
     /**
      * "Còn được nhận": sum of "m trả Tôi" amounts across all live groups (integer VND, not month-scoped).
+     * Foreign groups without a rate are left out.
      */
     async totalReceivable(): Promise<number> {
-      const rows = (await (db as any).all(sql`
-        ${balancesCte}
-        SELECT COALESCE(SUM(-balance), 0) AS total FROM balances WHERE balance < 0
-      `)) as { total: number | null }[];
-      return Number(rows[0]?.total ?? 0);
+      return (await listOpenBalances()).reduce((sum, b) => (b.converted && b.balance < 0 ? sum - b.balance : sum), 0);
     },
 
     /** Every balance other members still have with me, across all live groups, in member order (one query). */
-    async listOpenBalances(): Promise<OpenBalance[]> {
-      const rows = (await (db as any).all(sql`
-        ${balancesCte}
-        SELECT group_id AS groupId, member_id AS memberId, name, balance
-        FROM balances WHERE balance <> 0 ORDER BY position
-      `)) as OpenBalance[];
-      return rows.map((r) => ({ ...r, balance: Number(r.balance) }));
-    },
+    listOpenBalances,
+
+    /**
+     * What groups without a rate hold, per group in the group's currency, signed: positive = members owe me,
+     * negative = I owe them. Ordered by currency then group id; zeros left out.
+     */
+    unconvertedBalances,
 
     /** Records that `memberId` paid me (balance < 0) or I paid them (balance > 0). Partial payments are allowed. */
     async markPaid(groupId: string, memberId: string, amount: number): Promise<SettlementPaymentRow> {

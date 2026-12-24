@@ -47,7 +47,15 @@ describe("listOpenBalances (#688)", () => {
       });
     await add(200_000, me, [me, an]); // An owes me 100.000
     await add(60_000, binh, [me, binh]); // I owe Bình 30.000
-    const row = (memberId: string, name: string, balance: number) => ({ groupId: g.id, memberId, name, balance });
+    const row = (memberId: string, name: string, balance: number) => ({
+      groupId: g.id,
+      memberId,
+      name,
+      balance,
+      currency: "VND",
+      originalBalance: balance,
+      converted: true,
+    });
     expect(await st.listOpenBalances()).toEqual([row(an, "An", -100_000), row(binh, "Bình", 30_000)]);
 
     const part = await st.markPaid(g.id, an, 40_000);

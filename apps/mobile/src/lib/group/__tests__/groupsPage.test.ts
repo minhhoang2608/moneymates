@@ -9,6 +9,9 @@ const open = (groupId: string, name: string, balance: number): OpenBalance => ({
   memberId: `${groupId}-${name}`,
   name,
   balance,
+  currency: "VND",
+  originalBalance: balance,
+  converted: true,
 });
 // 23/12/2026 00:30 in Vietnam, still 22/12 in UTC.
 const NOW = new Date("2026-12-22T17:30:00Z");
