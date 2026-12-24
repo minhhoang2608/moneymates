@@ -14,19 +14,29 @@ appId: com.moneymates.app
 - pressKey: Enter
 - inputText: "Chi"
 - pressKey: Enter
+# The keyboard is still open: the row right above the add field is on screen.
+- assertVisible:
+    id: "member-name-3"
+    text: "Chi"
+- hideKeyboard
+# The page is scrolled to the add row, so the first rows sit above the viewport.
+- scrollUntilVisible:
+    element:
+      id: "member-name-1"
+    direction: UP
 - assertVisible:
     id: "member-name-1"
     text: "An"
 - assertVisible:
     id: "member-name-2"
     text: "Bình"
-- assertVisible:
-    id: "member-name-3"
-    text: "Chi"
+- scrollUntilVisible:
+    element:
+      id: "member-count"
+    direction: UP
 - assertVisible:
     id: "member-count"
     text: ".*\\(4\\)"
-- hideKeyboard
 - tapOn:
     id: "group-close"
 - assertVisible: "Bỏ thay đổi?"
