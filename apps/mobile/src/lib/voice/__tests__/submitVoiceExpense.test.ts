@@ -172,4 +172,38 @@ describe("submitVoiceExpense", () => {
     expect(r.ok).toBe(true);
     expect((await s.rows())[0].amount).toBe(45_000);
   });
+  it("#786: the initial save stores the name with a capital first letter", async () => {
+    const { s, preview } = await base("ăn phở 50k");
+    const r = await submitVoiceExpense({
+      text: "ăn phở 50k",
+      preview: { ...preview, name: "ăn sáng ở quán" },
+      groupId: s.groupId,
+      members: s.members,
+      categories: s.categories,
+      groupExpenses: s.repo,
+      aiAvailable: false,
+      parseTextFn: jest.fn(),
+    });
+    expect(r.ok).toBe(true);
+    expect((await s.rows())[0].note).toBe("Ăn sáng ở quán");
+  });
+
+  it("#786: the name the AI patches in afterwards is capitalised too", async () => {
+    const { s, preview } = await base("50k");
+    const unknown = new Set(preview.unknown);
+    unknown.add("name");
+    const r = await submitVoiceExpense({
+      text: "50k",
+      preview: { ...preview, name: "", unknown, needsAi: true },
+      groupId: s.groupId,
+      members: s.members,
+      categories: s.categories,
+      groupExpenses: s.repo,
+      aiAvailable: true,
+      parseTextFn: async () => ({ amount: null, note: "tiền nước", category: null, payer: null }),
+    });
+    expect(r.ok).toBe(true);
+    await new Promise((res) => setTimeout(res, 50));
+    expect((await s.rows())[0].note).toBe("Tiền nước");
+  });
 });

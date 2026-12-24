@@ -258,4 +258,11 @@ describe("who shares (#712)", () => {
     const chiPays = run("Chi trả cà phê 60k");
     if (chiPays.kind === "ready") expect(chiPays.draft.payerId).toBe(chi);
   });
+
+  it("#786: an unsure amount in words goes to the AI, a plain meal word asks for the amount", () => {
+    expect(parseMateExpense("ăn sáng hai trăm", ctx()).kind).toBe("needs_ai");
+    expect(parseMateExpense("ăn sáng", ctx()).kind).toBe("needs_amount");
+    // A stray digit with no amount also goes to the AI instead of a question.
+    expect(parseMateExpense("ăn sáng 2 người", ctx()).kind).toBe("needs_ai");
+  });
 });

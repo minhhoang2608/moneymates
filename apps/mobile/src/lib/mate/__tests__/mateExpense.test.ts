@@ -13,6 +13,7 @@ import { buildPerfDataset } from "@/db/perf/perfDataset";
 import { seedPerfData } from "@/db/perf/seedPerfData";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
+import { catId } from "@/testing/repoTestUtils";
 import { PERF_TARGET_MS } from "@/lib/perf/targets";
 
 import answers from "../__fixtures__/answers.json";
@@ -408,5 +409,53 @@ describe("#731: amounts in words are an expense, never a summary", () => {
     expect(row).toMatchObject({ amount: 230_000, group_id: w.daLat.id });
     expect(replies[0].card).toMatchObject({ amount: 230_000, payerName: "Tôi" });
     expect(post).not.toHaveBeenCalled();
+  });
+});
+
+describe("#786: the saved name starts with a capital and matches the card", () => {
+  const HOM = "hôm bữa ăn sáng ở quán góc đường tốn hai trăm ba chục ngàn mình ứng trước";
+  const HOM_ASCII = "hom bua an sang o quan goc duong ton hai tram ba chuc ngan minh ung truoc";
+
+  it.each([
+    [HOM, "Hôm"],
+    [HOM_ASCII, "Hom"],
+  ])("%s → note %s…, category Ăn uống, card.name = note", async (text, start) => {
+    const w = await trips();
+    const [reply] = await w.mate.submit(text);
+    const [row] = await w.rows();
+    expect(row.note!.startsWith(start)).toBe(true);
+    expect(row.category_id).toBe(catId("Ăn uống"));
+    expect(reply.card?.name).toBe(row.note);
+    expect(reply.card?.categoryName).toBe("Ăn uống");
+  });
+
+  it("Tien nuoc… saves as Tien nuoc… in Hoá đơn", async () => {
+    const w = await trips();
+    const [reply] = await w.mate.submit("tien nuoc 90k");
+    const [row] = await w.rows();
+    expect(row.note).toBe("Tien nuoc");
+    expect(row.category_id).toBe(catId("Hoá đơn"));
+    expect(reply.card?.name).toBe(row.note);
+  });
+
+  it("the AI path capitalises a lower-case expense.name", async () => {
+    const w = await trips();
+    post.mockResolvedValue({
+      ...answers.addExpense,
+      expense: { ...answers.addExpense.expense, name: "ăn tối" },
+    });
+    const [done] = await w.mate.submit("ăn tối cả nhóm, Bình ứng 200k rồi 300k");
+    const [row] = await w.rows();
+    expect(row.note).toBe("Ăn tối");
+    expect(done.card?.name).toBe(row.note);
+  });
+
+  it("the ask-payer path saves a lower-case name capitalised", async () => {
+    const w = await trips();
+    const [ask] = await w.mate.submit("Dũng trả đổ xăng 300k");
+    const done = await press(ask, "Bình");
+    const [row] = await w.rows();
+    expect(row.note!.charAt(0)).toBe(row.note!.charAt(0).toLocaleUpperCase("vi"));
+    expect(done![0].card?.name).toBe(row.note);
   });
 });
