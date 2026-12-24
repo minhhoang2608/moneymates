@@ -219,3 +219,25 @@ describe("Chi tiết khoản chi footer (TxnDetail design)", () => {
     });
   });
 });
+
+describe("PayConfirm keeps controls out of the Mate column (#914)", () => {
+  it.each([
+    ["light", lightColors],
+    ["dark", darkColors],
+  ])("pay app row leaves the Mate column free (%s)", async (theme) => {
+    useThemeStore.setState({ mode: theme as "light" | "dark" } as never);
+    await open(PAY_URL, "screen-pay-confirm");
+    await screen.findByTestId("pay-submit");
+    const inset = layout.mateColumn - layout.screenPadding;
+    const row = StyleSheet.flatten(screen.getByTestId("pay-app-row").props.style);
+    expect(row.paddingRight).toBeGreaterThanOrEqual(inset);
+    expect(screen.getByTestId("pay-app-change")).toBeTruthy();
+    // Group card "Đổi ›", note row and category chips get the same inset.
+    const card = StyleSheet.flatten(screen.getByTestId("target-line").props.style);
+    expect(card.paddingRight).toBeGreaterThanOrEqual(14 + inset);
+    for (const id of ["pay-note-row", "pay-chips"]) {
+      const el = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      expect(el.paddingRight).toBeGreaterThanOrEqual(inset);
+    }
+  });
+});

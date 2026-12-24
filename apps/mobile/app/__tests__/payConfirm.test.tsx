@@ -118,9 +118,21 @@ describe("pay-confirm screen", () => {
     await renderRouter("./app", { initialUrl: urlFor(qr.dynamic) });
     expect(await screen.findByText("NGUYEN VAN A")).toBeTruthy();
     expect(screen.getByText("TPBank · 0123456789")).toBeTruthy();
-    expect(screen.getByTestId("pay-amount").props.value).toBe("55000");
+    expect(screen.getByTestId("pay-amount").props.value).toBe("55.000đ");
     expect(screen.getByTestId("pay-note").props.value).toBe("PHO 24");
     expect(screen.getByText("Thanh toán 55.000đ qua TPBank")).toBeTruthy();
+  });
+
+  it("#914: focus shows digits, blur shows 55.000đ again after editing", async () => {
+    await renderRouter("./app", { initialUrl: urlFor(qr.dynamic) });
+    const amount = await screen.findByTestId("pay-amount");
+    await fireEvent(amount, "focus");
+    expect(screen.getByTestId("pay-amount").props.value).toBe("55000");
+    await fireEvent.changeText(screen.getByTestId("pay-amount"), "60000");
+    expect(screen.getByTestId("pay-amount").props.value).toBe("60000");
+    await fireEvent(screen.getByTestId("pay-amount"), "blur");
+    expect(screen.getByTestId("pay-amount").props.value).toBe("60.000đ");
+    expect(screen.getByText("Thanh toán 60.000đ qua TPBank")).toBeTruthy();
   });
 
   it.each([

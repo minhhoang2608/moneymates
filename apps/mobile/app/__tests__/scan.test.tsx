@@ -56,7 +56,7 @@ describe("scan screen", () => {
     expect(screen).toHaveSearchParams(
       expect.objectContaining({ bankName: "TPBank", amount: "55000", message: "PHO 24" }),
     );
-    expect(screen.getByTestId("pay-amount").props.value).toBe("55000");
+    expect(screen.getByTestId("pay-amount").props.value).toBe("55.000đ");
   });
 
   it("navigates immediately on detection, without waiting for the flash", async () => {
