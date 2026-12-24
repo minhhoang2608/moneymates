@@ -2,6 +2,9 @@ export const vi = {
   fx: {
     approx: (vnd: string) => `≈ ${vnd}`,
     rate: (code: string, rate: string) => `1 ${code} = ${rate}đ`,
+    unconverted: (summary: string) => `Chưa quy đổi: ${summary}`,
+    notAdded: "chưa cộng vào số trên",
+    addRate: "Thêm tỷ giá ›",
   },
   backup: {
     title: "Sao lưu và khôi phục",
@@ -912,11 +915,6 @@ export const vi = {
     deleteMessage: "Loại tiền này sẽ không còn trong danh sách. Cần dùng lại thì thêm mới.",
     deleteConfirm: "Xoá",
     deleteCancel: "Huỷ",
-  },
-  fx: {
-    unconverted: (summary: string) => `Chưa quy đổi: ${summary}`,
-    notAdded: "chưa cộng vào số trên",
-    addRate: "Thêm tỷ giá ›",
   },
   groups: {
     currency: "Tiền tệ",
