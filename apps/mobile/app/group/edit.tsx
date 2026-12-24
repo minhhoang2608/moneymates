@@ -102,7 +102,10 @@ export default function GroupEditScreen() {
   const revealOnHide = useRef(false);
 
   useEffect(() => {
-    const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardOpen(true));
+    const show = Keyboard.addListener("keyboardDidShow", () => {
+      // A late show event from a closing Modal IME must not hide Lưu nhóm (issue 930).
+      if (Keyboard.isVisible()) setKeyboardOpen(true);
+    });
     const hide = Keyboard.addListener("keyboardDidHide", () => {
       setKeyboardOpen(false);
       if (revealOnHide.current) scrollToAddRow();
@@ -311,6 +314,9 @@ export default function GroupEditScreen() {
               value={name}
               onFocus={() => {
                 revealOnHide.current = false;
+              }}
+              onBlur={() => {
+                if (!Keyboard.isVisible()) setKeyboardOpen(false);
               }}
               onChangeText={(v) => {
                 setName(v);

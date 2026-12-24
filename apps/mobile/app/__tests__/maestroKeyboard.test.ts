@@ -80,6 +80,14 @@ describe("maestro keyboard dismissal", () => {
     );
   });
 
+  it("keyboard-visible waits for the group form and checks the typed name before Enter", () => {
+    const src = read("keyboard-visible");
+    expect(src).toMatch(
+      /id: "screen-group-edit"\n    timeout: 5000\n- tapOn:\n    id: "group-name"\n- inputText: "Đà Lạt"\n(#.*\n)?- assertVisible:\n    id: "group-name"\n    text: "Đà Lạt"\n- pressKey: Enter/,
+    );
+    expect(src).not.toMatch(/hideKeyboard|pressKey: Back/);
+  });
+
   it("the add-member subflow dismisses the keyboard with Enter", () => {
     const src = fs.readFileSync(path.join(dir, "subflows", "add-member.yaml"), "utf8");
     expect(src).toContain("centerElement: true");
