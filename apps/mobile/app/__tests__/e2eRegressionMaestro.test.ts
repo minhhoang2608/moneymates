@@ -256,3 +256,32 @@ describe("backup-restore on the small emulator (#755, #767)", () => {
     expect(assertion).toBeGreaterThan(scroll);
   });
 });
+
+describe("group-filters on the small emulator (#768)", () => {
+  const src = read("group-filters");
+  const hint = src.indexOf('id: "group-hint"');
+  it("checks both rows before scrolling to group-hint", () => {
+    expect(src.indexOf('element: "Di chuyển"')).toBeGreaterThan(-1);
+    expect(src.indexOf('element: "Di chuyển"')).toBeLessThan(hint);
+    expect(src.indexOf('element: "Ăn uống"')).toBeLessThan(hint);
+  });
+  it("scrolls UP before looking for any row after reaching group-hint", () => {
+    const after = src.slice(hint);
+    const next = after.indexOf("scrollUntilVisible:");
+    expect(after.slice(next, next + 120)).toContain("direction: UP");
+  });
+  it("taps group-search again before eraseText", () => {
+    const erase = src.indexOf("eraseText");
+    const before = src.slice(0, erase);
+    expect(before.lastIndexOf('id: "group-search"\n    direction: UP')).toBeGreaterThan(
+      before.lastIndexOf("hideKeyboard"),
+    );
+    expect(before.trimEnd()).toMatch(/id: "group-search"\n-$/);
+  });
+  it("still types a search and taps one payer chip", () => {
+    expect(src).toContain('inputText: "di chuyển"');
+    expect(src).toContain("eraseText");
+    expect(src).toMatch(/group-chip-\.\*"\n\s+index: 2/);
+    expect(src).toContain('id: "group-chip-all"');
+  });
+});

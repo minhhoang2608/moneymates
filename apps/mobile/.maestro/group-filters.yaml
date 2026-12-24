@@ -1,4 +1,4 @@
-# Group page filters (the page is taller than the 320x640 emulator, so the flow scrolls to each element): two expenses (Tôi pays Ăn uống, An pays Di chuyển) -> search narrows the list -> An chip -> Tất cả.
+# Group page filters (the page is taller than the 320x640 emulator, so the flow scrolls to each element: rows top-down first, then the footer hint, and always UP after the footer): two expenses (Tôi pays Ăn uống, An pays Di chuyển) -> search narrows the list -> An chip -> Tất cả.
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -46,22 +46,23 @@ appId: com.moneymates.app
     id: "screen-group-detail"
 - assertVisible:
     id: "group-to-collect"
+# Rows first, from the top down; the hint is the footer, so after it always scroll UP.
 - scrollUntilVisible:
-    element:
-      id: "group-hint"
+    element: "Di chuyển"
     direction: DOWN
     timeout: 20000
-- assertVisible: "Chạm để xem chi tiết. Vuốt sang trái để sửa hoặc xoá."
+- assertVisible: "Di chuyển"
 - scrollUntilVisible:
     element: "Ăn uống"
     direction: DOWN
     timeout: 20000
 - assertVisible: "Ăn uống"
 - scrollUntilVisible:
-    element: "Di chuyển"
+    element:
+      id: "group-hint"
     direction: DOWN
     timeout: 20000
-- assertVisible: "Di chuyển"
+- assertVisible: "Chạm để xem chi tiết. Vuốt sang trái để sửa hoặc xoá."
 # Search by the category name of an expense without a note.
 - scrollUntilVisible:
     element:
@@ -79,6 +80,14 @@ appId: com.moneymates.app
     element: "Di chuyển"
     direction: DOWN
     timeout: 20000
+- assertVisible: "Di chuyển"
+- scrollUntilVisible:
+    element:
+      id: "group-search"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: "group-search"
 - eraseText: 20
 - hideKeyboard
 - scrollUntilVisible:
@@ -111,12 +120,12 @@ appId: com.moneymates.app
 - tapOn:
     id: "group-chip-all"
 - scrollUntilVisible:
-    element: "Ăn uống"
-    direction: DOWN
-    timeout: 20000
-- assertVisible: "Ăn uống"
-- scrollUntilVisible:
     element: "Di chuyển"
     direction: DOWN
     timeout: 20000
 - assertVisible: "Di chuyển"
+- scrollUntilVisible:
+    element: "Ăn uống"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Ăn uống"
