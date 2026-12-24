@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 import time
 
 import httpx
@@ -20,6 +21,40 @@ class MalformedContent(ValueError):
     """The model answered HTTP 200 but its content is not a JSON object."""
 
 
+_FENCE = re.compile(r"```[a-zA-Z0-9]*\s*(.*?)```", re.DOTALL)
+MAX_BRACE_SCANS = 50
+ENDPOINTS = ("text", "bill", "mate")
+
+
+def _extract_object(content):
+    """Return the JSON object in a model answer: plain, fenced, or wrapped in prose."""
+    if not isinstance(content, str):
+        raise MalformedContent("not text")
+    try:
+        data = json.loads(content)
+    except ValueError:
+        data = None
+    else:
+        if isinstance(data, dict):
+            return data
+        raise MalformedContent("not an object")
+    candidates = [m.group(1) for m in _FENCE.finditer(content)] + [content]
+    decoder = json.JSONDecoder()
+    scans = 0
+    for text in candidates:
+        pos = text.find("{")
+        while pos != -1 and scans < MAX_BRACE_SCANS:
+            scans += 1
+            try:
+                obj, _ = decoder.raw_decode(text, pos)
+            except ValueError:
+                obj = None
+            if isinstance(obj, dict):
+                return obj
+            pos = text.find("{", pos + 1)
+    raise MalformedContent("no json object")
+
+
 def _call_model(model, messages, timeout):
     resp = httpx.post(
         OPENROUTER_URL,
@@ -33,13 +68,7 @@ def _call_model(model, messages, timeout):
     )
     resp.raise_for_status()
     content = resp.json()["choices"][0]["message"]["content"]
-    try:
-        data = json.loads(content)
-    except (ValueError, TypeError):
-        raise MalformedContent("not json") from None
-    if not isinstance(data, dict):
-        raise MalformedContent("not an object")
-    return data
+    return _extract_object(content)
 
 
 def _outcome(exc):
@@ -57,7 +86,14 @@ def _ms(seconds):
     return int(seconds * 1000)
 
 
-def call_openrouter(messages, models=None, malformed_ok=False):
+def call_openrouter(
+    messages,
+    models=None,
+    malformed_ok=False,
+    endpoint="text",
+    model_timeout_s=None,
+    total_timeout_s=None,
+):
     """Try each configured model in order; raise AIUnavailable if all fail.
 
     The per-model timeout is capped at half of OVERALL_DEADLINE_S so a first model that
@@ -65,15 +101,23 @@ def call_openrouter(messages, models=None, malformed_ok=False):
     With malformed_ok, if no model returned a JSON object but at least one answered
     HTTP 200 with malformed content, return {} instead of raising.
     """
+    if endpoint not in ENDPOINTS:
+        raise ValueError("unknown endpoint")
+    model_limit = settings.OPENROUTER_TIMEOUT_S if model_timeout_s is None else model_timeout_s
+    total = OVERALL_DEADLINE_S if total_timeout_s is None else total_timeout_s
     start = time.monotonic()
     malformed = False
     attempts = 0
     for model in models if models is not None else settings.OPENROUTER_MODELS:
-        remaining = OVERALL_DEADLINE_S - (time.monotonic() - start)
+        remaining = total - (time.monotonic() - start)
         if remaining < MIN_ATTEMPT_S:
-            logger.warning("openrouter model=%s outcome=skipped_deadline latency_ms=0", model)
+            logger.warning(
+                "openrouter model=%s outcome=skipped_deadline latency_ms=0 endpoint=%s",
+                model,
+                endpoint,
+            )
             break
-        per_model = min(settings.OPENROUTER_TIMEOUT_S, OVERALL_DEADLINE_S / 2, remaining)
+        per_model = min(model_limit, total / 2, remaining)
         timeout = httpx.Timeout(per_model, connect=min(5.0, per_model))
         attempts += 1
         t0 = time.monotonic()
@@ -81,22 +125,27 @@ def call_openrouter(messages, models=None, malformed_ok=False):
             data = _call_model(model, messages, timeout)
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
             logger.warning(
-                "openrouter model=%s outcome=%s latency_ms=%d",
+                "openrouter model=%s outcome=%s latency_ms=%d endpoint=%s",
                 model,
                 _outcome(exc),
                 _ms(time.monotonic() - t0),
+                endpoint,
             )
             malformed = malformed or isinstance(exc, MalformedContent)
             continue
         logger.info(
-            "openrouter model=%s outcome=ok latency_ms=%d", model, _ms(time.monotonic() - t0)
+            "openrouter model=%s outcome=ok latency_ms=%d endpoint=%s",
+            model,
+            _ms(time.monotonic() - t0),
+            endpoint,
         )
         return data
     if malformed_ok and malformed:
         return {}
     logger.warning(
-        "openrouter all_models_failed attempts=%d elapsed_ms=%d",
+        "openrouter all_models_failed attempts=%d elapsed_ms=%d endpoint=%s",
         attempts,
         _ms(time.monotonic() - start),
+        endpoint,
     )
     raise AIUnavailable()

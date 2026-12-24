@@ -98,7 +98,9 @@ class ParseTextView(_AIView):
         categories = data.get("categories", [])
         members = data.get("members", [])
         try:
-            raw = call_openrouter(build_messages(data["text"], categories, members))
+            raw = call_openrouter(
+                build_messages(data["text"], categories, members), endpoint="text"
+            )
         except AIUnavailable:
             return _err("ai_unavailable", 502)
         return Response(
@@ -206,7 +208,13 @@ class ParseBillView(_AIView):
         image_b64 = base64.b64encode(raw_bytes).decode("ascii")
         models = settings.OPENROUTER_VISION_MODELS or settings.OPENROUTER_MODELS
         try:
-            raw = call_openrouter(build_bill_messages(image_b64, mime, categories), models=models)
+            raw = call_openrouter(
+                build_bill_messages(image_b64, mime, categories),
+                models=models,
+                endpoint="bill",
+                model_timeout_s=settings.AI_BILL_MODEL_TIMEOUT_S,
+                total_timeout_s=settings.AI_BILL_TOTAL_TIMEOUT_S,
+            )
         except AIUnavailable:
             return _err("ai_unavailable", 502)
         return Response(
@@ -245,7 +253,7 @@ class MateView(_AIView):
             data["sentence"], data["categories"], data["members"], today.isoformat()
         )
         try:
-            raw = call_openrouter(messages, malformed_ok=True)
+            raw = call_openrouter(messages, malformed_ok=True, endpoint="mate")
         except AIUnavailable:
             return _err("ai_unavailable", 503)
         return Response(
