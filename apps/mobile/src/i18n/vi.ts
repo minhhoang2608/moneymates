@@ -28,6 +28,8 @@ export const vi = {
     confirmRestore: "Khôi phục",
     restored: "Đã khôi phục dữ liệu",
     wrongPassword: "Sai mật khẩu.",
+    pickerUnavailable: "Không mở được trình chọn file trên máy này.",
+    readFailed: "Không đọc được file. Hãy tải file về máy rồi thử lại.",
     damaged: "File bị hỏng hoặc không phải file sao lưu MoneyMates.",
     newerVersion: "File được tạo từ bản MoneyMates mới hơn. Hãy cập nhật app.",
     restoreFailed: "Khôi phục không thành công. Dữ liệu trên máy vẫn như cũ.",
