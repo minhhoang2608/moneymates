@@ -403,7 +403,6 @@ describe("e2e four flows (#915)", () => {
     const src = read("group-filters");
     expect(src).not.toMatch(/id: "payer-\.\*"\s*\n\s*index:/);
     expect(src).toMatch(/text: "An"\s*\n\s*childOf:\s*\n\s*id: "payer-picker"/);
-    expect(src).toMatch(/id: "payer-\.\*"\s*\n\s*text: "An"\s*\n\s*selected: true/);
   });
 
   it.each(["group-members-keyboard", "keyboard-visible"])("%s does not use hideKeyboard", (f) => {

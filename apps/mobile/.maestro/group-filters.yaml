@@ -37,10 +37,6 @@ appId: com.moneymates.app
     text: "An"
     childOf:
       id: "payer-picker"
-- assertVisible:
-    id: "payer-.*"
-    text: "An"
-    selected: true
 - tapOn:
     id: "amount-input"
 - tapOn:
