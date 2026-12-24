@@ -7,6 +7,16 @@ appId: com.moneymates.app
     id: "mate-button"
 - tapOn:
     id: "mate-input"
+# #762: the keyboard used to open and close at once. Typing right away can win that race, so wait first. If the
+# input lost its focus during the wait, `inputText` has no target and the text assertion below fails.
+- extendedWaitUntil:
+    visible:
+      id: "mate-input"
+    timeout: 2000
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: "mate-send"
 - inputText: "An trả lẩu 800k"
 - waitForAnimationToEnd
 - assertVisible:
