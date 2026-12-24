@@ -333,3 +333,23 @@ describe("group-filters search keyboard (#790)", () => {
     }
   });
 });
+
+describe("group-discard flow (#792)", () => {
+  const src = read("group-discard");
+  it("starts fresh, closes the keyboard with Enter (no hideKeyboard)", () => {
+    expect(src).toContain("runFlow: subflows/launch-fresh.yaml");
+    expect(src).not.toContain("hideKeyboard");
+    expect(src.indexOf("pressKey: Enter")).toBeGreaterThan(src.indexOf('inputText: "Đà Lạt"'));
+    expect(src.indexOf("pressKey: Enter")).toBeLessThan(src.indexOf('id: "group-close"'));
+  });
+  it("waits for the popup to be gone before asserting the name", () => {
+    const gone = src.indexOf('notVisible: "Bỏ thay đổi?"');
+    expect(gone).toBeGreaterThan(src.indexOf('id: "discard-popup-cancel"'));
+    expect(gone).toBeLessThan(src.indexOf('text: "Đà Lạt"'));
+  });
+  it("waits for the groups screen after Bỏ", () => {
+    const after = src.slice(src.indexOf('id: "discard-popup-confirm"'));
+    expect(after).toContain("extendedWaitUntil");
+    expect(after).toContain('id: "screen-groups"');
+  });
+});

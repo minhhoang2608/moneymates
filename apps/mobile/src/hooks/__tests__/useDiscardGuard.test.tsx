@@ -7,11 +7,12 @@ jest.mock("@/lib/motion/useReduceMotion", () => ({ useReduceMotion: jest.fn(() =
 jest.mock("@/e2e/isE2E", () => ({ isE2E: jest.fn(() => false) }));
 
 const mockRepeat = jest.fn();
+let mockReturnsFn = true;
 let mockOnBlocked: ((e: { repeat: () => void }) => void) | undefined;
 jest.mock("expo-router", () => ({
   usePreventRemove: (_prevent: boolean, cb: (e: { repeat: () => void }) => void) => {
     mockOnBlocked = cb;
-    return () => {};
+    return mockReturnsFn ? () => {} : undefined;
   },
 }));
 
@@ -37,6 +38,19 @@ describe("useDiscardGuard (#760)", () => {
     expect(mockRepeat).toHaveBeenCalledTimes(1);
     await flush();
     expect(mockRepeat).toHaveBeenCalledTimes(1);
+  });
+
+  it("Bỏ does not throw when usePreventRemove returns void", async () => {
+    mockReturnsFn = false;
+    try {
+      await render(<Screen />);
+      await act(async () => mockOnBlocked?.({ repeat: mockRepeat }));
+      await fireEvent.press(await screen.findByTestId("discard-popup-confirm"));
+      await flush();
+      expect(mockRepeat).toHaveBeenCalledTimes(1);
+    } finally {
+      mockReturnsFn = true;
+    }
   });
 
   it("Ở lại never repeats the close", async () => {
