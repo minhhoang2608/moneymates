@@ -1,10 +1,12 @@
 # E2E: Android emulator on the Linux runner + Maestro flows against a release build with mock data.
-# Separate from the Tester on purpose: a cold Android build takes 20+ minutes, and in one workflow it blocked
-# every ticket verification behind it. It is expensive (the repo is on the 2,000 minute Free plan), so it only
-# runs on demand: when the Tester or BA reports it needs E2E evidence (kick_e2e, which skips it when dev has not
-# changed since the last run, and runs at most every E2E_MIN_INTERVAL_HOURS while Devs work), nightly, or by hand. A run is never
-# cancelled by newer merges (that starved it before); extra requests collapse into one pending run. When it
-# finishes it starts the Tester again, which reads the result. When it fails it files a bug (e2e-report.sh).
+# Separate from the Tester on purpose: in one workflow the long run blocked every ticket verification behind it.
+# One job builds the APK, four emulators run a quarter of the flows each (e2e-shards.py), and the last job merges
+# their reports into the one `e2e-results` artifact that the Tester reads.
+# It only runs on demand: when the Tester or BA reports it needs E2E evidence (kick_e2e, which skips it when dev has
+# not changed since the last run, and runs at most every E2E_MIN_INTERVAL_HOURS while Devs work), nightly, or by
+# hand. A run is never cancelled by newer merges (that starved it before); extra requests collapse into one pending
+# run. When it finishes it starts the Tester again, which reads the result. When it fails it files a bug
+# (e2e-report.sh).
 name: E2E
 run-name: E2E on dev
 
@@ -20,19 +22,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  e2e:
-    name: E2E (Android emulator + Maestro)
+  build:
+    name: Build the E2E app
     if: vars.FACTORY_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     permissions:
       contents: read
-      actions: write
-      issues: write
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+      sha: ${{ steps.sha.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: dev
+      - id: sha
+        # The other jobs must use the flows of this commit, also when dev moves on meanwhile.
+        run: echo "sha=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,12 +58,6 @@ jobs:
             echo "run=false" >>"$GITHUB_OUTPUT"
             echo "No apps/mobile/.maestro yet – E2E skipped." >>"$GITHUB_STEP_SUMMARY"
           fi
-      - name: Enable KVM
-        if: steps.check.outputs.run == 'true'
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
       - uses: actions/setup-node@v7
         if: steps.check.outputs.run == 'true'
         with:
@@ -78,13 +79,53 @@ jobs:
           npm ci
           npx expo prebuild --platform android --no-install --clean
           cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
-      - name: Install Maestro
+      - name: Upload the app
         if: steps.check.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-app
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  flows:
+    name: Flows ${{ matrix.shard }} (Android emulator + Maestro)
+    needs: build
+    if: needs.build.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+      - name: Pick the flows of this shard
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: |
+          files="$(python3 scripts/factory/e2e-shards.py list apps/mobile/.maestro "$SHARD" "$SHARDS" | tr '\n' ' ')"
+          [[ -n "$files" ]]
+          echo "FLOWS=$files" | tee -a "$GITHUB_ENV"
+      - uses: actions/download-artifact@v8
+        with:
+          name: e2e-app
+          path: e2e-app
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install Maestro
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >>"$GITHUB_PATH"
       - name: Run Maestro flows on emulator
-        if: steps.check.outputs.run == 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -92,24 +133,56 @@ jobs:
           target: google_apis
           disable-animations: true
           script: >-
-            adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk &&
-            maestro test apps/mobile/.maestro --format junit --output maestro-results/report.xml --test-output-dir maestro-results
+            adb install -r e2e-app/app-release.apk &&
+            maestro test $FLOWS --format junit --output maestro-results/report.xml --test-output-dir maestro-results
+      - name: Upload the results of this shard
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-shard-${{ matrix.shard }}
+          path: maestro-results/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  report:
+    name: Merge the results
+    needs: [build, flows]
+    if: "!cancelled() && vars.FACTORY_ENABLED == 'true'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.build.outputs.sha || 'dev' }}
+      - uses: actions/download-artifact@v8
+        if: needs.flows.result != 'skipped'
+        with:
+          pattern: e2e-shard-*
+          path: maestro-results
+      - name: Merge the reports
+        if: needs.flows.result != 'skipped'
+        shell: bash # with pipefail, so a broken merge fails the job
+        run: python3 scripts/factory/e2e-shards.py merge apps/mobile/.maestro maestro-results | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload E2E results and screenshots
-        if: always() && steps.check.outputs.run == 'true'
+        if: needs.flows.result != 'skipped'
         uses: actions/upload-artifact@v7
         with:
           name: e2e-results
           path: maestro-results/
           if-no-files-found: ignore
       - name: File a bug when the flows failed
-        if: failure() && steps.check.outputs.run == 'true'
+        if: needs.build.result == 'failure' || needs.flows.result == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: bash scripts/factory/e2e-report.sh maestro-results/report.xml
       - name: Verify again with the new result
-        if: always() && vars.FACTORY_ENABLED == 'true'
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run tester.yml --ref dev --repo "$GITHUB_REPOSITORY"
