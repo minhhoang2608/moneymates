@@ -1,4 +1,5 @@
 import { suggestCategory } from "../category";
+import { pickName } from "../expenseName";
 import { isLocalDate } from "../stats/dayPopup";
 import type { MateAiExpense } from "../../api/mate";
 import { toLocalDate } from "./dayWords";
@@ -48,7 +49,7 @@ export function draftFromAi(
   const me = group.members.find((m) => m.isMe);
   const named = group.members.find((m) => m.name === ai.payer)?.id ?? hints.payerId;
   const payerId = named ?? (hints.payerQuestion ? null : (me?.id ?? null));
-  const name = nameFromSentence(ai.name, hints.sentence) ?? (hints.name || hints.sentence).slice(0, MAX_NAME);
+  const name = pickName(hints.name, nameFromSentence(ai.name, hints.sentence)) || hints.sentence.slice(0, MAX_NAME);
   const expense = categories.filter((c) => c.type === "expense");
   const suggested = suggestCategory(null, name)?.name;
   const categoryId =

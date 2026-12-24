@@ -79,7 +79,7 @@ describe("VoicePane", () => {
     await fireEvent.press(screen.getByTestId("voice-stop"));
     expect(screen.getByTestId("voice-text-input").props.value).toBe("phở 50k");
     expect(screen.getByTestId("voice-preview-amount")).toHaveTextContent("50.000đ");
-    expect(screen.getByTestId("voice-preview-name")).toHaveTextContent("phở");
+    expect(screen.getByTestId("voice-preview-name")).toHaveTextContent("Phở");
     expect(screen.getByTestId("voice-preview-payer")).toHaveTextContent("Tôi");
     expect(screen.getByTestId("voice-preview-split")).toHaveTextContent("Đều 3 người");
     expect(screen.getByTestId("voice-preview-group")).toHaveTextContent("Đà Lạt");

@@ -1,6 +1,7 @@
 import { suggestCategory } from "../category";
 import { interpretPadInput, parseAmount } from "../money";
 import { hasNumberWord, normalizeToken, parseNumberWords } from "../voice/numberWords";
+import { cleanExpenseName, spendWordsBeside } from "../expenseName";
 import { parseDayWords } from "./dayWords";
 import { findBareMentions, findGroupPhrase } from "./groupDetect";
 import type { MateGroup, MateMember } from "./groupDetect";
@@ -266,8 +267,6 @@ export function parseAmountAnswer(text: string): number | null {
   return shadow.every((t, i) => (i >= start && i < start + len) || ANSWER_FILLERS.has(t)) ? vnd : null;
 }
 
-const cleanName = (s: string) => s.replace(/^[\s.,;!?]+|[\s.,;!?]+$/g, "").replace(/\s+/g, " ");
-
 /**
  * Parses a Mate sentence into an expense draft, or tells the caller what to ask next. Offline rules
  * only; pure (no I/O, `ctx.now` is injected). The name keeps the user's own wording.
@@ -341,13 +340,10 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
   ) {
     for (let i = shadow.length - tail; i < shadow.length; i++) drop.add(i);
   }
-  const first = amounts[0];
-  if (first && first.start > 0 && (shadow[first.start - 1] === "ton" || shadow[first.start - 1] === "het")) {
-    drop.add(first.start - 1);
-  }
+  for (const i of spendWordsBeside(shadow, amounts)) drop.add(i);
   const shareIds =
     share && share.ids.length > 0 ? group.members.filter((m) => share.ids.includes(m.id)).map((m) => m.id) : null;
-  const name = cleanName(tokens.filter((_, i) => !drop.has(i)).join(" "));
+  const name = cleanExpenseName(tokens.filter((_, i) => !drop.has(i)).join(" "));
   const me = group.members.find((m) => m.isMe) ?? null;
   const payerQuestion: PayerQuestion | null =
     payer && !payer.self && payer.hits.length !== 1

@@ -1,4 +1,5 @@
 import type { ApiErrorCode } from "../../api/errors";
+import { pickName } from "../expenseName";
 import { parseSpokenExpense, type SpokenCategory, type SpokenMember } from "./parseSpokenExpense";
 
 export type AiParseResult = {
@@ -45,7 +46,7 @@ export async function resolveVoiceEntry(text: string, opts: ResolveVoiceOptions)
       );
       if (out.amount === null && Number.isInteger(ai?.amount) && (ai.amount as number) > 0) out.amount = ai.amount;
       const note = typeof ai?.note === "string" ? ai.note.trim() : "";
-      if (note) out.note = note;
+      if (note) out.note = pickName(off.note, note);
       if (out.categoryId === null) out.categoryId = categories.find((c) => c.name === ai?.category)?.id ?? null;
       if (out.payerMemberId === null && members) {
         out.payerMemberId = members.find((m) => m.name === ai?.payer)?.id ?? null;
