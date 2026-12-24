@@ -1,11 +1,11 @@
-import { StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 import { vi } from "@/i18n/vi";
 import { fontFamily, fontSize } from "@/theme";
-import type { Theme } from "@/theme/ThemeProvider";
+import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 /** "Khôi phục từ file này?" (design: RestoreConfirm.dc.html). */
@@ -16,6 +16,7 @@ export function RestoreConfirmSheet({
   expenseCount,
   onCancel,
   onConfirm,
+  busy = false,
 }: {
   visible: boolean;
   date: string;
@@ -23,8 +24,10 @@ export function RestoreConfirmSheet({
   expenseCount: number;
   onCancel: () => void;
   onConfirm: () => void;
+  busy?: boolean;
 }) {
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   return (
     <AnimatedSheet visible={visible} onClose={onCancel} variant="popup" testID="restore-confirm">
       <View accessibilityRole="alert" accessibilityLabel={vi.backup.confirmTitle} style={styles.card}>
@@ -43,15 +46,18 @@ export function RestoreConfirmSheet({
             testID="restore-confirm-cancel"
             accessibilityRole="button"
             style={[styles.btn, styles.cancel]}
+            disabled={busy}
             onPress={onCancel}
           >
             <Text style={styles.cancelText}>{vi.backup.cancel}</Text>
           </PressableScale>
           <GradientButton
             testID="restore-confirm-confirm"
-            label={vi.backup.confirmRestore}
+            label={busy ? vi.backup.busy : vi.backup.confirmRestore}
+            disabled={busy}
             onPress={onConfirm}
             style={styles.btn}
+            icon={busy ? <ActivityIndicator color={colors.onPrimary} testID="restore-confirm-busy" /> : undefined}
           />
         </View>
       </View>

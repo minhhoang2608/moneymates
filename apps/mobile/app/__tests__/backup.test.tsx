@@ -32,6 +32,17 @@ jest.mock("@/db/client", () => {
   const db = new Proxy({}, { get: (_t, key) => (global.__SET_TEST_DB__ as never)[key] });
   return { db };
 });
+let mockRestoreOverride: (() => Promise<void>) | null = null;
+jest.mock("@/db/repositories", () => {
+  const actual = jest.requireActual("@/db/repositories");
+  return {
+    ...actual,
+    createBackupRepository: (...args: unknown[]) => {
+      const repo = actual.createBackupRepository(...args);
+      return mockRestoreOverride ? { ...repo, restoreSnapshot: () => mockRestoreOverride!() } : repo;
+    },
+  };
+});
 jest.mock("expo-constants", () => ({ __esModule: true, default: { expoConfig: { version: "9.9.9" } } }));
 
 declare global {
@@ -72,6 +83,7 @@ async function makeFile(password = PW, mutate?: (b: Uint8Array) => Uint8Array) {
 }
 
 beforeEach(() => {
+  mockRestoreOverride = null;
   file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mm-bk-")), "test.db");
   const t = openTestDb(file);
   sqlite = t.sqlite;
@@ -244,6 +256,72 @@ describe("Sao lưu và khôi phục", () => {
     expect(useAppLock.getState().enabled).toBe(true);
     // The current session stays unlocked.
     expect(useAppLock.getState().status).toBe("unlocked");
+  });
+});
+
+describe("busy state", () => {
+  const never = () => new Promise<never>(() => {});
+
+  it("shows the spinner and 'Đang xử lý…' before the key derivation starts, and ignores a second tap", async () => {
+    const crypto = require("@/lib/backup/crypto");
+    const spy = jest.spyOn(crypto, "deriveKeys").mockImplementation(never);
+    await open();
+    await type("backup-password", PW);
+    await type("backup-password-confirm", PW);
+    await fireEvent.press(screen.getByTestId("backup-create"));
+    await fireEvent.press(screen.getByTestId("backup-create"));
+    expect(await screen.findByTestId("backup-busy")).toBeTruthy();
+    expect(screen.getByText("Đang xử lý…")).toBeTruthy();
+    expect(spy).not.toHaveBeenCalled();
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+  });
+
+  it("shows the spinner on Mở file and ignores a double tap", async () => {
+    await seedData(fresh(), 2);
+    const bytes = await makeFile();
+    const crypto = require("@/lib/backup/crypto");
+    const spy = jest.spyOn(crypto, "deriveKeys").mockImplementation(never);
+    await open();
+    jest.spyOn(fileIo, "pickBackupFile").mockResolvedValue(bytes);
+    await fireEvent.press(screen.getByTestId("restore-pick"));
+    await type("restore-password", PW);
+    const unlock = await screen.findByTestId("restore-unlock");
+    await fireEvent.press(unlock);
+    await fireEvent.press(unlock);
+    expect(await screen.findByTestId("restore-busy")).toBeTruthy();
+    expect(screen.getByText("Đang xử lý…")).toBeTruthy();
+    expect(spy).not.toHaveBeenCalled();
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+  });
+
+  it("shows the spinner on Khôi phục, calls restore once, and clears busy afterwards", async () => {
+    await seedData(fresh(), 2);
+    const bytes = await makeFile();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const restoreMock = jest.fn(() => gate);
+    mockRestoreOverride = restoreMock;
+    await open();
+    await pickAndUnlock(bytes);
+    const confirmBtn = await screen.findByTestId("restore-confirm-confirm");
+    await fireEvent.press(confirmBtn);
+    await fireEvent.press(confirmBtn);
+    expect(await screen.findByTestId("restore-confirm-busy")).toBeTruthy();
+    await waitFor(() => expect(restoreMock).toHaveBeenCalledTimes(1));
+    release();
+    await waitFor(() => expect(screen.queryByTestId("restore-confirm-busy")).toBeNull());
+    expect(restoreMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears busy after a failure so the button works again", async () => {
+    (Sharing.shareAsync as jest.Mock).mockRejectedValueOnce(new Error("boom"));
+    await open();
+    await type("backup-password", PW);
+    await type("backup-password-confirm", PW);
+    await fireEvent.press(screen.getByTestId("backup-create"));
+    expect(await screen.findByTestId("backup-error-create_failed")).toBeTruthy();
+    expect(screen.queryByTestId("backup-busy")).toBeNull();
+    expect(disabled("backup-create")).toBe(false);
   });
 });
 

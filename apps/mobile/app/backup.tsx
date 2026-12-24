@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -17,6 +17,14 @@ import { useToast } from "@/stores/toast";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
+
+/** Resolves after the next frame was painted, so a state change (the spinner) is on screen before heavy work. */
+const nextFrame = () =>
+  new Promise<void>((resolve) => {
+    const raf = (globalThis as { requestAnimationFrame?: (cb: () => void) => void }).requestAnimationFrame;
+    if (raf) raf(() => setTimeout(resolve, 0));
+    else setTimeout(resolve, 0);
+  });
 
 type Pending = { header: BackupHeader; snapshot: BackupSnapshot };
 type Banner = BackupError | "restore_failed" | "create_failed";
@@ -42,6 +50,8 @@ export default function BackupScreen() {
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState<"create" | "open" | "restore" | null>(null);
   const [banner, setBanner] = useState<Banner | null>(null);
+  // State is stale until the next render, so two quick taps could both pass a `busy` check.
+  const busyRef = useRef(false);
 
   const [picked, setPicked] = useState<Uint8Array | null>(null);
   const [restorePw, setRestorePw] = useState("");
@@ -51,10 +61,12 @@ export default function BackupScreen() {
   const reason = !touched || check.ok ? null : check.reason === "too_short" ? vi.backup.tooShort : vi.backup.mismatch;
 
   const onCreate = async () => {
-    if (!check.ok || busy) return;
+    if (!check.ok || busyRef.current) return;
+    busyRef.current = true;
     setBusy("create");
     setBanner(null);
     try {
+      await nextFrame();
       await createBackup(password);
       setPassword("");
       setConfirm("");
@@ -63,12 +75,13 @@ export default function BackupScreen() {
     } catch {
       setBanner("create_failed");
     } finally {
+      busyRef.current = false;
       setBusy(null);
     }
   };
 
   const onPick = async () => {
-    if (busy) return;
+    if (busyRef.current) return;
     setBanner(null);
     try {
       const bytes = await pickBackupFile();
@@ -82,10 +95,12 @@ export default function BackupScreen() {
   };
 
   const onUnlock = async () => {
-    if (!picked || !restorePw || busy) return;
+    if (!picked || !restorePw || busyRef.current) return;
+    busyRef.current = true;
     setBusy("open");
     setBanner(null);
     try {
+      await nextFrame();
       const res = await inspect(picked, restorePw);
       if (res.ok) {
         setPending({ header: res.header, snapshot: res.snapshot });
@@ -97,14 +112,17 @@ export default function BackupScreen() {
     } catch {
       setBanner("damaged");
     } finally {
+      busyRef.current = false;
       setBusy(null);
     }
   };
 
   const onRestore = async () => {
-    if (!pending || busy) return;
+    if (!pending || busyRef.current) return;
+    busyRef.current = true;
     setBusy("restore");
     try {
+      await nextFrame();
       await restore(pending.snapshot, pending.header.formatVersion);
       setPending(null);
       setPicked(null);
@@ -113,6 +131,7 @@ export default function BackupScreen() {
       setPending(null);
       setBanner("restore_failed");
     } finally {
+      busyRef.current = false;
       setBusy(null);
     }
   };
@@ -208,7 +227,10 @@ export default function BackupScreen() {
           >
             <GradientFill id="backup-grad" />
             {busy === "create" ? (
-              <ActivityIndicator color={colors.onPrimary} testID="backup-busy" />
+              <View style={styles.busyRow}>
+                <ActivityIndicator color={colors.onPrimary} testID="backup-busy" />
+                <Text style={[styles.busyText, { color: colors.onPrimary }]}>{vi.backup.busy}</Text>
+              </View>
             ) : (
               <Text style={[styles.primaryText, { color: colors.onPrimary }]}>{vi.backup.create}</Text>
             )}
@@ -240,7 +262,10 @@ export default function BackupScreen() {
                 style={[styles.outline, (!restorePw || busy !== null) && styles.disabled]}
               >
                 {busy === "open" ? (
-                  <ActivityIndicator color={colors.primary} testID="restore-busy" />
+                  <View style={styles.busyRow}>
+                    <ActivityIndicator color={colors.primary} testID="restore-busy" />
+                    <Text style={[styles.busyText, { color: colors.primary }]}>{vi.backup.busy}</Text>
+                  </View>
                 ) : (
                   <Text style={styles.outlineText}>{vi.backup.unlock}</Text>
                 )}
@@ -266,6 +291,7 @@ export default function BackupScreen() {
         expenseCount={pending?.header.expenseCount ?? 0}
         onCancel={cancelRestore}
         onConfirm={() => void onRestore()}
+        busy={busy === "restore"}
       />
     </View>
   );
@@ -313,6 +339,8 @@ const makeStyles = ({ colors }: Theme) =>
     primary: { height: 52, borderRadius: 14, overflow: "hidden", alignItems: "center", justifyContent: "center" },
     primaryText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row },
     disabled: { opacity: 0.5 },
+    busyRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    busyText: { fontFamily: fontFamily.semibold, fontSize: fontSize.row },
     outline: {
       height: 52,
       borderRadius: 14,
