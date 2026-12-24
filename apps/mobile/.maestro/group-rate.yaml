@@ -24,14 +24,39 @@ appId: com.moneymates.app
     id: "group-save"
 - tapOn:
     text: "Tokyo"
+- assertVisible:
+    id: "screen-group-detail"
 - tapOn:
     id: "group-edit"
+- extendedWaitUntil:
+    visible:
+      id: "screen-group-edit"
+    timeout: 5000
 - tapOn:
     id: "group-rate-input"
 - inputText: "26.000"
+- assertVisible:
+    id: "group-rate-input"
+    text: "26.000"
+# Enter only blurs the field and closes the keyboard; it never saves (#932).
 - pressKey: Enter
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: "group-save"
+    timeout: 5000
 - tapOn:
     id: "group-save"
+- extendedWaitUntil:
+    visible:
+      id: "screen-group-detail"
+    timeout: 5000
 - tapOn:
     id: "group-edit"
-- assertVisible: "26.000"
+- extendedWaitUntil:
+    visible:
+      id: "screen-group-edit"
+    timeout: 5000
+- assertVisible:
+    id: "group-rate-input"
+    text: "26.000"

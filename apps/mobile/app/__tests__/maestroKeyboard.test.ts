@@ -123,4 +123,12 @@ describe("the amount pad is used with its own keys (#679)", () => {
   it("covers the flows that add an expense", () => {
     expect(flows.filter((f) => padSteps(read(f)).length > 0).length).toBeGreaterThan(15);
   });
+
+  it("group-rate checks the typed rate before Enter and waits for group-save after it (#932)", () => {
+    const src = read("group-rate");
+    expect(src).toMatch(
+      /- inputText: "26.000"\n- assertVisible:\n    id: "group-rate-input"\n    text: "26.000"\n(#.*\n)?- pressKey: Enter\n- waitForAnimationToEnd\n- extendedWaitUntil:\n    visible:\n      id: "group-save"/,
+    );
+    expect(src).toMatch(/id: "screen-group-detail"\n- tapOn:\n    id: "group-edit"/);
+  });
 });

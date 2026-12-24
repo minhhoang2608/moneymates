@@ -431,6 +431,15 @@ export default function GroupEditScreen() {
                     setRateText(v);
                     setError(null);
                   }}
+                  onBlur={() => {
+                    if (!Keyboard.isVisible()) setKeyboardOpen(false);
+                  }}
+                  returnKeyType="done"
+                  submitBehavior="blurAndSubmit"
+                  onSubmitEditing={() => {
+                    Keyboard.dismiss();
+                    setKeyboardOpen(false);
+                  }}
                 />
                 <Text style={styles.hint}>{t.rateSuffix}</Text>
               </View>
