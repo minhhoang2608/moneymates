@@ -9,7 +9,8 @@ import type { AnyDb } from "../seed";
 import { createAppSettingRepository } from "./appSettingRepository";
 
 export const LAST_BACKUP_KEY = "last_backup_at";
-const CHUNK = 50;
+/** SQLite binds at most 999 variables per statement on older builds. */
+const MAX_VARIABLES = 999;
 
 const TABLES: Record<string, SQLiteTable> = {};
 for (const value of Object.values(schema)) {
@@ -73,6 +74,7 @@ export function createBackupRepository(db: AnyDb) {
           const rows = (data[name] ?? []) as BackupRow[];
           if (!table || rows.length === 0) continue;
           const columns = Object.values(getTableColumns(table)).map((c) => c.name);
+          const CHUNK = Math.max(1, Math.floor(MAX_VARIABLES / columns.length));
           for (let i = 0; i < rows.length; i += CHUNK) {
             const chunk = rows.slice(i, i + CHUNK);
             const present = columns.filter((c) => chunk.some((r) => r[c] !== undefined));

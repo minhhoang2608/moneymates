@@ -40,3 +40,61 @@ describe("pbkdf2Chunked", () => {
     t.mockRestore();
   });
 });
+
+describe("native PBKDF2", () => {
+  const nodeCrypto = require("node:crypto") as typeof import("node:crypto");
+  const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
+  const mod = require("../../../../modules/backup-crypto") as typeof import("../../../../modules/backup-crypto");
+  const crypto = require("../crypto") as typeof import("../crypto");
+  const fake = () =>
+    jest.fn(async (p: string, s: string, c: number, n: number) =>
+      nodeCrypto.pbkdf2Sync(Buffer.from(p, "base64"), Buffer.from(s, "base64"), c, n, "sha256").toString("base64"),
+    );
+  const salt = Uint8Array.from({ length: 16 }, (_, i) => i + 1);
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    crypto.resetNativeKdfCheck();
+  });
+
+  it("uses the native module with 100000 iterations and matches the JS result", async () => {
+    const native = fake();
+    jest.spyOn(mod, "loadBackupCrypto").mockReturnValue({ pbkdf2Sha256: native });
+    const viaNative = await crypto.deriveKeys("mật khẩu 🔒", salt, 100000);
+    expect(native).toHaveBeenCalledWith(expect.any(String), b64(salt), 100000, 64);
+    jest.spyOn(mod, "loadBackupCrypto").mockReturnValue(null);
+    const viaJs = await crypto.deriveKeys("mật khẩu 🔒", salt, 100000);
+    expect(hex(viaNative.key)).toBe(hex(viaJs.key));
+    expect(hex(viaNative.check)).toBe(hex(viaJs.check));
+  });
+
+  it("falls back to JS when the self-check fails", async () => {
+    const native = jest.fn(async () => b64(new Uint8Array(64)));
+    jest.spyOn(mod, "loadBackupCrypto").mockReturnValue({ pbkdf2Sha256: native });
+    const a = await crypto.deriveKeys("pw", salt, 1000);
+    jest.spyOn(mod, "loadBackupCrypto").mockReturnValue(null);
+    const b = await crypto.deriveKeys("pw", salt, 1000);
+    expect(hex(a.key)).toBe(hex(b.key));
+  });
+
+  it("falls back to JS when the native call throws", async () => {
+    const native = jest.fn(async () => {
+      throw new Error("boom");
+    });
+    jest.spyOn(mod, "loadBackupCrypto").mockReturnValue({ pbkdf2Sha256: native });
+    const a = await crypto.deriveKeys("pw", salt, 1000);
+    jest.spyOn(mod, "loadBackupCrypto").mockReturnValue(null);
+    expect(hex(a.key)).toBe(hex((await crypto.deriveKeys("pw", salt, 1000)).key));
+  });
+
+  it("a backup built through native opens through the JS path", async () => {
+    const { buildBackup, readBackup } = require("../index") as typeof import("../index");
+    const snapshot = require("../__fixtures__/snapshot").makeSnapshot();
+    jest.spyOn(mod, "loadBackupCrypto").mockReturnValue({ pbkdf2Sha256: fake() });
+    const file = await buildBackup(snapshot, "matkhau", new Date(0), { iterations: 2000 });
+    crypto.resetNativeKdfCheck();
+    jest.spyOn(mod, "loadBackupCrypto").mockReturnValue(null);
+    const res = await readBackup(file, "matkhau");
+    expect(res.ok).toBe(true);
+  });
+});

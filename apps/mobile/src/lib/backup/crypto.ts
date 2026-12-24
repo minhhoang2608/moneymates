@@ -2,6 +2,7 @@ import { gcm } from "@noble/ciphers/aes";
 import { hmac } from "@noble/hashes/hmac";
 import { sha256 } from "@noble/hashes/sha256";
 import { getRandomBytes } from "expo-crypto";
+import { loadBackupCrypto } from "../../../modules/backup-crypto";
 import { CHECK_BYTES, CHECK_LABEL } from "./format";
 
 export type RandomBytes = (n: number) => Uint8Array;
@@ -66,11 +67,50 @@ export async function pbkdf2Chunked(
   }
 }
 
+// RFC 7914 §11 vector: PBKDF2-HMAC-SHA256("passwd", "salt", c=1, dkLen=64).
+const SELF_CHECK_PREFIX = "55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc";
+
+/** null = not checked yet. The native result is trusted only after it reproduces the known vector. */
+let nativeOk: boolean | null = null;
+
+/** Test hook: forget the cached self-check result. */
+export const resetNativeKdfCheck = () => {
+  nativeOk = null;
+};
+
+const hexOf = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+
+/** PBKDF2 off the JS thread through the native module. Returns null when it is unavailable or fails its self-check. */
+async function pbkdf2Native(
+  password: Uint8Array,
+  salt: Uint8Array,
+  iterations: number,
+  dkLen: number,
+): Promise<Uint8Array | null> {
+  if (nativeOk === false) return null;
+  const native = loadBackupCrypto();
+  if (!native) return null;
+  try {
+    if (nativeOk === null) {
+      const probe = fromBase64(
+        await native.pbkdf2Sha256(toBase64(enc.encode("passwd")), toBase64(enc.encode("salt")), 1, 64),
+      );
+      nativeOk = hexOf(probe).startsWith(SELF_CHECK_PREFIX);
+      if (!nativeOk) return null;
+    }
+    const out = fromBase64(await native.pbkdf2Sha256(toBase64(password), toBase64(salt), iterations, dkLen));
+    return out.length === dkLen ? out : null;
+  } catch {
+    nativeOk = false;
+    return null;
+  }
+}
+
 /** PBKDF2 yields the AES key and a check value. It yields to the event loop while it works. */
 export async function deriveKeys(password: string, salt: Uint8Array, iterations: number): Promise<DerivedKeys> {
   const pw = enc.encode(password.normalize("NFC"));
   try {
-    const out = await pbkdf2Chunked(pw, salt, iterations, 64);
+    const out = (await pbkdf2Native(pw, salt, iterations, 64)) ?? (await pbkdf2Chunked(pw, salt, iterations, 64));
     const key = out.slice(0, 32);
     const checkKey = out.slice(32);
     const check = hmac(sha256, checkKey, enc.encode(CHECK_LABEL)).slice(0, CHECK_BYTES);
