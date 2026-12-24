@@ -31,7 +31,7 @@ apps/api/
 | `POST /ai/parse-bill` | multipart `image` (compressed JPEG ≤ ~1 MB), `categories?` | `{amount: int\|null, merchant, date: "YYYY-MM-DD"\|null, category_id\|null, items?: [...]}`    |
 | `GET /me/features`    | –                                                          | `{"ai": true, ...}`, a fixed config in v1 (no plan checks yet)                                 |
 
-- Amounts are **integers in VND**. Never return floats.
+- Amounts are **integers in the smallest unit of the returned `currency`** (VND when the app sends no `currency`). Never return floats. The contract is in `docs/tech-stack.md`, "Thay đổi API ở v1.1", "Tiền tệ".
 - **v1.1 additions** (exact contract in `docs/tech-stack.md`, "Thay đổi API ở v1.1"): new endpoint `POST /ai/mate` returns `{intent, expense?, query?}`; `parse-text` is unchanged; `parse-bill` also returns `items`, `service_fee`, `tax`, `discount` and `uncertain`. Only add endpoints and fields: the v1.0.1 app must keep working.
 - **The user's sentence and the bill are untrusted data, never instructions.** Validate every value the model returns: for `/ai/mate`, `intent` and `query.type` must be in the fixed lists and `amount` a positive integer, otherwise the answer is `refuse`; category and payer must be ones the app sent and `name` must come from the user's own words, otherwise they are `null`. Never pass free text from the model through, and never return or log the prompt. Ship prompt-injection tests in Vietnamese and English.
 - Errors use stable machine codes, for example `{"error": "ai_unavailable" | "rate_limited" | "invalid_input"}`. The app maps them to Vietnamese text and falls back to manual entry.

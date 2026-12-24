@@ -15,7 +15,7 @@ Input: `.factory/input.json` (issues in `status:triage`), `.factory/context.json
 
 BA writes **feature tickets** from the user's point of view, with no `area:*` and no technical breakdown. **Your main job in triage is to turn each feature into work the Devs can pick up.** For each input issue:
 
-1. **Clear?** Is the goal stated? Are the acceptance criteria testable, consistent with `docs/` and with `CLAUDE.md` rules (integer VND, sync-ready schema, AI only through Django)? Rewrite the feature body if needed (`gh issue edit --body-file`). Spec ambiguous or contradicting docs → `needs_human` with the exact question.
+1. **Clear?** Is the goal stated? Are the acceptance criteria testable, consistent with `docs/` and with `CLAUDE.md` rules (integer money with its currency, sync-ready schema, AI only through Django)? Rewrite the feature body if needed (`gh issue edit --body-file`). Spec ambiguous or contradicting docs → `needs_human` with the exact question.
 2. **Design the technical breakdown.** Read the relevant code on `dev` and the conventions skills. Decide what each layer needs: pure logic, DB schema/repository, API endpoint, screen, wiring, Maestro flow.
 3. **Split into sub-tickets per area** (every Dev is full stack, so the split is for small parallel PRs, not for who can do the work) (`gh issue create`, sub-ticket template from `writing-tickets`):
    - `area:mobile` sub-tickets (screens, local logic, SQLite, QR).

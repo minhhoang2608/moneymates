@@ -1,13 +1,14 @@
 ---
 name: money-logic
-description: MoneyMates money rules – integer VND, parsing "50k"/"1tr2", group splitting (equal / by amount / by percent / by bill item) with exact remainders, balances, "Tôi thu hộ" settlement with partial payments, monthly stats including "my share" of group expenses, and the >20% month-over-month alert. Load for any amount, split, settlement or statistics work.
+description: MoneyMates money rules – integer amounts with a currency, group currency and exchange rate to VND, parsing "50k"/"1tr2", group splitting (equal / by amount / by percent / by bill item) with exact remainders, balances, "Tôi thu hộ" settlement with partial payments, monthly stats including "my share" of group expenses, and the >20% month-over-month alert. Load for any amount, split, settlement or statistics work.
 ---
 
 # Money logic
 
 ## Representation
 
-- Every amount is an **integer number of đồng** (`number` in TS, kept within `Number.MAX_SAFE_INTEGER`; `BigIntegerField` in Django), always with `currency = "VND"`.
+- Every amount is an **integer in the smallest unit of its currency** (VND: đồng, JPY: yen, USD: cent; `number` in TS, kept within `Number.MAX_SAFE_INTEGER`; `BigIntegerField` in Django), always with `currency`. The default is VND, and everything below that says đồng means the smallest unit.
+- Never add amounts of different currencies. Only sums already converted to VND can be added across groups.
 - Never use floats for storage or arithmetic. Percentages are **basis points** (integer, 10000 = 100%).
 - Display uses `vi-VN` grouping: `1.250.000đ`. Formatting is UI only; never parse a formatted string back.
 - Expenses and incomes are positive amounts. `type` (expense/income) carries the sign.
@@ -28,6 +29,20 @@ Accept case-insensitive input, with spaces, after trimming. Return `null` on amb
 | `2 tỷ`                                           | 2 000 000 000                                                                         |
 
 Voice sentences ("ăn phở 50 nghìn", "Nam trả tiền xăng 200k") use the same number parser after the offline rules extract the amount phrase. Write table-driven tests. These cases belong in `tests/golden/money-parse/`.
+
+In a group with another currency, a number without a unit is in the group's currency and may have that currency's decimals (`12,5` in USD → 1250). `k` and `tr` still mean thousand and million. A different currency in the sentence → ask, never convert silently.
+
+## Group currency and exchange rate
+
+Source: plan section 4e.
+
+- A group has one `currency`, locked once it has an expense. Existing groups are VND. Users can add a currency (3-letter code, name, 0 or 2 decimals); its code and decimals are locked once a group uses it.
+- The rate is optional, typed by the user and stored on the group as an integer: đồng for one unit × 10 000 (1 JPY = 170,5đ → 1 705 000). VND groups have none.
+- `toVnd(amount) = round_half_up(amount * rate / (10^decimals * 10 000))`, computed with `BigInt`, half away from zero for negative values.
+- Splits and balances are computed in the group's currency. **What a person owes in VND = `toVnd` of their whole balance before payments**, minus the VND they have already paid. Never sum converted lines. Example: 35,50 USD at 26 000 → 923 000đ; after paying 500 000đ, 423 000đ remains.
+- In a foreign group Settlement rows are in VND, so they are subtracted after the conversion, not inside the balance formula below.
+- The rate is locked while the group has a payment. Undo the payments to change it.
+- Without a rate: show the original currency only; QR, "Đã trả" and sharing are blocked, and the group is left out of VND totals and listed as "Chưa quy đổi".
 
 ## Splitting one expense (TransactionSplit)
 

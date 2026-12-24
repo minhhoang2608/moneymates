@@ -36,7 +36,7 @@ apps/mobile/
 
 - Table and field names mirror docs → "Mô hình dữ liệu sơ bộ", and match the Django models. Use snake_case columns.
 - Every table: `id` TEXT UUID v4 generated on the device, `created_at`, `updated_at` (ISO UTC), `deleted_at` (nullable), `owner_id` (nullable, personal data). Group data carries `group_id`. `GroupMember` has a nullable `user_id`.
-- Amounts are INTEGER đồng + `currency`. See `money-logic`.
+- Amounts are INTEGER in the currency's smallest unit + `currency`. See `money-logic`.
 - Repositories always filter `deleted_at IS NULL`, set `updated_at` on every write, and soft-delete instead of `DELETE`.
 - Default categories are seeded by migration. They can't be deleted, but their icon and colour can change. Deleting a custom category moves its transactions to "Khác".
 
