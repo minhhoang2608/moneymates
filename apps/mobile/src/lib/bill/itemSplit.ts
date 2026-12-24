@@ -3,7 +3,8 @@ import type { ExpenseBill, ExpenseBillInput } from "@/db/repositories";
 import type { SplitForm } from "@/lib/group/splitForm";
 import { vi } from "@/i18n/vi";
 
-import { parseAmount, parseMoneyInput } from "../money";
+import { VND, type Currency } from "../currency";
+import { minorToInputText, parseAmount, parseMoneyInput } from "../money";
 import { splitByItem } from "../split";
 
 export type ItemRow = {
@@ -148,12 +149,16 @@ export function viewItems(form: ItemForm, memberIds: string[], amount: number | 
 }
 
 /** The result as a split by amount for the expense form. */
-export function splitFromItems(shares: { memberId: string; amount: number }[], memberIds: string[]): SplitForm {
+export function splitFromItems(
+  shares: { memberId: string; amount: number }[],
+  memberIds: string[],
+  currency: Currency = VND,
+): SplitForm {
   const joined = new Set(shares.map((s) => s.memberId));
   return {
     mode: "amount",
     unticked: memberIds.filter((id) => !joined.has(id)),
-    amountInputs: Object.fromEntries(shares.map((s) => [s.memberId, String(s.amount)])),
+    amountInputs: Object.fromEntries(shares.map((s) => [s.memberId, minorToInputText(s.amount, currency.minorDigits)])),
     percentInputs: null,
   };
 }

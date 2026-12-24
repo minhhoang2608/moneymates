@@ -12,6 +12,7 @@ import {
   viewItems,
   type ItemForm,
 } from "../itemSplit";
+import { currencyOf } from "@/lib/currency";
 import { viewSplit } from "@/lib/group/splitForm";
 
 import { response } from "../../../../e2e/fixtures/bill.json";
@@ -137,4 +138,18 @@ describe("itemSplit", () => {
     ["abc", null],
     ["-5", null],
   ])("reads the price %j as %j", (text, expected) => expect(parsePrice(text)).toBe(expected));
+
+  it("writes the shares in the group currency (#952)", () => {
+    const usd = currencyOf("USD");
+    const ids = ["me", "an", "binh"];
+    const shares = [
+      { memberId: "me", amount: 1412 },
+      { memberId: "an", amount: 1412 },
+      { memberId: "binh", amount: 1411 },
+    ];
+    const form = splitFromItems(shares, ids, usd);
+    expect(form.amountInputs).toEqual({ me: "14,12", an: "14,12", binh: "14,11" });
+    const { draft } = viewSplit(form, ids, 4235, usd);
+    expect(draft).toMatchObject({ ok: true, shares });
+  });
 });
