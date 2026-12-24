@@ -10,7 +10,9 @@ const NO_GUARD = () => () => {};
 /** The sheet may render outside a route (component tests); there is then nothing to guard. */
 function useGuard(prevent: boolean, onBlocked: (b: Blocked) => void): () => void {
   try {
-    return usePreventRemove(prevent, ({ repeat }) => onBlocked({ repeat }));
+    // React Navigation's usePreventRemove returns void; only call what is a function.
+    const d: unknown = usePreventRemove(prevent, ({ repeat }) => onBlocked({ repeat }));
+    return typeof d === "function" ? (d as () => void) : NO_GUARD();
   } catch {
     return NO_GUARD();
   }
