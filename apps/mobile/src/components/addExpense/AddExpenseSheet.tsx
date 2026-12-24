@@ -381,6 +381,7 @@ export function AddExpenseSheet({
       splitFromItems(
         shares,
         members.map((m) => m.id),
+        currency,
       ),
       bill,
     );
