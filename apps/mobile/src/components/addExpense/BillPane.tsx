@@ -20,6 +20,8 @@ import { billErrorMessage } from "@/lib/bill/billResult";
 import { BILL_PRIVACY_KEY } from "@/lib/bill/constants";
 import { compressBill, getBillImageSource } from "@/lib/bill/imageSource";
 import { haptics } from "@/lib/haptics";
+import type { Currency } from "@/lib/currency";
+import { groupCurrencyQuestion } from "@/lib/money/currencyQuestion";
 import { useReduceMotion } from "@/lib/motion";
 import { getPermissionInfo, openAppSettings, requestPermissionInfo, type PermissionInfo } from "@/lib/permissions";
 import { useAddExpenseDraft } from "@/stores/addExpenseDraft";
@@ -40,7 +42,15 @@ const toManual = () => useAddExpenseDraft.getState().setMode("manual");
  * Chụp bill tab: frame, shutter, photo picker and flash, then "Mate đang đọc bill…". The result goes into the draft
  * and the sheet shows the form. Leaving the tab unmounts the pane, which drops a result that arrives later.
  */
-export function BillPane({ categories }: { categories: readonly CategoryRow[] }) {
+export function BillPane({
+  categories,
+  currency,
+  groupName,
+}: {
+  categories: readonly CategoryRow[];
+  currency: Currency;
+  groupName: string | null;
+}) {
   const { appSettings } = useRepositories();
   const ai = useAiAvailable("parse_bill");
   const { billHint, refreshFeatures } = useEntryOptions();
@@ -64,18 +74,27 @@ export function BillPane({ categories }: { categories: readonly CategoryRow[] })
         const bill = await parseBill(
           uri,
           categories.map((c) => c.name),
+          currency,
         );
         if (!alive.current) return;
         haptics.light();
         const category = categories.find((c) => c.name === bill.category)?.id ?? null;
-        useAddExpenseDraft.getState().applyBill(uri, bill, category);
+        useAddExpenseDraft
+          .getState()
+          .applyBill(
+            uri,
+            bill,
+            category,
+            currency,
+            bill.other_currency ? groupCurrencyQuestion(groupName ?? "", currency.code) : null,
+          );
       } catch (e) {
         if (!alive.current) return;
         haptics.error();
         useAddExpenseDraft.getState().billFailed(uri, e instanceof ApiError ? billErrorMessage(e.code) : t.readError);
       }
     },
-    [categories],
+    [categories, currency, groupName],
   );
   const read = useCallback(
     (uri: string) => {

@@ -4,6 +4,7 @@ import { BILL_FIELDS, type BillField, type ParseBillResponse } from "@/api/parse
 import type { ExpenseBillInput } from "@/db/repositories";
 import { forgetPeople, itemsFromBill, type ItemForm } from "@/lib/bill/itemSplit";
 import { EQUAL_SPLIT, type SplitForm } from "@/lib/group/splitForm";
+import { minorToInputText } from "@/lib/money";
 import { isLocalDate, localDateToDate } from "@/lib/stats/dayPopup";
 
 export type AddExpenseMode = "manual" | "voice" | "bill";
@@ -31,6 +32,8 @@ export type AddExpenseFields = {
   itemBill: ExpenseBillInput | null;
   /** The sentence of the Voice tab. It survives a mode or group change; the review shows whenever it is not empty. */
   voiceText: string;
+  /** Asked when the bill is in another currency than the group's; the amount stays empty until the user types it. */
+  billQuestion: string | null;
 };
 
 type State = AddExpenseFields & {
@@ -46,7 +49,13 @@ type State = AddExpenseFields & {
   /** Another group has other people: the split starts over, the items keep their names and prices. */
   groupChanged: () => void;
   /** Fills the form from a bill and goes back to Nhập tay. What the AI could not read keeps its value. */
-  applyBill: (photoUri: string, bill: ParseBillResponse, categoryId: string | null) => void;
+  applyBill: (
+    photoUri: string,
+    bill: ParseBillResponse,
+    categoryId: string | null,
+    currency?: { minorDigits: number },
+    question?: string | null,
+  ) => void;
   /** The bill could not be read: keeps the photo and the draft, says why, and goes back to Nhập tay. */
   billFailed: (photoUri: string, notice: string) => void;
   /** After "Lưu, thêm tiếp": clears the entry. The group card lives in useTargetDefault, so it stays. */
@@ -71,6 +80,7 @@ const empty: AddExpenseFields = {
   items: null,
   itemBill: null,
   voiceText: "",
+  billQuestion: null,
 };
 
 /** Which bill field an edit settles. */
@@ -88,20 +98,32 @@ export const useAddExpenseDraft = create<State>((set) => ({
   rereadBill: () => set((s) => (s.photoUri ? { mode: "bill", billReread: s.photoUri } : {})),
   setMode: (mode) => set({ mode }),
   setField: (key, value) =>
-    set((s) => ({ [key]: value, toCheck: s.toCheck.filter((f) => f !== BILL_FIELD[key]) }) as Partial<State>),
+    set(
+      (s) =>
+        ({
+          [key]: value,
+          toCheck: s.toCheck.filter((f) => f !== BILL_FIELD[key]),
+          ...(key === "amountText" ? { billQuestion: null } : {}),
+        }) as Partial<State>,
+    ),
   setSplit: (split, itemBill = null) => set({ split, itemBill }),
   groupChanged: () => set((s) => ({ split: EQUAL_SPLIT, itemBill: null, items: s.items && forgetPeople(s.items) })),
-  applyBill: (photoUri, bill, categoryId) => {
+  applyBill: (photoUri, bill, categoryId, currency, question = null) => {
     const day = bill.date?.slice(0, 10);
     set((s) => ({
       mode: "manual",
       photoUri,
       billNotice: null,
-      items: itemsFromBill(bill),
+      billQuestion: question,
+      items: question ? null : itemsFromBill(bill),
       // The items of the previous photo no longer explain the split.
       ...(s.itemBill ? { split: EQUAL_SPLIT, itemBill: null } : {}),
-      toCheck: bill.uncertain,
-      ...(bill.amount ? { amountText: String(bill.amount), amountVnd: bill.amount } : {}),
+      toCheck: question ? ["amount"] : bill.uncertain,
+      ...(question
+        ? { amountText: "", amountVnd: null }
+        : bill.amount
+          ? { amountText: minorToInputText(bill.amount, currency?.minorDigits ?? 0), amountVnd: bill.amount }
+          : {}),
       ...(bill.shop ? { name: bill.shop } : {}),
       ...(isLocalDate(day) ? { occurredAt: localDateToDate(day) } : {}),
       ...(categoryId ? { categoryId, categoryTouched: true } : {}),
@@ -112,6 +134,7 @@ export const useAddExpenseDraft = create<State>((set) => ({
       mode: "manual",
       photoUri,
       billNotice,
+      billQuestion: null,
       // The values of an earlier bill may not fit the new photo, so all of them need a look.
       toCheck: s.photoUri && !s.billNotice ? [...BILL_FIELDS] : s.toCheck,
     })),

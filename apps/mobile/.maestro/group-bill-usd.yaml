@@ -1,0 +1,52 @@
+# Bill photo in a USD group (#903, E2E mode, fake image source + fixture AI): the fake AI answers in cents when the request names USD.
+# The seed creates the group "New York". The launch URL is read once from the initial URL, so the app must be stopped first.
+appId: com.moneymates.app
+---
+- clearState
+- stopApp
+- openLink: "moneymates:///?e2e_fx_group=1"
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 60000
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    text: "New York"
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-bill"
+- assertVisible:
+    id: "add-expense-sheet"
+- tapOn:
+    id: "bill-accept"
+- tapOn:
+    id: "bill-capture"
+- extendedWaitUntil:
+    visible:
+      id: "bill-photo-card"
+    timeout: 10000
+- assertVisible: "42,35 USD"
+- tapOn:
+    id: "bill-items-button"
+- assertVisible:
+    id: "bill-items-sheet"
+- assertVisible:
+    id: "bill-item-name-0"
+    text: "Burger"
+- assertVisible: "15,00 USD"
+- tapOn:
+    id: "bill-items-use"
+- tapOn:
+    id: "save-button"
+- assertVisible:
+    id: "screen-group-detail"
+- assertVisible:
+    id: "group-total"
+    text: "42,35 USD"

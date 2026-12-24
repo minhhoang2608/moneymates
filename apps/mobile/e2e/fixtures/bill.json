@@ -16,8 +16,10 @@
       "items",
       "service_fee",
       "tax",
-      "discount"
-    ]
+      "discount",
+      "other_currency"
+    ],
+    "optionalFields": ["currency", "decimals"]
   },
   "response": {
     "amount": 345000,
@@ -46,6 +48,46 @@
     ],
     "service_fee": 15000,
     "tax": null,
-    "discount": null
+    "discount": null,
+    "other_currency": null
+  },
+  "responseUsd": {
+    "amount": 4235,
+    "currency": "USD",
+    "shop": "Joe's Diner",
+    "date": "2026-11-22",
+    "category": "Ăn uống",
+    "uncertain": [],
+    "items": [
+      {
+        "name": "Burger",
+        "amount": 1500
+      },
+      {
+        "name": "Pasta",
+        "amount": 1800
+      },
+      {
+        "name": "Soda",
+        "amount": 450
+      }
+    ],
+    "service_fee": 485,
+    "tax": null,
+    "discount": null,
+    "other_currency": null
+  },
+  "responseOther": {
+    "amount": null,
+    "currency": "THB",
+    "shop": null,
+    "date": null,
+    "category": null,
+    "uncertain": [],
+    "items": [],
+    "service_fee": null,
+    "tax": null,
+    "discount": null,
+    "other_currency": "THB"
   }
 }

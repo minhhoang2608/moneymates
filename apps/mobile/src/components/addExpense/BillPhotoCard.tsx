@@ -18,11 +18,14 @@ const t = vi.addExpense.bill;
 export function BillPhotoCard({
   uri,
   notice,
+  question = null,
   onRetake,
   onReread,
 }: {
   uri: string;
   notice: string | null;
+  /** The bill is in another currency than the group's: asked instead of a read amount. */
+  question?: string | null;
   onRetake: () => void;
   onReread: () => void;
 }) {
@@ -33,7 +36,7 @@ export function BillPhotoCard({
   const [noThumbFor, setNoThumbFor] = useState<string | null>(null);
   const thumb = noThumbFor === uri ? uri : thumbUriOf(uri);
   return (
-    <View style={[styles.card, !!notice && styles.cardWarning]} testID="bill-photo-card">
+    <View style={[styles.card, (!!notice || !!question) && styles.cardWarning]} testID="bill-photo-card">
       <PressableScale
         testID="bill-photo-open"
         accessibilityRole="button"
@@ -47,6 +50,14 @@ export function BillPhotoCard({
           {notice ? (
             <Text testID="bill-notice" accessibilityRole="alert" style={[styles.caption, styles.warningText]}>
               {notice}
+            </Text>
+          ) : question ? (
+            <Text
+              testID="bill-currency-question"
+              accessibilityRole="alert"
+              style={[styles.caption, styles.warningText]}
+            >
+              {question}
             </Text>
           ) : (
             <Text style={styles.caption}>{t.viewPhoto}</Text>
