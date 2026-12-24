@@ -97,9 +97,31 @@ export default function GroupEditScreen() {
     };
   }, []);
 
-  function scrollToAddRow() {
-    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
+  // Scroll after the new row is laid out (onContentSizeChange), not on a timer.
+  const pendingReveal = useRef(false);
+  const revealTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function clearReveal() {
+    pendingReveal.current = false;
+    if (revealTimer.current) clearTimeout(revealTimer.current);
+    revealTimer.current = null;
   }
+  function scrollToAddRow() {
+    pendingReveal.current = true;
+    // Scroll now (content size may not change: focus, keyboard hide) but keep the flag set,
+    // so onContentSizeChange still scrolls after the new row is laid out.
+    requestAnimationFrame(() => {
+      if (pendingReveal.current) scrollRef.current?.scrollToEnd({ animated: true });
+    });
+    // Fallback so a later, unrelated size change does not cause a stray jump.
+    if (revealTimer.current) clearTimeout(revealTimer.current);
+    revealTimer.current = setTimeout(clearReveal, 600);
+  }
+  function onContentSizeChange() {
+    if (!pendingReveal.current) return;
+    clearReveal();
+    scrollRef.current?.scrollToEnd({ animated: true });
+  }
+  useEffect(() => clearReveal, []);
 
   useEffect(() => {
     let alive = true;
@@ -234,7 +256,13 @@ export default function GroupEditScreen() {
         </PressableScale>
       </View>
 
-      <KeyboardScrollView page ref={scrollRef} contentContainerStyle={[styles.body, keyboardOpen && styles.bodyTyping]}>
+      <KeyboardScrollView
+        page
+        testID="group-edit-scroll"
+        ref={scrollRef}
+        onContentSizeChange={onContentSizeChange}
+        contentContainerStyle={[styles.body, keyboardOpen && styles.bodyTyping]}
+      >
         <View style={styles.card}>
           <View style={styles.field}>
             <Text testID="group-name-label" style={styles.label}>
@@ -250,6 +278,7 @@ export default function GroupEditScreen() {
               }}
               returnKeyType="next"
               submitBehavior="blurAndSubmit"
+              onSubmitEditing={() => Keyboard.dismiss()}
             />
           </View>
           <View style={styles.field}>
@@ -386,6 +415,7 @@ export default function GroupEditScreen() {
               onChangeText={setNewName}
               onSubmitEditing={(e) => addMember(e?.nativeEvent?.text)}
               onFocus={scrollToAddRow}
+              onBlur={clearReveal}
               returnKeyType="done"
               submitBehavior="submit"
             />
