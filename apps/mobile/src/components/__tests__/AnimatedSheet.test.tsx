@@ -98,28 +98,33 @@ describe("AnimatedSheet", () => {
   });
 
   it("#760: onHidden fires once, only after the sheet is gone (reduce motion path)", async () => {
-    reduce.mockReturnValue(true);
-    const onHidden = jest.fn();
-    const el = (visible: boolean) => (
-      <AnimatedSheet visible={visible} onClose={() => {}} variant="popup" testID="s" onHidden={onHidden}>
-        <Text>body</Text>
-      </AnimatedSheet>
-    );
-    const { rerender } = await render(el(true));
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
-    expect(onHidden).not.toHaveBeenCalled();
-    await rerender(el(false));
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
-    expect(onHidden).toHaveBeenCalledTimes(1);
-    await rerender(el(false));
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
-    expect(onHidden).toHaveBeenCalledTimes(1);
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+    try {
+      reduce.mockReturnValue(true);
+      const onHidden = jest.fn();
+      const el = (visible: boolean) => (
+        <AnimatedSheet visible={visible} onClose={() => {}} variant="popup" testID="s" onHidden={onHidden}>
+          <Text>body</Text>
+        </AnimatedSheet>
+      );
+      const { rerender } = await render(el(true));
+      await act(async () => {
+        jest.advanceTimersByTime(50);
+      });
+      expect(onHidden).not.toHaveBeenCalled();
+      await rerender(el(false));
+      await act(async () => {
+        jest.advanceTimersByTime(50);
+      });
+      expect(onHidden).toHaveBeenCalledTimes(1);
+      await rerender(el(false));
+      await act(async () => {
+        jest.advanceTimersByTime(50);
+      });
+      expect(onHidden).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("is used by SheetPicker", async () => {
