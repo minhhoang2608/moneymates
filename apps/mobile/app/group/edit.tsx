@@ -84,7 +84,7 @@ export default function GroupEditScreen() {
   });
   const guard = useDiscardGuard(baseline !== null && (snapshot !== baseline || newName.trim() !== ""));
   const loaded = useRef(false);
-  // Only reveal the add row when the keyboard closes from the member add field (#821).
+  // Only reveal the add row when the keyboard closes from the member add field.
   const revealOnHide = useRef(false);
 
   useEffect(() => {
