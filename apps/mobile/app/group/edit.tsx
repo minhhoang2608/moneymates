@@ -566,6 +566,15 @@ export default function GroupEditScreen() {
         defaultCode={defaultCurrency}
         ownCurrencies={ownCurrencies.own}
         onAdd={ownCurrencies.add}
+        onLoadEdit={ownCurrencies.loadEdit}
+        onUpdate={ownCurrencies.update}
+        onDelete={ownCurrencies.remove}
+        onChanged={(oldCode, newCode) => {
+          void preferences.getDefaultCurrency().then((dc) => {
+            setDefaultCurrency(dc);
+            if (currency === oldCode) setCurrency(newCode ?? dc);
+          });
+        }}
         onSelect={(code) => {
           if (code !== currency) setRateText("");
           setCurrency(code);

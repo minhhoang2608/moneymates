@@ -132,15 +132,36 @@ describe("CurrencyPicker", () => {
     });
 
     it("lists own currencies in their section; only they have a pencil", async () => {
-      const onEdit = jest.fn();
-      await setup({ ownCurrencies: [LAK], onAdd: jest.fn(), onEdit });
+      const onLoadEdit = jest.fn().mockResolvedValue(null);
+      await setup({ ownCurrencies: [LAK], onAdd: jest.fn(), onLoadEdit });
       expect(screen.getByText("Loại tiền tự thêm")).toBeTruthy();
       expect(screen.getByTestId("currency-own-LAK")).toBeTruthy();
       expect(screen.getAllByTestId(/^currency-edit-/)).toHaveLength(1);
       expect(screen.getByLabelText("Sửa Kíp Lào")).toBeTruthy();
       await fireEvent.press(screen.getByTestId("currency-edit-LAK"));
-      expect(onEdit).toHaveBeenCalledWith("LAK");
+      await waitFor(() => expect(onLoadEdit).toHaveBeenCalledWith("LAK"));
       expect(optionIds()).toHaveLength(BUILT_IN_CURRENCIES.length);
+    });
+
+    it("the pencil opens the edit form; deleting returns to the list", async () => {
+      const row = { id: "x1", code: "LAK", name: "Kíp Lào", decimals: 0 } as never;
+      const onDelete = jest.fn().mockResolvedValue(undefined);
+      const onChanged = jest.fn();
+      await setup({
+        ownCurrencies: [LAK],
+        onAdd: jest.fn(),
+        onLoadEdit: jest.fn().mockResolvedValue({ row, usage: { count: 0, firstGroupName: null } }),
+        onUpdate: jest.fn(),
+        onDelete,
+        onChanged,
+      });
+      await fireEvent.press(screen.getByTestId("currency-edit-LAK"));
+      expect(await screen.findByText("Sửa loại tiền")).toBeTruthy();
+      await fireEvent.press(screen.getByTestId("currency-edit-delete"));
+      await fireEvent.press(await screen.findByTestId("currency-delete-confirm-confirm"));
+      await waitFor(() => expect(onDelete).toHaveBeenCalledWith("x1"));
+      expect(onChanged).toHaveBeenCalledWith("LAK", null);
+      expect(await screen.findByTestId("currency-search")).toBeTruthy();
     });
 
     it("renders the add chip with the primary colour in both themes", async () => {

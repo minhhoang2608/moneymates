@@ -6,7 +6,13 @@ import { PressableScale } from "@/components/PressableScale";
 import { SearchField } from "@/components/SearchField";
 import { CurrencyAddForm } from "@/components/currency/CurrencyAddForm";
 import { CheckIcon, CloseIcon, PencilIcon, PlusIcon } from "@/components/icons";
-import type { NewCustomCurrency } from "@/db/repositories/customCurrencyRepository";
+import { CurrencyEditForm } from "@/components/currency/CurrencyEditForm";
+import type {
+  CustomCurrencyPatch,
+  CustomCurrencyRow,
+  GroupsUsingCurrency,
+  NewCustomCurrency,
+} from "@/db/repositories/customCurrencyRepository";
 import { vi } from "@/i18n/vi";
 import { BUILT_IN_CURRENCIES, findCurrency, mergeCatalog, searchCurrencies, type Currency } from "@/lib/currency";
 import { haptics } from "@/lib/haptics";
@@ -27,8 +33,14 @@ type Props = {
   ownCurrencies?: readonly Currency[];
   /** Saves a new currency and returns its code. Rejects with `CustomCurrencyError`. */
   onAdd?: (c: NewCustomCurrency) => Promise<string>;
-  /** Opens the edit screen of an own currency (pencil). */
-  onEdit?: (code: string) => void;
+  /** Loads an own currency and its group usage for the edit form (pencil). */
+  onLoadEdit?: (code: string) => Promise<{ row: CustomCurrencyRow; usage: GroupsUsingCurrency } | null>;
+  /** Saves an edit and returns the (possibly renamed) code. Rejects with `CustomCurrencyError`. */
+  onUpdate?: (id: string, patch: CustomCurrencyPatch) => Promise<string>;
+  /** Deletes an own currency that no group uses. */
+  onDelete?: (id: string) => Promise<void>;
+  /** Called after an edit or delete, with the old code and the new one (null when deleted). */
+  onChanged?: (oldCode: string, newCode: string | null) => void;
   onSelect: (code: string) => void;
   onClose: () => void;
 };
@@ -41,7 +53,10 @@ export function CurrencyPicker({
   defaultCode,
   ownCurrencies = [],
   onAdd,
-  onEdit,
+  onLoadEdit,
+  onUpdate,
+  onDelete,
+  onChanged,
   onSelect,
   onClose,
 }: Props) {
@@ -49,13 +64,15 @@ export function CurrencyPicker({
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
   const [query, setQuery] = useState("");
-  const [mode, setMode] = useState<"list" | "add">("list");
+  const [mode, setMode] = useState<"list" | "add" | "edit">("list");
   const [prefill, setPrefill] = useState("");
+  const [editing, setEditing] = useState<{ row: CustomCurrencyRow; usage: GroupsUsingCurrency } | null>(null);
 
   // The search starts empty and the list shows each time the sheet closes.
   const close = () => {
     setQuery("");
     setMode("list");
+    setEditing(null);
     onClose();
   };
 
@@ -78,6 +95,30 @@ export function CurrencyPicker({
     setQuery("");
     setMode("list");
     onSelect(code);
+  };
+
+  const openEdit = async (code: string) => {
+    haptics.light();
+    const loaded = await onLoadEdit?.(code);
+    if (!loaded) return;
+    setEditing(loaded);
+    setMode("edit");
+  };
+
+  const submitEdit = async (patch: CustomCurrencyPatch) => {
+    if (!editing || !onUpdate) return;
+    const newCode = await onUpdate(editing.row.id, patch);
+    onChanged?.(editing.row.code, newCode);
+    setEditing(null);
+    setMode("list");
+  };
+
+  const submitDelete = async () => {
+    if (!editing || !onDelete) return;
+    await onDelete(editing.row.id);
+    onChanged?.(editing.row.code, null);
+    setEditing(null);
+    setMode("list");
   };
 
   const addRow = (testID: string) => (
@@ -134,7 +175,7 @@ export function CurrencyPicker({
         accessibilityRole="button"
         accessibilityLabel={t.edit(c.nameVi)}
         style={styles.pencil}
-        onPress={() => onEdit?.(c.code)}
+        onPress={() => void openEdit(c.code)}
       >
         <PencilIcon color={colors.textMuted} size={18} strokeWidth={2} />
       </PressableScale>
@@ -147,6 +188,15 @@ export function CurrencyPicker({
         <View style={styles.handle} />
         {mode === "add" ? (
           <CurrencyAddForm initialCode={prefill} onSubmit={submitAdd} onClose={() => setMode("list")} />
+        ) : mode === "edit" && editing ? (
+          <CurrencyEditForm
+            key={editing.row.id}
+            row={editing.row}
+            usage={editing.usage}
+            onSave={submitEdit}
+            onDelete={submitDelete}
+            onClose={() => setMode("list")}
+          />
         ) : (
           <>
             <View style={styles.header}>

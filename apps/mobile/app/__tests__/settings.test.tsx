@@ -162,6 +162,19 @@ describe("Cài đặt screen", () => {
     expect(screen.getByTestId("settings-currency-value").props.children).toBe("LAK ›");
   });
 
+  it("default currency: deleting the unused default LAK falls back to VND", async () => {
+    await createCustomCurrencyRepository(fresh()).addCurrency({ code: "LAK", name: "Kíp Lào", decimals: 0 });
+    await createPreferencesRepository(fresh()).setDefaultCurrency("LAK");
+    await open();
+    await waitFor(() => expect(screen.getByTestId("settings-currency-value").props.children).toBe("LAK ›"));
+    await fireEvent.press(screen.getByTestId("settings-currency"));
+    await fireEvent.press(await screen.findByTestId("currency-edit-LAK"));
+    await fireEvent.press(await screen.findByTestId("currency-edit-delete"));
+    await fireEvent.press(await screen.findByTestId("currency-delete-confirm-confirm"));
+    await waitFor(() => expect(screen.queryByTestId("currency-own-LAK")).toBeNull());
+    await waitFor(() => expect(screen.getByTestId("settings-currency-value").props.children).toBe("VND ›"));
+  });
+
   it("default currency: opens the picker, saves EUR and shows it", async () => {
     await open();
     expect(screen.getByTestId("settings-currency-value").props.children).toBe("VND ›");

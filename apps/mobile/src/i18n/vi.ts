@@ -893,6 +893,16 @@ export const vi = {
     addNote: "Lưu trên máy này và dùng được cho các nhóm sau. Tỷ giá nhập trong form nhóm.",
     addSubmit: "Thêm và chọn",
     edit: (name: string) => `Sửa ${name}`,
+    editTitle: "Sửa loại tiền",
+    save: "Lưu",
+    unusedNote: "Chưa nhóm nào dùng nên sửa và xoá được.",
+    inUse: (count: number, firstName: string | null) =>
+      `Đang dùng ở ${count > 1 ? `${count} nhóm` : `nhóm ${firstName ?? ""}`.trim()} nên chỉ sửa được tên, không xoá được.`,
+    delete: "Xoá loại tiền",
+    deleteTitle: "Xoá loại tiền này?",
+    deleteMessage: "Loại tiền này sẽ không còn trong danh sách. Cần dùng lại thì thêm mới.",
+    deleteConfirm: "Xoá",
+    deleteCancel: "Huỷ",
   },
   groups: {
     currency: "Tiền tệ",

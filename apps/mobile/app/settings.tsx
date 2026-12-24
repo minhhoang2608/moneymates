@@ -280,6 +280,10 @@ export default function SettingsScreen() {
         defaultCode={currency}
         ownCurrencies={ownCurrencies.own}
         onAdd={ownCurrencies.add}
+        onLoadEdit={ownCurrencies.loadEdit}
+        onUpdate={ownCurrencies.update}
+        onDelete={ownCurrencies.remove}
+        onChanged={() => void preferences.getDefaultCurrency().then(setCurrency)}
         onSelect={(code) => {
           setCurrency(code);
           setCurrencySheet(false);
