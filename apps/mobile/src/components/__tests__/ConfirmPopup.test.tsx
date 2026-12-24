@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
-import { ConfirmPopup } from "@/components/ConfirmPopup";
+import { ConfirmPopup, splitWarning } from "@/components/ConfirmPopup";
+import { fontFamily } from "@/theme";
 import { tokensFor } from "@/theme/tokens";
 
 let mockScheme: "light" | "dark" = "light";
@@ -89,6 +90,50 @@ describe("ConfirmPopup", () => {
     expect(confirmStyle().backgroundColor).toBeUndefined();
     await fireEvent.press(screen.getByText("Lưu lại"));
     expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  describe("bold consequence in the warning", () => {
+    const H = { includeHiddenElements: true };
+    beforeEach(async () => {
+      await act(async () => {});
+    });
+    const del = "An đã trả bạn 150.000đ. Sau khi xoá, bạn sẽ cần trả lại An 600.000đ.";
+    const edit = "An đã trả bạn 150.000đ. Sau khi sửa, An sẽ cần trả bạn thêm 650.000đ.";
+    const renderWarning = (w: string) =>
+      render(<ConfirmPopup visible title="t" warning={[w]} onConfirm={jest.fn()} onCancel={jest.fn()} />);
+    const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id, H).props.style);
+
+    it.each([
+      [del, "bạn sẽ cần trả lại An 600.000đ"],
+      [edit, "An sẽ cần trả bạn thêm 650.000đ"],
+    ])("bolds only the consequence of %s", async (w, strong) => {
+      await renderWarning(w);
+      const el = screen.getByTestId("confirm-popup-warning-strong", H);
+      expect(el.props.children).toBe(strong);
+      expect(style("confirm-popup-warning-strong").fontFamily).toBe(fontFamily.semibold);
+      expect(screen.getByText(w, H)).toBeTruthy();
+      expect(StyleSheet.flatten(el.parent!.props.style).fontFamily).toBe(fontFamily.regular);
+    });
+
+    it("keeps the parent colour in the dark theme", async () => {
+      mockScheme = "dark";
+      await renderWarning(del);
+      expect(style("confirm-popup-warning-strong").color).toBeUndefined();
+      const parent = screen.getByTestId("confirm-popup-warning-strong", H).parent!;
+      expect(StyleSheet.flatten(parent.props.style).color).toBe(tokensFor("dark").colors.warningText);
+      mockScheme = "light";
+    });
+
+    it("has no bold span without 'Sau khi …'", async () => {
+      await renderWarning("An đã trả bạn 150.000đ.");
+      expect(screen.queryByTestId("confirm-popup-warning-strong", H)).toBeNull();
+    });
+
+    it("splitWarning splits with and without the trailing period", () => {
+      expect(splitWarning("Sau khi xoá, a b.")).toEqual({ lead: "Sau khi xoá, ", strong: "a b", tail: "." });
+      expect(splitWarning("Sau khi sửa, a b")).toEqual({ lead: "Sau khi sửa, ", strong: "a b", tail: "" });
+      expect(splitWarning("An đã trả bạn.")).toBeNull();
+    });
   });
 
   it("confirm runs once even when tapped twice", async () => {

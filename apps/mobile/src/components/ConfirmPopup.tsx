@@ -9,6 +9,14 @@ import { fontFamily, fontSize } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
+const WARNING_RE = /^(.*?Sau khi (?:xoá|sửa), )(.+?)(\.?)$/s;
+
+/** Splits "… Sau khi xoá, <consequence>." so the consequence can be bold (null when there is none). */
+export function splitWarning(text: string): { lead: string; strong: string; tail: string } | null {
+  const m = WARNING_RE.exec(text);
+  return m ? { lead: m[1], strong: m[2], tail: m[3] } : null;
+}
+
 /** Shared "are you sure?" popup (design: DeleteConfirm.dc.html, DeletePaid.dc.html). */
 export function ConfirmPopup({
   visible,
@@ -82,7 +90,7 @@ export function ConfirmPopup({
         ) : null}
         {warning?.map((w) => (
           <View key={w} accessibilityRole="text" style={styles.warning} testID={`${testID}-warning`}>
-            <Text style={styles.warningText}>{w}</Text>
+            <WarningText text={w} testID={testID} />
           </View>
         ))}
         {message ? <Text style={styles.message}>{message}</Text> : null}
@@ -121,6 +129,21 @@ export function ConfirmPopup({
   );
 }
 
+function WarningText({ text, testID }: { text: string; testID: string }) {
+  const styles = useThemedStyles(makeStyles);
+  const parts = splitWarning(text);
+  if (!parts) return <Text style={styles.warningText}>{text}</Text>;
+  return (
+    <Text style={styles.warningText}>
+      {parts.lead}
+      <Text style={styles.warningStrong} testID={`${testID}-warning-strong`}>
+        {parts.strong}
+      </Text>
+      {parts.tail}
+    </Text>
+  );
+}
+
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     card: { backgroundColor: colors.surface, borderRadius: 20, padding: 20, gap: 8 },
@@ -138,6 +161,7 @@ const makeStyles = ({ colors }: Theme) =>
     itemText: { flex: 1, gap: 2 },
     itemAmount: { fontFamily: fontFamily.bold, fontSize: 16, color: colors.text },
     warning: { backgroundColor: colors.warningBg, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
+    warningStrong: { fontFamily: fontFamily.semibold },
     warningText: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, color: colors.warningText },
     itemName: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.text },
     itemCaption: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
