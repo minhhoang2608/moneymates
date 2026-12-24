@@ -302,7 +302,10 @@ export default function GroupEditScreen() {
               }}
               returnKeyType="next"
               submitBehavior="blurAndSubmit"
-              onSubmitEditing={() => Keyboard.dismiss()}
+              onSubmitEditing={() => {
+                Keyboard.dismiss();
+                setKeyboardOpen(false);
+              }}
             />
           </View>
           <View style={styles.field}>
