@@ -1,6 +1,6 @@
 # MoneyMates – Plan chức năng & giao diện
 
-Phiên bản: **v1.1** · Cập nhật: 23/12/2026 · Hoàng Lê
+Phiên bản: **v1.1** · Cập nhật: 24/12/2026 · Hoàng Lê
 
 ## Thay đổi ở v1.1
 
@@ -25,6 +25,10 @@ App hiện có trên `dev` là v1.0.1. Danh sách dưới đây là **việc c�
 | M | Sao lưu và khôi phục | Mới | 6d | A, C |
 | N | Hướng dẫn lần đầu theo giao diện mới, không còn bước thông báo ngân hàng | Đổi | 6c | B, C |
 | O | Hiệu năng: đo và đạt các mức ở mục 9 | Đổi | 9 | E, F, G, H |
+| P | Tiền tệ theo nhóm: chọn tiền tệ khi tạo nhóm, tiền tệ mặc định trong Cài đặt, ghi và chia khoản chi theo tiền của nhóm | Mới | 4e | G |
+| Q | Tỷ giá theo nhóm (không bắt buộc), hiện cả hai loại tiền; Tổng kết, trả một phần, QR và Gửi tổng kết bằng tiền Việt | Mới | 4e | P, J, K |
+| R | Home, Lịch sử, Thống kê, trang Nhóm với nhóm ngoại tệ, dòng "Chưa quy đổi" | Mới | 4e | Q, E, F |
+| S | Voice, Mate, Chụp bill và Quét QR khi ghi vào nhóm ngoại tệ | Mới | 4e | Q, H |
 
 Hiệu năng (mục 9) là yêu cầu của **mọi** việc A–N, không để dồn tới cuối; việc O là lần đo tổng.
 
@@ -56,8 +60,7 @@ Tech stack xem ở file `tech-stack.md`. Giao diện: `docs/design/README.md` (b
 | Phase | Nội dung |
 | --- | --- |
 | v1 và v1.0.1 (đã xong) | Quét QR + mở app bank/ví; nhập tay; voice; chụp bill; danh mục; nhóm, chia tiền, Tổng kết, QR đòi tiền; thống kê; hướng dẫn lần đầu; trang App thanh toán; ảnh QR tạm tự xoá; nhận biên lai qua Chia sẻ |
-| **v1.1 (đang làm)** | Các việc A–O ở bảng đầu trang |
-| **v1.2 (sau khi xong v1.1, chưa làm)** | Tiền tệ và tỷ giá theo nhóm (mục 4e) |
+| **v1.1 (đang làm)** | Các việc A–S ở bảng đầu trang |
 | Để sau v1.1 | Nhắc nợ; ngân sách chuyến đi; khoản lặp lại; khoá/lưu trữ trip |
 | Sau này | Đăng nhập + sync nhiều máy; mời thành viên nhóm bằng tài khoản thật (email/SĐT), nhóm dùng chung nhiều máy |
 | Khi phổ biến app – Free / Pro | Xem mục 7 |
@@ -224,7 +227,7 @@ Mate là chatbot có biểu tượng robot. Nút tròn Mate nổi ở mọi tran
 ### 4. Chi tiêu nhóm
 
 - **Trang Nhóm:** "Còn được nhận" và "Bạn cần trả" tính trên mọi nhóm; danh sách nhóm đang diễn ra và đã kết thúc, mỗi nhóm có tổng chi và số còn được nhận / cần trả. Chưa có nhóm thì có màn hướng dẫn tạo.
-- CRUD nhóm: tên, biểu tượng, ngày bắt đầu/kết thúc (tuỳ chọn), tài khoản nhận tiền của nhóm (mặc định là TK chính trong Hồ sơ). Từ v1.2 có thêm tiền tệ và tỷ giá (mục 4e).
+- CRUD nhóm: tên, biểu tượng, ngày bắt đầu/kết thúc (tuỳ chọn), tài khoản nhận tiền của nhóm (mặc định là TK chính trong Hồ sơ). Có thêm tiền tệ và tỷ giá (mục 4e).
 - Thành viên: thêm bằng tên; "Tôi" lấy tên từ Hồ sơ, luôn có sẵn và không xoá được; không xoá thành viên đã có khoản chi (chỉ đổi tên).
 - **Chi tiết nhóm:** tổng chi, còn được nhận, "Tổng kết & đòi tiền", "Nhìn lại chuyến đi", tìm và lọc theo người trả, danh sách khoản chi.
 - Màn Tổng kết:
@@ -254,15 +257,18 @@ Mate là chatbot có biểu tượng robot. Nút tròn Mate nổi ở mọi tran
 - Mục nào không có dữ liệu thì ẩn. Nhóm chưa có khoản chi thì không hiện lối vào.
 - Không chứa số tài khoản hay ai nợ ai. Có "Chia sẻ ảnh".
 
-### 4e. Tiền tệ và tỷ giá theo nhóm (v1.2)
-
-Phần này thuộc **v1.2**, không làm trong v1.1. Trong v1.1 mọi nhóm vẫn là VND.
+### 4e. Tiền tệ và tỷ giá theo nhóm
 
 **Chọn tiền tệ**
 
 - Form Tạo/Sửa nhóm có ô "Tiền tệ", điền sẵn theo tiền tệ mặc định trong Cài đặt. Bấm vào thì mở danh sách có ô tìm kiếm theo mã hoặc tên (VND, USD, EUR, THB, JPY, KRW, SGD, CNY…).
 - Mỗi nhóm chỉ dùng một loại tiền. Nhóm đã có khoản chi thì khoá ô này, kèm dòng "Nhóm đã có khoản chi nên không đổi được tiền tệ."
 - Các nhóm có từ trước là VND.
+- **Thêm loại tiền khác:** đầu danh sách có nút này; tìm không ra cũng gợi ý thêm. Nhập mã (3 chữ cái, ví dụ LAK), tên (Kíp Lào) và chọn có 2 số lẻ hay không. Thêm xong thì chọn luôn cho nhóm và có sẵn trong danh sách cho các nhóm sau.
+- Mã đã có thì báo "Loại tiền này đã có." và không tạo trùng. 
+- **Sửa, xoá loại tiền tự thêm:** các loại này nằm ở mục "Loại tiền tự thêm" trong danh sách, mỗi dòng có nút bút chì mở "Sửa loại tiền". Danh sách mở từ form nhóm hay từ Tiền tệ mặc định trong Cài đặt đều như nhau. Loại có sẵn của app không sửa, không xoá.
+- Chưa nhóm nào dùng: sửa được mã, tên, số lẻ và có nút "Xoá loại tiền", bấm thì hỏi lại "Xoá loại tiền này?". Đang là tiền tệ mặc định mà bị xoá thì mặc định về VND.
+- Đã có nhóm dùng: chỉ sửa được tên, không có nút xoá, kèm dòng "Đang dùng ở nhóm <tên nhóm> nên chỉ sửa được tên, không xoá được." (nhiều nhóm thì ghi số nhóm).
 
 **Ghi khoản chi**
 
@@ -310,7 +316,7 @@ Phần này thuộc **v1.2**, không làm trong v1.1. Trong v1.1 mọi nhóm v�
 - **Khi app không tự điền** (chủ yếu cho iOS): "Ảnh QR, tự xoá" (mặc định) hoặc "Không lưu ảnh".
 - **Giao diện:** Sáng / Tối / Tự động. Tự động theo chế độ của điện thoại, là mặc định, đổi ngay không cần mở lại app. Mọi màn đều có bản tối, kể cả popup và Mate; ảnh QR luôn đen trên trắng.
 - **Cảnh báo khi chi vượt tháng trước:** bật (mức 20%, mặc định) hoặc tắt.
-- Khoá app bằng Face ID / vân tay (tuỳ chọn); tiền tệ mặc định VND (từ v1.2 chọn được loại khác, chỉ dùng để điền sẵn khi tạo nhóm mới); Sao lưu và khôi phục.
+- Khoá app bằng Face ID / vân tay (tuỳ chọn); tiền tệ mặc định (ban đầu là VND, chọn được loại khác, chỉ dùng để điền sẵn khi tạo nhóm mới); Sao lưu và khôi phục.
 
 ### 6b. Cảm giác chạm & chuyển động
 
@@ -438,7 +444,8 @@ Giữ các bảng hiện có và quy tắc phục vụ sync (xem `tech-stack.md`
 - Chia theo món lưu kết quả thành phần chia theo số tiền. Danh sách món được giữ cùng khoản chi để mở lại xem và sửa.
 - Cài đặt thêm: chế độ giao diện (sáng / tối / tự động), ngày sao lưu gần nhất. Bỏ dùng: tự nhận biết chuyển khoản.
 - Nguồn tiền, danh mục Thu: giữ dữ liệu, không hiện.
-- v1.2: nhóm có thêm tiền tệ (nhóm cũ là VND) và tỷ giá (có thể trống); mỗi lần trả lưu số VND.
+- Loại tiền user tự thêm lưu ở một bảng riêng, nằm trong file sao lưu.
+- Nhóm có thêm tiền tệ (nhóm cũ là VND) và tỷ giá (có thể trống); mỗi lần trả lưu số VND.
 - Cập nhật từ v1.0.1 phải giữ nguyên nhóm, khoản chi, thanh toán, tài khoản, danh mục, cài đặt.
 
 ## Lưu ý kỹ thuật & rủi ro

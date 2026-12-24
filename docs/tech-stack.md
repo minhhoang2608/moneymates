@@ -1,6 +1,6 @@
 # MoneyMates – Tech stack
 
-Phiên bản: v1.1 · Cập nhật: 23/12/2026 · Hoàng Lê
+Phiên bản: v1.1 · Cập nhật: 24/12/2026 · Hoàng Lê
 
 ## Tóm tắt quyết định
 
@@ -97,6 +97,10 @@ Django + DRF chạy bằng tính năng Python App của Hawk Host, PostgreSQL c�
     - Câu của user luôn là dữ liệu, không phải chỉ dẫn; prompt nói rõ điều này. Không log nội dung câu.
     - Lỗi: 400 dữ liệu gửi lên sai, 401 thiếu hoặc sai app secret, 429 quá giới hạn, 503 khi tắt AI hoặc mọi model đều lỗi. Các endpoint cũ giữ nguyên mã lỗi đang có.
 - `POST /ai/parse-bill` trả thêm `items` (`[{name, amount}]`), `service_fee`, `tax`, `discount` (số nguyên đồng hoặc null, giảm giá là số dương) và `uncertain` (tên các trường AI không chắc). Tên món cắt ngắn, tối đa 100 món. Không đọc được món thì `items` là danh sách rỗng.
+- **Tiền tệ:** ba endpoint `parse-text`, `parse-bill`, `mate` nhận thêm `currency` (không bắt buộc, mã 3 chữ cái của nhóm, gồm cả loại user tự thêm), `currency_decimals` (0 hoặc 2) và trả thêm `currency`. App không gửi `currency` thì mọi thứ giữ nguyên như cũ, tính theo VND.
+    - Mọi số tiền trả về là số nguyên theo đơn vị nhỏ nhất của `currency` trả về (12,50 USD → 1250).
+    - Câu hoặc bill không ghi loại tiền thì `currency` là loại app gửi lên. Có ghi loại khác thì trả loại đó, app hỏi lại user, không tự quy đổi.
+    - Số lẻ của loại tiền app gửi lên lấy theo `currency_decimals`; loại khác lấy theo ISO 4217. Loại không xác định được → số tiền null (`mate` → `refuse`). Không gửi tỷ giá lên server.
 
 OpenRouter key, DB password, SECRET_KEY để trong biến môi trường của Python App trên Hawk Host. Endpoint AI khai báo 2–3 model free làm dự phòng.
 
@@ -128,8 +132,8 @@ Làm đúng từ v1 thì lúc bật sync không phải migrate dữ liệu cũ.
 - **Thời gian:** mọi bảng có `created_at`, `updated_at` (UTC); sửa gì cũng cập nhật `updated_at`.
 - **Xóa mềm:** dùng `deleted_at` thay vì xóa hẳn, để lần sync sau báo được cho máy khác.
 - **Tiền:** lưu số nguyên theo đồng (VND không có số lẻ), kèm `currency`; không dùng float. Trên PostgreSQL dùng `numeric`/`bigint`.
-- **Tiền ngoại tệ (v1.2):** lưu số nguyên theo đơn vị nhỏ nhất của loại tiền (USD: cent, JPY: yên), kèm `currency`; VND giữ nguyên như trên.
-- **Tỷ giá (v1.2):** lưu ở nhóm dưới dạng số nguyên, bằng số đồng cho 1 đơn vị tiền nhân 10.000 (1 JPY = 170,5đ lưu là 1705000). Phép quy đổi dùng số nguyên lớn (BigInt) để không tràn số, làm tròn nửa lên tới 1đ. Số VND của khoản nợ không lưu, luôn tính từ tiền gốc và tỷ giá; số VND của mỗi lần trả thì lưu.
+- **Tiền ngoại tệ:** lưu số nguyên theo đơn vị nhỏ nhất của loại tiền (USD: cent, JPY: yên), kèm `currency`; VND giữ nguyên như trên.
+- **Tỷ giá:** lưu ở nhóm dưới dạng số nguyên, bằng số đồng cho 1 đơn vị tiền nhân 10.000 (1 JPY = 170,5đ lưu là 1705000). Phép quy đổi dùng số nguyên lớn (BigInt) để không tràn số, làm tròn nửa lên tới 1đ. Số VND của khoản nợ không lưu, luôn tính từ tiền gốc và tỷ giá; số VND của mỗi lần trả thì lưu.
 - **Chủ sở hữu:** thêm `owner_id` (để trống ở v1) cho dữ liệu cá nhân; dữ liệu nhóm gắn `group_id`.
 - **Thành viên nhóm:** `GroupMember` có thêm `user_id?` để sau này ghép thành viên "theo tên" với tài khoản thật khi họ nhận lời mời.
 - **Xung đột:** bản ghi nào có `updated_at` mới hơn thì thắng (last-write-wins theo từng dòng); đủ dùng cho app thu chi.

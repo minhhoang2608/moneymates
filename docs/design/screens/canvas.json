@@ -576,6 +576,34 @@
    "w": 390,
    "h": 844,
    "title": "Gửi tổng kết – hai loại tiền"
+  },
+  "FxCurrencyAdd.dc.html": {
+   "x": 4700,
+   "y": 13000,
+   "w": 390,
+   "h": 844,
+   "title": "Thêm loại tiền khác"
+  },
+  "FxCurrencyEdit.dc.html": {
+   "x": 5170,
+   "y": 13000,
+   "w": 390,
+   "h": 844,
+   "title": "Sửa loại tiền"
+  },
+  "FxCurrencyEditLocked.dc.html": {
+   "x": 5640,
+   "y": 13000,
+   "w": 390,
+   "h": 844,
+   "title": "Sửa loại tiền – đã có nhóm dùng"
+  },
+  "FxCurrencyDelete.dc.html": {
+   "x": 6110,
+   "y": 13000,
+   "w": 390,
+   "h": 844,
+   "title": "Xác nhận xoá loại tiền"
   }
  },
  "order": [
@@ -659,7 +687,11 @@
   "FxSummaryNoRate.dc.html",
   "FxSummary.dc.html",
   "DarkFxSummary.dc.html",
-  "FxShareSummary.dc.html"
+  "FxShareSummary.dc.html",
+  "FxCurrencyAdd.dc.html",
+  "FxCurrencyEdit.dc.html",
+  "FxCurrencyEditLocked.dc.html",
+  "FxCurrencyDelete.dc.html"
  ],
  "notes": {
   "row1": {
@@ -800,14 +832,14 @@
    "y": 12760,
    "text": "Tiền tệ theo nhóm và tỷ giá (v1.2)",
    "kind": "title1",
-   "maxW": 4620
+   "maxW": 6500
   },
   "fx": {
    "x": -400,
    "y": 13000,
    "w": 320,
    "fill": "blue",
-   "text": "Mỗi nhóm một loại tiền, điền sẵn theo Cài đặt. Có khoản chi rồi thì khoá loại tiền.\n\nTỷ giá nằm trong form nhóm, không bắt buộc: điền lúc tạo, hoặc để trống rồi thêm trong Sửa nhóm sau chuyến đi.\n\nCó tỷ giá: mọi màn hiện thêm tiền Việt, tỷ giá ghi một lần ở khu vực tổng. Danh sách nợ lấy tiền Việt làm số chính.\n\nChưa có tỷ giá: chỉ hiện tiền gốc, không có dòng ≈; QR, Đã trả và Gửi tổng kết bị khoá.\n\nĐã có người trả thì khoá tỷ giá; muốn sửa thì Hoàn tác trước."
+   "text": "Mỗi nhóm một loại tiền, điền sẵn theo Cài đặt. Có khoản chi rồi thì khoá loại tiền. Không có trong danh sách thì tự thêm; loại tự thêm có nút bút chì để sửa, xoá (4 màn cuối hàng này).\n\nTỷ giá nằm trong form nhóm, không bắt buộc: điền lúc tạo, hoặc để trống rồi thêm trong Sửa nhóm sau chuyến đi.\n\nCó tỷ giá: mọi màn hiện thêm tiền Việt, tỷ giá ghi một lần ở khu vực tổng. Danh sách nợ lấy tiền Việt làm số chính.\n\nChưa có tỷ giá: chỉ hiện tiền gốc, không có dòng ≈; QR, Đã trả và Gửi tổng kết bị khoá.\n\nĐã có người trả thì khoá tỷ giá; muốn sửa thì Hoàn tác trước."
   },
   "fx2": {
    "x": -760,
