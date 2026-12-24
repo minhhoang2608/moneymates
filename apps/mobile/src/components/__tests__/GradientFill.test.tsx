@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { GradientFill } from "@/components/GradientButton";
 
@@ -45,5 +45,28 @@ describe("GradientFill in a padded container", () => {
 
   it("lets taps through to the content", () => {
     expect(screen.getByTestId("g").props.pointerEvents).toBe("none");
+  });
+});
+
+describe("GradientFill sizing", () => {
+  const layout = (w: number, h: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width: w, height: h } } });
+
+  it("follows the host size when it grows and shrinks", async () => {
+    await render(<GradientFill testID="g" />);
+    const svg = () => screen.getByTestId("svg-root");
+    await fireEvent(screen.getByTestId("g"), "layout", layout(300, 120));
+    expect(svg().props.width).toBe(300);
+    expect(svg().props.height).toBe(120);
+    await fireEvent(screen.getByTestId("g"), "layout", layout(300, 260));
+    expect(svg().props.height).toBe(260);
+    await fireEvent(screen.getByTestId("g"), "layout", layout(300, 80));
+    expect(svg().props.height).toBe(80);
+  });
+
+  it("keeps the same state object for an unchanged size", async () => {
+    await render(<GradientFill testID="g" />);
+    await fireEvent(screen.getByTestId("g"), "layout", layout(300, 120));
+    await fireEvent(screen.getByTestId("g"), "layout", layout(300.2, 120.3));
+    expect(screen.getByTestId("svg-root").props.width).toBe(300);
   });
 });
