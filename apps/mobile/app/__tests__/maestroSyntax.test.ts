@@ -46,6 +46,7 @@ describe("maestro flow syntax (#656)", () => {
           "history-stats-unconverted.yaml",
           "group-bill-usd.yaml",
           "home-unconverted.yaml",
+          "scan-pay-usd.yaml",
         ].includes(f),
     ),
   )("%s starts through launch-fresh (#680)", (flow) => {
