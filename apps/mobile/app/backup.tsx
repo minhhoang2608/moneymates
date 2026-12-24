@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { focusWhenWindowReady } from "@/components/keyboard/focusWhenWindowReady";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { BackupReadySheet } from "@/components/backup/BackupReadySheet";
 import { RestoreConfirmSheet } from "@/components/backup/RestoreConfirmSheet";
@@ -30,6 +31,8 @@ const nextFrame = () =>
 type Pending = { header: BackupHeader; snapshot: BackupSnapshot };
 type Banner = BackupError | "restore_failed" | "create_failed" | "picker_unavailable" | "read_failed";
 
+type RestoreError = Exclude<Banner, "create_failed">;
+
 const bannerText: Record<Banner, string> = {
   wrong_password: vi.backup.wrongPassword,
   damaged: vi.backup.damaged,
@@ -52,7 +55,9 @@ export default function BackupScreen() {
   const [confirm, setConfirm] = useState("");
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState<"create" | "open" | "restore" | null>(null);
-  const [banner, setBanner] = useState<Banner | null>(null);
+  // Only "create_failed" lives in the banner at the top; restore errors show inside the restore card.
+  const [banner, setBanner] = useState<"create_failed" | null>(null);
+  const [restoreError, setRestoreError] = useState<RestoreError | null>(null);
   // State is stale until the next render, so two quick taps could both pass a `busy` check.
   const busyRef = useRef(false);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -64,6 +69,7 @@ export default function BackupScreen() {
   const unlockY = useRef(0);
   const restoreCardY = useRef(0);
   const restoreFieldY = useRef(0);
+  const cancelFocusRef = useRef<(() => void) | null>(null);
 
   const [picked, setPicked] = useState<Uint8Array | null>(null);
   const [restorePw, setRestorePw] = useState("");
@@ -145,9 +151,37 @@ export default function BackupScreen() {
     void onUnlock();
   };
 
+  // Bring a restore error into view: next to the password field (and keep typing) or at the top of the card.
+  const revealRestoreError = (kind: RestoreError) => {
+    if (kind === "wrong_password") {
+      requestAnimationFrame(() =>
+        scrollRef.current?.scrollTo({
+          y: Math.max(0, restoreCardY.current + restoreFieldY.current - 12),
+          animated: true,
+        }),
+      );
+      cancelFocusRef.current?.();
+      cancelFocusRef.current = focusWhenWindowReady(() => restorePwRef.current);
+    } else {
+      Keyboard.dismiss();
+      requestAnimationFrame(() =>
+        scrollRef.current?.scrollTo({ y: Math.max(0, restoreCardY.current - 12), animated: true }),
+      );
+    }
+  };
+
+  const showRestoreError = (kind: RestoreError) => {
+    setRestoreError(kind);
+    revealRestoreError(kind);
+  };
+
+  // The picker is still closing when `picked` is set, so wait for the window focus before asking for the keyboard.
   useEffect(() => {
-    if (picked) restorePwRef.current?.focus();
+    if (!picked) return;
+    const cancel = focusWhenWindowReady(() => restorePwRef.current);
+    return cancel;
   }, [picked]);
+  useEffect(() => () => cancelFocusRef.current?.(), []);
 
   const onCreate = async () => {
     if (!check.ok || busyRef.current) return;
@@ -176,7 +210,7 @@ export default function BackupScreen() {
 
   const onPick = async () => {
     if (busyRef.current) return;
-    setBanner(null);
+    setRestoreError(null);
     try {
       const bytes = await pickBackupFile();
       if (bytes) {
@@ -184,7 +218,7 @@ export default function BackupScreen() {
         setRestorePw("");
       }
     } catch (e) {
-      setBanner(e instanceof BackupPickError ? e.kind : "read_failed");
+      showRestoreError(e instanceof BackupPickError ? e.kind : "read_failed");
     }
   };
 
@@ -192,7 +226,7 @@ export default function BackupScreen() {
     if (!picked || !restorePw || busyRef.current || pending) return;
     busyRef.current = true;
     setBusy("open");
-    setBanner(null);
+    setRestoreError(null);
     try {
       await nextFrame();
       const res = await inspect(picked, restorePw);
@@ -200,11 +234,11 @@ export default function BackupScreen() {
         setPending({ header: res.header, snapshot: res.snapshot });
         setRestorePw("");
       } else {
-        setBanner(res.error);
         if (res.error !== "wrong_password") setPicked(null);
+        showRestoreError(res.error);
       }
     } catch {
-      setBanner("damaged");
+      showRestoreError("damaged");
     } finally {
       busyRef.current = false;
       setBusy(null);
@@ -223,7 +257,7 @@ export default function BackupScreen() {
       useToast.getState().show(vi.backup.restored);
     } catch {
       setPending(null);
-      setBanner("restore_failed");
+      showRestoreError("restore_failed");
     } finally {
       busyRef.current = false;
       setBusy(null);
@@ -234,7 +268,19 @@ export default function BackupScreen() {
     setPending(null);
     setPicked(null);
     setRestorePw("");
+    setRestoreError(null);
   };
+
+  const errorBox = (kind: RestoreError) => (
+    <View
+      style={styles.error}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      testID={`backup-error-${kind}`}
+    >
+      <Text style={styles.errorText}>{bannerText[kind]}</Text>
+    </View>
+  );
 
   const lastDate = lastAt ? formatBackupDate(lastAt) : null;
 
@@ -357,6 +403,7 @@ export default function BackupScreen() {
         >
           <Text style={styles.h2}>{vi.backup.restoreHeading}</Text>
           <Text style={styles.muted}>{vi.backup.restoreHint}</Text>
+          {restoreError && !picked ? errorBox(restoreError) : null}
           {picked ? (
             <View
               testID="restore-field"
@@ -366,6 +413,7 @@ export default function BackupScreen() {
               }}
             >
               <Text style={styles.muted}>{vi.backup.askPassword}</Text>
+              {restoreError ? errorBox(restoreError) : null}
               <TextInput
                 testID="restore-password"
                 ref={restorePwRef}
