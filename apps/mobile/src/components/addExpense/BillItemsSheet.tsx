@@ -3,6 +3,7 @@ import { StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useFooterPadding } from "@/lib/useKeyboardInset";
+import { useFormKeys, type FormKeys } from "@/components/keyboard";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { GradientButton, GradientFill } from "@/components/GradientButton";
@@ -68,6 +69,10 @@ export function BillItemsSheet({ visible, amount, members, form, groupCard, onCh
   const shareOf = (id: string) => shares?.find((s) => s.memberId === id)?.amount ?? 0;
   const fees = ITEM_FEES.filter((fee) => form[fee] !== null);
 
+  const order = form.items.flatMap((_, i) => [`name-${i}`, `price-${i}`]);
+  const keys = useFormKeys(order);
+  const lastItem = form.items.length - 1;
+
   const problem =
     view.withoutPrice.length > 0
       ? t.needPrice
@@ -121,6 +126,8 @@ export function BillItemsSheet({ visible, amount, members, form, groupCard, onCh
                 key={item.id}
                 item={item}
                 index={i}
+                keys={keys}
+                isLast={i === lastItem}
                 members={members}
                 editing={editingId === item.id}
                 onEdit={() => setEditingId(item.id)}
@@ -155,6 +162,7 @@ export function BillItemsSheet({ visible, amount, members, form, groupCard, onCh
                 <Text style={styles.feeText}>{fee === "discount" ? `${t[fee]} −` : `${t[fee]} `}</Text>
                 <PriceInput
                   testID={`bill-fee-input-${fee}`}
+                  keyProps={keys.field(`fee-${fee}`, { mode: "done-close" })}
                   label={t[fee]}
                   amount={form[fee]}
                   onAmount={(v) => onChange({ ...form, [fee]: v ?? 0 })}
@@ -210,6 +218,8 @@ export function BillItemsSheet({ visible, amount, members, form, groupCard, onCh
 function Item({
   item,
   index,
+  keys,
+  isLast,
   members,
   editing,
   onEdit,
@@ -219,6 +229,8 @@ function Item({
 }: {
   item: ItemRow;
   index: number;
+  keys: FormKeys;
+  isLast: boolean;
   members: GroupMember[];
   /** The item typed in last shows "Xoá món". */
   editing: boolean;
@@ -234,6 +246,7 @@ function Item({
     members.map((m) => m.id),
   );
   const nobody = people.length === 0;
+  const nameKeys = keys.field(`name-${index}`, { mode: "next" });
   const label = item.name.trim() || t.unnamed(index + 1);
   return (
     <View
@@ -247,7 +260,11 @@ function Item({
           accessibilityLabel={t.nameOf(index + 1)}
           value={item.name}
           onChangeText={(name) => onPatch({ name })}
-          onFocus={onEdit}
+          {...nameKeys}
+          onFocus={() => {
+            nameKeys.onFocus();
+            onEdit();
+          }}
           placeholder={t.namePlaceholder}
           placeholderTextColor={colors.neutral}
           style={[styles.itemText, styles.itemName, nobody && styles.badText]}
@@ -258,6 +275,7 @@ function Item({
           amount={item.amount}
           onAmount={(amount) => onPatch({ amount })}
           onFocus={onEdit}
+          keyProps={keys.field(`price-${index}`, { mode: isLast ? "done-close" : "next" })}
           style={[styles.itemText, styles.itemPrice, nobody && styles.badText]}
         />
       </View>
@@ -308,8 +326,10 @@ function PriceInput({
   amount,
   onAmount,
   onFocus,
+  keyProps,
   style,
 }: {
+  keyProps: ReturnType<FormKeys["field"]>;
   testID: string;
   label: string;
   amount: number | null;
@@ -324,7 +344,9 @@ function PriceInput({
       testID={testID}
       accessibilityLabel={label}
       value={typed ?? (amount === null ? "" : formatVnd(amount))}
+      {...keyProps}
       onFocus={() => {
+        keyProps.onFocus();
         setTyped((old) => old ?? (amount === null ? "" : String(amount)));
         onFocus?.();
       }}

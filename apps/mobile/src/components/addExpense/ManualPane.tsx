@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { useFormKeys } from "@/components/keyboard";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { MemberAvatar, memberName } from "@/components/group/MemberAvatar";
 import { PressableScale } from "@/components/PressableScale";
@@ -61,6 +62,7 @@ const HIDDEN_INPUT_OPACITY = 0.011;
 export function ManualPane(p: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
+  const keys = useFormKeys(["name"]);
   // The category passed in from outside (edit form, Mate/Voice/bill prefill) comes first, so it is never scrolled out of view.
   // A chip the user taps keeps its place: only an outside change moves the lead.
   const [lead, setLead] = useState<{ leadId: string | null; tapped: string | null }>({
@@ -125,6 +127,7 @@ export function ManualPane(p: Props) {
       <CheckTag field="shop" toCheck={p.toCheck} />
       <TextInput
         testID="note-input"
+        {...keys.field("name", { mode: "done-close" })}
         value={p.name}
         onChangeText={p.onName}
         placeholder={vi.addExpense.namePlaceholder}

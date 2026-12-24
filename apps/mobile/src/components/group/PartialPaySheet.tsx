@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AnimatedSheet } from "@/components/AnimatedSheet";
+import { useFormKeys } from "@/components/keyboard";
 import { GradientButton } from "@/components/GradientButton";
 import { CloseIcon } from "@/components/icons";
 import { PressableScale } from "@/components/PressableScale";
@@ -104,6 +105,12 @@ function Form({
     onSave(target, amount);
   };
 
+  const keys = useFormKeys(["amount"], {
+    validate: () =>
+      check.ok && amount !== null ? null : reasonText(check.ok ? "not_integer" : check.reason, remaining),
+    onAction: save,
+  });
+
   return (
     <View style={styles.sheet} testID="partial-pay-sheet" accessibilityViewIsModal>
       <View style={styles.head}>
@@ -127,6 +134,7 @@ function Form({
       </View>
       <TextInput
         testID="partial-pay-input"
+        {...keys.field("amount", { mode: "done-submit", keyboardType: "numbers-and-punctuation" })}
         accessibilityLabel={t.amountA11y(payer)}
         style={[styles.input, !check.ok && styles.inputError]}
         value={text}
@@ -177,7 +185,7 @@ function Form({
         testID="partial-pay-save"
         label={valid ? t.save(formatVnd(amount)) : t.saveEmpty}
         disabled={!valid || saving}
-        onPress={save}
+        onPress={keys.submit}
       />
     </View>
   );

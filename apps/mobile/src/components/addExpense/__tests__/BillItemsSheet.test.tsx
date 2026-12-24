@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { Keyboard, StyleSheet, TextInput } from "react-native";
 
 import { AddExpenseSheet } from "../AddExpenseSheet";
 import type { ParseBillResponse } from "@/api/parseBill";
@@ -259,6 +259,34 @@ describe("Chia theo món", () => {
     await press("bill-items-use");
     expect(screen.getByTestId("amount-input").props.value).toBe("300000");
     expect(off("save-button")).toBe(false);
+  });
+
+  it("#850: name and price keys go on to the next field; the last price only closes the keyboard", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
+    await openItems();
+    const key = (id: string) => screen.getByTestId(id).props.returnKeyType;
+    expect(key("bill-item-name-0")).toBe("next");
+    expect(key("bill-item-price-0")).toBe("next");
+    const last = screen.getAllByTestId(/^bill-item-price-/).length - 1;
+    expect(key(`bill-item-name-${last}`)).toBe("next");
+    expect(key(`bill-item-price-${last}`)).toBe("done");
+    expect(key("bill-fee-input-serviceFee")).toBe("done");
+    const focused: string[] = [];
+    const proto = TextInput.prototype as unknown as { focus?: () => void };
+    const before = proto.focus;
+    proto.focus = function (this: { props: { testID: string } }) {
+      focused.push(this.props.testID);
+    };
+    await fireEvent(screen.getByTestId("bill-item-name-0"), "submitEditing");
+    await fireEvent(screen.getByTestId("bill-item-price-0"), "submitEditing");
+    proto.focus = before;
+    expect(focused).toEqual(["bill-item-price-0", "bill-item-name-1"]);
+    const lastPrice = screen.getByTestId(`bill-item-price-${last}`);
+    await fireEvent(lastPrice, "submitEditing");
+    expect(dismiss).toHaveBeenCalled();
+    expect(screen.getByTestId("bill-items-sheet")).toBeTruthy();
+    expect(screen.queryByTestId("bill-items-summary")).toBeNull(); // "Dùng cách chia này" stays button-only
+    dismiss.mockRestore();
   });
 
   it("keeps unused edits while the form is open", async () => {

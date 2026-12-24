@@ -120,7 +120,6 @@ appId: com.moneymates.app
     id: "partial-pay-input"
 - eraseText: 12
 - inputText: "100000"
-- pressKey: Enter
 - waitForAnimationToEnd
 - assertVisible: "200.000đ"
 - tapOn:
