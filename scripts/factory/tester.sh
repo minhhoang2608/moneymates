@@ -49,6 +49,12 @@ collect() {
     fi
     list="$(jq -c --argjson r "$row" '. + [$r]' <<<"$list")"
   done
+  # A few features per run: checking many at once made the BA stop before it wrote a result, and that one failure
+  # was counted for every feature. The run number rotates the choice, so a pending feature can't block the others.
+  if [[ "$mode" == parents ]]; then
+    list="$(jq -c --argjson k "${MAX_FEATURES_PER_VERIFY:-2}" --argjson r "${GITHUB_RUN_NUMBER:-0}" \
+      'length as $n | if $n > $k then ((($r * $k) % $n) as $o | (.[$o:] + .[:$o])[:$k]) else . end' <<<"$list")"
+  fi
   jq -n --argjson issues "$list" \
     --arg tests "${TESTS_RESULT:-unknown}" --arg e2e "${E2E_RESULT:-unknown}" --arg e2esha "${E2E_SHA:-}" \
     --arg sha "${GITHUB_SHA:-}" \

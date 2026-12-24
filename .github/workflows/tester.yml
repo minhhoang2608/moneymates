@@ -171,6 +171,12 @@ jobs:
             that covers it and passed, or an E2E flow. The sub-tickets were verified one by one; you check that together
             they deliver the user-facing behaviour, including the error and empty paths named in the criteria and
             the Vietnamese UI strings in the plan. Do not modify repository files and do not write tests.
+
+            Do all the work yourself in this session: no subagents and no background tasks, because the run ends with
+            your turn. **First** write `.factory/result.json` with every feature as `pending` and the note "not checked
+            yet", then replace each entry as soon as it is decided. The run counts as failed when the file is missing.
+            Only Read, Glob, Grep, Write, Skill and the `gh` / `git` read commands work here, one command per call
+            (no pipes, no `cd`, no `ls`): use Glob and Read for files.
             - `pass`: every criterion is covered and green.
             - `fail`: a criterion is missing, wrong, or its test failed. Describe the bug (steps, expected, actual).
             - `real_device`: everything else passes, but a criterion can only be checked on a physical phone
