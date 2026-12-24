@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { BUILT_IN_CURRENCIES } from "@/lib/currency";
 
 import { BUILT_IN_CURRENCIES } from "@/lib/currency";
 

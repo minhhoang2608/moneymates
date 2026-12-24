@@ -26,7 +26,8 @@ import {
   type ItemSplitView,
 } from "@/lib/bill/itemSplit";
 import { haptics } from "@/lib/haptics";
-import { formatVnd } from "@/lib/money";
+import { VND, type Currency } from "@/lib/currency";
+import { formatMoney, minorToInputText } from "@/lib/money";
 import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { headerButton } from "@/theme/tokens";
@@ -49,6 +50,8 @@ type Props = {
   members: GroupMember[];
   form: ItemForm;
   groupCard: ReactNode;
+  /** Currency of the group; VND when left out. */
+  currency?: Currency;
   onChange: (form: ItemForm) => void;
   onUse: (result: ItemSplitResult) => void;
   /** Goes back to an ordinary split; only while the expense is split by item. */
@@ -57,7 +60,18 @@ type Props = {
 };
 
 /** "Chia theo món": who had what on the bill. Nothing reaches the expense until "Dùng cách chia này". */
-export function BillItemsSheet({ visible, amount, members, form, groupCard, onChange, onUse, onStop, onClose }: Props) {
+export function BillItemsSheet({
+  visible,
+  amount,
+  members,
+  form,
+  groupCard,
+  currency = VND,
+  onChange,
+  onUse,
+  onStop,
+  onClose,
+}: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
@@ -77,7 +91,10 @@ export function BillItemsSheet({ visible, amount, members, form, groupCard, onCh
     view.withoutPrice.length > 0
       ? t.needPrice
       : difference !== 0 && amount
-        ? (difference > 0 ? t.over : t.short)(formatVnd(Math.abs(difference)), formatVnd(amount))
+        ? (difference > 0 ? t.over : t.short)(
+            formatMoney(Math.abs(difference), currency),
+            formatMoney(amount, currency),
+          )
         : null;
 
   return (
@@ -129,6 +146,7 @@ export function BillItemsSheet({ visible, amount, members, form, groupCard, onCh
                 keys={keys}
                 isLast={i === lastItem}
                 members={members}
+                currency={currency}
                 editing={editingId === item.id}
                 onEdit={() => setEditingId(item.id)}
                 onPatch={(patch) => onChange(updateItem(form, item.id, patch))}
@@ -165,6 +183,7 @@ export function BillItemsSheet({ visible, amount, members, form, groupCard, onCh
                   keyProps={keys.field(`fee-${fee}`, { mode: "done-close" })}
                   label={t[fee]}
                   amount={form[fee]}
+                  currency={currency}
                   onAmount={(v) => onChange({ ...form, [fee]: v ?? 0 })}
                   style={[styles.feeText, styles.feeInput]}
                 />
@@ -179,7 +198,7 @@ export function BillItemsSheet({ visible, amount, members, form, groupCard, onCh
                     {memberName(m)}
                   </Text>
                   <Text style={styles.shareAmount} testID={`bill-share-${m.id}`}>
-                    {shares ? formatVnd(shareOf(m.id)) : "–"}
+                    {shares ? formatMoney(shareOf(m.id), currency) : "–"}
                   </Text>
                 </View>
               ))}
@@ -201,7 +220,7 @@ export function BillItemsSheet({ visible, amount, members, form, groupCard, onCh
           ) : null}
           <GradientButton
             testID="bill-items-use"
-            label={total ? t.useWithTotal(formatVnd(total)) : t.use}
+            label={total ? t.useWithTotal(formatMoney(total, currency)) : t.use}
             disabled={!bill}
             onPress={() => {
               if (!bill || !shares || !total) return;
@@ -221,6 +240,7 @@ function Item({
   keys,
   isLast,
   members,
+  currency,
   editing,
   onEdit,
   onPatch,
@@ -232,6 +252,7 @@ function Item({
   keys: FormKeys;
   isLast: boolean;
   members: GroupMember[];
+  currency: Currency;
   /** The item typed in last shows "Xoá món". */
   editing: boolean;
   onEdit: () => void;
@@ -273,6 +294,7 @@ function Item({
           testID={`bill-item-price-${index}`}
           label={t.priceOf(label)}
           amount={item.amount}
+          currency={currency}
           onAmount={(amount) => onPatch({ amount })}
           onFocus={onEdit}
           keyProps={keys.field(`price-${index}`, { mode: isLast ? "done-close" : "next" })}
@@ -324,6 +346,7 @@ function PriceInput({
   testID,
   label,
   amount,
+  currency,
   onAmount,
   onFocus,
   keyProps,
@@ -333,6 +356,7 @@ function PriceInput({
   testID: string;
   label: string;
   amount: number | null;
+  currency: Currency;
   onAmount: (amount: number | null) => void;
   onFocus?: () => void;
   style: React.ComponentProps<typeof TextInput>["style"];
@@ -343,20 +367,20 @@ function PriceInput({
     <TextInput
       testID={testID}
       accessibilityLabel={label}
-      value={typed ?? (amount === null ? "" : formatVnd(amount))}
+      value={typed ?? (amount === null ? "" : formatMoney(amount, currency))}
       {...keyProps}
       onFocus={() => {
         keyProps.onFocus();
-        setTyped((old) => old ?? (amount === null ? "" : String(amount)));
+        setTyped((old) => old ?? (amount === null ? "" : minorToInputText(amount, currency.minorDigits)));
         onFocus?.();
       }}
       onChangeText={(text) => {
         setTyped(text);
-        onAmount(parsePrice(text));
+        onAmount(parsePrice(text, currency));
       }}
       // A price that can't be read stays as typed, so the user sees what to fix.
       onBlur={() => amount !== null && setTyped(null)}
-      placeholder="0đ"
+      placeholder={formatMoney(0, currency)}
       placeholderTextColor={colors.neutral}
       autoCapitalize="none"
       selectTextOnFocus

@@ -34,4 +34,18 @@ describe("HistoryRow receipt flag", () => {
     expect(screen.getByText("Đà Lạt · An trả")).toBeTruthy();
     expect(screen.getByText("phần bạn 200.000đ")).toBeTruthy();
   });
+
+  it("shows the amount and my share in the expense currency (#874)", async () => {
+    await render(
+      <HistoryRow
+        txn={{ ...txn, amount: 1250, currency: "USD" } as unknown as TransactionRow}
+        categoryName="Ăn uống"
+        groupName="New York"
+        payerLabel="An trả"
+        myShare={625}
+      />,
+    );
+    expect(screen.getByText("12,50 USD")).toBeTruthy();
+    expect(screen.getByText("phần bạn 6,25 USD")).toBeTruthy();
+  });
 });

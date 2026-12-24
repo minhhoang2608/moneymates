@@ -8,6 +8,7 @@ import { db } from "@/db/client";
 import { groups, transactions } from "@/db/schema";
 
 import { PerfSeedGate } from "../PerfSeedGate";
+import { wantsFxGroup } from "../fxSeed";
 import { wantsPerfSeed } from "../perfSeed";
 
 const SEED_URL = "moneymates:///?e2e_perf_seed=1";
@@ -62,4 +63,27 @@ it("the Maestro flow launches a stopped app with the seed parameter and checks s
   const flow = fs.readFileSync(path.join(__dirname, "../../../.maestro/perf-seed.yaml"), "utf8");
   expect(flow.indexOf("- stopApp")).toBeLessThan(flow.indexOf(`openLink: "${SEED_URL}"`));
   expect(flow).toContain("30 nhóm");
+});
+
+describe("USD group seed (#874)", () => {
+  it("reads the launch parameter", () => {
+    expect(wantsFxGroup("moneymates:///?e2e_fx_group=1")).toBe(true);
+    expect(wantsFxGroup("moneymates:///?e2e_fx_group=10")).toBe(false);
+    expect(wantsFxGroup(null)).toBe(false);
+  });
+
+  it("creates the group New York in USD with three members", async () => {
+    process.env.EXPO_PUBLIC_E2E = "1";
+    initialUrl.mockResolvedValue("moneymates:///?e2e_fx_group=1");
+    await mount();
+    expect(await screen.findByText("home")).toBeTruthy();
+    const rows = await db.select().from(groups);
+    expect(rows.filter((g) => g.name === "New York").map((g) => g.currency)).toEqual(["USD"]);
+  });
+
+  it("the Maestro flow starts from the seed and checks the USD amount", () => {
+    const flow = fs.readFileSync(path.join(__dirname, "../../../.maestro/group-currency-usd.yaml"), "utf8");
+    expect(flow.indexOf("- stopApp")).toBeLessThan(flow.indexOf("e2e_fx_group=1"));
+    expect(flow).toContain("12,50 USD");
+  });
 });

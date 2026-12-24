@@ -552,3 +552,24 @@ describe("Lịch sử paging", () => {
     expect(rowNotes().length).toBeLessThan(40);
   });
 });
+
+describe("Lịch sử in a USD group (#874)", () => {
+  it("AC1: the row amount and my share show USD", async () => {
+    const db = global.__HISTORY_TEST_DB__ as unknown as AnyDb;
+    const g = await createGroupRepository(db).createGroup({ name: "New York", currency: "USD", members: ["An"] });
+    const ids = g.members.map((m) => m.id);
+    const t = await createGroupExpenseRepository(db).createGroupExpense({
+      groupId: g.id,
+      amount: 1250,
+      payerMemberId: ids[0],
+      splitMode: "equal",
+      shares: ids.map((memberId) => ({ memberId })),
+      occurredAt: "2026-11-22T03:00:00Z",
+      note: "Dinner",
+      categoryId: catId("Ăn uống", "expense"),
+    });
+    await renderHistory();
+    await screen.findByText("12,50 USD");
+    expect(screen.getByTestId(`history-share-${t.id}`)).toHaveTextContent("phần bạn 6,25 USD");
+  });
+});

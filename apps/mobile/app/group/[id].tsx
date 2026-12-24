@@ -16,7 +16,8 @@ import { vi } from "@/i18n/vi";
 import { expenseLine } from "@/lib/group/expenseLine";
 import { groupByDay } from "@/lib/history";
 import { toCollectTotal } from "@/lib/group/summaryView";
-import { formatVnd } from "@/lib/money";
+import { currencyOf } from "@/lib/currency";
+import { formatMoney } from "@/lib/money";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -185,6 +186,7 @@ export default function GroupDetailScreen() {
   };
 
   const group = data?.group ?? null;
+  const cur = currencyOf(group?.currency ?? "VND");
   const items = useMemo(() => flatten(data?.expenses ?? []), [data?.expenses]);
   const members = useMemo(() => new Map(group?.members.map((m) => [m.id, m])), [group]);
   const categoryNames = data?.categoryNames;
@@ -272,13 +274,13 @@ export default function GroupDetailScreen() {
                     <View style={styles.heroCell}>
                       <Text style={styles.heroLabel}>{t.total}</Text>
                       <Text style={styles.heroTotal} testID="group-total">
-                        {formatVnd(data?.total ?? 0)}
+                        {formatMoney(data?.total ?? 0, cur)}
                       </Text>
                     </View>
                     <View style={styles.heroCell}>
                       <Text style={styles.heroLabel}>{t.toCollect}</Text>
                       <Text style={[styles.heroTotal, { color: colors.primary }]} testID="group-to-collect">
-                        {formatVnd(data?.toCollect ?? 0)}
+                        {formatMoney(data?.toCollect ?? 0, cur)}
                       </Text>
                     </View>
                   </View>
@@ -335,7 +337,7 @@ export default function GroupDetailScreen() {
                       key={m.id}
                       testID={`group-chip-${m.id}`}
                       label={m.isMe ? t.paidByMe : t.paidBy(m.displayName)}
-                      value={formatVnd(data?.paidBy.get(m.id) ?? 0)}
+                      value={formatMoney(data?.paidBy.get(m.id) ?? 0, cur)}
                       selected={payerId === m.id}
                       onPress={() => setPayerId(m.id)}
                     />
@@ -449,7 +451,7 @@ const ExpenseRow = memo(function ExpenseRow({
               {expenseLine({ payerName, payerIsMe, splitMode: row.split_mode, shareCount: row.share_count })}
             </Text>
           </View>
-          <Text style={styles.rowAmount}>{formatVnd(row.amount)}</Text>
+          <Text style={styles.rowAmount}>{formatMoney(row.amount, currencyOf(row.currency))}</Text>
         </View>
       </SwipeableRow>
     </View>

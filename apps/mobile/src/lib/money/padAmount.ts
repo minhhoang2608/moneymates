@@ -1,4 +1,5 @@
 import { parseAmount } from "./parseAmount";
+import { parseMoneyInput } from "./parseMoneyInput";
 
 export type PadInterpretation = {
   /** Integer VND, or null when the text is empty or invalid. */
@@ -28,4 +29,27 @@ export function interpretPadInput(text: string): PadInterpretation {
   }
   const p = parseAmount(s);
   return p.ok ? { vnd: p.vnd, suggestions: [] } : EMPTY;
+}
+
+/**
+ * Pad reading for any currency. VND keeps `interpretPadInput` (thousands shorthand, suggestions); other
+ * currencies read plain numbers with `parseMoneyInput` and offer no suggestions. `vnd` holds minor units.
+ */
+export function interpretPadInputIn(text: string, currency: { code: string; minorDigits: number }): PadInterpretation {
+  if (currency.code === "VND") return interpretPadInput(text);
+  const s = text.trim();
+  if (!s) return EMPTY;
+  const p = parseMoneyInput(s.replace(/,$/, ""), currency.minorDigits);
+  return p.ok ? { vnd: p.minor, suggestions: [] } : EMPTY;
+}
+
+/** Whether the pad may append `key` to `text` (digits, one "," only when the currency has decimals). */
+export function padKeyAccepts(text: string, key: string, minorDigits: number): boolean {
+  if (key === ",") {
+    return minorDigits > 0 && text !== "" && !text.includes(",");
+  }
+  const comma = text.indexOf(",");
+  if (comma >= 0 && text.length - comma - 1 + key.length > minorDigits) return false;
+  if (text === "" && key === "000") return false;
+  return true;
 }

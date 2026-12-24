@@ -18,7 +18,8 @@ import { vi } from "@/i18n/vi";
 import { itemsFromStored, NO_ITEMS, splitFromItems, type ItemForm } from "@/lib/bill/itemSplit";
 import { suggestCategory } from "@/lib/category";
 import { EQUAL_SPLIT, splitFromStored, splitProblem, viewSplit } from "@/lib/group/splitForm";
-import { interpretPadInput } from "@/lib/money";
+import { currencyOf, VND, type Currency } from "@/lib/currency";
+import { interpretPadInputIn, minorToInputText } from "@/lib/money";
 import { durations, useReduceMotion } from "@/lib/motion";
 import { haptics } from "@/lib/haptics";
 import { persistAttachment } from "@/lib/photoPicker";
@@ -131,9 +132,11 @@ export function AddExpenseSheet({
   const setField = useAddExpenseDraft((s) => s.setField);
 
   const [list, setList] = useState<CategoryRow[]>([]);
-  const [loaded, setLoaded] = useState<{ groupId: string; members: GroupMember[] } | null>(null);
+  const [loaded, setLoaded] = useState<{ groupId: string; members: GroupMember[]; currency: Currency } | null>(null);
   // Members of the current target only: a stale list from a previously picked group is ignored.
   const members = loaded && loaded.groupId === targetGroupId ? loaded.members : NO_MEMBERS;
+  // The group currency; `amountVnd` and every amount below are minor units of it (VND: đồng).
+  const currency = loaded && loaded.groupId === targetGroupId ? loaded.currency : VND;
   const [padOpen, setPadOpen] = useState(false);
   const windowHeight = useWindowDimensions().height;
   const [rootHeight, setRootHeight] = useState<number | null>(null);
@@ -184,7 +187,7 @@ export function AddExpenseSheet({
       ]);
       if (!alive) return;
       useAddExpenseDraft.getState().loadForEdit({
-        amountText: String(row.amount),
+        amountText: minorToInputText(row.amount, currencyOf(group.currency).minorDigits),
         amountVnd: row.amount,
         name: row.note,
         categoryId: row.category_id,
@@ -195,6 +198,7 @@ export function AddExpenseSheet({
           row.split_mode ?? "equal",
           shares.map((x) => ({ memberId: x.member_id, amount: x.amount, value: x.value })),
           group.members.map((m) => m.id),
+          currencyOf(group.currency),
         ),
         items: bill && itemsFromStored(bill),
         itemBill: bill,
@@ -230,7 +234,11 @@ export function AddExpenseSheet({
   useEffect(() => {
     if (!targetGroupId) return;
     let alive = true;
-    groups.getGroup(targetGroupId).then((g) => alive && setLoaded({ groupId: targetGroupId, members: g.members }));
+    groups
+      .getGroup(targetGroupId)
+      .then(
+        (g) => alive && setLoaded({ groupId: targetGroupId, members: g.members, currency: currencyOf(g.currency) }),
+      );
     return () => {
       alive = false;
     };
@@ -250,6 +258,7 @@ export function AddExpenseSheet({
     split,
     members.map((m) => m.id),
     amountVnd,
+    currency,
   );
   const { draft } = splitView;
   const expenseTitle = name.trim() || list.find((c) => c.id === effectiveCategoryId)?.name || vi.addExpense.editTitle;
@@ -260,7 +269,7 @@ export function AddExpenseSheet({
 
   const setAmountText = (t: string) => {
     setField("amountText", t);
-    setField("amountVnd", interpretPadInput(t).vnd);
+    setField("amountVnd", interpretPadInputIn(t, currency).vnd);
     if (error === "amount") setError(null);
   };
 
@@ -276,7 +285,8 @@ export function AddExpenseSheet({
     if (!targetGroupId || !payerId) return;
     const result = validateForm({
       type: "expense",
-      amountText: amountVnd ? String(amountVnd) : "",
+      amountText: amountVnd ? minorToInputText(amountVnd, currency.minorDigits) : "",
+      currency,
       categoryId: effectiveCategoryId,
       note: name,
       occurredAt,
@@ -354,7 +364,7 @@ export function AddExpenseSheet({
     setItemsOpen(false);
   };
   const applyItems = ({ bill, total, shares }: ItemSplitResult) => {
-    if (!amountVnd) setAmountText(String(total));
+    if (!amountVnd) setAmountText(minorToInputText(total, currency.minorDigits));
     useAddExpenseDraft.getState().setSplit(
       splitFromItems(
         shares,
@@ -432,6 +442,7 @@ export function AddExpenseSheet({
           >
             {mode === "manual" ? (
               <ManualPane
+                currency={currency}
                 top={
                   photoUri ? (
                     <BillPhotoCard
@@ -466,7 +477,7 @@ export function AddExpenseSheet({
                 splitMode={split.mode}
                 splitCount={splitView.ticked.size}
                 perPerson={draft.ok ? (draft.preview[0]?.amount ?? null) : null}
-                splitProblem={amountVnd && members.length > 0 ? splitProblem(draft) : null}
+                splitProblem={amountVnd && members.length > 0 ? splitProblem(draft, currency) : null}
                 byItem={!!itemBill}
                 onOpenSplit={itemBill ? openItems : () => setSplitOpen(true)}
                 occurredAt={occurredAt}
@@ -492,6 +503,7 @@ export function AddExpenseSheet({
             <AmountPad
               text={amountText}
               onChange={setAmountText}
+              currency={currency}
               onDone={() => {
                 // Drops the focus, so the next tap on the amount opens the pad again.
                 Keyboard.dismiss();
@@ -563,6 +575,7 @@ export function AddExpenseSheet({
         members={members}
         form={split}
         view={splitView}
+        currency={currency}
         onChange={(next) => useAddExpenseDraft.getState().setSplit(next)}
         onClose={() => setSplitOpen(false)}
       />
@@ -575,6 +588,7 @@ export function AddExpenseSheet({
         members={members}
         form={items ?? NO_ITEMS}
         groupCard={groupCard}
+        currency={currency}
         onChange={(next) => setField("items", next)}
         onUse={applyItems}
         onStop={

@@ -452,3 +452,31 @@ describe("Tổng kết nhóm", () => {
     });
   });
 });
+
+describe("Tổng kết nhóm in a USD group (#874)", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("AC3: paid, owed, signed balance, remaining and the member sheet show USD", async () => {
+    await createProfileRepository(d()).setDisplayName("Hoàng");
+    const g = await createGroupRepository(d()).createGroup({
+      name: "New York",
+      currency: "USD",
+      members: ["An", "Bình"],
+    });
+    const [me, an, binh] = g.members.map((m) => m.id);
+    await expense(g.id, me, 1000, [me, an, binh], "Dinner");
+    await open(g.id);
+    expect(rowTexts(`summary-row-${me}`)).toEqual(["Tôi", "10,00 USD", "3,34 USD", "+6,66 USD"]);
+    expect(rowTexts(`summary-row-${an}`)).toEqual(["An", "0,00 USD", "3,33 USD", "−3,33 USD"]);
+    expect(screen.getByTestId("summary-subtitle").props.children).toBe("New York · 10,00 USD");
+    expect(text("summary-remaining")).toBe("6,66 USD");
+    await fireEvent.press(screen.getByTestId(`summary-row-${an}`));
+    await screen.findByTestId("member-expenses-sheet");
+    const list = await createGroupExpenseRepository(d()).listGroupExpenses(g.id);
+    expect(rowTexts(`member-expense-${list[0].id}`)).toEqual([
+      "Dinner",
+      "20/11/2026 · phải chịu 3,33 USD",
+      "10,00 USD",
+    ]);
+  });
+});

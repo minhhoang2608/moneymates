@@ -9,7 +9,8 @@ import { useRepositories } from "@/db/RepositoriesProvider";
 import type { TransactionRow } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import { categoryTileColors } from "@/lib/category/palette";
-import { formatVnd } from "@/lib/money";
+import { currencyOf } from "@/lib/currency";
+import { formatMoney } from "@/lib/money";
 import { formatDetailDateTime, qrDetails } from "@/lib/transaction/detail";
 import { buildGroupSplitView, type GroupSplitView } from "@/lib/transaction/groupDetail";
 import { useExpenseChanges } from "@/stores/expenseChanges";
@@ -136,7 +137,7 @@ export default function TransactionDetailScreen() {
                 {title}
               </Text>
               <Text style={styles.amount} testID="detail-amount">
-                {formatVnd(txn.amount)}
+                {formatMoney(txn.amount, currencyOf(txn.currency))}
               </Text>
               {split ? (
                 <View style={styles.groupBadge}>
@@ -172,7 +173,7 @@ export default function TransactionDetailScreen() {
                   <View key={r.memberId} style={styles.shareRow}>
                     <Text style={styles.shareName}>{r.name}</Text>
                     <Text style={styles.shareAmount} testID={`detail-share-${r.memberId}`}>
-                      {formatVnd(r.amount)}
+                      {formatMoney(r.amount, currencyOf(txn.currency))}
                     </Text>
                   </View>
                 ))}
