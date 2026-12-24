@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { PartialPaySheet, type PartialPayTarget } from "@/components/group/PartialPaySheet";
 import { darkColors, lightColors, type ThemeScheme } from "@/theme/tokens";
@@ -110,5 +110,23 @@ describe("PartialPaySheet", () => {
     await fireEvent(input(), "submitEditing");
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByTestId("partial-pay-error")).toBeTruthy();
+  });
+
+  it("#850: the key and the button in one tick save once", async () => {
+    const { onSave } = await open();
+    await fireEvent.changeText(input(), "300k");
+    await act(async () => {
+      fireEvent(input(), "submitEditing");
+      fireEvent.press(screen.getByTestId("partial-pay-save"));
+    });
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledWith(binh, 300000);
+  });
+
+  it("#850: the key with an empty amount saves nothing", async () => {
+    const { onSave } = await open();
+    await fireEvent.changeText(input(), "");
+    await fireEvent(input(), "submitEditing");
+    expect(onSave).not.toHaveBeenCalled();
   });
 });

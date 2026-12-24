@@ -1,5 +1,5 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { Platform, StyleSheet, TextInput } from "react-native";
 
 import { AddExpenseSheet } from "../AddExpenseSheet";
 import { createGroupRepository } from "@/db/repositories";
@@ -34,6 +34,16 @@ async function openSplit(amount = "1000000") {
   await screen.findByTestId("split-sheet");
   return { ...s, onClose, ids: group.members.map((m) => m.id) };
 }
+
+/** Test ids of the inputs that were focused through focus(), in order. */
+let focused: string[] = [];
+beforeEach(() => {
+  focused = [];
+  const proto = TextInput.prototype as unknown as { focus?: () => void };
+  proto.focus = function (this: { props: { testID: string } }) {
+    focused.push(this.props.testID);
+  };
+});
 
 const disabled = (id: string) => screen.getByTestId(id).props.accessibilityState.disabled;
 
@@ -160,5 +170,57 @@ describe("SplitSheet", () => {
     await fireEvent.changeText(input(2), "100000");
     await fireEvent(input(2), "submitEditing");
     expect(screen.queryByTestId("split-sheet")).toBeNull();
+  });
+
+  it("#850: percent mode: Tiếp focuses the next member; a wrong sum on the last key refocuses it", async () => {
+    const { ids, onClose } = await openSplit();
+    await fireEvent.press(screen.getByTestId("split-mode-percent"));
+    const id = (i: number) => `split-percent-${ids[i]}`;
+    await fireEvent(screen.getByTestId(id(0)), "submitEditing");
+    expect(focused).toEqual([id(1)]);
+    await fireEvent(screen.getByTestId(id(1)), "submitEditing");
+    expect(focused).toEqual([id(1), id(2)]);
+    for (const [i, value] of ["50", "25", "15"].entries()) await fireEvent.changeText(screen.getByTestId(id(i)), value);
+    await fireEvent(screen.getByTestId(id(2)), "focus");
+    focused = [];
+    await fireEvent(screen.getByTestId(id(2)), "submitEditing");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId("split-sheet")).toBeTruthy();
+    expect(focused).toEqual([id(2)]);
+  });
+
+  it("#850: the last field becomes Hoàn tất after unticking the last member", async () => {
+    const { ids } = await openSplit();
+    await fireEvent.press(screen.getByTestId("split-mode-amount"));
+    expect(screen.getByTestId(`split-amount-${ids[1]}`).props.returnKeyType).toBe("next");
+    await fireEvent.press(screen.getByTestId(`member-tick-${ids[2]}`));
+    expect(screen.getByTestId(`split-amount-${ids[1]}`).props.returnKeyType).toBe("done");
+  });
+
+  it("#850: the last key and the Xong button in one tick close once", async () => {
+    const { ids, onClose } = await openSplit("300000");
+    await fireEvent.press(screen.getByTestId("split-mode-amount"));
+    for (const i of [0, 1, 2]) await fireEvent.changeText(screen.getByTestId(`split-amount-${ids[i]}`), "100000");
+    const last = screen.getByTestId(`split-amount-${ids[2]}`);
+    await act(async () => {
+      fireEvent(last, "submitEditing");
+      fireEvent.press(screen.getByTestId("split-sheet-done"));
+    });
+    expect(onClose).not.toHaveBeenCalled(); // the form itself stays open
+    expect(screen.queryByTestId("split-sheet")).toBeNull();
+  });
+
+  describe("iOS accessory bar", () => {
+    const original = Platform.OS;
+    afterEach(() => {
+      Platform.OS = original;
+    });
+    it("#850: percent fields get the accessory bar", async () => {
+      Platform.OS = "ios";
+      const { ids } = await openSplit();
+      await fireEvent.press(screen.getByTestId("split-mode-percent"));
+      expect(screen.getByTestId(`split-percent-${ids[0]}`).props.inputAccessoryViewID).toBeTruthy();
+      expect(screen.getByTestId("keyboard-accessory")).toBeTruthy();
+    });
   });
 });
