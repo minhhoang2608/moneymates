@@ -6,6 +6,10 @@ appId: com.moneymates.app
     id: "bottom-tab-groups"
 - tapOn:
     id: "group-empty-create"
+- scrollUntilVisible:
+    element:
+      id: "member-add-input"
+    centerElement: true
 - tapOn:
     id: "member-add-input"
 - inputText: "An"

@@ -11,16 +11,16 @@ appId: com.moneymates.app
 - inputText: "Đà Lạt"
 - pressKey: Enter
 - waitForAnimationToEnd
-- tapOn:
-    id: "member-add-input"
-- inputText: "An"
-- pressKey: Enter
-- waitForAnimationToEnd
-- tapOn:
-    id: "member-add-input"
-- inputText: "Bình"
-- pressKey: Enter
-- waitForAnimationToEnd
+- assertVisible:
+    id: "group-name"
+- runFlow:
+    file: subflows/add-member.yaml
+    env:
+      NAME: "An"
+- runFlow:
+    file: subflows/add-member.yaml
+    env:
+      NAME: "Bình"
 - assertVisible:
     id: "screen-group-edit"
 - scrollUntilVisible:

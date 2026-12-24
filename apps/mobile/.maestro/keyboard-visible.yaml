@@ -61,6 +61,12 @@ appId: com.moneymates.app
       id: "group-save"
     timeout: 10000
 - takeScreenshot: KeyboardGroupClosed
+- assertVisible:
+    id: "group-name"
+- scrollUntilVisible:
+    element:
+      id: "member-add-input"
+    centerElement: true
 - tapOn:
     id: "member-add-input"
 - inputText: "An"
