@@ -48,7 +48,10 @@ export function SplitSheet({ visible, amount, members, form, view, currency = VN
   const order = members
     .filter((m) => ticked.has(m.id) && (form.mode === "amount" || form.mode === "percent"))
     .map((m) => `${form.mode}:${m.id}`);
-  const keys = useFormKeys(order, { validate: () => (amount ? splitProblem(draft, currency) : null), onAction: onClose });
+  const keys = useFormKeys(order, {
+    validate: () => (amount ? splitProblem(draft, currency) : null),
+    onAction: onClose,
+  });
   const lastKey = order[order.length - 1];
   const keyMode = (name: string) => ({ mode: name === lastKey ? ("done-submit" as const) : ("next" as const) });
   const shareOf = (id: string) => draft.preview.find((s) => s.memberId === id)?.amount;
