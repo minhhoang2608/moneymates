@@ -11,6 +11,9 @@ appId: com.moneymates.app
 - inputText: "Đà Lạt"
 - pressKey: Enter
 - waitForAnimationToEnd
+- assertVisible:
+    id: "group-name"
+    text: "Đà Lạt"
 - tapOn:
     id: "group-close"
 - extendedWaitUntil:
