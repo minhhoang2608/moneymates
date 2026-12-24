@@ -8,7 +8,7 @@ import { db } from "@/db/client";
 import { groups, transactions } from "@/db/schema";
 
 import { PerfSeedGate } from "../PerfSeedGate";
-import { wantsFxGroup } from "../fxSeed";
+import { wantsFxGroup, wantsFxRate, wantsFxSummary } from "../fxSeed";
 import { wantsPerfSeed } from "../perfSeed";
 
 const SEED_URL = "moneymates:///?e2e_perf_seed=1";
@@ -70,6 +70,9 @@ describe("USD group seed (#874)", () => {
     expect(wantsFxGroup("moneymates:///?e2e_fx_group=1")).toBe(true);
     expect(wantsFxGroup("moneymates:///?e2e_fx_group=10")).toBe(false);
     expect(wantsFxGroup(null)).toBe(false);
+    expect(wantsFxGroup("moneymates:///?e2e_fx_group=norate")).toBe(true);
+    expect(wantsFxSummary("moneymates:///?e2e_fx_group=norate")).toBe(true);
+    expect(wantsFxRate("moneymates:///?e2e_fx_group=norate")).toBe(false);
   });
 
   it("creates the group New York in USD with three members", async () => {

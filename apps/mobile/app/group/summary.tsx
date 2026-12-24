@@ -35,6 +35,8 @@ type Loaded = {
   categoryNames: Map<string, string>;
   /** Foreign group with a rate: the Tổng kết shows both currencies. */
   fx: { rate: number; lockedBy: string | null } | null;
+  /** Foreign group without a rate: original currency only, the collecting actions are locked. */
+  noRate: boolean;
 };
 
 const EMPTY_VIEW: SummaryView = { rows: [], items: [], toCollect: 0 };
@@ -68,6 +70,7 @@ export default function GroupSummaryScreen() {
         accountLabel: null,
         categoryNames: new Map(),
         fx: null,
+        noRate: false,
       };
     const [total, summary, latestPayments, accounts, cats] = await Promise.all([
       groupExpenses.groupTotal(groupId),
@@ -80,6 +83,7 @@ export default function GroupSummaryScreen() {
     const cur = currencyOf(group.currency);
     const rate = group.exchange_rate ?? null;
     const vnd = cur.code !== "VND" && rate ? await settlements.getVndSettlement(groupId) : null;
+    const noRate = cur.code !== "VND" && (!rate || vnd?.kind === "no_rate");
     const fxView =
       vnd && vnd.kind === "vnd" && rate
         ? toFxSummaryView(group.members, summary, vnd.items, cur, rate, vi.groups.me, latestPayments)
@@ -95,6 +99,7 @@ export default function GroupSummaryScreen() {
       group,
       total,
       fx: fxView && rate ? { rate, lockedBy } : null,
+      noRate,
       view: fxView ?? toSummaryView(group.members, summary, vi.groups.me, latestPayments, cur),
       account: account ?? null,
       accountLabel: account ? `${account.bank_name} •••• ${account.account_no.slice(-4)}` : null,
@@ -161,6 +166,7 @@ export default function GroupSummaryScreen() {
   const view = data?.view ?? EMPTY_VIEW;
   const cur = currencyOf(group?.currency ?? "VND");
   const fx = data?.fx ?? null;
+  const noRate = data?.noRate ?? false;
 
   return (
     <View style={styles.root} testID="screen-group-summary">
@@ -215,9 +221,27 @@ export default function GroupSummaryScreen() {
                 </View>
               </View>
             ) : null}
+            {noRate ? (
+              <View style={[styles.card, styles.totalCard]} testID="summary-norate-total">
+                <View style={styles.totalLeft}>
+                  <Text style={styles.headText}>{t.totalSpent}</Text>
+                  <Text style={styles.totalMain}>{formatMoney(data?.total ?? 0, cur)}</Text>
+                </View>
+                <PressableScale
+                  testID="summary-add-rate"
+                  accessibilityRole="button"
+                  accessibilityLabel={t.addRate}
+                  onPress={() => router.push({ pathname: "/group/edit", params: { id: groupId } })}
+                  style={styles.addRate}
+                >
+                  <Text style={styles.headText}>{t.noRate}</Text>
+                  <Text style={styles.addRateText}>{t.addRate}</Text>
+                </PressableScale>
+              </View>
+            ) : null}
             <View style={styles.card}>
               <View style={[styles.grid, styles.gridHead]}>
-                <Text style={[styles.cell1, styles.headText]}>{fx ? cur.code : t.person}</Text>
+                <Text style={[styles.cell1, styles.headText]}>{fx || noRate ? cur.code : t.person}</Text>
                 <Text style={[styles.cell, styles.headText]}>{t.paid}</Text>
                 <Text style={[styles.cell, styles.headText]}>{t.owed}</Text>
                 <Text style={[styles.cell2, styles.headText]}>{t.balance}</Text>
@@ -278,6 +302,7 @@ export default function GroupSummaryScreen() {
                 <SettlementRow
                   key={it.memberId}
                   item={it}
+                  locked={noRate}
                   last={i === view.items.length - 1}
                   onQr={() => setQr({ memberId: it.memberId, mode: "member" })}
                   onMarkPaid={() =>
@@ -315,20 +340,28 @@ export default function GroupSummaryScreen() {
               <PressableScale
                 testID="qr-group"
                 accessibilityRole="button"
-                style={styles.outlineBtn}
-                onPress={() => setQr({ memberId: null, mode: "group" })}
+                accessibilityState={{ disabled: noRate }}
+                disabled={noRate || undefined}
+                style={[styles.outlineBtn, noRate && styles.lockedBtn]}
+                onPress={() => {
+                  if (!noRate) setQr({ memberId: null, mode: "group" });
+                }}
               >
-                <Text style={styles.outlineText}>{t.qrGroup}</Text>
+                <Text style={[styles.outlineText, noRate && styles.lockedText]}>{t.qrGroup}</Text>
               </PressableScale>
               <GradientButton
                 testID="summary-send"
                 label={t.sendSummary}
                 icon={<ShareIcon color={colors.onPrimary} size={18} />}
-                onPress={() => router.push({ pathname: "/group/share-summary", params: { id: groupId } })}
-                style={styles.sendBtn}
+                disabled={noRate}
+                onPress={() => {
+                  if (!noRate) router.push({ pathname: "/group/share-summary", params: { id: groupId } });
+                }}
+                style={[styles.sendBtn, noRate && styles.lockedBtn]}
+                textStyle={noRate ? styles.lockedText : undefined}
               />
             </View>
-            <Text style={styles.footerHint}>{t.sendHint}</Text>
+            <Text style={styles.footerHint}>{noRate ? t.noRateHint : t.sendHint}</Text>
           </View>
         </>
       ) : null}
@@ -404,6 +437,10 @@ const makeStyles = ({ colors }: Theme) =>
     totalRight: { gap: 2, alignItems: "flex-end" },
     totalMain: { fontFamily: fontFamily.bold, fontSize: fontSize.title, color: colors.text },
     totalRate: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
+    addRate: { minHeight: 44, alignItems: "flex-end", justifyContent: "center", gap: 2 },
+    addRateText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
+    lockedBtn: { backgroundColor: colors.segmentBg, borderColor: colors.segmentBg },
+    lockedText: { color: colors.textMuted },
     remainingRight: { alignItems: "flex-end" },
     remainingOriginal: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.primary },
     headText: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
