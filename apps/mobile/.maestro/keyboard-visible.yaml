@@ -42,6 +42,8 @@ appId: com.moneymates.app
 - assertVisible: "Bạn chưa có nhóm nào.*"
 - assertVisible:
     id: "mate-input"
+- assertVisible:
+    id: "mate-input-row"
 - tapOn:
     id: "mate-close"
 - tapOn:
@@ -66,9 +68,16 @@ appId: com.moneymates.app
 - assertVisible:
     id: "member-add-input"
     text: "An"
+- assertVisible:
+    id: "member-add"
 - takeScreenshot: KeyboardGroup
-- pressKey: Enter
+# Thêm must be tappable above the open keyboard.
+- tapOn:
+    id: "member-add"
 - waitForAnimationToEnd
+- assertVisible:
+    id: "member-name-1"
+    text: "An"
 - scrollUntilVisible:
     element:
       id: "group-save"

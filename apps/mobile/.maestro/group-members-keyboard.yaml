@@ -14,7 +14,12 @@ appId: com.moneymates.app
 - pressKey: Enter
 - inputText: "Chi"
 - pressKey: Enter
-# The keyboard is still open: the row right above the add field is on screen.
+- waitForAnimationToEnd
+# The keyboard is still open: the add field, Thêm and the row right above them are on screen (#705).
+- assertVisible:
+    id: "member-add-input"
+- assertVisible:
+    id: "member-add"
 - assertVisible:
     id: "member-name-3"
     text: "Chi"
