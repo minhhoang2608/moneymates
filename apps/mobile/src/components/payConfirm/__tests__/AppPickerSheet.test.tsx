@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { Keyboard, StyleSheet } from "react-native";
 
 import { mockKeyboard } from "@/testing/keyboard";
 import { PAY_APPS } from "@/lib/payConfirm/apps";
@@ -86,5 +86,20 @@ describe("AppPickerSheet", () => {
     const row = within(screen.getByTestId("pay-app-list")).getByTestId("app-vcb");
     await fireEvent.press(row);
     expect(props.onSelect).toHaveBeenCalledWith("vcb");
+  });
+});
+
+describe("AppPickerSheet search key", () => {
+  it("AC3: Tìm closes the keyboard and keeps the results", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    const { props } = await setup();
+    const input = screen.getByTestId("pay-app-search");
+    expect(input.props.returnKeyType).toBe("search");
+    expect(input.props.submitBehavior).toBe("blurAndSubmit");
+    await fireEvent.changeText(input, "mb");
+    await fireEvent(input, "submitEditing");
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("app-mb")).toBeTruthy();
+    expect(props.onSelect).not.toHaveBeenCalled();
   });
 });

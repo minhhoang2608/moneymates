@@ -3,6 +3,7 @@ import { usePayApps } from "@/api/bankApps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useState } from "react";
+import { useFormKeys } from "@/components/keyboard";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { PressableScale } from "@/components/PressableScale";
@@ -42,6 +43,7 @@ export default function PaymentAppsScreen() {
   const router = useRouter();
   const { enabled, ready, toggle, reorder } = useEnabledPayApps();
   const [query, setQuery] = useState("");
+  const searchKeys = useFormKeys(["search"]);
   const searching = query.trim().length > 0;
   const enabledSet = new Set(enabled);
   const { enabled: enabledApps, banks, wallets } = partitionApps(payApps, enabled);
@@ -67,6 +69,7 @@ export default function PaymentAppsScreen() {
         <View style={styles.search}>
           <TextInput
             testID="payment-apps-search"
+            {...searchKeys.field("search", { mode: "search" })}
             accessibilityLabel={vi.paymentApps.searchLabel}
             placeholder={vi.paymentApps.searchPlaceholder}
             placeholderTextColor={colors.textMuted}

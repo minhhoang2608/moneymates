@@ -1,6 +1,7 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFormKeys } from "@/components/keyboard";
 import { FlatList, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { GradientButton } from "@/components/GradientButton";
@@ -67,6 +68,7 @@ export default function GroupDetailScreen() {
   const { groups, groupExpenses, categories, settlements } = useRepositories();
   const [data, setData] = useState<Loaded | null>(null);
   const [search, setSearch] = useState("");
+  const searchKeys = useFormKeys(["search"]);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [payerId, setPayerId] = useState<string | null>(null);
   useEffect(() => {
@@ -303,13 +305,13 @@ export default function GroupDetailScreen() {
                   <SearchIcon color={colors.textMuted} size={18} />
                   <TextInput
                     testID="group-search"
+                    {...searchKeys.field("search", { mode: "search" })}
                     accessibilityLabel={t.search}
                     placeholder={t.search}
                     placeholderTextColor={colors.textMuted}
                     value={search}
                     onChangeText={setSearch}
                     style={styles.searchInput}
-                    returnKeyType="search"
                   />
                 </View>
                 <ScrollView

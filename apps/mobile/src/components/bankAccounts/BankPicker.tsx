@@ -1,6 +1,7 @@
 import { haptics } from "@/lib/haptics";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { useState } from "react";
+import { useFormKeys } from "@/components/keyboard";
 import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import { PressableScale } from "@/components/PressableScale";
 
@@ -23,6 +24,7 @@ export function BankPicker({
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const [query, setQuery] = useState("");
+  const searchKeys = useFormKeys(["search"]);
   const q = toAsciiText(query).toLowerCase();
   const items = BANKS.filter(
     (b) => !q || toAsciiText(b.shortName).toLowerCase().includes(q) || b.code.toLowerCase().includes(q),
@@ -33,6 +35,7 @@ export function BankPicker({
         <Text style={styles.title}>{vi.bankAccounts.bankPlaceholder}</Text>
         <TextInput
           testID="bank-search"
+          {...searchKeys.field("search", { mode: "search" })}
           style={styles.input}
           placeholder={vi.bankAccounts.searchBank}
           placeholderTextColor={colors.textMuted}

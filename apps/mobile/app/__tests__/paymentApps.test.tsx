@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { Keyboard } from "react-native";
 import * as Linking from "expo-linking";
 import * as safeArea from "react-native-safe-area-context";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
@@ -166,5 +167,19 @@ describe("App thanh toán page", () => {
     await waitFor(() => expect(screen.getByText("Đang bật · 5 · kéo để sắp xếp")).toBeTruthy());
     expect(enabledIds()).toContain("vcb");
     expect(await repo().getEnabledApps()).toEqual(["mb", "tpb", "tcb", "momo", "vcb"]);
+  });
+});
+
+describe("payment-apps search key", () => {
+  it("AC3: Tìm closes the keyboard and keeps the results", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    await open();
+    const input = screen.getByTestId("payment-apps-search");
+    expect(input.props.returnKeyType).toBe("search");
+    expect(input.props.submitBehavior).toBe("blurAndSubmit");
+    await fireEvent.changeText(input, "mb");
+    await fireEvent(input, "submitEditing");
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("payment-apps-search").props.value).toBe("mb");
   });
 });

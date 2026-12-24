@@ -1,3 +1,4 @@
+import { Keyboard } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { BankPicker } from "../BankPicker";
@@ -29,5 +30,21 @@ describe("BankPicker haptics", () => {
     await fireEvent.press(screen.getByTestId(`bank-option-${BANKS[0].code}`));
     expect(Haptics.selectionAsync).not.toHaveBeenCalled();
     expect(onSelect).toHaveBeenCalled();
+  });
+});
+
+describe("BankPicker search key", () => {
+  it("AC3: Tìm closes the keyboard and keeps the filtered banks", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    const onSelect = jest.fn();
+    await render(<BankPicker visible onSelect={onSelect} onClose={() => {}} />);
+    const input = screen.getByTestId("bank-search");
+    expect(input.props.returnKeyType).toBe("search");
+    expect(input.props.submitBehavior).toBe("blurAndSubmit");
+    await fireEvent.changeText(input, BANKS[0].code);
+    await fireEvent(input, "submitEditing");
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId(`bank-option-${BANKS[0].code}`)).toBeTruthy();
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });

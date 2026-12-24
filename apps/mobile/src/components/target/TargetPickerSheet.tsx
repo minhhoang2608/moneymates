@@ -2,6 +2,7 @@ import { haptics } from "@/lib/haptics";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { router } from "expo-router";
 import { useState } from "react";
+import { useFormKeys } from "@/components/keyboard";
 import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { PressableScale } from "@/components/PressableScale";
@@ -50,6 +51,7 @@ export function TargetPickerSheet({
   const styles = useThemedStyles(makeStyles);
   const { colors, pastels } = useTheme();
   const [query, setQuery] = useState("");
+  const searchKeys = useFormKeys(["search"]);
   const { height } = useWindowDimensions();
   const select = (t: Target) => {
     haptics.selection();
@@ -152,6 +154,7 @@ export function TargetPickerSheet({
           </Svg>
           <TextInput
             testID="target-search"
+            {...searchKeys.field("search", { mode: "search" })}
             style={styles.search}
             value={query}
             onChangeText={setQuery}

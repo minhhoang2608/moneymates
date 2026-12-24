@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
+import { KeyboardAccessoryBar, useFormKeys } from "@/components/keyboard";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { GradientButton, GradientFill } from "@/components/GradientButton";
@@ -104,6 +105,13 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
   const close = () => useReceiptSheet.getState().close();
 
   const amountEditable = draft.amount === null;
+  const order = [
+    ...(amountEditable ? ["amount"] : []),
+    ...(parsed.recipient ? [] : ["recipient"]),
+    ...(parsed.message ? [] : ["message"]),
+  ];
+  const keys = useFormKeys(order);
+  const modeOf = (name: string) => (order[order.length - 1] === name ? "done-close" : "next");
   const parsedAmount = amountEditable
     ? (() => {
         const r = parseAmount(amountText);
@@ -154,6 +162,7 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
             {amountEditable ? (
               <TextInput
                 testID="receipt-amount-input"
+                {...keys.field("amount", { mode: modeOf("amount"), keyboardType: "numbers-and-punctuation" })}
                 style={styles.input}
                 value={amountText}
                 onChangeText={setAmountText}
@@ -175,6 +184,7 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
             ) : (
               <TextInput
                 testID="receipt-recipient-input"
+                {...keys.field("recipient", { mode: modeOf("recipient") })}
                 style={styles.input}
                 value={recipient}
                 onChangeText={setRecipient}
@@ -198,6 +208,7 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
             ) : (
               <TextInput
                 testID="receipt-message-input"
+                {...keys.field("message", { mode: modeOf("message") })}
                 style={styles.input}
                 value={message}
                 onChangeText={setMessage}
@@ -212,6 +223,7 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
             </Text>
           </Row>
         </View>
+        <KeyboardAccessoryBar keys={keys} />
         <ReceiptTargetRow target={targetState} categoryName={categoryName} />
         <View style={styles.notice} accessibilityRole="summary">
           <Text style={styles.noticeText} testID="receipt-no-match">

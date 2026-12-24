@@ -1,4 +1,5 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardAccessoryBar, useFormKeys } from "@/components/keyboard";
 import { KeyboardLift } from "@/components/keyboard/KeyboardLift";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { haptics } from "@/lib/haptics";
@@ -80,6 +81,8 @@ export default function PayConfirmScreen() {
   const [keywordHit, setKeywordHit] = useState<boolean | null>(null);
   const [nonAutofillMode, setNonAutofillMode] = useState<NonAutofillMode>(DEFAULT_NON_AUTOFILL_MODE);
   const busy = useRef(false);
+  // No onAction/validate: no key may pay or open a bank app (rule 5).
+  const keys = useFormKeys(["amount", "note"]);
   const qrRef = useRef<QrRef | null>(null);
 
   useEffect(() => {
@@ -283,6 +286,7 @@ export default function PayConfirmScreen() {
             <Text style={styles.muted}>{vi.payConfirm.amount}</Text>
             <TextInput
               testID="pay-amount"
+              {...keys.field("amount", { mode: "next", keyboardType: "numeric" })}
               value={amountText}
               onChangeText={setAmountText}
               keyboardType="numeric"
@@ -295,10 +299,17 @@ export default function PayConfirmScreen() {
           </View>
           <View style={styles.noteRow}>
             <Text style={styles.muted}>{vi.payConfirm.note}</Text>
-            <TextInput testID="pay-note" value={note} onChangeText={setNote} style={styles.noteInput} />
+            <TextInput
+              testID="pay-note"
+              {...keys.field("note", { mode: "done-close" })}
+              value={note}
+              onChangeText={setNote}
+              style={styles.noteInput}
+            />
           </View>
         </View>
 
+        <KeyboardAccessoryBar keys={keys} />
         <Text style={styles.section}>{vi.payConfirm.category}</Text>
         <View style={styles.chips}>
           {chips.map((c) => {
