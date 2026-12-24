@@ -2,7 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
+import { StyleSheet } from "react-native";
+import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 
 import { createGroupExpenseRepository, createGroupRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
@@ -86,5 +87,48 @@ describe("Lịch sử and Thống kê with foreign groups (#898)", () => {
     expect(screen.queryByTestId("history-unconverted-row")).toBeNull();
     await open("/stats", "screen-stats");
     expect(screen.queryByTestId("stats-unconverted-row")).toBeNull();
+  });
+
+  it("AC2: after adding the rate the row is gone and Lịch sử counts the converted amount", async () => {
+    await seed("Đà Lạt", "VND", null, 100_000);
+    const usd = await seed("New York", "USD", null, 24_000);
+    await open("/history", "screen-history");
+    await screen.findByTestId("history-unconverted-row");
+    expect(screen.queryByText(/3\.120\.000đ/)).toBeNull();
+    await createGroupRepository(d()).updateGroup(usd.id, { exchange_rate: 260_000_000 });
+    // 120,00 USD at 26.000 = 3.120.000đ, plus the 50.000đ VND share.
+    await open("/history", "screen-history");
+    expect(await screen.findByText(/3\.170\.000đ/)).toBeTruthy();
+    expect(screen.queryByTestId("history-unconverted-row")).toBeNull();
+  });
+
+  it("AC2: after adding the rate the row is gone and Thống kê counts the converted amount", async () => {
+    await seed("Đà Lạt", "VND", null, 100_000);
+    const usd = await seed("New York", "USD", null, 24_000);
+    await createGroupRepository(d()).updateGroup(usd.id, { exchange_rate: 260_000_000 });
+    await open("/stats", "screen-stats");
+    await waitFor(() => expect(screen.getByTestId("stats-total")).toHaveTextContent("3.170.000đ"));
+    expect(screen.queryByTestId("stats-unconverted-row")).toBeNull();
+  });
+
+  it("AC3: the 6-month trend leaves the unconverted amount out", async () => {
+    await seed("Đà Lạt", "VND", null, 100_000);
+    await seed("New York", "USD", null, 240_000); // 1.200,00 USD, my share 600,00 USD
+    await open("/stats", "screen-stats");
+    await screen.findByTestId("stats-unconverted-row");
+    // Only the 50.000đ VND share counts, so the current month fills the chart.
+    const h = (i: number) => StyleSheet.flatten(screen.getByTestId(`stats-trend-bar-${i}`).props.style).height;
+    expect(h(5)).toBe(100);
+    expect(h(4)).toBe(0);
+  });
+
+  it("the row follows the group chip: picking another group hides it", async () => {
+    const vnd = await seed("Đà Lạt", "VND", null, 100_000);
+    await seed("New York", "USD", null, 24_000);
+    await open("/history", "screen-history");
+    await screen.findByTestId("history-unconverted-row");
+    await fireEvent.press(screen.getByTestId("history-chip-group"));
+    await fireEvent.press(await screen.findByTestId(`history-pick-group-${vnd.id}`));
+    await waitFor(() => expect(screen.queryByTestId("history-unconverted-row")).toBeNull());
   });
 });

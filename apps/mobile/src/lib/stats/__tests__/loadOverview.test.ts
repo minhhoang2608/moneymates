@@ -111,4 +111,25 @@ describe("loadOverview", () => {
       expect(fromSql).toEqual(fromRows);
     }
   });
+
+  it("#898 AC3: a USD group without a rate stays out of the totals and the >20% alert", async () => {
+    const { repos, add, groups } = await setup();
+    await add(4_000_000, "2026-10-10T03:00:00Z"); // my share 1.000.000đ last month
+    await add(5_200_000, "2026-11-10T03:00:00Z"); // my share 1.300.000đ this month
+    const usd = await groups.createGroup({ name: "New York", currency: "USD", exchange_rate: null, members: ["An"] });
+    const [me, an] = usd.members.map((m) => m.id);
+    await repos.groupExpenses.createGroupExpense({
+      groupId: usd.id,
+      amount: 10_000,
+      payerMemberId: me,
+      splitMode: "equal",
+      shares: [{ memberId: me }, { memberId: an }],
+      occurredAt: "2026-11-12T03:00:00Z",
+    });
+    const d = await loadOverview(repos, { now: NOW });
+    expect(d.overview.expenseTotal).toBe(1_300_000);
+    expect(d.overview.lastExpenseTotal).toBe(1_000_000);
+    expect(d.overview.alert).toBe("up");
+    expect(d.unconverted).toEqual([expect.objectContaining({ currency: "USD", amount: 5000 })]);
+  });
 });

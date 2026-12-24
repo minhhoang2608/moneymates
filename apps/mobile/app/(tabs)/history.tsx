@@ -1,8 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { UnconvertedRow } from "@/components/summary/UnconvertedRow";
-import { useOwnCurrencies } from "@/hooks/useOwnCurrencies";
-import type { Unconverted } from "@/lib/stats/fxTotals";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 
 import { SearchField } from "@/components/SearchField";
@@ -12,8 +9,10 @@ import type { RowPlace } from "@/components/history/rowPlace";
 import { HistoryListRow } from "@/components/history/HistoryListRow";
 import { useExpenseDelete, type DeletableExpense } from "@/components/expense/useExpenseDelete";
 import { SheetPicker, type SheetOption } from "@/components/transaction/SheetPicker";
+import { UnconvertedRow } from "@/components/summary/UnconvertedRow";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { CategoryRow, HistoryCursor, HistoryRowData } from "@/db/repositories";
+import { useOwnCurrencies } from "@/hooks/useOwnCurrencies";
 import { vi } from "@/i18n/vi";
 import {
   defaultFilters,
@@ -28,6 +27,7 @@ import {
   type HistoryFilters,
 } from "@/lib/history";
 import { convertDayTotals } from "@/lib/history/dayTotals";
+import type { Unconverted } from "@/lib/stats/fxTotals";
 import { dayBounds } from "@/lib/stats/homeCalendar";
 import { formatVnd } from "@/lib/money";
 import { useReduceMotion } from "@/lib/motion";
@@ -369,7 +369,7 @@ const makeStyles = ({ colors }: Theme) =>
       fontSize: fontSize.caption,
       color: colors.textMuted,
     },
-    unconverted: { marginTop: 10 },
+    unconverted: { marginTop: historyLayout.headerGap },
     listScroll: { flex: 1 },
     list: { paddingTop: historyLayout.listTop, paddingBottom: layout.bottomBarClearance },
     dayGroupSpaced: { marginTop: historyLayout.dayGap },
