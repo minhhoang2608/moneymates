@@ -1,0 +1,39 @@
+# Tổng kết of a USD group without a rate (#881): USD only, actions locked, "Thêm tỷ giá" opens Sửa nhóm and returns.
+# The seed creates "New York" with two expenses and no rate. The launch URL is read once, so the app must be stopped first.
+appId: com.moneymates.app
+---
+- clearState
+- stopApp
+- openLink: "moneymates:///?e2e_fx_group=norate"
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 60000
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    text: "New York"
+- tapOn:
+    id: "group-summary"
+- assertVisible:
+    id: "screen-group-summary"
+- assertVisible: "Chưa có tỷ giá"
+- assertVisible: "Bình trả Tôi 35,50 USD"
+- takeScreenshot: FxSummaryNoRate
+- tapOn:
+    id: "summary-add-rate"
+- tapOn:
+    id: "group-rate-input"
+- inputText: "26000"
+- hideKeyboard
+- tapOn:
+    id: "group-save"
+- assertVisible:
+    id: "screen-group-summary"
+- assertVisible: "Bình trả Tôi 923.000đ"
+- assertVisible: "1 USD = 26.000đ"

@@ -30,7 +30,7 @@ describe("maestro flow syntax (#656)", () => {
   });
 
   // The emulator sometimes shows a blank screen after a clear-state launch (#498); the subflow tries again.
-  // `onboarding`, `perf-seed` and `group-currency-usd` and `group-currency-usd-rate` and `group-fx-summary` test the launch itself and start from a link.
+  // `onboarding`, `perf-seed` and `group-currency-usd` and `group-currency-usd-rate` and `group-fx-summary` and `group-fx-summary-norate` test the launch itself and start from a link.
   it.each(
     flows.filter(
       (f) =>
@@ -41,6 +41,7 @@ describe("maestro flow syntax (#656)", () => {
           "group-currency-usd.yaml",
           "group-currency-usd-rate.yaml",
           "group-fx-summary.yaml",
+          "group-fx-summary-norate.yaml",
           "groups-unconverted.yaml",
           "history-stats-unconverted.yaml",
           "group-bill-usd.yaml",

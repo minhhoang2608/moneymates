@@ -84,4 +84,13 @@ describe.each([
     expect(screen.getByText("Đã trả 100.000đ")).toBeTruthy();
     expect(screen.getByTestId("undo-paid-an")).toBeTruthy();
   });
+
+  it("#881: locked hides QR and Đã trả, an unlocked row keeps them", async () => {
+    await render(
+      <SettlementRow item={partly} last={false} locked onQr={jest.fn()} onMarkPaid={jest.fn()} onUndo={jest.fn()} />,
+    );
+    expect(screen.getByText(partly.label)).toBeTruthy();
+    expect(screen.queryByTestId("qr-an")).toBeNull();
+    expect(screen.queryByTestId("mark-paid-an")).toBeNull();
+  });
 });

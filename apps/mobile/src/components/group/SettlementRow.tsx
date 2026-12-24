@@ -21,12 +21,15 @@ export function SettlementRow({
   onQr,
   onMarkPaid,
   onUndo,
+  locked = false,
 }: {
   item: SummaryItemView;
   last: boolean;
   onQr: () => void;
   onMarkPaid: () => void;
   onUndo: (paymentId: string) => void;
+  /** No rate yet: show the amount only, without the QR and "Đã trả" buttons. */
+  locked?: boolean;
 }) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
@@ -71,7 +74,7 @@ export function SettlementRow({
             </Text>
           ) : null}
         </View>
-        {item.hasQr ? (
+        {item.hasQr && !locked ? (
           <PressableScale
             testID={`qr-${item.memberId}`}
             accessibilityRole="button"
@@ -83,15 +86,17 @@ export function SettlementRow({
             <Text style={styles.qrText}>{t.qr}</Text>
           </PressableScale>
         ) : null}
-        <PressableScale
-          testID={`mark-paid-${item.memberId}`}
-          accessibilityRole="button"
-          hitSlop={4}
-          style={styles.outlineBtn}
-          onPress={onMarkPaid}
-        >
-          <Text style={styles.paidText}>{t.markPaid}</Text>
-        </PressableScale>
+        {locked ? null : (
+          <PressableScale
+            testID={`mark-paid-${item.memberId}`}
+            accessibilityRole="button"
+            hitSlop={4}
+            style={styles.outlineBtn}
+            onPress={onMarkPaid}
+          >
+            <Text style={styles.paidText}>{t.markPaid}</Text>
+          </PressableScale>
+        )}
       </View>
       {caption ? (
         <View style={[styles.row, styles.paidRow]}>
