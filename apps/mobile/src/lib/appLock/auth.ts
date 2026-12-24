@@ -1,11 +1,30 @@
 import { isE2E } from "@/e2e/isE2E";
 import { vi } from "@/i18n/vi";
 
+export type AuthFailReason = "user_cancel" | "not_ready" | "failed";
+export type AuthResult = { ok: true } | { ok: false; reason: AuthFailReason };
+
+/** Maps an expo-local-authentication error code. "Not ready" means the window cannot show the prompt yet. */
+export function reasonFromError(error: unknown): AuthFailReason {
+  switch (error) {
+    case "user_cancel":
+    case "user_fallback":
+      return "user_cancel";
+    case "system_cancel":
+    case "app_cancel":
+    case "not_interactive":
+    case "unknown":
+      return "not_ready";
+    default:
+      return "failed";
+  }
+}
+
 export type AppLockAuth = {
   /** True when the device has biometrics/passcode set up. */
   isLockAvailable(): Promise<boolean>;
-  /** Shows the system prompt; true only on success. Never throws. */
-  authenticate(): Promise<boolean>;
+  /** Shows the system prompt. Never throws. */
+  authenticate(): Promise<AuthResult>;
 };
 
 /** Live adapter on expo-local-authentication. Loaded lazily so Jest and E2E never touch the native module. */
@@ -27,16 +46,17 @@ export function createLiveAppLockAuth(): AppLockAuth {
           cancelLabel: vi.appLock.cancel,
           disableDeviceFallback: false,
         });
-        return !!res?.success;
+        if (res?.success) return { ok: true };
+        return { ok: false, reason: reasonFromError(res?.error) };
       } catch {
-        return false;
+        return { ok: false, reason: "not_ready" };
       }
     },
   };
 }
 
 export function createE2eAppLockAuth(): AppLockAuth {
-  return { isLockAvailable: async () => true, authenticate: async () => true };
+  return { isLockAvailable: async () => true, authenticate: async () => ({ ok: true }) };
 }
 
 let override: AppLockAuth | null = null;

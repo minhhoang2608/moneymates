@@ -48,7 +48,7 @@ describe("app lock toggle", () => {
   const mockAuth = (available: boolean, result: boolean | "throw") => {
     const authenticate = jest.fn(async () => {
       if (result === "throw") throw new Error("boom");
-      return result;
+      return result ? { ok: true as const } : { ok: false as const, reason: "failed" as const };
     });
     setAppLockAuth({ isLockAvailable: async () => available, authenticate });
     return authenticate;

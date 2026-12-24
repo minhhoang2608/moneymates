@@ -145,12 +145,12 @@ describe("root layout", () => {
     await createPreferencesRepository(db as unknown as AnyDb).setAppLockEnabled(true);
     useAppLock.setState({ status: "loading", prompting: false, enabled: false });
     usePendingHandOff.getState().set({ txId: "t1", amount: 50000, label: "Phở" });
-    let resolve!: (v: boolean) => void;
+    let resolve!: (v: { ok: true }) => void;
     setAppLockAuth({ isLockAvailable: async () => true, authenticate: () => new Promise((r) => (resolve = r)) });
     try {
       await renderRouter("./app", { initialUrl: "/" });
       await waitFor(() => expect(screen.getByTestId("app-lock-screen")).toBeTruthy());
-      resolve(true);
+      resolve({ ok: true });
       await waitFor(() => expect(screen.queryByTestId("app-lock-screen")).toBeNull());
       expect(screen.getByTestId("screen-overview")).toBeTruthy();
     } finally {
