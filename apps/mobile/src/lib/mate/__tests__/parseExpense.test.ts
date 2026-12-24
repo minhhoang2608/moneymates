@@ -297,6 +297,14 @@ describe("who shares (#712)", () => {
         expect(r.createLabel).toContain("Vung Tau");
       }
     });
+    it("sends the named group and a phrase-free sentence to the AI", () => {
+      const r = parseMateExpense("ăn tối với cả nhóm 200k 300k vào nhóm Nha tro", two("g4"));
+      expect(r.kind).toBe("needs_ai");
+      if (r.kind !== "needs_ai") return;
+      expect(r.hints.groupId).toBe("g3");
+      expect(r.hints.sentence).not.toMatch(/nhóm\s+nha/i);
+      expect(r.hints.sentence).toContain("200k 300k");
+    });
     it("still asks for a place in the note without a group word", () => {
       const r = parseMateExpense("vé xe đi Đà Lạt 200k", ctx({ currentGroupId: "g2" }));
       expect(r.kind).toBe("ambiguous_group");

@@ -129,6 +129,37 @@ describe("AC2: the group named in the sentence is kept", () => {
     expect(next[0].card).toMatchObject({ groupName: "Long An 01/2027" });
   });
 
+  it("sends the AI a sentence without the group phrase (#804)", async () => {
+    const w = await trips();
+    post.mockResolvedValue(answers.refuse);
+    await w.mate.submit("ăn tối 200k 300k vào nhóm Long An");
+    const body = post.mock.calls[0][1] as MateAiRequest;
+    expect(body.sentence).toBe("ăn tối 200k 300k");
+    expect(body.sentence).not.toMatch(/nhóm/i);
+    expect(body.members).toEqual(["Tôi", "An", "Bình", "Chi"]);
+  });
+
+  it("keeps the phrase out of the name after Tạo nhóm and Chọn nhóm khác (#804)", async () => {
+    const w = await trips();
+    const [ask] = await w.mate.submit("mình trả khách sạn 1tr2 vào nhóm Vung Tau");
+    expect(await press(ask, "Tạo nhóm Vung Tau")).toBeNull();
+    const [, rest] = w.calls.createGroup.mock.calls[0];
+    expect(rest).not.toMatch(/nhóm|Vung Tau/i);
+    w.s.picked = w.longAn.id;
+    const done = await press(ask, "Chọn nhóm khác");
+    expect(done!.at(-1)!.card!.name).not.toMatch(/nhóm|Vung Tau/i);
+  });
+
+  it("keeps the phrase out of the name after picking among several groups (#804)", async () => {
+    const w = await trips();
+    await w.addGroup("Hà Nội Xuân");
+    await w.addGroup("Hà Nội Thu");
+    const [ask] = await w.mate.submit("mình trả vé xe 60k vào nhóm Hà Nội");
+    expect(ask.actions!.length).toBeGreaterThan(1);
+    const done = await ask.actions![0].run();
+    expect(done!.at(-1)!.card!.name).not.toMatch(/nhóm|Hà Nội/i);
+  });
+
   it("asks when two groups fit, then saves in the picked one with the whole name", async () => {
     const w = await trips();
     const [ask] = await w.mate.submit("Mình đổ xăng đi Long An 200k");
