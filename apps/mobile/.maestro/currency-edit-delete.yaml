@@ -14,7 +14,7 @@ appId: com.moneymates.app
 - tapOn:
     id: "currency-add-name"
 - inputText: "Kíp Lào"
-- pressKey: Enter
+- hideKeyboard
 - tapOn:
     id: "currency-add-submit"
 - waitForAnimationToEnd

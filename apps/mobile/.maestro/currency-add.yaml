@@ -20,13 +20,15 @@ appId: com.moneymates.app
     id: "currency-add-suggest"
 - tapOn:
     id: "currency-add-code"
+- eraseText
 - inputText: "LAK"
 - tapOn:
     id: "currency-add-name"
 - inputText: "Kíp Lào"
-- pressKey: Enter
+- hideKeyboard
 - tapOn:
     id: "currency-add-submit"
+- waitForAnimationToEnd
 - assertVisible: "LAK · Kíp Lào"
 - tapOn:
     id: "group-save"

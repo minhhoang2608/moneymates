@@ -263,6 +263,7 @@ export function CurrencyPicker({
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     sheet: {
+      flexShrink: 1,
       backgroundColor: colors.surface,
       borderTopLeftRadius: radii.sheet,
       borderTopRightRadius: radii.sheet,
