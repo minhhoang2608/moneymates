@@ -83,6 +83,21 @@ Boards that draw a sheet or popup show the page behind it dimmed. The dimmed pag
 | Nhìn lại chuyến đi | `screens/Recap.dc.html` |
 | Sao lưu và khôi phục; confirm restore | `screens/Backup.dc.html`, `screens/RestoreConfirm.dc.html` |
 
+### Currency and exchange rate by group (v1.2, not part of v1.1)
+
+| Screen | File |
+| --- | --- |
+| Tạo nhóm: currency and optional rate | `screens/FxGroupEdit.dc.html` |
+| Sửa nhóm: currency locked, rate added later | `screens/FxGroupEditLocked.dc.html` |
+| Chọn tiền tệ | `screens/FxCurrencyPicker.dc.html` |
+| Đổi cách chia, both currencies | `screens/FxSplitSheet.dc.html` |
+| Chi tiết khoản chi, both currencies | `screens/FxTxnDetail.dc.html` |
+| Nhóm: amount not converted yet | `screens/FxGroups.dc.html` |
+| Tổng kết without a rate; with a rate; dark | `screens/FxSummaryNoRate.dc.html`, `screens/FxSummary.dc.html`, `screens/DarkFxSummary.dc.html` |
+| Gửi tổng kết, both currencies | `screens/FxShareSummary.dc.html` |
+
+The rate is written once, in the total area of a screen, never per member. Without a rate only the original currency is shown. Home, Lịch sử and Thống kê reuse the "Chưa quy đổi" row of `FxGroups`. Popup QR and Trả một phần use VND, with the original amount as the small line. Xác nhận thanh toán into a foreign group without a rate asks with the same "1 USD = … đ" field as the group form.
+
 ### QR payment and receipts
 
 | Screen | File |
