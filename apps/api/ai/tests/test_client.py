@@ -391,6 +391,13 @@ def test_400_even_after_retry_moves_to_next_model(post, fake):
     fake.script["m1"] = _err(400)
     assert post().status_code == 200
     assert fake.calls == ["m1", "m1", "m2"]
+    # not remembered: the failure was not caused by the reasoning field
+    assert post().status_code == 200
+    assert fake.calls == ["m1", "m1", "m2", "m1", "m1", "m2"]
+    assert [b.get("reasoning") for b in fake.bodies if b["model"] == "m1"][2] == {
+        "effort": "none",
+        "exclude": True,
+    }
 
 
 def test_404_falls_through_immediately_and_is_logged(post, fake, caplog):

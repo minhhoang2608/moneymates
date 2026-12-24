@@ -152,11 +152,11 @@ def call_openrouter(
                     _ms(time.monotonic() - t0),
                     endpoint,
                 )
-                _reasoning_rejected.add(model)
                 retry_s = min(per_model, max(total - (time.monotonic() - start), 0.5))
                 retry_timeout = httpx.Timeout(retry_s, connect=min(5.0, retry_s))
                 t0 = time.monotonic()
                 data = _call_model(model, messages, retry_timeout, False)
+                _reasoning_rejected.add(model)
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
             logger.warning(
                 "openrouter model=%s outcome=%s latency_ms=%d endpoint=%s",
