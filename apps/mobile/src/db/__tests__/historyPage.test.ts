@@ -50,6 +50,19 @@ describe("transactions.listHistoryPage (#545)", () => {
     expect(page.cursor).toBeNull();
   });
 
+  it("#805: payerIsMe is true for the is_me member stored with an empty name, false otherwise", async () => {
+    const { tx, g, add } = await setup();
+    const me = g.members.find((m) => m.isMe)!;
+    const other = g.members.find((m) => !m.isMe)!;
+    await add(g, 10_000, "2026-12-05T03:00:00.000Z", "mine", food, me.id);
+    await add(g, 20_000, "2026-12-05T04:00:00.000Z", "theirs", food, other.id);
+    const rows = (await tx.listHistoryPage({})).rows;
+    expect(rows.find((r) => r.note === "mine")).toMatchObject({ payerIsMe: true, payerName: "" });
+    expect(rows.find((r) => r.note === "theirs")).toMatchObject({ payerIsMe: false, payerName: "An" });
+    const found = (await tx.listHistoryPage({ search: "mine" })).rows;
+    expect(found.map((r) => r.payerIsMe)).toEqual([true]);
+  });
+
   it("AC2: day filter uses Vietnam local-day bounds", async () => {
     const { tx, g, add } = await setup();
     await add(g, 10_000, "2026-12-04T16:59:00.000Z", "before");

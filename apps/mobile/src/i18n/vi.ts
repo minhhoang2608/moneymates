@@ -488,7 +488,7 @@ export const vi = {
     delete: "Xoá",
     today: "Hôm nay",
     yesterday: "Hôm qua",
-    weekdays: ["Chủ Nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"],
+    weekdays: ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"],
     sources: { manual: "Nhập tay", qr: "QR", voice: "Voice", bill: "Ảnh bill", receipt: "Biên lai" },
   },
   detail: {

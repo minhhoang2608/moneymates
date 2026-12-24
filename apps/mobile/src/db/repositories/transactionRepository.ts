@@ -59,6 +59,7 @@ export type HistoryRowData = TransactionRow & {
   hasReceipt: boolean;
   my_share: number;
   payerName: string | null;
+  payerIsMe: boolean;
   groupName: string;
 };
 export type HistoryPage = { rows: HistoryRowData[]; cursor: HistoryCursor | null };
@@ -324,7 +325,14 @@ export function createTransactionRepository(db: AnyDb) {
           );
         }
         const rows = await db
-          .select({ t: transactions, handOffReceipt, myShare, payerName: groupMembers.name, groupName: groups.name })
+          .select({
+            t: transactions,
+            handOffReceipt,
+            myShare,
+            payerName: groupMembers.name,
+            payerIsMe: groupMembers.is_me,
+            groupName: groups.name,
+          })
           .from(transactions)
           .innerJoin(groups, eq(groups.id, transactions.group_id))
           .leftJoin(groupMembers, eq(groupMembers.id, transactions.paid_by_member_id))
@@ -345,6 +353,7 @@ export function createTransactionRepository(db: AnyDb) {
             hasReceipt: hasReceipt(r.t, r.handOffReceipt ? "x" : null),
             my_share: Number(r.myShare),
             payerName: r.payerName ?? null,
+            payerIsMe: !!r.payerIsMe,
             groupName: r.groupName,
           });
           lastDay = day;

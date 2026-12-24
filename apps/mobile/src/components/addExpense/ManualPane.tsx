@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
@@ -61,6 +61,18 @@ const HIDDEN_INPUT_OPACITY = 0.011;
 export function ManualPane(p: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
+  // The category passed in from outside (edit form, Mate/Voice/bill prefill) comes first, so it is never scrolled out of view.
+  // A chip the user taps keeps its place: only an outside change moves the lead.
+  const [lead, setLead] = useState<{ leadId: string | null; tapped: string | null }>({
+    leadId: p.categoryId,
+    tapped: null,
+  });
+  if (p.categoryId !== lead.leadId && p.categoryId !== lead.tapped) setLead({ leadId: p.categoryId, tapped: null });
+  const leadId = lead.leadId;
+  const ordered = useMemo(() => {
+    const first = p.categories.find((c) => c.id === leadId);
+    return first ? [first, ...p.categories.filter((c) => c.id !== leadId)] : p.categories;
+  }, [p.categories, leadId]);
   const splitText =
     p.splitProblem ??
     (p.splitMode === "equal"
@@ -122,7 +134,7 @@ export function ManualPane(p: Props) {
 
       <CheckTag field="category" toCheck={p.toCheck} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {p.categories.map((c) => {
+        {ordered.map((c) => {
           const active = c.id === p.categoryId;
           return (
             <PressableScale
@@ -130,7 +142,10 @@ export function ManualPane(p: Props) {
               testID={`category-chip-${c.id}`}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              onPress={() => p.onCategory(c.id)}
+              onPress={() => {
+                setLead((l) => ({ ...l, tapped: c.id }));
+                p.onCategory(c.id);
+              }}
               style={[styles.chip, active && styles.chipActive]}
             >
               <Text style={[styles.chipText, active && styles.chipTextActive]}>{c.name}</Text>

@@ -25,7 +25,7 @@ export function dayKeyOf(isoUtc: string): string {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
-/** "Hôm nay, 22/11" / "Hôm qua, 21/11" / "Thứ 7, 21/11". `today` is a UTC instant. */
+/** "Hôm nay, 22/11" / "Hôm qua, 21/11" / "Thứ Bảy, 21/11". `today` is a UTC instant. */
 export function dayLabel(dayKey: string, today: Date): string {
   const [y, m, d] = dayKey.split("-").map(Number);
   const dayMs = Date.UTC(y, m - 1, d);
