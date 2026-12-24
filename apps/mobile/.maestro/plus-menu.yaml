@@ -1,4 +1,4 @@
-# "+" menu (with a group created first, so the sheet shows "Đổi nhóm"): opens from the bottom bar, each item opens its screen, × and Back close it.
+# "+" menu (with a group created first, so the sheet shows "Đổi nhóm"): opens from the bottom bar, each item opens its screen, × and Back close it. Voice hears the E2E sentence, so Back asks "Bỏ thay đổi?" first.
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -29,6 +29,9 @@ appId: com.moneymates.app
 - assertVisible: "Đổi nhóm"
 - assertVisible: "Đà Lạt"
 - back
+- assertVisible: "Bỏ thay đổi?"
+- tapOn:
+    id: "discard-popup-confirm"
 - extendedWaitUntil:
     visible:
       id: "bottom-bar-plus"
