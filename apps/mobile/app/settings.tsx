@@ -9,6 +9,7 @@ import { PressableScale } from "@/components/PressableScale";
 
 import { DefaultBankSuggestion } from "@/components/settings/DefaultBankSuggestion";
 import { useRepositories } from "@/db/RepositoriesProvider";
+import { useOwnCurrencies } from "@/hooks/useOwnCurrencies";
 import { useEnabledPayApps } from "@/hooks/useEnabledPayApps";
 import { vi } from "@/i18n/vi";
 import { getAppLockAuth } from "@/lib/appLock/auth";
@@ -38,6 +39,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { preferences, appSettings, bankAccounts, handOffMemory } = useRepositories();
+  const ownCurrencies = useOwnCurrencies();
   const { enabled, reorder, reload } = useEnabledPayApps();
   const { data: lastBackupAt } = useLastBackupAt();
   const [currency, setCurrency] = useState("VND");
@@ -276,6 +278,8 @@ export default function SettingsScreen() {
         title={vi.currency.pickerTitleDefault}
         selected={currency}
         defaultCode={currency}
+        ownCurrencies={ownCurrencies.own}
+        onAdd={ownCurrencies.add}
         onSelect={(code) => {
           setCurrency(code);
           setCurrencySheet(false);
