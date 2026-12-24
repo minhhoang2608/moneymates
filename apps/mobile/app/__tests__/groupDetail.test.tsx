@@ -268,4 +268,26 @@ describe("Chi tiết nhóm", () => {
     expect(await groupsRepo().listGroups()).toHaveLength(0);
     expect(await screen.findByText(vi.groups.emptyTitle)).toBeTruthy();
   });
+
+  it("#760: cancelling the delete popup never navigates", async () => {
+    const { g } = await setup();
+    await open(g.id);
+    await fireEvent.press(await screen.findByTestId("group-delete"));
+    await fireEvent.press(await screen.findByTestId("group-delete-popup-cancel"));
+    await waitFor(() => expect(screen.queryByTestId("group-delete-popup-cancel")).toBeNull());
+    expect(screen.getByTestId("screen-group-detail")).toBeTruthy();
+    expect(screen).toHavePathname(`/group/${g.id}`);
+  });
+
+  it("#760: leaves the screen only after the delete popup has hidden", async () => {
+    const { g } = await setup();
+    await renderRouter("./app", { initialUrl: "/groups" });
+    await fireEvent.press(await screen.findByTestId(`group-card-${g.id}`));
+    await screen.findByTestId("screen-group-detail");
+    await fireEvent.press(await screen.findByTestId("group-delete"));
+    await fireEvent.press(await screen.findByTestId("group-delete-popup-confirm"));
+    // Same tick as the confirm: the detail screen is still there (back() waits for onHidden).
+    expect(screen.queryByTestId("screen-groups")).toBeNull();
+    await screen.findByTestId("screen-groups");
+  });
 });
