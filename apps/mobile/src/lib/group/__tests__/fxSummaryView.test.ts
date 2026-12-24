@@ -1,0 +1,96 @@
+import { toFxSummaryView } from "../summaryView";
+import type { VndSettlementItem } from "../../settlement";
+import type { GroupSettlementSummary } from "../../../db/repositories/settlementRepository";
+import { vndSettlement } from "../../settlement";
+import { toVnd } from "../../money";
+
+const USD = { code: "USD", name: "US dollar", minorDigits: 2 } as never;
+const members = [
+  { id: "me", displayName: "Hoàng", isMe: true },
+  { id: "an", displayName: "An", isMe: false },
+  { id: "binh", displayName: "Bình", isMe: false },
+];
+const RATE = 260_000_000;
+
+function summaryOf(balances: Record<string, number>): GroupSettlementSummary {
+  return {
+    rows: members.map((m) => ({
+      memberId: m.id,
+      isMe: m.isMe,
+      paid: 0,
+      owed: 0,
+      balance: balances[m.id] ?? 0,
+      remaining: Math.abs(balances[m.id] ?? 0),
+      fullyPaid: false,
+    })),
+    items: [],
+  };
+}
+const item = (memberId: string, direction: VndSettlementItem["direction"], vnd: number): VndSettlementItem => ({
+  from: direction === "pay_to_me" ? memberId : "me",
+  to: direction === "pay_to_me" ? "me" : memberId,
+  amount: vnd,
+  memberId,
+  direction,
+  totalAmount: vnd,
+  paidAmount: 0,
+  remaining: vnd,
+  fullyPaid: false,
+});
+
+describe("toFxSummaryView (#880)", () => {
+  it("AC1: VND label with the original line below, no ≈ in the label", () => {
+    const view = toFxSummaryView(
+      members,
+      summaryOf({ binh: -3550, an: 1000, me: 2550 }),
+      [item("binh", "pay_to_me", 923_000), item("an", "pay_from_me", 260_000)],
+      USD,
+      RATE,
+      "Tôi",
+    );
+    const [binh, an] = view.items;
+    expect(binh.label).toBe("Bình trả Tôi 923.000đ");
+    expect(binh.label).not.toContain("≈");
+    expect(binh.originalLine).toBe("35,50 USD");
+    expect(binh.hasQr).toBe(true);
+    expect(an.label).toBe("Tôi trả An 260.000đ");
+    expect(an.originalLine).toBe("10,00 USD");
+    expect(an.iPay).toBe(true);
+    expect(an.hasQr).toBe(false);
+  });
+
+  it("AC2: table cells are original amounts with a VND line", () => {
+    const s = summaryOf({ binh: -3550 });
+    s.rows[2] = { ...s.rows[2], paid: 26000, owed: 9500 };
+    const view = toFxSummaryView(members, s, [], USD, RATE, "Tôi");
+    const row = view.rows[2];
+    expect(row.paid).toBe("260,00");
+    expect(row.paidVnd).toBe("≈ 6.760.000");
+    expect(row.owed).toBe("95,00");
+    expect(row.owedVnd).toBe("≈ 2.470.000");
+    expect(row.balance).toBe("−35,50");
+    expect(row.balanceVnd).toBe("≈ −923.000");
+  });
+
+  it("AC3: the debt is toVnd of the whole balance, not the sum of the ≈ lines", () => {
+    // 3 x 3,33 USD at 1 USD = 25.555,5đ: each line rounds on its own.
+    const rate = 255_555_000;
+    const total = 999;
+    const result = vndSettlement({
+      members: [
+        { id: "me", name: "Tôi", isMe: true },
+        { id: "an", name: "An" },
+      ],
+      expenses: [1, 2, 3].map(() => ({ paidBy: "me", amount: 333, shares: { an: 333 } })),
+      payments: [],
+      currency: USD,
+      rateX10000: rate,
+    });
+    expect(result.kind).toBe("vnd");
+    if (result.kind !== "vnd") return;
+    const view = toFxSummaryView(members.slice(0, 2), summaryOf({ an: -total }), result.items, USD, rate, "Tôi");
+    expect(result.items[0].remaining).toBe(toVnd(total, USD, rate));
+    expect(view.toCollect).toBe(toVnd(total, USD, rate));
+    expect(view.items[0].label).toContain(`${result.items[0].remaining}`.replace(/\B(?=(\d{3})+$)/g, "."));
+  });
+});

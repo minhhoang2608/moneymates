@@ -26,16 +26,22 @@ describe("maestro flow syntax (#656)", () => {
     const src = fs.readFileSync(path.join(root, flow), "utf8");
     const plus = src.indexOf('id: "plus-menu-manual"');
     if (plus < 0 || !src.includes('id: "save-button"')) return;
-    expect(src.slice(0, plus)).toMatch(/subflows\/create-group\.yaml|id: "group-save"|e2e_fx_group=(1|rate)/);
+    expect(src.slice(0, plus)).toMatch(/subflows\/create-group\.yaml|id: "group-save"|e2e_fx_group=(1|rate|summary)/);
   });
 
   // The emulator sometimes shows a blank screen after a clear-state launch (#498); the subflow tries again.
-  // `onboarding`, `perf-seed` and `group-currency-usd` and `group-currency-usd-rate` test the launch itself and start from a link.
+  // `onboarding`, `perf-seed` and `group-currency-usd` and `group-currency-usd-rate` and `group-fx-summary` test the launch itself and start from a link.
   it.each(
     flows.filter(
       (f) =>
         !f.includes(path.sep) &&
-        !["onboarding.yaml", "perf-seed.yaml", "group-currency-usd.yaml", "group-currency-usd-rate.yaml"].includes(f),
+        ![
+          "onboarding.yaml",
+          "perf-seed.yaml",
+          "group-currency-usd.yaml",
+          "group-currency-usd-rate.yaml",
+          "group-fx-summary.yaml",
+        ].includes(f),
     ),
   )("%s starts through launch-fresh (#680)", (flow) => {
     const src = fs.readFileSync(path.join(root, flow), "utf8");

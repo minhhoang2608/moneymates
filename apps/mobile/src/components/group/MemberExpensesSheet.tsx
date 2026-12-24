@@ -5,7 +5,8 @@ import { PressableScale } from "@/components/PressableScale";
 import type { MemberExpense } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import { currencyOf } from "@/lib/currency";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, vndLine } from "@/lib/money";
+import { DualAmount } from "@/components/money/DualAmount";
 import { fontFamily, fontSize, radii } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -21,12 +22,15 @@ export function MemberExpensesSheet({
   name,
   expenses,
   categoryNames,
+  rateX10000,
   onClose,
 }: {
   visible: boolean;
   name: string;
   expenses: MemberExpense[];
   categoryNames: Map<string, string>;
+  /** Group rate × 10 000: amounts get a "≈ …đ" line and one caption. */
+  rateX10000?: number | null;
   onClose: () => void;
 }) {
   const styles = useThemedStyles(makeStyles);
@@ -47,8 +51,17 @@ export function MemberExpensesSheet({
           initialNumToRender={MEMBER_INITIAL_ITEMS}
           windowSize={5}
           ListEmptyComponent={<Text style={styles.empty}>{t.empty}</Text>}
+          ListFooterComponent={
+            rateX10000 ? (
+              <Text style={styles.empty} testID="member-expenses-caption">
+                {t.fxSheetHint}
+              </Text>
+            ) : undefined
+          }
           renderItem={({ item: e }) => {
             const x = e.transaction;
+            const cur = currencyOf(x.currency);
+            const shareVnd = e.myShare > 0 ? vndLine(e.myShare, cur, rateX10000) : null;
             const title = x.note || categoryNames.get(x.category_id) || "";
             return (
               <View style={styles.item} testID={`member-expense-${x.id}`}>
@@ -57,10 +70,18 @@ export function MemberExpensesSheet({
                   <Text style={styles.meta}>
                     {x.occurred_at.slice(0, 10).split("-").reverse().join("/")}
                     {e.paidByMe ? ` · ${t.paidBy}` : ""}
-                    {e.myShare > 0 ? ` · ${t.owedShare(formatMoney(e.myShare, currencyOf(x.currency)))}` : ""}
+                    {e.myShare > 0
+                      ? ` · ${t.owedShare(formatMoney(e.myShare, cur))}${shareVnd ? ` ${shareVnd}` : ""}`
+                      : ""}
                   </Text>
                 </View>
-                <Text style={styles.amount}>{formatMoney(Number(x.amount), currencyOf(x.currency))}</Text>
+                <DualAmount
+                  amount={Number(x.amount)}
+                  currency={x.currency}
+                  rateX10000={rateX10000}
+                  mainStyle={styles.amount}
+                  testID={`member-expense-amount-${x.id}`}
+                />
               </View>
             );
           }}

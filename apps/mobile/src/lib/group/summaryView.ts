@@ -1,8 +1,9 @@
 import type { GroupSettlementSummary, SettlementPaymentRow } from "../../db/repositories/settlementRepository";
 import { vi } from "../../i18n/vi";
 import { VND, type Currency } from "../currency/catalog";
-import { formatMoney } from "../money";
+import { formatMoney, formatMinor, vndLineBare } from "../money";
 import { formatSettlementItem, latestPaymentKey } from "../settlement";
+import type { VndSettlementItem } from "../settlement";
 import { vnToday } from "../target/clock";
 
 export type SummaryRowView = {
@@ -13,6 +14,10 @@ export type SummaryRowView = {
   owed: string;
   balance: string;
   tone: "positive" | "negative" | "zero";
+  /** Foreign groups with a rate: the "≈ …" lines under each cell. */
+  paidVnd?: string;
+  owedVnd?: string;
+  balanceVnd?: string;
 };
 
 export type SummaryItemView = {
@@ -29,9 +34,17 @@ export type SummaryItemView = {
   paidCaption: string | null;
   /** The payment "Hoàn tác" removes: always the latest one. */
   lastPaymentId: string | null;
+  /** Foreign groups: the debt in the group's currency ("35,50 USD"), shown under the VND label. */
+  originalLine?: string;
 };
 
-export type SummaryView = { rows: SummaryRowView[]; items: SummaryItemView[]; toCollect: number };
+export type SummaryView = {
+  rows: SummaryRowView[];
+  items: SummaryItemView[];
+  toCollect: number;
+  /** Foreign groups: what is still to collect in the group's currency (before payments). */
+  toCollectOriginal?: string;
+};
 
 const MINUS = "−";
 
@@ -92,4 +105,69 @@ export function toSummaryView(
   });
   const toCollect = toCollectTotal(summary, meId);
   return { rows, items, toCollect };
+}
+
+/**
+ * Summary of a foreign-currency group with a rate. Table cells carry the original amount plus a "≈ VND" line; debts
+ * come from `vndSettlement` (VND, `toVnd` of the whole balance), never from the sum of the "≈" lines.
+ */
+export function toFxSummaryView(
+  members: { id: string; displayName: string; isMe: boolean }[],
+  summary: GroupSettlementSummary,
+  vnd: VndSettlementItem[],
+  currency: Currency,
+  rateX10000: number,
+  meLabel: string,
+  latestPayments?: Map<string, Pick<SettlementPaymentRow, "id" | "paid_at">>,
+): SummaryView {
+  const nameOf = (id: string) => {
+    const m = members.find((x) => x.id === id);
+    return m?.isMe ? meLabel : (m?.displayName ?? "");
+  };
+  const meId = members.find((m) => m.isMe)?.id;
+  const rows = summary.rows.map<SummaryRowView>((r) => ({
+    memberId: r.memberId,
+    name: nameOf(r.memberId),
+    isMe: r.isMe,
+    paid: formatMinor(r.paid, currency),
+    owed: formatMinor(r.owed, currency),
+    balance:
+      r.balance === 0
+        ? formatMinor(0, currency)
+        : `${r.balance > 0 ? "+" : MINUS}${formatMinor(Math.abs(r.balance), currency)}`,
+    tone: r.balance > 0 ? "positive" : r.balance < 0 ? "negative" : "zero",
+    paidVnd: vndLineBare(r.paid, currency, rateX10000, false) ?? undefined,
+    owedVnd: vndLineBare(r.owed, currency, rateX10000, false) ?? undefined,
+    balanceVnd: vndLineBare(r.balance, currency, rateX10000, true) ?? undefined,
+  }));
+  const balanceOf = new Map(summary.rows.map((r) => [r.memberId, r.balance]));
+  const items = vnd.map<SummaryItemView>((it) => {
+    const last = latestPayments?.get(latestPaymentKey(it.memberId, it.direction)) ?? null;
+    const original = formatMinor(Math.abs(balanceOf.get(it.memberId) ?? 0), currency);
+    const originalLine = `${original} ${currency.code}`;
+    let paidCaption: string | null = null;
+    if (it.fullyPaid) {
+      const base = last ? vi.groupSummary.paidOn(dayMonth(last.paid_at)) : vi.groupSummary.markPaid;
+      paidCaption = `${base} · ${originalLine}`;
+    } else if (it.paidAmount > 0) {
+      paidCaption = `${vi.groupSummary.paidSoFar(formatMoney(it.paidAmount, VND))} · ${originalLine}`;
+    }
+    return {
+      memberId: it.memberId,
+      label: formatSettlementItem(it.fullyPaid ? { ...it, amount: it.totalAmount } : it, nameOf, VND),
+      amount: it.remaining,
+      hasQr: !it.fullyPaid && it.to === meId,
+      name: nameOf(it.memberId),
+      iPay: it.direction === "pay_from_me",
+      fullyPaid: it.fullyPaid,
+      paidCaption,
+      lastPaymentId: last?.id ?? null,
+      originalLine: it.fullyPaid || it.paidAmount > 0 ? undefined : originalLine,
+    };
+  });
+  const toCollect = vnd.filter((it) => it.to === meId).reduce((s, it) => s + it.remaining, 0);
+  const owedToMeOriginal = summary.items
+    .filter((it) => it.to === meId && !it.fullyPaid)
+    .reduce((s, it) => s + Math.abs(balanceOf.get(it.memberId) ?? 0), 0);
+  return { rows, items, toCollect, toCollectOriginal: `${formatMinor(owedToMeOriginal, currency)} ${currency.code}` };
 }
