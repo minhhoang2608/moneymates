@@ -98,8 +98,10 @@ BILL = {
 def post_bill():
     from django.core.files.uploadedfile import SimpleUploadedFile
 
-    def _post(image=JPEG, categories=None, device="dev-1", secret=SECRET, name="bill.jpg"):
-        data = {}
+    def _post(
+        image=JPEG, categories=None, device="dev-1", secret=SECRET, name="bill.jpg", extra=None
+    ):
+        data = dict(extra or {})
         if image is not None:
             data["image"] = SimpleUploadedFile(name, image, content_type="image/jpeg")
         if categories is not None:

@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 from core.views import FEATURES
 
 from .client import AIUnavailable, call_openrouter
+from .currency import classify, is_default, to_minor
 from .limits import AppSecretPermission, check_device_limit
 from .mate import clean_mate
 from .prompts import build_bill_messages, build_mate_messages, build_messages
@@ -68,6 +69,14 @@ def _note(value):
     return value or None
 
 
+NO_FIELD = object()
+
+
+def _drop_unset(body):
+    """Requests without a group currency keep today's response shape (no `other_currency`)."""
+    return {k: v for k, v in body.items() if v is not NO_FIELD}
+
+
 def _err(code, status):
     return Response({"error": code}, status=status)
 
@@ -97,21 +106,34 @@ class ParseTextView(_AIView):
         data = ser.validated_data
         categories = data.get("categories", [])
         members = data.get("members", [])
+        code, decimals = data["currency"], data["decimals"]
         try:
             raw = call_openrouter(
-                build_messages(data["text"], categories, members), endpoint="text"
+                build_messages(data["text"], categories, members, code, decimals),
+                endpoint="text",
             )
         except AIUnavailable:
             return _err("ai_unavailable", 502)
-        return Response(
-            {
-                "amount": _amount(raw.get("amount")),
-                "currency": "VND",
-                "note": _note(raw.get("note")),
-                "category": _pick(raw.get("category"), categories),
-                "payer": _pick(raw.get("payer"), members),
-            }
-        )
+        if is_default(code, decimals):
+            amount, currency, other = _amount(raw.get("amount")), "VND", NO_FIELD
+        else:
+            amount, currency, other = classify(
+                raw.get("amount"),
+                code,
+                decimals,
+                stated=raw.get("stated_currency"),
+                vnd_multiplier=raw.get("vnd_multiplier"),
+                text=data["text"],
+            )
+        body = {
+            "amount": amount,
+            "currency": currency,
+            "other_currency": other,
+            "note": _note(raw.get("note")),
+            "category": _pick(raw.get("category"), categories),
+            "payer": _pick(raw.get("payer"), members),
+        }
+        return Response(_drop_unset(body))
 
 
 def _shop(value):
@@ -188,6 +210,41 @@ def _uncertain(value):
     return seen
 
 
+def _bill_money(raw, code, decimals):
+    """Bill amounts in the group currency's minor units, or only `other_currency` if it differs."""
+    amount, currency, other = classify(
+        raw.get("amount"), code, decimals, stated=raw.get("stated_currency")
+    )
+    if other is not None:
+        return {
+            "amount": None,
+            "currency": currency,
+            "other_currency": other,
+            "items": [],
+            "service_fee": None,
+            "tax": None,
+            "discount": None,
+        }
+    items = []
+    for item in raw.get("items") if isinstance(raw.get("items"), list) else []:
+        if len(items) >= BILL_MAX_ITEMS:
+            break
+        if not isinstance(item, dict):
+            continue
+        name, value = _shop(item.get("name")), to_minor(item.get("amount"), decimals)
+        if name is not None and value is not None:
+            items.append({"name": name, "amount": value})
+    return {
+        "amount": amount,
+        "currency": code,
+        "other_currency": None,
+        "items": items,
+        "service_fee": to_minor(raw.get("service_fee"), decimals),
+        "tax": to_minor(raw.get("tax"), decimals),
+        "discount": to_minor(raw.get("discount"), decimals),
+    }
+
+
 class ParseBillView(_AIView):
     parser_classes = [MultiPartParser]
 
@@ -207,9 +264,10 @@ class ParseBillView(_AIView):
         mime = sniff_image_mime(raw_bytes[:4])
         image_b64 = base64.b64encode(raw_bytes).decode("ascii")
         models = settings.OPENROUTER_VISION_MODELS or settings.OPENROUTER_MODELS
+        code, decimals = data["currency"], data["decimals"]
         try:
             raw = call_openrouter(
-                build_bill_messages(image_b64, mime, categories),
+                build_bill_messages(image_b64, mime, categories, code, decimals),
                 models=models,
                 endpoint="bill",
                 model_timeout_s=settings.AI_BILL_MODEL_TIMEOUT_S,
@@ -217,20 +275,32 @@ class ParseBillView(_AIView):
             )
         except AIUnavailable:
             return _err("ai_unavailable", 502)
-        return Response(
-            {
+        if is_default(code, decimals):
+            money = {
                 "amount": _amount(raw.get("amount")),
                 "currency": "VND",
-                "shop": _shop(raw.get("shop")),
-                "date": _date(raw.get("date")),
-                "category": _pick(raw.get("category"), categories),
+                "other_currency": NO_FIELD,
                 "items": _items(raw.get("items")),
                 "service_fee": _strict_amount(raw.get("service_fee")),
                 "tax": _strict_amount(raw.get("tax")),
                 "discount": _strict_amount(raw.get("discount")),
-                "uncertain": _uncertain(raw.get("uncertain")),
             }
-        )
+        else:
+            money = _bill_money(raw, code, decimals)
+        body = {
+            "amount": money["amount"],
+            "currency": money["currency"],
+            "other_currency": money["other_currency"],
+            "shop": _shop(raw.get("shop")),
+            "date": _date(raw.get("date")),
+            "category": _pick(raw.get("category"), categories),
+            "items": money["items"],
+            "service_fee": money["service_fee"],
+            "tax": money["tax"],
+            "discount": money["discount"],
+            "uncertain": _uncertain(raw.get("uncertain")),
+        }
+        return Response(_drop_unset(body))
 
 
 def _today():
@@ -249,15 +319,18 @@ class MateView(_AIView):
             return _err("quota_exceeded", 429)
         data = ser.validated_data
         today = _today()
+        code, decimals = data["currency"], data["decimals"]
         messages = build_mate_messages(
-            data["sentence"], data["categories"], data["members"], today.isoformat()
+            data["sentence"], data["categories"], data["members"], today.isoformat(), code, decimals
         )
         try:
             raw = call_openrouter(messages, malformed_ok=True, endpoint="mate")
         except AIUnavailable:
             return _err("ai_unavailable", 503)
         return Response(
-            clean_mate(raw, data["sentence"], data["categories"], data["members"], today)
+            clean_mate(
+                raw, data["sentence"], data["categories"], data["members"], today, code, decimals
+            )
         )
 
 

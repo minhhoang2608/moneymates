@@ -8,6 +8,8 @@ import re
 import unicodedata
 from datetime import date
 
+from .currency import classify, is_default
+
 QUERY_TYPES = (
     "owed_to_me",
     "i_owe",
@@ -73,7 +75,7 @@ def _date(value, today):
     return parsed.isoformat() if parsed <= today else None
 
 
-def clean_mate(raw, sentence, categories, members, today):
+def clean_mate(raw, sentence, categories, members, today, currency="VND", decimals=0):
     """`today` is a datetime.date. Returns the validated response body."""
     if not isinstance(raw, dict):
         return dict(REFUSE)
@@ -88,18 +90,33 @@ def clean_mate(raw, sentence, categories, members, today):
         expense = raw.get("expense")
         if not isinstance(expense, dict):
             return dict(REFUSE)
-        amount = expense.get("amount")
-        if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
-            return dict(REFUSE)
-        return {
-            "intent": "add_expense",
-            "expense": {
-                "amount": amount,
-                "name": _name(expense.get("name"), sentence),
-                "payer": _pick(expense.get("payer"), members),
-                "category": _pick(expense.get("category"), categories),
-                "split": "equal",
-                "date": _date(expense.get("date"), today),
-            },
+        other = None
+        code = currency
+        if is_default(currency, decimals):
+            amount = expense.get("amount")
+            if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+                return dict(REFUSE)
+        else:
+            amount, currency, other = classify(
+                expense.get("amount"),
+                currency,
+                decimals,
+                stated=expense.get("stated_currency"),
+                vnd_multiplier=expense.get("vnd_multiplier"),
+                text=sentence,
+            )
+            if other is None and (amount is None or amount <= 0):
+                return dict(REFUSE)
+        body = {
+            "amount": amount,
+            "name": _name(expense.get("name"), sentence),
+            "payer": _pick(expense.get("payer"), members),
+            "category": _pick(expense.get("category"), categories),
+            "split": "equal",
+            "date": _date(expense.get("date"), today),
         }
+        if not is_default(code, decimals):
+            body["currency"] = currency
+            body["other_currency"] = other
+        return {"intent": "add_expense", "expense": body}
     return dict(REFUSE)
