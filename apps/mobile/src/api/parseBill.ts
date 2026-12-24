@@ -1,6 +1,6 @@
 import { File } from "expo-file-system";
 
-import { apiPostMultipart } from "./client";
+import { apiPostMultipart, BILL_TIMEOUT_MS } from "./client";
 
 /** The parts of a bill the form fills in. */
 export const BILL_FIELDS = ["amount", "shop", "date", "category"] as const;
@@ -31,7 +31,9 @@ export async function parseBill(imageUri: string, categories: string[]): Promise
   // implementation"); it needs a Blob-like part, which expo-file-system's File is.
   form.append("image", new File(imageUri) as unknown as Blob);
   form.append("categories", JSON.stringify(categories));
-  const raw = await apiPostMultipart<Partial<ParseBillResponse> | null>("/ai/parse-bill", form);
+  const raw = await apiPostMultipart<Partial<ParseBillResponse> | null>("/ai/parse-bill", form, {
+    timeoutMs: BILL_TIMEOUT_MS,
+  });
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
   const unsure: unknown[] = Array.isArray(raw?.uncertain) ? raw.uncertain : [];
   const category = str(raw?.category);

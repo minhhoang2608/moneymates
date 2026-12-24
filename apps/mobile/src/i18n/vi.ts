@@ -557,6 +557,7 @@ export const vi = {
     privacyTitle: "Gửi ảnh bill lên AI?",
     accept: "Đồng ý",
     retake: "Chụp lại",
+    reread: "Đọc lại",
     pick: "Chọn ảnh",
     fillForm: "Điền vào form",
     reading: "Đang đọc bill…",

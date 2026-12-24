@@ -154,6 +154,47 @@ describe("Chụp bill", () => {
     expect(screen.getAllByTestId(/^check-/)).toHaveLength(4);
   });
 
+  it("#810 AC1/AC2/AC5: Đọc lại resends the same photo without the camera and keeps typed values", async () => {
+    postMultipart.mockRejectedValue(new ApiError("ai_unavailable"));
+    await openBill();
+    await fireEvent.changeText(screen.getByTestId("amount-input"), "50k");
+    await fireEvent.changeText(screen.getByTestId("note-input"), "Cơm trưa");
+    await capture();
+    await screen.findByTestId("bill-notice");
+    expect(screen.getByTestId("bill-retake")).toBeTruthy();
+    expect(screen.getByTestId("amount-input").props.value).toBe("50k");
+    expect(postMultipart).toHaveBeenCalledTimes(1);
+
+    // Fails again: typed values are still there.
+    await fireEvent.press(screen.getByTestId("bill-reread"));
+    await waitFor(() => expect(postMultipart).toHaveBeenCalledTimes(2));
+    await screen.findByTestId("bill-notice");
+    expect(screen.queryByTestId("bill-camera")).toBeNull();
+    expect(screen.getByTestId("amount-input").props.value).toBe("50k");
+    expect(screen.getByTestId("note-input").props.value).toBe("Cơm trưa");
+
+    // Succeeds with no shop: the typed name stays.
+    postMultipart.mockResolvedValue({ ...BILL, shop: null, amount: null, uncertain: [] });
+    await fireEvent.press(screen.getByTestId("bill-reread"));
+    await waitFor(() => expect(postMultipart).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(screen.queryByTestId("bill-notice")).toBeNull());
+    expect(screen.queryByTestId("bill-reread")).toBeNull();
+    expect(screen.getByTestId("amount-input").props.value).toBe("50k");
+    expect(screen.getByTestId("note-input").props.value).toBe("Cơm trưa");
+    const sent = postMultipart.mock.calls.map((c) => (c[1].get ? c[1].get("image") : null));
+    expect(sent[0]).toEqual(sent[1]);
+  });
+
+  it("#810 AC3: the accessibility label has exactly one full stop", async () => {
+    postMultipart.mockRejectedValue(new ApiError("ai_unavailable"));
+    await openBill();
+    await capture();
+    await screen.findByTestId("bill-notice");
+    const label = screen.getByTestId("bill-photo-open").props.accessibilityLabel as string;
+    expect(label).not.toContain("..");
+    expect(label.endsWith(". Chạm để xem ảnh")).toBe(true);
+  });
+
   it("the photo opens full screen", async () => {
     await openBill();
     await capture();

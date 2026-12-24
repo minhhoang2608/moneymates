@@ -438,6 +438,7 @@ export function AddExpenseSheet({
                       uri={photoUri}
                       notice={billNotice}
                       onRetake={() => useAddExpenseDraft.getState().setMode("bill")}
+                      onReread={() => useAddExpenseDraft.getState().rereadBill()}
                     />
                   ) : null
                 }

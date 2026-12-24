@@ -35,6 +35,10 @@ export type AddExpenseFields = {
 
 type State = AddExpenseFields & {
   mode: AddExpenseMode;
+  /** Photo to read again: a one-off command for the Bill tab, not part of the draft. */
+  billReread: string | null;
+  /** "Đọc lại": opens the Bill tab and sends the same photo again. Typed fields stay. No-op without a photo. */
+  rereadBill: () => void;
   setMode: (m: AddExpenseMode) => void;
   setField: <K extends keyof AddExpenseFields>(key: K, value: AddExpenseFields[K]) => void;
   /** A split the user chose: with `itemBill` when it comes from the items, which replaces or drops an earlier one. */
@@ -80,6 +84,8 @@ const BILL_FIELD: Partial<Record<keyof AddExpenseFields, BillField>> = {
 export const useAddExpenseDraft = create<State>((set) => ({
   ...empty,
   mode: "manual",
+  billReread: null,
+  rereadBill: () => set((s) => (s.photoUri ? { mode: "bill", billReread: s.photoUri } : {})),
   setMode: (mode) => set({ mode }),
   setField: (key, value) =>
     set((s) => ({ [key]: value, toCheck: s.toCheck.filter((f) => f !== BILL_FIELD[key]) }) as Partial<State>),
@@ -109,9 +115,9 @@ export const useAddExpenseDraft = create<State>((set) => ({
       // The values of an earlier bill may not fit the new photo, so all of them need a look.
       toCheck: s.photoUri && !s.billNotice ? [...BILL_FIELDS] : s.toCheck,
     })),
-  resetKeepGroup: () => set({ ...empty, mode: "manual" }),
-  loadForEdit: (fields) => set({ ...empty, ...fields, mode: "manual" }),
-  reset: () => set({ ...empty, mode: "manual" }),
+  resetKeepGroup: () => set({ ...empty, mode: "manual", billReread: null }),
+  loadForEdit: (fields) => set({ ...empty, ...fields, mode: "manual", billReread: null }),
+  reset: () => set({ ...empty, mode: "manual", billReread: null }),
 }));
 
 /** The fields the user fills in, to tell whether a form was changed. The group card alone does not count. */

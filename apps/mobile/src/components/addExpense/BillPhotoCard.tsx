@@ -15,7 +15,17 @@ import { useThemedStyles } from "@/theme/useThemedStyles";
 const t = vi.addExpense.bill;
 
 /** The attached bill on top of the form: read or not, tap to see the photo, "Chụp lại". */
-export function BillPhotoCard({ uri, notice, onRetake }: { uri: string; notice: string | null; onRetake: () => void }) {
+export function BillPhotoCard({
+  uri,
+  notice,
+  onRetake,
+  onReread,
+}: {
+  uri: string;
+  notice: string | null;
+  onRetake: () => void;
+  onReread: () => void;
+}) {
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -27,7 +37,7 @@ export function BillPhotoCard({ uri, notice, onRetake }: { uri: string; notice: 
       <PressableScale
         testID="bill-photo-open"
         accessibilityRole="button"
-        accessibilityLabel={`${notice ?? t.done}. ${t.viewPhoto}`}
+        accessibilityLabel={`${(notice ?? t.done).replace(/\.+\s*$/, "")}. ${t.viewPhoto}`}
         onPress={() => setOpen(true)}
         style={styles.main}
       >
@@ -43,6 +53,11 @@ export function BillPhotoCard({ uri, notice, onRetake }: { uri: string; notice: 
           )}
         </View>
       </PressableScale>
+      {notice ? (
+        <PressableScale testID="bill-reread" accessibilityRole="button" onPress={onReread} style={styles.retake}>
+          <Text style={[styles.retakeText, styles.warningText]}>{vi.bill.reread}</Text>
+        </PressableScale>
+      ) : null}
       <PressableScale testID="bill-retake" accessibilityRole="button" onPress={onRetake} style={styles.retake}>
         <Text style={[styles.retakeText, !!notice && styles.warningText]}>{vi.bill.retake}</Text>
       </PressableScale>
