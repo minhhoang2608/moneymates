@@ -1,4 +1,4 @@
-# Group page filters (the page is taller than the 320x640 emulator, so the flow scrolls to each element: rows top-down first, then the footer hint, and always UP after the footer; no hideKeyboard, because on Android it sends Back and would leave the page if the keyboard is already closed, so Enter closes it instead): two expenses (the payer is picked by name inside payer-picker; Tôi pays Ăn uống, An pays Di chuyển) -> search narrows the list -> An chip (tapped by its label, then the empty state is asserted gone) -> Tất cả.
+# Group page filters (the page is taller than the 320x640 emulator, so the flow scrolls to each element: rows top-down first, then the footer hint, and always UP after the footer; no hideKeyboard, because on Android it sends Back and would leave the page if the keyboard is already closed, so Enter closes it instead): two expenses (the payer is picked by its button id + name; Tôi pays Ăn uống, An pays Di chuyển) -> search narrows the list -> An chip (tapped by its label, then the empty state is asserted gone) -> Tất cả.
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -34,9 +34,12 @@ appId: com.moneymates.app
     direction: DOWN
     timeout: 20000
 - tapOn:
+    id: "payer-.*"
     text: "An"
-    childOf:
-      id: "payer-picker"
+- assertVisible:
+    id: "payer-.*"
+    text: "An"
+    selected: true
 - tapOn:
     id: "amount-input"
 - tapOn:
