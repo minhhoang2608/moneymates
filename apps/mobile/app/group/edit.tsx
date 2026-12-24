@@ -97,8 +97,21 @@ export default function GroupEditScreen() {
     };
   }, []);
 
+  // Scroll after the new row is laid out (onContentSizeChange), not on a timer.
+  const pendingReveal = useRef(false);
   function scrollToAddRow() {
-    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
+    pendingReveal.current = true;
+    // Also scroll when the content size does not change (focus, keyboard hide).
+    requestAnimationFrame(() => {
+      if (!pendingReveal.current) return;
+      pendingReveal.current = false;
+      scrollRef.current?.scrollToEnd({ animated: true });
+    });
+  }
+  function onContentSizeChange() {
+    if (!pendingReveal.current) return;
+    pendingReveal.current = false;
+    scrollRef.current?.scrollToEnd({ animated: true });
   }
 
   useEffect(() => {
@@ -234,7 +247,13 @@ export default function GroupEditScreen() {
         </PressableScale>
       </View>
 
-      <KeyboardScrollView page ref={scrollRef} contentContainerStyle={[styles.body, keyboardOpen && styles.bodyTyping]}>
+      <KeyboardScrollView
+        page
+        testID="group-edit-scroll"
+        ref={scrollRef}
+        onContentSizeChange={onContentSizeChange}
+        contentContainerStyle={[styles.body, keyboardOpen && styles.bodyTyping]}
+      >
         <View style={styles.card}>
           <View style={styles.field}>
             <Text testID="group-name-label" style={styles.label}>
@@ -250,6 +269,7 @@ export default function GroupEditScreen() {
               }}
               returnKeyType="next"
               submitBehavior="blurAndSubmit"
+              onSubmitEditing={() => Keyboard.dismiss()}
             />
           </View>
           <View style={styles.field}>

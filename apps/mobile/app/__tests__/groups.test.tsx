@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { eq } from "drizzle-orm";
 import { act } from "react";
-import { Keyboard } from "react-native";
+import { Keyboard, ScrollView } from "react-native";
 import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import {
@@ -236,6 +236,44 @@ describe("Tạo/sửa nhóm", () => {
     });
     expect(screen.getByTestId("group-save")).toBeTruthy();
     spy.mockRestore();
+  });
+
+  it("submitting the group name dismisses the keyboard", async () => {
+    freshFile();
+    const spy = jest.spyOn(Keyboard, "dismiss");
+    await renderEdit();
+    await fireEvent(screen.getByTestId("group-name"), "submitEditing", { nativeEvent: { text: "Đà Lạt" } });
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+  });
+
+  it("adding a member scrolls to the end after the content size changes", async () => {
+    freshFile();
+    await renderEdit();
+    const scroller = screen.getByTestId("group-edit-scroll");
+    const scrollToEnd = jest.spyOn(ScrollView.prototype, "scrollToEnd").mockImplementation(() => {});
+    const raf = jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation((() => 0) as never);
+    await act(async () => {
+      jest.advanceTimersByTime(50);
+    });
+    scrollToEnd.mockClear();
+    // No pending reveal: size changes do not scroll.
+    await act(async () => {
+      await fireEvent(scroller, "contentSizeChange", 300, 600);
+    });
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    const input = screen.getByTestId("member-add-input");
+    for (const n of ["An", "Bình", "Cường"]) {
+      await fireEvent(input, "submitEditing", { nativeEvent: { text: n } });
+      expect(scrollToEnd).toHaveBeenCalledTimes(["An", "Bình", "Cường"].indexOf(n));
+      await act(async () => {
+        await fireEvent(scroller, "contentSizeChange", 300, 700);
+      });
+      expect(scrollToEnd).toHaveBeenCalledTimes(["An", "Bình", "Cường"].indexOf(n) + 1);
+    }
+    expect(screen.getByTestId("member-add-input").props.value).toBe("");
+    raf.mockRestore();
+    scrollToEnd.mockRestore();
   });
 
   it("AC2: preselects the default account and switching saves receiving_account_id", async () => {
