@@ -18,7 +18,7 @@ describe("resolveVoiceEntry", () => {
   it("simple sentence stays offline", async () => {
     const parseTextFn = jest.fn();
     const r = await resolveVoiceEntry("ăn phở 50 nghìn", { ...base, parseTextFn });
-    expect(r).toMatchObject({ amount: 50000, categoryId: "c-food", note: "phở" });
+    expect(r).toMatchObject({ amount: 50000, categoryId: "c-food", note: "Ăn phở" });
     expect(parseTextFn).not.toHaveBeenCalled();
   });
 
@@ -58,5 +58,20 @@ describe("resolveVoiceEntry", () => {
     expect(parseTextFn).not.toHaveBeenCalled();
     expect(r).toMatchObject({ amount: 300000, categoryId: "c-other" });
     expect(r.aiError).toBeUndefined();
+  });
+});
+
+describe("resolveVoiceEntry names (#839)", () => {
+  it("keeps the rule name when the AI loses the verb or brings hết back", async () => {
+    for (const note of ["sáng", "sáng hết"]) {
+      const parseTextFn = jest.fn().mockResolvedValue({ amount: null, note, category: null, payer: null });
+      const r = await resolveVoiceEntry("ăn sáng hết 80k", {
+        categories: [{ id: "c-other", name: "Khác", type: "expense" }],
+        aiAvailable: true,
+        parseTextFn,
+      });
+      expect(parseTextFn).toHaveBeenCalled();
+      expect(r.note).toBe("Ăn sáng");
+    }
   });
 });

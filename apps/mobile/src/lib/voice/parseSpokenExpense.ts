@@ -1,4 +1,6 @@
 import { suggestCategory } from "../category";
+import { cleanExpenseName, spendWordsBeside } from "../expenseName";
+import { capitalizeFirst } from "../mate/capitalize";
 import { parseAmount } from "../money";
 import { normalizeToken, parseNumberWords } from "./numberWords";
 
@@ -17,7 +19,6 @@ export type ParsedSpokenExpense = {
 };
 
 const PAY_VERBS = new Set(["tra", "chi", "bao"]);
-const LEADING_VERBS = new Set(["an", "uong", "mua", "do"]);
 const SELF_WORDS = new Set(["toi", "minh"]);
 const MAX_NAME_TOKENS = 4;
 
@@ -113,10 +114,8 @@ export function parseSpokenExpense(text: string, options: SpokenParseOptions): P
   const drop = new Set<number>();
   for (let i = 0; i < clauseLen; i++) drop.add(i);
   for (const a of amounts) for (let i = 0; i < a.len; i++) drop.add(a.start + i);
-  let rest = tokens.filter((_, i) => !drop.has(i));
-  if (rest.length > 0 && LEADING_VERBS.has(normalizeToken(rest[0]))) rest = rest.slice(1);
-  let note = rest.join(" ").trim();
-  if (clauseLen > 0 && note) note = note.charAt(0).toLocaleUpperCase("vi") + note.slice(1);
+  for (const i of spendWordsBeside(shadow, amounts)) drop.add(i);
+  const note = capitalizeFirst(cleanExpenseName(tokens.filter((_, i) => !drop.has(i)).join(" ")));
 
   const suggested = note ? suggestCategory(null, note) : null;
   const row = suggested ? options.categories.find((c) => c.type === "expense" && c.name === suggested.name) : undefined;

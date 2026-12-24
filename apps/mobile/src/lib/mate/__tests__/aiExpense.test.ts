@@ -51,3 +51,19 @@ describe("draftFromAi shares", () => {
     expect(d.split.memberIds).toEqual(["m0", "m1", "m2"]);
   });
 });
+
+describe("draftFromAi name (#839)", () => {
+  const group = { id: "g", name: "G", members: [{ id: "m0", name: "Tôi", isMe: true }] };
+  const hints = {
+    groupId: "g",
+    sentence: "ăn sáng hết 80k",
+    name: "ăn sáng",
+    payerId: null,
+    payerQuestion: null,
+    date: null,
+  };
+  it.each(["sáng", "sáng hết", "ăn sáng"])("keeps the verb and drops hết (AI name %s)", (name) => {
+    const ai = { amount: 80000, name, payer: null, category: null, date: null, split: "equal" } as never;
+    expect(draftFromAi(ai, hints, group, [], new Date(2026, 11, 23)).name).toBe("ăn sáng");
+  });
+});

@@ -25,7 +25,7 @@ describe("parseSpokenExpense", () => {
     expect(r).toMatchObject({
       amount: 50_000,
       currency: "VND",
-      note: "phở",
+      note: "Ăn phở",
       category: { name: "Ăn uống" },
       payer: { memberId: null, name: "Tôi", matched: false },
       needsAi: false,
@@ -71,7 +71,7 @@ describe("parseSpokenExpense", () => {
 
   it("keeps the amount when the category is unknown", () => {
     const r = parseSpokenExpense("mua quà 100 nghìn", { categories });
-    expect(r).toMatchObject({ amount: 100_000, note: "quà", category: null });
+    expect(r).toMatchObject({ amount: 100_000, note: "Mua quà", category: null });
   });
 
   it("parses 1tr2 as an integer", () => {

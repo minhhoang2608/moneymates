@@ -16,7 +16,7 @@ describe("buildVoicePreview", () => {
   it("AC1: 'phở 50k' → amount, name, payer me, equal split over all members, group name", () => {
     const p = buildVoicePreview("phở 50k", opts);
     expect(p.amount).toBe(50_000);
-    expect(p.name).toBe("phở");
+    expect(p.name).toBe("Phở");
     expect(p.payer).toEqual({ memberId: "m-me", name: "Tôi" });
     expect(p.split).toEqual({ mode: "equal", count: 3 });
     expect(p.groupName).toBe("Đà Lạt");
