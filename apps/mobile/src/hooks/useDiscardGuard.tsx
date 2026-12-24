@@ -1,5 +1,5 @@
 import { usePreventRemove } from "expo-router";
-import { useState, type ReactElement } from "react";
+import { useRef, useState, type ReactElement } from "react";
 
 import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { vi } from "@/i18n/vi";
@@ -23,6 +23,8 @@ function useGuard(prevent: boolean, onBlocked: (b: Blocked) => void): () => void
 export function useDiscardGuard(dirty: boolean): { popup: ReactElement; release: () => void } {
   const [blocked, setBlocked] = useState<Blocked | null>(null);
   const [allowed, setAllowed] = useState(false);
+  // The close is repeated only after the popup's Modal is gone; doing both in one tick crashes Fabric.
+  const pendingRepeat = useRef<(() => void) | null>(null);
   const disable = useGuard(dirty && !allowed, setBlocked);
 
   const release = () => {
@@ -40,10 +42,14 @@ export function useDiscardGuard(dirty: boolean): { popup: ReactElement; release:
       confirmLabel={t.discard}
       onCancel={() => setBlocked(null)}
       onConfirm={() => {
-        const b = blocked;
+        pendingRepeat.current = blocked?.repeat ?? null;
         setBlocked(null);
         release();
-        b?.repeat();
+      }}
+      onHidden={() => {
+        const repeat = pendingRepeat.current;
+        pendingRepeat.current = null;
+        repeat?.();
       }}
     />
   );

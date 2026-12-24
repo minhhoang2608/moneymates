@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { useRepositories } from "@/db/RepositoriesProvider";
@@ -29,6 +29,7 @@ export function useExpenseDelete({
 }) {
   const { transactions, groups, groupExpenses, settlements } = useRepositories();
   const [pending, setPending] = useState<Pending | null>(null);
+  const deletedRow = useRef<DeletableExpense | null>(null);
 
   const request = useCallback(
     async (row: DeletableExpense) => {
@@ -63,8 +64,8 @@ export function useExpenseDelete({
     const { row } = pending;
     if (row.group_id) await groupExpenses.softDeleteExpense(row.id);
     else await transactions.softDelete(row.id);
+    deletedRow.current = row;
     setPending(null);
-    onDeleted?.(row);
     useExpenseChanges.getState().bump();
     useToast.getState().show(vi.expenseDelete.deleted, {
       label: vi.expenseDelete.undo,
@@ -77,7 +78,14 @@ export function useExpenseDelete({
         })();
       },
     });
-  }, [pending, groupExpenses, transactions, onDeleted, onRestored]);
+  }, [pending, groupExpenses, transactions, onRestored]);
+
+  // Navigation in onDeleted waits until the popup's Modal is gone (same-tick close crashes Fabric).
+  const hidden = useCallback(() => {
+    const row = deletedRow.current;
+    deletedRow.current = null;
+    if (row) onDeleted?.(row);
+  }, [onDeleted]);
 
   const popup = useMemo(
     () => (
@@ -93,9 +101,10 @@ export function useExpenseDelete({
         confirmLabel={vi.expenseDelete.delete}
         onConfirm={confirm}
         onCancel={cancel}
+        onHidden={hidden}
       />
     ),
-    [pending, confirm, cancel],
+    [pending, confirm, cancel, hidden],
   );
 
   return { request, popup };

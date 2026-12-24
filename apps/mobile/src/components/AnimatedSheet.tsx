@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,6 +23,7 @@ export function AnimatedSheet({
   testID,
   backdropLabel,
   backdropTestID,
+  onHidden,
   children,
 }: {
   visible: boolean;
@@ -31,6 +32,8 @@ export function AnimatedSheet({
   testID?: string;
   backdropLabel?: string;
   backdropTestID?: string;
+  /** Fired once, a frame after the Modal has unmounted (safe moment to navigate away). */
+  onHidden?: () => void;
   children: ReactNode;
 }) {
   const reduceMotion = useReduceMotion();
@@ -44,6 +47,21 @@ export function AnimatedSheet({
   if (visible && !mounted) setMounted(true);
   if (!visible && mounted && instantExit) setMounted(false);
   const closing = !visible && mounted;
+
+  // Tell the caller once the Modal's native views are gone, so it can navigate without racing them.
+  const wasMounted = useRef(mounted);
+  const hiddenCb = useRef(onHidden);
+  useEffect(() => {
+    hiddenCb.current = onHidden;
+  });
+  useEffect(() => {
+    if (wasMounted.current && !mounted && hiddenCb.current) {
+      const id = requestAnimationFrame(() => hiddenCb.current?.());
+      wasMounted.current = mounted;
+      return () => cancelAnimationFrame(id);
+    }
+    wasMounted.current = mounted;
+  }, [mounted]);
 
   useEffect(() => {
     if (visible) {
