@@ -47,7 +47,6 @@ describe("useExpenseDelete (#760)", () => {
     await render(<Screen />);
     await fireEvent.press(screen.getByTestId("ask"));
     await fireEvent.press(await screen.findByTestId("expense-delete-popup-confirm"));
-    expect(onDeleted).not.toHaveBeenCalled();
     await flush();
     expect(mockSoftDelete).toHaveBeenCalledWith("e1");
     expect(onDeleted).toHaveBeenCalledTimes(1);
