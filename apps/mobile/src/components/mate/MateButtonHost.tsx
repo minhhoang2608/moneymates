@@ -51,7 +51,7 @@ export function MateButtonHost() {
 const styles = StyleSheet.create({
   button: {
     position: "absolute",
-    right: 20,
+    right: layout.mateRight,
     width: layout.mateButtonSize,
     height: layout.mateButtonSize,
     borderRadius: layout.mateButtonSize / 2,

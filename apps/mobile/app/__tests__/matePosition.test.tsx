@@ -53,6 +53,8 @@ afterEach(() => {
   useThemeStore.setState({ preference: "auto", hydrated: false });
 });
 
+const mateRight = (): number => StyleSheet.flatten(screen.getByTestId("mate-button").props.style).right;
+
 const mateBottom = (): number => StyleSheet.flatten(screen.getByTestId("mate-button").props.style).bottom;
 
 /** The page footer: the nearest parent of one of its buttons that reports its height. */
@@ -93,6 +95,7 @@ describe("Mate button position (#661)", () => {
     await open(url(), screenID);
     await screen.findByTestId(button);
     expect(mateBottom()).toBe(layout.tabBarHeight + 16);
+    expect(mateRight()).toBe(layout.mateRight);
     await layOut(button, height);
     expect(mateBottom()).toBe(layout.tabBarHeight + height + 16);
   });

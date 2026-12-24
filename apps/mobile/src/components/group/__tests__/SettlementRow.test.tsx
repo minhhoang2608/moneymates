@@ -1,8 +1,16 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 
 import { SettlementRow } from "@/components/group/SettlementRow";
 import type { SummaryItemView } from "@/lib/group/summaryView";
 import { darkColors, lightColors, type ThemeScheme } from "@/theme/tokens";
+
+jest.mock("@/components/icons", () => ({
+  QrIcon: ({ color, size }: { color: string; size: number }) =>
+    require("react").createElement(require("react-native").View, {
+      testID: "qr-icon",
+      accessibilityLabel: `${color}:${size}`,
+    }),
+}));
 
 let mockScheme: ThemeScheme = "light";
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor(mockScheme) }));
@@ -51,6 +59,21 @@ describe.each([
     expect(screen.queryByTestId("mark-paid-an")).toBeNull();
     await fireEvent.press(screen.getByTestId("undo-paid-an"));
     expect(onUndo).toHaveBeenCalledWith("p1");
+  });
+
+  it("#787: QR button shows the QR icon before the text", async () => {
+    await row(partly);
+    const btn = screen.getByTestId("qr-an");
+    expect(btn).toHaveStyle({ flexDirection: "row", gap: 6, backgroundColor: colors.primarySoft });
+    const icon = within(btn).getByTestId("qr-icon");
+    expect(icon.props.accessibilityLabel).toBe(`${colors.primary}:16`);
+    const order = btn.children.map((c) => (typeof c === "string" ? c : (c.props.testID ?? c.props.children)));
+    expect(order.indexOf("qr-icon")).toBeLessThan(order.indexOf("QR"));
+  });
+
+  it("#787: a row without a QR renders no icon", async () => {
+    await row({ ...partly, hasQr: false });
+    expect(screen.queryByTestId("qr-icon")).toBeNull();
   });
 
   it("shows a partly paid row with QR, Đã trả and Hoàn tác on theme tokens", async () => {
