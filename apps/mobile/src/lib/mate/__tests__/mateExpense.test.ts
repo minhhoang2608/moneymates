@@ -120,6 +120,15 @@ describe("AC2: the group named in the sentence is kept", () => {
     expect((await w.rows()).every((r) => r.group_id === w.longAn.id)).toBe(true);
   });
 
+  it("switches on a group phrase without a comma and keeps it (#804)", async () => {
+    const w = await trips();
+    const replies = await w.mate.submit("An trả lẩu 800k vào nhóm Long An");
+    expect(replies[0]).toEqual({ text: "Đã chuyển sang Long An 01/2027", notice: true });
+    expect(replies[1].card?.groupName).toBe("Long An 01/2027");
+    const next = await w.mate.submit("cà phê 60k");
+    expect(next[0].card).toMatchObject({ groupName: "Long An 01/2027" });
+  });
+
   it("asks when two groups fit, then saves in the picked one with the whole name", async () => {
     const w = await trips();
     const [ask] = await w.mate.submit("Mình đổ xăng đi Long An 200k");

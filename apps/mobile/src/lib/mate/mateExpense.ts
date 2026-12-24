@@ -6,7 +6,7 @@ import { localDateToDate } from "../stats/dayPopup";
 import { draftFromAi } from "./aiExpense";
 import type { MateReply } from "./chat";
 import { toLocalDate } from "./dayWords";
-import { splitGroupPrefix, type MateGroup } from "./groupDetect";
+import { findGroupPhrase, type MateGroup } from "./groupDetect";
 import { mateAiFailure, type MateAiFailure } from "./aiErrors";
 import { fitsSentence, isOutOfScope } from "./guard";
 import { loadMateCard } from "./mateCard";
@@ -72,7 +72,8 @@ export type MateExpense = {
 
 type Draft = Omit<MateDraft, "groupSwitched">;
 
-const withoutPrefix = (sentence: string) => splitGroupPrefix(sentence)?.rest ?? sentence;
+const withoutPrefix = (sentence: string, groups: readonly MateGroup[]) =>
+  findGroupPhrase(sentence, groups)?.rest ?? sentence;
 
 /** Answers spending questions and adds expenses: on-device rules first, the AI only when they fail, then a card. */
 export function createMateExpense(d: MateExpenseDeps): MateExpense {
@@ -323,7 +324,7 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
     if (answer) return answer;
     const r = parseMateExpense(sentence, ctx);
     const groupOf = (id: string) => groups.find((g) => g.id === id) as MateGroup;
-    const rest = withoutPrefix(sentence);
+    const rest = withoutPrefix(sentence, groups);
 
     switch (r.kind) {
       case "no_group":

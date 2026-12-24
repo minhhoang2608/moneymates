@@ -265,4 +265,41 @@ describe("who shares (#712)", () => {
     // A stray digit with no amount also goes to the AI instead of a question.
     expect(parseMateExpense("ăn sáng 2 người", ctx()).kind).toBe("needs_ai");
   });
+
+  describe("#804 group phrase without a comma", () => {
+    const nha = mk("g3", "Nha tro", ["Tôi", "Lan"]);
+    const lat = mk("g4", "Da Lat Test", ["Tôi", "Minh"]);
+    const two = (current: string) => ctx({ groups: [lat, nha], currentGroupId: current });
+    const cases: [string, string, string, string][] = [
+      ["g4", "ghi vao nhom nha tro minh tra tien dien 300k", "g3", "tien dien"],
+      ["g4", "Nha tro, minh tra tien dien 300k", "g3", "tien dien"],
+      ["g3", "minh tra ve xe 60k vao nhom Da Lat", "g4", "ve xe"],
+      ["g3", "minh tra ve xe 60k cho nhom Da Lat Test", "g4", "ve xe"],
+    ];
+    it.each(cases)("from %s: %s", (cur, text, id, name) => {
+      const r = parseMateExpense(text, two(cur));
+      expect(r.kind).toBe("ready");
+      if (r.kind !== "ready") return;
+      expect(r.draft.groupId).toBe(id);
+      expect(r.draft.groupSwitched).toBe(true);
+      expect(r.draft.name.toLowerCase()).toBe(name);
+      expect(r.reply).toMatch(/^Đã chuyển sang /);
+    });
+    it("asks when a shortened name matches several groups", () => {
+      const c = ctx({ groups: [lat, mk("g5", "Da Lat 2025", ["Tôi"]), nha], currentGroupId: "g3" });
+      expect(parseMateExpense("minh tra ve xe 60k vao nhom Da Lat", c).kind).toBe("ambiguous_group");
+    });
+    it("never saves to the current group when the named group is unknown", () => {
+      const r = parseMateExpense("minh tra ve xe 60k vao nhom Vung Tau", two("g3"));
+      expect(r.kind).toBe("unknown_group");
+      if (r.kind === "unknown_group") {
+        expect(r.mentioned).toBe("Vung Tau");
+        expect(r.createLabel).toContain("Vung Tau");
+      }
+    });
+    it("still asks for a place in the note without a group word", () => {
+      const r = parseMateExpense("vé xe đi Đà Lạt 200k", ctx({ currentGroupId: "g2" }));
+      expect(r.kind).toBe("ambiguous_group");
+    });
+  });
 });

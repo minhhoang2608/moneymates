@@ -3,7 +3,7 @@ export type { MateCategory, MateCtx, MateDraft, MateHints, MatePartial, MateResu
 export { parseDayWords, toLocalDate } from "./dayWords";
 export { dayLabel } from "./dayLabel";
 export { parseMateQuery } from "./parseQuery";
-export { shortGroupName, splitGroupPrefix, matchGroupsByName, findBareMentions } from "./groupDetect";
+export { shortGroupName, findGroupPhrase, matchGroupsByName, findBareMentions } from "./groupDetect";
 export type { MateGroup, MateMember } from "./groupDetect";
 export * from "./replies";
 export { isOutOfScope } from "./guard";
