@@ -157,6 +157,23 @@ describe("computeTripRecap", () => {
     expect(r.largestExpense.id).toBe("e1");
   });
 
+  it("USD group: amounts stay in cents, average floored in cents, no rate field", () => {
+    const usd = { ...group, currency: "USD" };
+    const r = computeTripRecap(usd, members.slice(0, 2), [exp({ id: "a", amount: 7101 })], CATEGORIES)!;
+    expect(r.currency).toEqual({ code: "USD", nameVi: expect.any(String), minorDigits: 2 });
+    expect(r.total).toBe(7101);
+    expect(r.average).toBe(3550);
+    expect(r.largestExpense.amount).toBe(7101);
+    expect(JSON.stringify(r).toLowerCase()).not.toContain("rate");
+  });
+
+  it("a missing currency defaults to VND; an unknown code falls back to 2 digits", () => {
+    const one = [exp({ id: "a", amount: 1000 })];
+    expect(computeTripRecap(group, members, one, CATEGORIES)!.currency.code).toBe("VND");
+    const r = computeTripRecap({ ...group, currency: "ZZZ" }, members, one, CATEGORIES)!;
+    expect(r.currency).toEqual({ code: "ZZZ", nameVi: "ZZZ", minorDigits: 2 });
+  });
+
   it("AC5: the result has no account number and no debt or balance field", () => {
     const r = computeTripRecap(group, members, daLat, CATEGORIES)!;
     const keys = JSON.stringify(r).toLowerCase();
@@ -168,6 +185,7 @@ describe("computeTripRecap", () => {
         "average",
         "biggestDay",
         "categories",
+        "currency",
         "endDate",
         "expenses",
         "groupName",
