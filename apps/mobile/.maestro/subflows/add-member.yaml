@@ -1,0 +1,14 @@
+# Adds one member to the open group form. Env: NAME.
+# Scrolls the field to the middle of the screen first: on a small screen it sits behind the "Lưu nhóm" footer
+# once the name keyboard has closed (#821), and a tap there hits the footer (#860).
+appId: com.moneymates.app
+---
+- scrollUntilVisible:
+    element:
+      id: "member-add-input"
+    centerElement: true
+- tapOn:
+    id: "member-add-input"
+- inputText: ${NAME}
+- pressKey: Enter
+- waitForAnimationToEnd

@@ -47,13 +47,22 @@ describe("maestro keyboard dismissal", () => {
       const inputs = lines
         .map((l, i) => (i >= start && i < end && /^- inputText:/.test(l) ? i : -1))
         .filter((i) => i >= 0);
-      expect(inputs.length).toBe(3);
+      expect(inputs.length).toBe(1);
       for (const i of inputs) {
         expect(lines[i + 1]).toBe("- pressKey: Enter");
         expect(lines[i + 2]).toBe("- waitForAnimationToEnd");
       }
+      // Members go through the add-member subflow, which scrolls the field clear of the footer (#860).
+      const members = lines.slice(start, end).filter((l) => l.includes("subflows/add-member.yaml"));
+      expect(members.length).toBe(2);
     },
   );
+
+  it("the add-member subflow dismisses the keyboard with Enter", () => {
+    const src = fs.readFileSync(path.join(dir, "subflows", "add-member.yaml"), "utf8");
+    expect(src).toContain("centerElement: true");
+    expect(src).toMatch(/- inputText: \$\{NAME\}\n- pressKey: Enter\n- waitForAnimationToEnd/);
+  });
 
   it("screens render the dismiss targets", () => {
     const app = path.join(__dirname, "..");
