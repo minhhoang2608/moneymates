@@ -274,7 +274,7 @@ describe("group-filters on the small emulator (#768)", () => {
     const erase = src.indexOf("eraseText");
     const before = src.slice(0, erase);
     expect(before.lastIndexOf('id: "group-search"\n    direction: UP')).toBeGreaterThan(
-      before.lastIndexOf("hideKeyboard"),
+      before.lastIndexOf("pressKey: Enter"),
     );
     expect(before.trimEnd()).toMatch(/id: "group-search"\n-$/);
   });
@@ -303,5 +303,33 @@ describe("onboarding flow hardening (#794)", () => {
     const tap = src.indexOf('id: "row-onboarding"', scroll + 1);
     expect(src.slice(scroll, tap)).toContain("centerElement: true");
     expect(tap).toBeGreaterThan(scroll);
+  });
+});
+
+describe("group-filters search keyboard (#790)", () => {
+  const src = read("group-filters");
+  const type = src.indexOf('inputText: "di chuyển"');
+  const erase = src.indexOf("eraseText");
+  it("never sends hideKeyboard (Back) on the group page", () => {
+    expect(src).not.toMatch(/^- hideKeyboard/m);
+  });
+  it("asserts the typed search text right after inputText", () => {
+    const after = src.slice(type, type + 120);
+    expect(after).toContain('id: "group-search"');
+    expect(after).toContain('text: "di chuyển"');
+  });
+  it("dismisses the keyboard with Enter after typing and after erasing", () => {
+    const e1 = src.indexOf("pressKey: Enter", type);
+    expect(e1).toBeGreaterThan(type);
+    expect(e1).toBeLessThan(src.indexOf("scrollUntilVisible", type));
+    const e2 = src.indexOf("pressKey: Enter", erase);
+    expect(e2).toBeGreaterThan(erase);
+    expect(e2).toBeLessThan(src.indexOf("scrollUntilVisible", erase));
+  });
+  it("stays on the group page after each Enter", () => {
+    for (const from of [type, erase]) {
+      const enter = src.indexOf("pressKey: Enter", from);
+      expect(src.slice(enter, enter + 90)).toContain('id: "screen-group-detail"');
+    }
   });
 });
