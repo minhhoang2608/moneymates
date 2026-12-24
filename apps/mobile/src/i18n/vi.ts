@@ -879,6 +879,7 @@ export const vi = {
     sectionAll: "Tất cả",
     note: "Mỗi nhóm dùng một loại tiền. Có khoản chi rồi thì không đổi được nữa.",
     close: "Đóng",
+    duplicate: "Loại tiền này đã có.",
   },
   groups: {
     currency: "Tiền tệ",
