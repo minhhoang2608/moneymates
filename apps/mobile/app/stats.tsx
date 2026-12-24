@@ -2,6 +2,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { UnconvertedRow } from "@/components/summary/UnconvertedRow";
+import { useOwnCurrencies } from "@/hooks/useOwnCurrencies";
+import type { Unconverted } from "@/lib/stats/fxTotals";
 import { PressableScale } from "@/components/PressableScale";
 import Svg, { Circle, G } from "react-native-svg";
 
@@ -13,7 +16,7 @@ import { formatVnd } from "@/lib/money";
 import { GradientFill } from "@/components/GradientButton";
 import { categoryChartColors } from "@/lib/stats/categoryColors";
 import { formatMillions } from "@/lib/stats/formatMillions";
-import { loadCategoryBreakdown, loadMonthlyTrend } from "@/lib/stats/loadStats";
+import { loadCategoryBreakdown, loadMonthlyTrendDetail } from "@/lib/stats/loadStats";
 import { monthKeyOf } from "@/lib/stats/monthKey";
 import type { Breakdown } from "@/lib/stats/breakdown";
 import type { TrendPoint } from "@/lib/stats/trend";
@@ -60,18 +63,27 @@ export default function StatsScreen() {
   const [month, setMonth] = useState(() =>
     monthParam && months.includes(monthParam) ? monthParam : monthKeyOf(now.toISOString()),
   );
+  const { own } = useOwnCurrencies();
+  const [groupNames, setGroupNames] = useState<ReadonlyMap<string, string>>(new Map());
   const [pickerOpen, setPickerOpen] = useState(false);
   const [breakdown, setBreakdown] = useState<Breakdown | null>(null);
   const [trend, setTrend] = useState<TrendPoint[]>([]);
+  const [unconverted, setUnconverted] = useState<Unconverted[]>([]);
   const version = useExpenseChanges((s) => s.version); // Mate saves over this page without a focus change
 
   useFocusEffect(
     useCallback(() => {
       let alive = true;
-      Promise.all([loadCategoryBreakdown(repos, month, "expense"), loadMonthlyTrend(repos, month)]).then(([b, t]) => {
+      Promise.all([
+        loadCategoryBreakdown(repos, month, "expense"),
+        loadMonthlyTrendDetail(repos, month),
+        repos.groups.listGroups(),
+      ]).then(([b, t, gs]) => {
         if (!alive) return;
         setBreakdown(b);
-        setTrend(t);
+        setTrend(t.points);
+        setUnconverted(b.unconverted);
+        setGroupNames(new Map(gs.map((g) => [g.id, g.name])));
       });
       return () => {
         alive = false;
@@ -111,6 +123,16 @@ export default function StatsScreen() {
           <Text style={styles.empty} testID="stats-empty">
             {vi.stats.empty}
           </Text>
+        ) : null}
+
+        {unconverted.length > 0 ? (
+          <UnconvertedRow
+            testID="stats-unconverted-row"
+            items={unconverted}
+            groups={groupNames}
+            own={own}
+            onPress={(id) => router.push({ pathname: "/group/edit", params: { id } })}
+          />
         ) : null}
 
         {breakdown ? (
