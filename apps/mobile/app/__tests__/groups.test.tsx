@@ -497,6 +497,20 @@ describe("Tạo/Sửa nhóm: field focus and leaving (#722)", () => {
     expect(screen.getByTestId("member-add-input").props.value).toBe("");
   });
 
+  it("AC2: three members via submitEditing in a row", async () => {
+    freshFile();
+    await renderEdit();
+    for (const name of ["An", "Bình", "Chi"]) {
+      await fireEvent.changeText(screen.getByTestId("member-add-input"), name);
+      await fireEvent(screen.getByTestId("member-add-input"), "submitEditing");
+      expect(screen.getByTestId("member-add-input").props.value).toBe("");
+    }
+    expect(screen.getByTestId("member-name-1")).toHaveTextContent("An");
+    expect(screen.getByTestId("member-name-2")).toHaveTextContent("Bình");
+    expect(screen.getByTestId("member-name-3")).toHaveTextContent("Chi");
+    expect(screen.getByTestId("member-count")).toHaveTextContent(/\(4\)/);
+  });
+
   it("AC2: an untouched form closes at once", async () => {
     await openCreate();
     await fireEvent.press(screen.getByTestId("group-close"));
