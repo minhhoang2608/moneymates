@@ -239,7 +239,10 @@ const makeStyles = ({ colors }: Theme) =>
     nameBlock: { flex: 1, gap: 2 },
     name: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
     input: {
-      height: 36,
+      minHeight: 44,
+      paddingVertical: 8,
+      includeFontPadding: false,
+      textAlignVertical: "center",
       borderWidth: 1,
       borderColor: colors.border,
       borderRadius: radii.sm,
@@ -250,7 +253,7 @@ const makeStyles = ({ colors }: Theme) =>
     },
     subtitle: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
     smallButton: {
-      height: 36,
+      minHeight: 44,
       paddingHorizontal: 12,
       borderRadius: radii.sm,
       borderWidth: 1,
