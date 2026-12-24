@@ -285,3 +285,23 @@ describe("group-filters on the small emulator (#768)", () => {
     expect(src).toContain('id: "group-chip-all"');
   });
 });
+
+describe("onboarding flow hardening (#794)", () => {
+  const src = read("onboarding");
+  it("retries the cold-start link and waits 60 s for onboarding-profile", () => {
+    const retry = src.indexOf("- retry:");
+    const open = src.indexOf('openLink: "moneymates:///onboarding?e2e_onboarding=1"');
+    const wait = src.indexOf('id: "onboarding-profile"');
+    expect(src.indexOf("- clearState")).toBeLessThan(retry);
+    expect(retry).toBeGreaterThan(-1);
+    expect(open).toBeGreaterThan(retry);
+    expect(wait).toBeGreaterThan(open);
+    expect(src.slice(wait, wait + 60)).toContain("timeout: 60000");
+  });
+  it("centres row-onboarding before tapping it", () => {
+    const scroll = src.indexOf('id: "row-onboarding"');
+    const tap = src.indexOf('id: "row-onboarding"', scroll + 1);
+    expect(src.slice(scroll, tap)).toContain("centerElement: true");
+    expect(tap).toBeGreaterThan(scroll);
+  });
+});

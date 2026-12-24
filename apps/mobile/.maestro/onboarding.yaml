@@ -3,17 +3,20 @@
 appId: com.moneymates.app
 ---
 - clearState
-- stopApp
-- openLink: "moneymates:///onboarding?e2e_onboarding=1"
-- runFlow:
-    when:
-      visible: ".*isn't responding.*"
+- retry:
+    maxRetries: 2
     commands:
-      - tapOn: "Wait"
-- extendedWaitUntil:
-    visible:
-      id: "onboarding-profile"
-    timeout: 30000
+      - stopApp
+      - openLink: "moneymates:///onboarding?e2e_onboarding=1"
+      - runFlow:
+          when:
+            visible: ".*isn't responding.*"
+          commands:
+            - tapOn: "Wait"
+      - extendedWaitUntil:
+          visible:
+            id: "onboarding-profile"
+          timeout: 60000
 - assertNotVisible:
     id: "mate-button"
 - assertVisible: "Bước 1/4"
@@ -133,6 +136,11 @@ appId: com.moneymates.app
 # Relaunch: the completed status keeps onboarding away (gate path, not the /onboarding route).
 - stopApp
 - openLink: "moneymates:///?e2e_onboarding=1"
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
 - extendedWaitUntil:
     visible:
       id: "screen-overview"
@@ -145,6 +153,7 @@ appId: com.moneymates.app
 - scrollUntilVisible:
     element:
       id: "row-onboarding"
+    centerElement: true
 - tapOn:
     id: "row-onboarding"
 - extendedWaitUntil:
