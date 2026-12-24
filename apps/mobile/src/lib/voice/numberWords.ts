@@ -34,6 +34,26 @@ const UNITS: Record<string, number> = {
   ti: 1_000_000_000,
 };
 
+const NUMBER_WORDS = new Set([
+  ...Object.keys(DIGITS),
+  "muoi",
+  "chuc",
+  "tram",
+  "linh",
+  "ruoi",
+  "nghin",
+  "ngan",
+  "trieu",
+]);
+
+/** True when a token is a digit or a Vietnamese number word (diacritics and case ignored). */
+export function hasNumberWord(tokens: readonly string[]): boolean {
+  return tokens.some((t) => {
+    const n = normalizeToken(t);
+    return NUMBER_WORDS.has(n) || /[0-9]/.test(n);
+  });
+}
+
 export type NumberWordsResult = { vnd: number; consumed: number };
 
 type Group = {

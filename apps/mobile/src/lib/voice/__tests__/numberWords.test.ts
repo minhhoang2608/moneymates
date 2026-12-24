@@ -1,4 +1,4 @@
-import { parseNumberWords } from "../numberWords";
+import { hasNumberWord, parseNumberWords } from "../numberWords";
 
 const run = (s: string) => parseNumberWords(s.split(/\s+/).filter(Boolean));
 
@@ -50,5 +50,17 @@ describe("parseNumberWords short forms (#731)", () => {
 
   it.each([["hai trăm"], ["hai tram ba"], ["chục"], ["triệu"], ["trăm hai"], ["củ hai"]])("%j → null", (s) => {
     expect(run(s)).toBeNull();
+  });
+});
+
+describe("hasNumberWord", () => {
+  it("is true for a number word (accented or not) and for a digit", () => {
+    expect(hasNumberWord(["ăn", "sáng", "hai", "trăm"])).toBe(true);
+    expect(hasNumberWord(["an", "sang", "HAI"])).toBe(true);
+    expect(hasNumberWord(["ăn", "sáng", "2", "người"])).toBe(true);
+  });
+  it("is false for plain words", () => {
+    expect(hasNumberWord(["ăn", "sáng"])).toBe(false);
+    expect(hasNumberWord([])).toBe(false);
   });
 });

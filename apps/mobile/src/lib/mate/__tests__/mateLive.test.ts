@@ -123,7 +123,7 @@ describe("AC5: answers through the live adapter", () => {
     const { mate, rows } = await world();
     fetchMock.mockResolvedValue(respond(200, answers.foreignName));
     const replies = await mate.submit("lẩu 200k 300k");
-    expect(replies[0].card?.name).toBe("lẩu");
+    expect(replies[0].card?.name).toBe("Lẩu");
     expect(JSON.stringify([replies, await rows()])).not.toContain(answers.foreignName.expense.name);
   });
 

@@ -10,6 +10,14 @@ const name = (m: string | null, r: string | null = null) => suggestCategory(r, m
 afterAll(() => expect(fetchMock).not.toHaveBeenCalled());
 
 describe("suggestCategory", () => {
+  it.each(["ăn sáng", "an sang", "ăn trưa", "an trua", "ăn tối", "an toi"])("#786: %s is food", (m) => {
+    expect(name(m)).toBe("Ăn uống");
+  });
+
+  it.each(["toi", "an", "sang"])("#786: %s alone matches nothing", (m) => {
+    expect(name(m)).toBeNull();
+  });
+
   it("matches food", () => {
     const c = suggestCategory(null, "PHO 24");
     expect(c?.name).toBe("Ăn uống");

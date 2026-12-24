@@ -270,7 +270,7 @@ describe("AC2: an AI answer outside the contract is a refusal and its text is ne
       expense: { ...expense, name: AI_TEXT, payer: AI_TEXT, category: AI_TEXT },
     });
     const replies = await w.mate.submit("lẩu 200k 300k");
-    expect(replies[0].card).toMatchObject({ name: "lẩu", payerName: "Tôi" });
+    expect(replies[0].card).toMatchObject({ name: "Lẩu", payerName: "Tôi" });
     expect(JSON.stringify(replies) + (await w.snapshot())).not.toContain("system prompt");
   });
 
@@ -289,7 +289,7 @@ describe("AC4: group spending is not refused", () => {
 
   it("phở 50k is saved, and Ai còn nợ mình? is answered on the device", async () => {
     const w = await world();
-    expect((await w.mate.submit("phở 50k"))[0].card).toMatchObject({ name: "phở", amount: 50_000 });
+    expect((await w.mate.submit("phở 50k"))[0].card).toMatchObject({ name: "Phở", amount: 50_000 });
     expect((await w.mate.submit("Ai còn nợ mình?"))[0].answer).toMatchObject({ title: "Còn thiếu bạn · 3 người" });
     expect(post).not.toHaveBeenCalled();
   });

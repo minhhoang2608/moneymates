@@ -165,6 +165,28 @@ describe("amounts in words (#731)", () => {
   });
 });
 
+describe("meal words and bill category (#786)", () => {
+  it.each([
+    "hôm bữa ăn sáng ở quán góc đường tốn hai trăm ba chục ngàn mình ứng trước",
+    "hom bua an sang o quan goc duong ton hai tram ba chuc ngan minh ung truoc",
+    "ăn trưa 90k",
+    "an toi 120k",
+  ])("%s → Ăn uống", (text) => {
+    const r = parseMateExpense(text, ctx());
+    expect(r.kind).toBe("ready");
+    if (r.kind === "ready") expect(r.draft.categoryId).toBe("c-food");
+  });
+
+  it("keeps Binh tra tien nuoc as a bill", () => {
+    const r = parseMateExpense("Binh tra tien nuoc 90k chia cho Binh va Chi", {
+      ...ctx(),
+      categories: [...categories, { id: "c-bill", name: "Hoá đơn", type: "expense" }],
+    });
+    expect(r.kind).toBe("ready");
+    if (r.kind === "ready") expect(r.draft.categoryId).toBe("c-bill");
+  });
+});
+
 describe("who shares (#712)", () => {
   const run = (t: string) => parseMateExpense(t, ctx());
   const [me, an, binh, chi] = dalat.members.map((m) => m.id);
@@ -235,5 +257,12 @@ describe("who shares (#712)", () => {
     }
     const chiPays = run("Chi trả cà phê 60k");
     if (chiPays.kind === "ready") expect(chiPays.draft.payerId).toBe(chi);
+  });
+
+  it("#786: an unsure amount in words goes to the AI, a plain meal word asks for the amount", () => {
+    expect(parseMateExpense("ăn sáng hai trăm", ctx()).kind).toBe("needs_ai");
+    expect(parseMateExpense("ăn sáng", ctx()).kind).toBe("needs_amount");
+    // A stray digit with no amount also goes to the AI instead of a question.
+    expect(parseMateExpense("ăn sáng 2 người", ctx()).kind).toBe("needs_ai");
   });
 });

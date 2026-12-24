@@ -13,6 +13,7 @@ import { buildPerfDataset } from "@/db/perf/perfDataset";
 import { seedPerfData } from "@/db/perf/seedPerfData";
 import type { AnyDb } from "@/db/seed";
 import { openTestDb } from "@/db/testing/testDb";
+import { catId } from "@/testing/repoTestUtils";
 import { PERF_TARGET_MS } from "@/lib/perf/targets";
 
 import answers from "../__fixtures__/answers.json";
@@ -83,7 +84,7 @@ describe("AC1: a simple sentence is saved at once", () => {
     const [row] = await w.rows();
     const an = w.daLat.members.find((m) => m.displayName === "An")!;
     expect(row).toMatchObject({
-      note: "lẩu",
+      note: "Lẩu",
       amount: 800_000,
       paid_by_member_id: an.id,
       group_id: w.daLat.id,
@@ -93,7 +94,7 @@ describe("AC1: a simple sentence is saved at once", () => {
     expect((await w.repos.groupExpenses.getShares(row.id)).map((x) => x.amount)).toEqual(Array(4).fill(200_000));
     expect(reply.card).toEqual({
       txnId: row.id,
-      name: "lẩu",
+      name: "Lẩu",
       amount: 800_000,
       payerName: "An",
       splitMode: "equal",
@@ -139,7 +140,7 @@ describe("AC2: the group named in the sentence is kept", () => {
     expect(await w.rows()).toHaveLength(0);
     w.s.picked = w.longAn.id;
     const done = await press(ask, "Chọn nhóm khác");
-    expect(done!.at(-1)!.card).toMatchObject({ amount: 1_200_000, groupName: "Long An 01/2027", name: "khách sạn" });
+    expect(done!.at(-1)!.card).toMatchObject({ amount: 1_200_000, groupName: "Long An 01/2027", name: "Khách sạn" });
   });
 });
 
@@ -157,7 +158,7 @@ describe("AC3: missing information is asked for, never guessed", () => {
     const w = await trips();
     await w.mate.submit("Cà phê Tùng");
     const [done] = await w.mate.submit("phở 50k");
-    expect(done.card).toMatchObject({ name: "phở", amount: 50_000 });
+    expect(done.card).toMatchObject({ name: "Phở", amount: 50_000 });
     expect(await w.rows()).toHaveLength(1);
   });
 
@@ -182,7 +183,7 @@ describe("AC3: missing information is asked for, never guessed", () => {
   it("saves only the named sharers (#712)", async () => {
     const w = await trips();
     const [reply] = await w.mate.submit("hom qua Binh tra tien taxi het 240 nghin chia cho Binh va Chi thoi");
-    expect(reply.card).toMatchObject({ name: "tien taxi", amount: 240_000, shareCount: 2 });
+    expect(reply.card).toMatchObject({ name: "Tien taxi", amount: 240_000, shareCount: 2 });
     expect(await w.repos.groupExpenses.getShares(reply.card!.txnId)).toHaveLength(2);
   });
 
@@ -231,7 +232,7 @@ describe("AC5: offline", () => {
   it("a simple sentence is saved by the rules", async () => {
     const w = await trips();
     w.s.online = false;
-    expect((await w.mate.submit("phở 50k"))[0].card).toMatchObject({ name: "phở", amount: 50_000 });
+    expect((await w.mate.submit("phở 50k"))[0].card).toMatchObject({ name: "Phở", amount: 50_000 });
   });
 
   it("a sentence that needs the AI offers Thử lại and Nhập tay", async () => {
@@ -304,14 +305,14 @@ describe("AC6, AC8, AC9: the AI answer", () => {
     const w = await trips();
     post.mockResolvedValue(answers.foreignName);
     const replies = await w.mate.submit("lẩu 200k 300k");
-    expect(replies[0].card).toMatchObject({ name: "lẩu", amount: 300_000 });
+    expect(replies[0].card).toMatchObject({ name: "Lẩu", amount: 300_000 });
     expect(JSON.stringify([replies, await w.rows()])).not.toContain("Khuyến mãi");
   });
 
   it.each([
-    ["Dũng trả lẩu 200k 300k", ["Tôi", "An", "Bình", "Chi", "Thêm Dũng"], "Bình", "lẩu"],
+    ["Dũng trả lẩu 200k 300k", ["Tôi", "An", "Bình", "Chi", "Thêm Dũng"], "Bình", "Lẩu"],
     ["Dũng trả 500k", ["Tôi", "An", "Bình", "Chi", "Thêm Dũng"], "Bình", null],
-    ["Dũng trả lẩu 200k 300k", ["Tôi", "An", "Bình", "Chi", "Thêm Dũng"], "Thêm Dũng", "lẩu"],
+    ["Dũng trả lẩu 200k 300k", ["Tôi", "An", "Bình", "Chi", "Thêm Dũng"], "Thêm Dũng", "Lẩu"],
   ])("asks who paid when %s names somebody who is not in the group", async (text, options, pick, name) => {
     const w = await trips();
     post.mockResolvedValue(answers.addExpenseNulls);
@@ -340,7 +341,7 @@ describe("AC6, AC8, AC9: the AI answer", () => {
     expect(done![0].card).toMatchObject({
       payerName: "Trần An",
       amount: 500_000,
-      name: "ăn tối",
+      name: "Ăn tối",
       categoryName: "Giải trí",
       date: "2026-12-22",
     });
@@ -364,7 +365,7 @@ describe("AC6, AC8, AC9: the AI answer", () => {
   it("the rules also save on the day in the sentence", async () => {
     const w = await trips();
     const [done] = await w.mate.submit("hôm qua An trả lẩu 800k");
-    expect(done.card).toMatchObject({ name: "lẩu", date: "2026-12-22" });
+    expect(done.card).toMatchObject({ name: "Lẩu", date: "2026-12-22" });
     expect(toLocalDate(new Date((await w.rows())[0].occurred_at))).toBe("2026-12-22");
   });
 
@@ -408,5 +409,53 @@ describe("#731: amounts in words are an expense, never a summary", () => {
     expect(row).toMatchObject({ amount: 230_000, group_id: w.daLat.id });
     expect(replies[0].card).toMatchObject({ amount: 230_000, payerName: "Tôi" });
     expect(post).not.toHaveBeenCalled();
+  });
+});
+
+describe("#786: the saved name starts with a capital and matches the card", () => {
+  const HOM = "hôm bữa ăn sáng ở quán góc đường tốn hai trăm ba chục ngàn mình ứng trước";
+  const HOM_ASCII = "hom bua an sang o quan goc duong ton hai tram ba chuc ngan minh ung truoc";
+
+  it.each([
+    [HOM, "Hôm"],
+    [HOM_ASCII, "Hom"],
+  ])("%s → note %s…, category Ăn uống, card.name = note", async (text, start) => {
+    const w = await trips();
+    const [reply] = await w.mate.submit(text);
+    const [row] = await w.rows();
+    expect(row.note!.startsWith(start)).toBe(true);
+    expect(row.category_id).toBe(catId("Ăn uống"));
+    expect(reply.card?.name).toBe(row.note);
+    expect(reply.card?.categoryName).toBe("Ăn uống");
+  });
+
+  it("Tien nuoc… saves as Tien nuoc… in Hoá đơn", async () => {
+    const w = await trips();
+    const [reply] = await w.mate.submit("tien nuoc 90k");
+    const [row] = await w.rows();
+    expect(row.note).toBe("Tien nuoc");
+    expect(row.category_id).toBe(catId("Hoá đơn"));
+    expect(reply.card?.name).toBe(row.note);
+  });
+
+  it("the AI path capitalises a lower-case expense.name", async () => {
+    const w = await trips();
+    post.mockResolvedValue({
+      ...answers.addExpense,
+      expense: { ...answers.addExpense.expense, name: "ăn tối" },
+    });
+    const [done] = await w.mate.submit("ăn tối cả nhóm, Bình ứng 200k rồi 300k");
+    const [row] = await w.rows();
+    expect(row.note).toBe("Ăn tối");
+    expect(done.card?.name).toBe(row.note);
+  });
+
+  it("the ask-payer path saves a lower-case name capitalised", async () => {
+    const w = await trips();
+    const [ask] = await w.mate.submit("Dũng trả đổ xăng 300k");
+    const done = await press(ask, "Bình");
+    const [row] = await w.rows();
+    expect(row.note!.charAt(0)).toBe(row.note!.charAt(0).toLocaleUpperCase("vi"));
+    expect(done![0].card?.name).toBe(row.note);
   });
 });
