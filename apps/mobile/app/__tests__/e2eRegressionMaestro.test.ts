@@ -306,9 +306,9 @@ describe("group-filters chip by name (#822)", () => {
   it("does not tap a payer chip by index", () => {
     expect(src).not.toMatch(/group-chip-\.\*/);
   });
-  it("taps the An chip by its label and does not assert selected", () => {
+  it("taps the An chip by its label and does not assert selected on the chip", () => {
     expect(src).toContain('tapOn: ".*An đã chi.*"');
-    expect(src).not.toMatch(/selected: true/);
+    expect(src.slice(src.indexOf('tapOn: ".*An đã chi.*"'))).not.toMatch(/selected: true/);
   });
   it("asserts the list is not empty after the search and the chip", () => {
     const enter = src.indexOf("pressKey: Enter");
@@ -399,10 +399,17 @@ describe("group-discard flow (#792)", () => {
 });
 
 describe("e2e four flows (#915)", () => {
-  it("group-filters picks the payer by name inside payer-picker, not by index", () => {
+  it("group-filters picks the payer by button id + name, not by index", () => {
     const src = read("group-filters");
     expect(src).not.toMatch(/id: "payer-\.\*"\s*\n\s*index:/);
-    expect(src).toMatch(/text: "An"\s*\n\s*childOf:\s*\n\s*id: "payer-picker"/);
+    expect(src).toMatch(/tapOn:\s*\n\s*id: "payer-\.\*"\s*\n\s*text: "An"/);
+    expect(src).toMatch(/assertVisible:\s*\n\s*id: "payer-\.\*"\s*\n\s*text: "An"\s*\n\s*selected: true/);
+  });
+});
+
+describe("e2e group-filters (#929)", () => {
+  it("does not use childOf payer-picker (it never matched the accessible member button)", () => {
+    expect(read("group-filters")).not.toMatch(/childOf/);
   });
 
   it.each(["group-members-keyboard", "keyboard-visible"])("%s does not use hideKeyboard", (f) => {
