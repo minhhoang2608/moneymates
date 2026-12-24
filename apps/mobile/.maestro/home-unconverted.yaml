@@ -1,19 +1,23 @@
 # Home: a USD group without a rate shows "Chưa quy đổi"; adding the rate in Sửa nhóm moves it into the month (#897).
+# Cause (#954): after clearState the emulator sometimes kills the new process and leaves a blank screen, so the launch is retried (as in onboarding.yaml).
 # The launch URL is read once from the initial URL, so the app must be stopped first.
 appId: com.moneymates.app
 ---
 - clearState
-- stopApp
-- openLink: "moneymates:///?e2e_fx_group=1"
-- runFlow:
-    when:
-      visible: ".*isn't responding.*"
+- retry:
+    maxRetries: 2
     commands:
-      - tapOn: "Wait"
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 60000
+      - stopApp
+      - openLink: "moneymates:///?e2e_fx_group=1"
+      - runFlow:
+          when:
+            visible: ".*isn't responding.*"
+          commands:
+            - tapOn: "Wait"
+      - extendedWaitUntil:
+          visible:
+            id: "screen-overview"
+          timeout: 60000
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:
@@ -51,9 +55,19 @@ appId: com.moneymates.app
     id: "group-rate-input"
 - inputText: "26.000"
 - pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "group-save"
+    timeout: 5000
 - tapOn:
     id: "group-save"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 10000
 - tapOn:
     id: "bottom-tab-home"
 - assertNotVisible:
     id: "home-unconverted-row"
+- assertVisible:
+    id: "screen-overview"

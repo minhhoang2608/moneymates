@@ -56,6 +56,14 @@ describe("maestro flow syntax (#656)", () => {
     expect(src).not.toMatch(/launchApp:\s*\n\s*clearState/);
   });
 
+  it.each(["home-unconverted.yaml", "onboarding.yaml"])("%s retries its link launch (#954)", (flow) => {
+    const src = fs.readFileSync(path.join(root, flow), "utf8");
+    const body = src.split("\n---\n")[1];
+    const retry = body.indexOf("- retry:");
+    expect(retry).toBeGreaterThanOrEqual(0);
+    expect(retry).toBeLessThan(body.indexOf("- openLink:"));
+  });
+
   // The Home buttons are below the calendar on the 320 dp emulator.
   it.each(flows)("%s scrolls to a Home entry button before using it (#680)", (flow) => {
     const src = fs.readFileSync(path.join(root, flow), "utf8");
