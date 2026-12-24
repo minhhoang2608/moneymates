@@ -1,0 +1,29 @@
+# Nhóm: pick USD for a new group by searching, save, reopen the group form and see USD.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "group-empty-create"
+- tapOn:
+    id: "group-name"
+- inputText: "Seoul"
+- pressKey: Enter
+- waitForAnimationToEnd
+- assertVisible: "VND · Đồng Việt Nam"
+- tapOn:
+    id: "group-currency-change"
+- tapOn:
+    id: "currency-search"
+- inputText: "USD"
+- tapOn:
+    id: "currency-option-USD"
+- assertVisible: "USD · Đô la Mỹ"
+- tapOn:
+    id: "group-save"
+- tapOn:
+    text: "Seoul"
+- tapOn:
+    id: "group-edit"
+- assertVisible: "USD · Đô la Mỹ"

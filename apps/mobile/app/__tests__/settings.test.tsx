@@ -149,14 +149,13 @@ describe("Cài đặt screen", () => {
     });
   });
 
-  it("AC4: default currency is a read-only VND row", async () => {
+  it("default currency: opens the picker, saves EUR and shows it", async () => {
     await open();
-    const row = screen.getByTestId("settings-currency");
-    expect(screen.getByText("VND")).toBeTruthy();
-    expect(row.props.onPress).toBeUndefined();
-    expect(row.props.accessibilityRole).not.toBe("button");
-    await fireEvent.press(row);
-    expect(await createPreferencesRepository(fresh()).getDefaultCurrency()).toBe("VND");
+    expect(screen.getByTestId("settings-currency-value").props.children).toBe("VND ›");
+    await fireEvent.press(screen.getByTestId("settings-currency"));
+    await fireEvent.press(await screen.findByTestId("currency-option-EUR"));
+    await waitFor(async () => expect(await createPreferencesRepository(fresh()).getDefaultCurrency()).toBe("EUR"));
+    expect(screen.getByTestId("settings-currency-value").props.children).toBe("EUR ›");
   });
 
   it("non-autofill row: default, pick, persist", async () => {
