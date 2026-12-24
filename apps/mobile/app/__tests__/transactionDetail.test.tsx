@@ -351,3 +351,24 @@ describe("Chi tiết khoản chi screen", () => {
     });
   });
 });
+
+describe("Chi tiết khoản chi in a USD group (#874)", () => {
+  it("AC1/AC3: the amount and every share show USD", async () => {
+    const db = global.__DETAIL_TEST_DB__ as unknown as AnyDb;
+    const g = await createGroupRepository(db).createGroup({ name: "New York", currency: "USD", members: ["An"] });
+    const ids = g.members.map((m) => m.id);
+    const t = await createGroupExpenseRepository(db).createGroupExpense({
+      groupId: g.id,
+      amount: 1250,
+      payerMemberId: ids[0],
+      splitMode: "equal",
+      shares: ids.map((memberId) => ({ memberId })),
+      occurredAt: "2026-11-21T07:02:00Z",
+      note: "Dinner",
+      categoryId: catId("Ăn uống", "expense"),
+    });
+    await open(t.id);
+    expect(screen.getByTestId("detail-amount").props.children).toBe("12,50 USD");
+    expect(screen.getByTestId(`detail-share-${ids[0]}`).props.children).toBe("6,25 USD");
+  });
+});

@@ -351,3 +351,25 @@ describe("Chi tiết nhóm", () => {
     await screen.findByTestId("screen-groups");
   });
 });
+
+describe("Chi tiết nhóm in a USD group (#874)", () => {
+  it("AC1: total, Cần thu and expense rows show USD; a VND group is unchanged", async () => {
+    await createProfileRepository(d()).setDisplayName("Hoàng");
+    const g = await groupsRepo().createGroup({ name: "New York", currency: "USD", members: ["An"] });
+    const [me, an] = g.members.map((m) => m.id);
+    await createGroupExpenseRepository(d()).createGroupExpense({
+      groupId: g.id,
+      amount: 1250,
+      payerMemberId: me,
+      splitMode: "equal",
+      shares: [{ memberId: me }, { memberId: an }],
+      occurredAt: "2026-11-20T08:00:00Z",
+      note: "Dinner",
+    });
+    await open(g.id);
+    await waitFor(() => expect(screen.getByTestId("group-total").props.children).toBe("12,50 USD"));
+    expect(screen.getByTestId("group-to-collect").props.children).toBe("6,25 USD");
+    expect(within(screen.getByTestId("group-expenses")).getAllByText("12,50 USD").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/\d\.\d{3}đ/)).toBeNull();
+  });
+});
