@@ -206,4 +206,31 @@ describe("submitVoiceExpense", () => {
     await new Promise((res) => setTimeout(res, 50));
     expect((await s.rows())[0].note).toBe("Tiền nước");
   });
+
+  async function patchedName(aiNote: string) {
+    const { s, preview } = await base("50k");
+    const unknown = new Set(preview.unknown);
+    unknown.add("name");
+    const r = await submitVoiceExpense({
+      text: "50k",
+      preview: { ...preview, name: "", unknown, needsAi: true },
+      groupId: s.groupId,
+      members: s.members,
+      categories: s.categories,
+      groupExpenses: s.repo,
+      aiAvailable: true,
+      parseTextFn: async () => ({ amount: null, note: aiNote, category: null, payer: null }),
+    });
+    expect(r.ok).toBe(true);
+    await new Promise((res) => setTimeout(res, 50));
+    return (await s.rows())[0].note;
+  }
+
+  it("#839: an AI note with hết is stored without it", async () => {
+    expect(await patchedName("hết tiền nước")).toBe("Tiền nước");
+  });
+
+  it("#839: an AI note that is only hết does not overwrite the name", async () => {
+    expect(await patchedName("hết")).not.toMatch(/hết/i);
+  });
 });
