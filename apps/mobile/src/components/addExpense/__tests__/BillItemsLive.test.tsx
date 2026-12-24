@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import { AddExpenseSheet } from "../AddExpenseSheet";
-import { MULTIPART_TIMEOUT_MS } from "@/api/constants";
+import { BILL_TIMEOUT_MS } from "@/api/constants";
 import { configureDeviceIdStore } from "@/api/deviceId";
 import { queryClient } from "@/api/QueryProvider";
 import { createAppSettingRepository, createGroupExpenseRepository, createGroupRepository } from "@/db/repositories";
@@ -147,7 +147,7 @@ describe("Chia theo món with the live API", () => {
     const spy = jest
       .spyOn(global, "setTimeout")
       .mockImplementation(((fn: () => void, ms?: number, ...args: []) =>
-        realSetTimeout(fn, ms === MULTIPART_TIMEOUT_MS ? 0 : ms, ...args)) as typeof setTimeout);
+        realSetTimeout(fn, ms === BILL_TIMEOUT_MS ? 0 : ms, ...args)) as typeof setTimeout);
     try {
       parseBill.mockReturnValue(new Promise(() => undefined));
       const ctx = await pickBill();

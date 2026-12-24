@@ -1,7 +1,7 @@
 import { getApiAdapter } from "./adapter";
 import type { RequestOptions } from "./constants";
 
-export { DEFAULT_TIMEOUT_MS, MULTIPART_TIMEOUT_MS, type RequestOptions } from "./constants";
+export { DEFAULT_TIMEOUT_MS, MULTIPART_TIMEOUT_MS, BILL_TIMEOUT_MS, type RequestOptions } from "./constants";
 
 export function apiGet<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   return getApiAdapter().get<T>(path, opts);

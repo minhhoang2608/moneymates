@@ -2,6 +2,7 @@ import { File } from "expo-file-system";
 import { convertFormDataAsync } from "expo/build/winter/fetch/convertFormData";
 
 import { setApiAdapter } from "../adapter";
+import { BILL_TIMEOUT_MS, MULTIPART_TIMEOUT_MS } from "../constants";
 import { parseBill } from "../parseBill";
 
 afterEach(() => setApiAdapter(null));
@@ -41,6 +42,14 @@ describe("parseBill", () => {
       tax: null,
       discount: null,
     });
+  });
+  it("#810 AC4: the bill request waits 60 s, longer than the server's 45 s", async () => {
+    expect(BILL_TIMEOUT_MS).toBe(60000);
+    expect(BILL_TIMEOUT_MS).toBeGreaterThan(45000);
+    expect(BILL_TIMEOUT_MS).toBeGreaterThan(MULTIPART_TIMEOUT_MS);
+    const spy = adapterReturning({ amount: 1, currency: "VND", shop: null, date: null, category: null });
+    await parseBill("file:///b.jpg", []);
+    expect((spy.mock.calls[0] as unknown[])[2]).toEqual({ timeoutMs: BILL_TIMEOUT_MS });
   });
   it("sends the image as a part Expo's fetch can encode (not a { uri } object)", async () => {
     // The jest File mock has no body; give it the one method Expo's multipart encoder reads.

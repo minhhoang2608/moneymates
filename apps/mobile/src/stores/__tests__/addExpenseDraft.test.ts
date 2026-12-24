@@ -13,6 +13,19 @@ describe("addExpenseDraft", () => {
     const d = useAddExpenseDraft.getState();
     expect([d.mode, d.amountVnd, d.name]).toEqual(["manual", 200_000, "Cà phê"]);
   });
+  it("rereadBill asks the Bill tab to read the photo again and keeps the typed fields", () => {
+    const s = useAddExpenseDraft.getState();
+    s.rereadBill();
+    expect(useAddExpenseDraft.getState()).toMatchObject({ mode: "manual", billReread: null });
+    s.setField("name", "Cơm");
+    s.billFailed("file:///a.jpg", "x");
+    s.rereadBill();
+    const d = useAddExpenseDraft.getState();
+    expect([d.mode, d.billReread, d.name]).toEqual(["bill", "file:///a.jpg", "Cơm"]);
+    expect(draftSnapshot(d)).not.toHaveProperty("billReread");
+    d.reset();
+    expect(useAddExpenseDraft.getState().billReread).toBeNull();
+  });
   it("resetKeepGroup clears the entry", () => {
     const s = useAddExpenseDraft.getState();
     s.setField("amountVnd", 5);

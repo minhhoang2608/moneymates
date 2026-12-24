@@ -46,7 +46,8 @@ export function BillPane({ categories }: { categories: readonly CategoryRow[] })
   const { billHint, refreshFeatures } = useEntryOptions();
   const checking = useCheckingFeatures();
   const [consent, setConsent] = useState<boolean | null>(null);
-  const [reading, setReading] = useState<string | null>(null);
+  // "Đọc lại" starts the pane with the photo to send again: no camera, and consent was given for the first read.
+  const [reading, setReading] = useState<string | null>(() => useAddExpenseDraft.getState().billReread);
   const alive = useRef(true);
 
   useEffect(() => {
@@ -57,9 +58,8 @@ export function BillPane({ categories }: { categories: readonly CategoryRow[] })
     };
   }, [appSettings]);
 
-  const read = useCallback(
+  const send = useCallback(
     async (uri: string) => {
-      setReading(uri);
       try {
         const bill = await parseBill(
           uri,
@@ -77,6 +77,20 @@ export function BillPane({ categories }: { categories: readonly CategoryRow[] })
     },
     [categories],
   );
+  const read = useCallback(
+    (uri: string) => {
+      setReading(uri);
+      return send(uri);
+    },
+    [send],
+  );
+
+  useEffect(() => {
+    const uri = useAddExpenseDraft.getState().billReread;
+    if (!uri) return;
+    useAddExpenseDraft.setState({ billReread: null });
+    void send(uri);
+  }, [send]);
 
   if (reading) return <Reading uri={reading} />;
 
