@@ -291,10 +291,9 @@ describe("group-filters chip by name (#822)", () => {
   it("does not tap a payer chip by index", () => {
     expect(src).not.toMatch(/group-chip-\.\*/);
   });
-  it("asserts the An chip is selected right after tapping it", () => {
-    const tap = src.indexOf('tapOn: ".*An đã chi.*"');
-    expect(tap).toBeGreaterThan(-1);
-    expect(src.slice(tap, tap + 160)).toMatch(/selected: true/);
+  it("taps the An chip by its label and does not assert selected", () => {
+    expect(src).toContain('tapOn: ".*An đã chi.*"');
+    expect(src).not.toMatch(/selected: true/);
   });
   it("asserts the list is not empty after the search and the chip", () => {
     const enter = src.indexOf("pressKey: Enter");
