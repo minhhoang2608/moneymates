@@ -101,10 +101,26 @@ export default function GroupEditScreen() {
   // Only reveal the add row when the keyboard closes from the member add field.
   const revealOnHide = useRef(false);
 
+  // Count of focused text fields on this page. A show event with no focused field is stale (issues 930, 950).
+  const focusedFields = useRef(0);
+  const blurFrame = useRef<number | null>(null);
+  function fieldFocus() {
+    focusedFields.current += 1;
+    if (blurFrame.current !== null) cancelAnimationFrame(blurFrame.current);
+    blurFrame.current = null;
+  }
+  function fieldBlur() {
+    focusedFields.current = Math.max(0, focusedFields.current - 1);
+    if (blurFrame.current !== null) cancelAnimationFrame(blurFrame.current);
+    blurFrame.current = requestAnimationFrame(() => {
+      blurFrame.current = null;
+      if (focusedFields.current === 0) setKeyboardOpen(false);
+    });
+  }
+
   useEffect(() => {
     const show = Keyboard.addListener("keyboardDidShow", () => {
-      // A late show event from a closing Modal IME must not hide Lưu nhóm (issue 930).
-      if (Keyboard.isVisible()) setKeyboardOpen(true);
+      if (focusedFields.current > 0) setKeyboardOpen(true);
     });
     const hide = Keyboard.addListener("keyboardDidHide", () => {
       setKeyboardOpen(false);
@@ -113,6 +129,7 @@ export default function GroupEditScreen() {
     return () => {
       show.remove();
       hide.remove();
+      if (blurFrame.current !== null) cancelAnimationFrame(blurFrame.current);
     };
   }, []);
 
@@ -313,11 +330,10 @@ export default function GroupEditScreen() {
               style={[styles.input, styles.inputText]}
               value={name}
               onFocus={() => {
+                fieldFocus();
                 revealOnHide.current = false;
               }}
-              onBlur={() => {
-                if (!Keyboard.isVisible()) setKeyboardOpen(false);
-              }}
+              onBlur={fieldBlur}
               onChangeText={(v) => {
                 setName(v);
                 setError(null);
@@ -431,9 +447,8 @@ export default function GroupEditScreen() {
                     setRateText(v);
                     setError(null);
                   }}
-                  onBlur={() => {
-                    if (!Keyboard.isVisible()) setKeyboardOpen(false);
-                  }}
+                  onFocus={fieldFocus}
+                  onBlur={fieldBlur}
                   returnKeyType="done"
                   submitBehavior="blurAndSubmit"
                   onSubmitEditing={() => {
@@ -487,8 +502,10 @@ export default function GroupEditScreen() {
                     onChangeText={(v) => renameMember(m, v)}
                     autoFocus
                     onFocus={() => {
+                      fieldFocus();
                       revealOnHide.current = false;
                     }}
+                    onBlur={fieldBlur}
                   />
                   <PressableScale
                     testID={`member-rename-save-${i}`}
@@ -534,10 +551,14 @@ export default function GroupEditScreen() {
               onChangeText={setNewName}
               onSubmitEditing={(e) => addMember(e?.nativeEvent?.text)}
               onFocus={() => {
+                fieldFocus();
                 revealOnHide.current = true;
                 scrollToAddRow();
               }}
-              onBlur={clearReveal}
+              onBlur={() => {
+                clearReveal();
+                fieldBlur();
+              }}
               returnKeyType="done"
               submitBehavior="submit"
             />

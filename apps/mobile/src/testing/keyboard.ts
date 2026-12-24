@@ -23,7 +23,7 @@ export function mockKeyboard(os: "android" | "ios" = "android") {
     show: (height: number) => send("Show", { duration: 250, easing: "keyboard", endCoordinates: { height } }),
     showWithoutSize: () => send("Show"),
     hide: () => send("Hide", { duration: 250, easing: "keyboard", endCoordinates: { height: 0 } }),
-    /** Sends only the show event while `Keyboard.isVisible()` stays false: a stale event from a closing Modal. */
+    /** Sends only the show event, without touching `isVisible()`: used while no field of the page is focused (a stale event). */
     staleShow: () => emit("keyboardDidShow", { endCoordinates: { height: 300 } }),
     listeners: () => [...handlers.values()].reduce((n, set) => n + set.size, 0),
   };

@@ -228,6 +228,7 @@ describe("Tạo/sửa nhóm", () => {
     jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
     await renderEdit();
     expect(screen.getByTestId("group-save")).toBeTruthy();
+    await fireEvent(screen.getByTestId("group-name"), "focus");
     await act(async () => {
       all.keyboardDidShow.forEach((cb) => cb());
     });
@@ -239,56 +240,79 @@ describe("Tạo/sửa nhóm", () => {
     spy.mockRestore();
   });
 
-  it("a keyboardDidShow while the keyboard is not visible does not hide Lưu nhóm", async () => {
-    freshFile();
+  function mockKeyboardEvents() {
     const all: Record<string, Array<() => void>> = {};
     jest.spyOn(Keyboard, "addListener").mockImplementation(((event: string, cb: () => void) => {
       (all[event] ??= []).push(cb);
       return { remove: jest.fn() };
     }) as never);
-    jest.spyOn(Keyboard, "isVisible").mockReturnValue(false);
-    await renderEdit();
-    await act(async () => {
-      all.keyboardDidShow.forEach((cb) => cb());
-    });
-    expect(screen.getByTestId("group-save")).toBeTruthy();
-  });
-
-  it("blur on the name with no visible keyboard shows Lưu nhóm", async () => {
-    freshFile();
-    const all: Record<string, Array<() => void>> = {};
-    jest.spyOn(Keyboard, "addListener").mockImplementation(((event: string, cb: () => void) => {
-      (all[event] ??= []).push(cb);
-      return { remove: jest.fn() };
-    }) as never);
-    const visible = jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
-    await renderEdit();
-    await act(async () => {
-      all.keyboardDidShow.forEach((cb) => cb());
-    });
-    expect(screen.queryByTestId("group-save")).toBeNull();
-    visible.mockReturnValue(false);
-    await fireEvent(screen.getByTestId("group-name"), "blur");
-    expect(screen.getByTestId("group-save")).toBeTruthy();
-  });
-
-  it("shows Lưu nhóm after Enter on the name even without keyboardDidHide", async () => {
-    freshFile();
-    const all: Record<string, Array<() => void>> = {};
-    const spy = jest.spyOn(Keyboard, "addListener").mockImplementation(((event: string, cb: () => void) => {
-      (all[event] ??= []).push(cb);
-      return { remove: jest.fn() };
-    }) as never);
+    // Like RN: isVisible() is already true inside a didShow handler, so it must not decide anything.
     jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+    const show = () =>
+      act(async () => {
+        all.keyboardDidShow.forEach((cb) => cb());
+      });
+    return { show };
+  }
+  // Collects requestAnimationFrame callbacks so a test decides when "the next frame" comes.
+  function queueFrames() {
+    const queue: Array<() => void> = [];
+    jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation(((cb: () => void) => {
+      queue.push(cb);
+      return queue.length;
+    }) as never);
+    return () => act(async () => queue.splice(0).forEach((cb) => cb()));
+  }
+
+  it("a keyboardDidShow while no field of the page is focused does not hide Lưu nhóm (#950)", async () => {
+    freshFile();
+    const kb = mockKeyboardEvents();
     await renderEdit();
-    await act(async () => {
-      all.keyboardDidShow.forEach((cb) => cb());
-    });
+    await kb.show();
+    expect(screen.getByTestId("group-save")).toBeTruthy();
+  });
+
+  it("Enter on the name shows Lưu nhóm again even when another show event follows (#950)", async () => {
+    freshFile();
+    const kb = mockKeyboardEvents();
+    await renderEdit();
+    const frame = queueFrames();
+    const name = screen.getByTestId("group-name");
+    await fireEvent(name, "focus");
+    await kb.show();
     expect(screen.queryByTestId("group-save")).toBeNull();
-    await fireEvent(screen.getByTestId("group-name"), "submitEditing", { nativeEvent: { text: "Đà Lạt" } });
+    await fireEvent(name, "submitEditing", { nativeEvent: { text: "Đà Lạt" } });
+    await fireEvent(name, "blur");
+    await frame();
+    await kb.show();
     expect(screen.getByTestId("group-save")).toBeTruthy();
     expect(screen.queryByTestId("discard-popup")).toBeNull();
-    spy.mockRestore();
+  });
+
+  it("moving focus from the name to the member field keeps Lưu nhóm hidden (#950)", async () => {
+    freshFile();
+    const kb = mockKeyboardEvents();
+    await renderEdit();
+    const frame = queueFrames();
+    await fireEvent(screen.getByTestId("group-name"), "focus");
+    await kb.show();
+    await fireEvent(screen.getByTestId("group-name"), "blur");
+    await fireEvent(screen.getByTestId("member-add-input"), "focus");
+    await frame();
+    expect(screen.queryByTestId("group-save")).toBeNull();
+  });
+
+  it("a blur with no new focus and no keyboardDidHide shows Lưu nhóm on the next frame (#950)", async () => {
+    freshFile();
+    const kb = mockKeyboardEvents();
+    await renderEdit();
+    const frame = queueFrames();
+    await fireEvent(screen.getByTestId("group-name"), "focus");
+    await kb.show();
+    expect(screen.queryByTestId("group-save")).toBeNull();
+    await fireEvent(screen.getByTestId("group-name"), "blur");
+    await frame();
+    expect(screen.getByTestId("group-save")).toBeTruthy();
   });
 
   it("submitting the group name dismisses the keyboard", async () => {

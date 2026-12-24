@@ -48,6 +48,10 @@ appId: com.moneymates.app
     id: "mate-close"
 # The Mate modal and its keyboard must be gone before the group form opens.
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    notVisible:
+      id: "mate-popup"
+    timeout: 5000
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:
@@ -64,6 +68,7 @@ appId: com.moneymates.app
     id: "group-name"
     text: "Đà Lạt"
 - pressKey: Enter
+- takeScreenshot: KeyboardGroupAfterEnter
 - waitForAnimationToEnd
 # The save button is hidden while the keyboard is open, so this fails when the page still counts it as open.
 - extendedWaitUntil:
