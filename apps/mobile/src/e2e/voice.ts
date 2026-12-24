@@ -13,6 +13,7 @@ export function setE2eVoiceText(text: string | null): void {
 export function createE2eRecognizer(): SpeechRecognizer {
   let handlers: Parameters<SpeechRecognizer["start"]>[1] | null = null;
   return {
+    isAvailable: () => true,
     requestPermission: async () => true,
     start(_lang, h) {
       handlers = h;

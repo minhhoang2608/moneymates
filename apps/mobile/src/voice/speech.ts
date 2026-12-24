@@ -7,14 +7,47 @@ export type SpeechHandlers = {
   /** Optional input level, normalised to 0..1. Recognizers without a level meter never call it. */
   onVolume?: (level: number) => void;
   onEnd: () => void;
-  onError: (message: string) => void;
+  onError: (kind: SpeechErrorKind, message?: string) => void;
 };
+
+export type SpeechErrorKind = "unavailable" | "no-speech" | "network" | "permission" | "other";
+
+/** Maps a native error code to a kind. `available` is whether a recognition service still exists on the phone. */
+export function mapSpeechError(code: string | undefined, available: boolean): SpeechErrorKind {
+  switch (code) {
+    case "no-speech":
+    case "speech-timeout":
+      return "no-speech";
+    case "network":
+      return "network";
+    case "not-allowed":
+      return "permission";
+    case "service-not-allowed":
+    case "language-not-supported":
+      return "unavailable";
+    case "client":
+      return available ? "other" : "unavailable";
+    default:
+      return "other";
+  }
+}
 
 export type SpeechRecognizer = {
   requestPermission(): Promise<boolean>;
   start(lang: string, handlers: SpeechHandlers): void;
   stop(): void;
+  /** Whether a recognition service exists. Missing means available. */
+  isAvailable?(): boolean | Promise<boolean>;
 };
+
+export async function checkSpeech(rec: SpeechRecognizer): Promise<boolean> {
+  if (!rec.isAvailable) return true;
+  try {
+    return await rec.isAvailable();
+  } catch {
+    return false;
+  }
+}
 
 export const VOICE_LANG = "vi-VN";
 
@@ -27,7 +60,15 @@ export function createLiveRecognizer(): SpeechRecognizer {
     subs.forEach((s) => s.remove());
     subs = [];
   };
+  const isAvailable = (): boolean => {
+    try {
+      return !!ExpoSpeechRecognitionModule.isRecognitionAvailable();
+    } catch {
+      return false;
+    }
+  };
   return {
+    isAvailable,
     async requestPermission() {
       const res = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       return !!res?.granted;
@@ -46,7 +87,9 @@ export function createLiveRecognizer(): SpeechRecognizer {
           clear();
           h.onEnd();
         }),
-        ExpoSpeechRecognitionModule.addListener("error", (e: { message?: string }) => h.onError(e.message ?? "error")),
+        ExpoSpeechRecognitionModule.addListener("error", (e: { error?: string; message?: string }) =>
+          h.onError(mapSpeechError(e.error, isAvailable()), e.message),
+        ),
       ];
       ExpoSpeechRecognitionModule.start({
         lang,

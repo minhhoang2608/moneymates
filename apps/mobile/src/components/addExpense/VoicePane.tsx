@@ -21,7 +21,7 @@ import { useReduceMotion } from "@/lib/motion";
 import { buildVoicePreview, notifyVoiceSaved, submitVoiceExpense } from "@/lib/voice";
 import { useAddExpenseDraft } from "@/stores/addExpenseDraft";
 import { useExpenseChanges } from "@/stores/expenseChanges";
-import { getSpeechRecognizer, VOICE_LANG } from "@/voice/speech";
+import { checkSpeech, getSpeechRecognizer, VOICE_LANG, type SpeechErrorKind } from "@/voice/speech";
 import { fontFamily, fontSize, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -32,6 +32,13 @@ const STOP_GRACE_MS = 1500;
 const BARS = [14, 26, 40, 30, 48, 34, 44, 22, 32, 16];
 const BARS_HEIGHT = 48;
 const EXAMPLES = [vi.addExpense.voiceExample1, vi.addExpense.voiceExample2];
+
+const ERROR_TEXT: Record<Exclude<SpeechErrorKind, "unavailable">, string> = {
+  "no-speech": vi.voice.noSpeech,
+  network: vi.voice.network,
+  permission: vi.voice.permissionDenied,
+  other: vi.voice.speechError,
+};
 
 type Phase = "idle" | "listening" | "review";
 
@@ -65,6 +72,7 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
   const [phase, setPhase] = useState<Phase>(() => (text.trim() ? "review" : "idle"));
   const [level, setLevel] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const [sending, setSending] = useState(false);
   const session = useRef(0);
   const stopping = useRef(false);
@@ -88,6 +96,15 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
     stopping.current = false;
     setError(null);
     setLevel(null);
+    setUnavailable(false);
+    // Checked first, so the listening view never flashes on a phone without a recognition service.
+    const available = await checkSpeech(rec);
+    if (id !== session.current) return;
+    if (!available) {
+      setPhase("idle");
+      setUnavailable(true);
+      return;
+    }
     setPhase("listening");
     haptics.light();
     const granted = await rec.requestPermission();
@@ -103,10 +120,11 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
       onEnd: () => {
         if (id === session.current) showReview();
       },
-      onError: () => {
+      onError: (kind: SpeechErrorKind) => {
         if (id !== session.current) return;
         setPhase("idle");
-        setError(vi.voice.speechError);
+        if (kind === "unavailable") setUnavailable(true);
+        else setError(ERROR_TEXT[kind]);
       },
     });
   }, [setText, showReview]);
@@ -222,28 +240,46 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
               />
             ))}
           </View>
-          <View style={styles.micWrap}>
-            <VoiceRings active={phase === "listening"} reduceMotion={reduceMotion} level={level} />
-            <PressableScale
-              testID={phase === "listening" ? "voice-stop" : "voice-mic"}
-              accessibilityRole="button"
-              accessibilityLabel={phase === "listening" ? vi.addExpense.voiceStop : vi.addExpense.voiceStart}
-              onPress={phase === "listening" ? stop : () => void begin()}
-              style={styles.stopBtn}
-            >
-              {phase === "listening" ? (
-                <View style={[styles.stopSquare, { backgroundColor: colors.primary }]} />
-              ) : (
-                <MicIcon color={colors.primary} size={30} />
-              )}
-            </PressableScale>
-          </View>
-          {error ? (
-            <Text testID="voice-error" style={styles.errorOnGradient}>
-              {error}
-            </Text>
+          {unavailable ? (
+            <>
+              <Text testID="voice-unavailable" style={styles.errorOnGradient}>
+                {vi.voice.unavailable}
+              </Text>
+              <PressableScale
+                testID="voice-manual"
+                accessibilityRole="button"
+                onPress={() => useAddExpenseDraft.getState().setMode("manual")}
+                style={styles.manualBtn}
+              >
+                <Text style={[styles.manualText, { color: colors.primary }]}>{vi.voice.manual}</Text>
+              </PressableScale>
+            </>
           ) : (
-            <Text style={styles.caption}>{vi.addExpense.voiceCaption}</Text>
+            <>
+              <View style={styles.micWrap}>
+                <VoiceRings active={phase === "listening"} reduceMotion={reduceMotion} level={level} />
+                <PressableScale
+                  testID={phase === "listening" ? "voice-stop" : "voice-mic"}
+                  accessibilityRole="button"
+                  accessibilityLabel={phase === "listening" ? vi.addExpense.voiceStop : vi.addExpense.voiceStart}
+                  onPress={phase === "listening" ? stop : () => void begin()}
+                  style={styles.stopBtn}
+                >
+                  {phase === "listening" ? (
+                    <View style={[styles.stopSquare, { backgroundColor: colors.primary }]} />
+                  ) : (
+                    <MicIcon color={colors.primary} size={30} />
+                  )}
+                </PressableScale>
+              </View>
+              {unavailable ? null : error ? (
+                <Text testID="voice-error" style={styles.errorOnGradient}>
+                  {error}
+                </Text>
+              ) : (
+                <Text style={styles.caption}>{vi.addExpense.voiceCaption}</Text>
+              )}
+            </>
           )}
         </View>
       </View>
@@ -358,6 +394,16 @@ const makeStyles = ({ colors }: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
+    manualBtn: {
+      height: 52,
+      minWidth: 160,
+      paddingHorizontal: 24,
+      borderRadius: radii.button,
+      backgroundColor: "#FFFFFF",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    manualText: { fontFamily: fontFamily.semibold, fontSize: 15 },
     stopSquare: { width: 24, height: 24, borderRadius: 6 },
     caption: {
       fontFamily: fontFamily.regular,

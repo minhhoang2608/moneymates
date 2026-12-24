@@ -6,15 +6,17 @@ import { GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "../PressableScale";
 import { vi } from "@/i18n/vi";
 import { brand } from "@/theme/tokens";
-import { getSpeechRecognizer, VOICE_LANG } from "@/voice/speech";
+import { checkSpeech, getSpeechRecognizer, VOICE_LANG, type SpeechErrorKind } from "@/voice/speech";
 
 type Props = {
   /** Called with each transcript; the parent puts it in the input. Nothing is sent from here. */
   onText: (text: string) => void;
+  /** Called when speech cannot run (no service, no network, no permission, nothing heard). */
+  onError?: (kind: SpeechErrorKind) => void;
 };
 
 /** Mic button. Speech only fills the input as editable text; "Gửi" is the only thing that runs it. */
-export function MateVoiceInput({ onText }: Props) {
+export function MateVoiceInput({ onText, onError }: Props) {
   const [listening, setListening] = useState(false);
   const live = useRef(false);
   useEffect(
@@ -30,14 +32,28 @@ export function MateVoiceInput({ onText }: Props) {
       rec.stop();
       return;
     }
-    if (!(await rec.requestPermission())) return;
+    if (!(await checkSpeech(rec))) {
+      onError?.("unavailable");
+      return;
+    }
+    if (!(await rec.requestPermission())) {
+      onError?.("permission");
+      return;
+    }
     live.current = true;
     setListening(true);
     const done = () => {
       live.current = false;
       setListening(false);
     };
-    rec.start(VOICE_LANG, { onText, onEnd: done, onError: done });
+    rec.start(VOICE_LANG, {
+      onText,
+      onEnd: done,
+      onError: (kind) => {
+        done();
+        onError?.(kind);
+      },
+    });
   };
 
   return (

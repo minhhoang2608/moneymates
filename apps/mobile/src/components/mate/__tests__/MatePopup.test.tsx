@@ -5,6 +5,7 @@ import { mockKeyboard } from "@/testing/keyboard";
 import { setSpeechRecognizer, type SpeechHandlers } from "@/voice/speech";
 import { setSubmitHandler, useMate } from "@/stores/mate";
 
+import { vi } from "@/i18n/vi";
 import { MatePopup } from "../MatePopup";
 
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
@@ -123,6 +124,40 @@ describe("MatePopup", () => {
     expect(handler).not.toHaveBeenCalled();
     await act(async () => await fireEvent.press(screen.getByTestId("mate-send")));
     expect(handler).toHaveBeenCalledWith("An trả lẩu 900k");
+    setSpeechRecognizer(null);
+  });
+
+  it("unavailable speech: nothing starts, notice with Nhập tay focuses the input", async () => {
+    const start = jest.fn();
+    setSpeechRecognizer({ isAvailable: () => false, requestPermission: async () => true, start, stop: jest.fn() });
+    useMate.setState({ open: true });
+    await render(<MatePopup />);
+    await act(async () => await fireEvent.press(screen.getByTestId("mate-mic")));
+    expect(start).not.toHaveBeenCalled();
+    expect(screen.getByTestId("mate-mic").props.accessibilityState.selected).toBe(false);
+    expect(screen.getByTestId("mate-voice-notice")).toBeTruthy();
+    expect(screen.getByText(vi.voice.unavailable)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("mate-voice-manual"));
+    expect(screen.queryByTestId("mate-voice-notice")).toBeNull();
+    setSpeechRecognizer(null);
+  });
+
+  it("a client error mid-session shows the notice and typing hides it", async () => {
+    let h!: SpeechHandlers;
+    setSpeechRecognizer({
+      requestPermission: async () => true,
+      start: (_l, handlers) => {
+        h = handlers;
+      },
+      stop: jest.fn(),
+    });
+    useMate.setState({ open: true });
+    await render(<MatePopup />);
+    await act(async () => await fireEvent.press(screen.getByTestId("mate-mic")));
+    await act(async () => h.onError("unavailable"));
+    expect(screen.getByTestId("mate-voice-notice")).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId("mate-input"), "a");
+    expect(screen.queryByTestId("mate-voice-notice")).toBeNull();
     setSpeechRecognizer(null);
   });
 
