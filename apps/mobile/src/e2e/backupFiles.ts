@@ -3,8 +3,8 @@ import { makeSnapshot } from "@/lib/backup/__fixtures__/snapshot";
 
 let lastShared: Uint8Array | null = null;
 
-/** E2E stand-in for the share sheet: keeps the file in memory so the picker stub can hand it back. */
-export async function e2eShareBackup(bytes: Uint8Array): Promise<void> {
+/** E2E stand-in for the share sheet and the save page: keeps the file in memory so the picker stub can hand it back. */
+export async function e2eSaveBackup(bytes: Uint8Array): Promise<void> {
   lastShared = bytes;
 }
 

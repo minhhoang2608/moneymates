@@ -239,16 +239,31 @@ describe("backup-restore on the small emulator (#755, #767)", () => {
     expect(guard).toBeLessThan(src.indexOf('- tapOn:\n    id: "backup-create"'));
   });
 
-  it.each(["Đã tạo file sao lưu", "Khôi phục từ file này?", "Đã khôi phục dữ liệu"])("waits long for %s", (text) => {
-    const m = src.match(
-      new RegExp(`extendedWaitUntil:\\n {4}visible: "${text.replace("?", "\\?")}"\\n {4}timeout: (\\d+)`),
-    );
-    expect(m).not.toBeNull();
-    expect(Number(m![1])).toBeGreaterThanOrEqual(30000);
+  it.each(["File sao lưu đã sẵn sàng", "Khôi phục từ file này?", "Đã khôi phục dữ liệu"])(
+    "waits long for %s",
+    (text) => {
+      const m = src.match(
+        new RegExp(`extendedWaitUntil:\\n {4}visible: "${text.replace("?", "\\?")}"\\n {4}timeout: (\\d+)`),
+      );
+      expect(m).not.toBeNull();
+      expect(Number(m![1])).toBeGreaterThanOrEqual(30000);
+    },
+  );
+
+  it("saves from the ready sheet and closes it before restoring (#845)", () => {
+    const ready = src.indexOf('visible: "File sao lưu đã sẵn sàng"');
+    const save = src.indexOf('id: "backup-ready-save"');
+    const saved = src.indexOf('visible: "Đã lưu file sao lưu"');
+    const close = src.indexOf('id: "backup-ready-close"');
+    expect(ready).toBeGreaterThan(-1);
+    expect(save).toBeGreaterThan(ready);
+    expect(saved).toBeGreaterThan(save);
+    expect(close).toBeGreaterThan(saved);
+    expect(close).toBeLessThan(src.indexOf('id: "backup-last"'));
   });
 
   it("scrolls up to backup-last before asserting Lần gần nhất (#767)", () => {
-    const toast = src.indexOf('visible: "Đã tạo file sao lưu"');
+    const toast = src.indexOf('visible: "File sao lưu đã sẵn sàng"');
     const scroll = src.indexOf('id: "backup-last"\n    direction: UP');
     const assertion = src.indexOf('- assertVisible:\n    id: "backup-last"\n    text: ".*Lần gần nhất.*"');
     expect(toast).toBeGreaterThan(-1);

@@ -1,9 +1,10 @@
 import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
+import { BackupReadySheet } from "@/components/backup/BackupReadySheet";
 import { RestoreConfirmSheet } from "@/components/backup/RestoreConfirmSheet";
 import { GradientFill } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
@@ -11,8 +12,8 @@ import { useLastBackupAt } from "@/hooks/useLastBackupAt";
 import { vi } from "@/i18n/vi";
 import { validateBackupPassword, type BackupError, type BackupHeader, type BackupSnapshot } from "@/lib/backup";
 import { formatBackupDate } from "@/lib/backup/dates";
-import { BackupPickError, pickBackupFile } from "@/lib/backup/fileIo";
-import { useBackupActions } from "@/lib/backup/useBackupActions";
+import { BackupPickError, BackupSaveError, pickBackupFile } from "@/lib/backup/fileIo";
+import { useBackupActions, type PreparedBackup } from "@/lib/backup/useBackupActions";
 import { useToast } from "@/stores/toast";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -45,7 +46,7 @@ export default function BackupScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { data: lastAt } = useLastBackupAt();
-  const { createBackup, inspect, restore } = useBackupActions();
+  const { createBackup, saveBackup, shareBackup, discardBackup, inspect, restore } = useBackupActions();
 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -59,6 +60,59 @@ export default function BackupScreen() {
   const [restorePw, setRestorePw] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
 
+  const [prepared, setPrepared] = useState<PreparedBackup | null>(null);
+  const [sheetBusy, setSheetBusy] = useState(false);
+  const [sheetError, setSheetError] = useState<string | null>(null);
+  // The cache copy is deleted when the sheet closes and when the screen goes away.
+  const preparedRef = useRef<PreparedBackup | null>(null);
+  const discardRef = useRef(discardBackup);
+  useEffect(() => {
+    preparedRef.current = prepared;
+    discardRef.current = discardBackup;
+  });
+  useEffect(
+    () => () => {
+      if (preparedRef.current) discardRef.current(preparedRef.current);
+    },
+    [],
+  );
+
+  const closeSheet = () => {
+    if (sheetBusy) return;
+    if (prepared) discardBackup(prepared);
+    setPrepared(null);
+    setSheetError(null);
+  };
+
+  const onSave = async () => {
+    if (!prepared || sheetBusy) return;
+    setSheetBusy(true);
+    setSheetError(null);
+    try {
+      const res = await saveBackup(prepared);
+      if (res === "saved") useToast.getState().show(vi.backup.saved);
+    } catch (e) {
+      setSheetError(
+        e instanceof BackupSaveError && e.kind === "unavailable" ? vi.backup.saveUnavailable : vi.backup.saveFailed,
+      );
+    } finally {
+      setSheetBusy(false);
+    }
+  };
+
+  const onShare = async () => {
+    if (!prepared || sheetBusy) return;
+    setSheetBusy(true);
+    setSheetError(null);
+    try {
+      await shareBackup(prepared);
+    } catch {
+      setSheetError(vi.backup.saveFailed);
+    } finally {
+      setSheetBusy(false);
+    }
+  };
+
   const check = validateBackupPassword(password, confirm);
   const reason = !touched || check.ok ? null : check.reason === "too_short" ? vi.backup.tooShort : vi.backup.mismatch;
 
@@ -69,11 +123,16 @@ export default function BackupScreen() {
     setBanner(null);
     try {
       await nextFrame();
-      await createBackup(password);
+      const made = await createBackup(password);
       setPassword("");
       setConfirm("");
       setTouched(false);
-      useToast.getState().show(vi.backup.created);
+      if (made) {
+        setSheetError(null);
+        setPrepared(made);
+      } else {
+        useToast.getState().show(vi.backup.created);
+      }
     } catch {
       setBanner("create_failed");
     } finally {
@@ -286,6 +345,15 @@ export default function BackupScreen() {
           )}
         </View>
       </KeyboardScrollView>
+      <BackupReadySheet
+        visible={prepared !== null}
+        fileName={prepared?.file.name ?? ""}
+        error={sheetError}
+        busy={sheetBusy}
+        onSave={() => void onSave()}
+        onShare={() => void onShare()}
+        onClose={closeSheet}
+      />
       <RestoreConfirmSheet
         visible={pending !== null}
         date={pending ? formatBackupDate(pending.header.createdAt) : ""}

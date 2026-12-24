@@ -28,6 +28,7 @@ import { HandOffReturnWatcher } from "@/components/payConfirm/HandOffReturnWatch
 import { QueryProvider } from "@/api/QueryProvider";
 import { DatabaseProvider } from "@/db/DatabaseProvider";
 import { RepositoriesProvider } from "@/db/RepositoriesProvider";
+import { clearBackupCache } from "@/lib/backup/fileIo";
 import { useQrLeftoverSweep } from "@/lib/qrImage/useQrLeftoverSweep";
 import { setCurrentPath } from "@/lib/receipt/currentPath";
 import { stackScreenOptions, useReduceMotion } from "@/lib/motion";
@@ -39,6 +40,10 @@ registerE2eMateFixtures();
 
 function StatusBarSync() {
   const pathname = usePathname();
+  // A backup file left in the cache by a killed run is removed at the next start.
+  useEffect(() => {
+    clearBackupCache();
+  }, []);
   const { scheme } = useTheme();
   useEffect(() => {
     setStatusBarStyle(statusBarStyleFor(pathname, scheme));

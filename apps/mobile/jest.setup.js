@@ -55,6 +55,7 @@ jest.mock("expo-file-system", () => {
       this.uri = join(parts);
     }
     create() {}
+    delete() {}
   }
   return { File, Directory, Paths: { document: "file:///doc", cache: "file:///cache" } };
 });
@@ -126,7 +127,8 @@ jest.mock("react-native-reanimated", () => require("./jest.reanimated-mock"));
 // The app database is native expo-sqlite: back it with an in-memory better-sqlite3 db under Jest.
 jest.mock("@/db/client", () => ({ db: require("./src/db/testing/testDb").openTestDb().db }));
 
-// Local Android-only native module has no native side under Jest.
+// Local Android-only native modules have no native side under Jest.
+jest.mock("./modules/backup-save", () => ({ loadBackupSave: jest.fn(() => null) }));
 jest.mock("./modules/bank-hand-off", () => ({
   openIntentUri: jest.fn(async () => {}),
   sharePng: jest.fn(async () => {}),
