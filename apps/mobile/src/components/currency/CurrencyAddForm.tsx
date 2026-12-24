@@ -9,7 +9,8 @@ import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import type { NewCustomCurrency } from "@/db/repositories/customCurrencyRepository";
 import { vi } from "@/i18n/vi";
 import { CustomCurrencyError } from "@/lib/currency/errors";
-import { fontFamily, fontSize } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import { segmentShadow } from "./formStyles";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
@@ -140,21 +141,29 @@ const makeStyles = ({ colors }: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    label: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 8 },
+    label: {
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.secondary,
+      color: colors.textMuted,
+      marginTop: 8,
+      marginBottom: -2,
+    },
     input: {
-      minHeight: 48,
-      borderRadius: 12,
-      backgroundColor: colors.segmentBg,
-      paddingHorizontal: 14,
-      fontFamily: fontFamily.medium,
+      height: 48,
+      borderRadius: radii.sm,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 12,
+      fontFamily: fontFamily.regular,
       fontSize: fontSize.row,
       color: colors.text,
     },
     hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     error: { fontFamily: fontFamily.medium, fontSize: fontSize.caption, color: colors.danger },
     segments: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 12, backgroundColor: colors.segmentBg },
-    segment: { flex: 1, minHeight: 40, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-    segmentOn: { backgroundColor: colors.surface },
+    segment: { flex: 1, minHeight: 44, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+    segmentOn: { backgroundColor: colors.surface, ...segmentShadow },
     segmentText: { fontFamily: fontFamily.medium, fontSize: fontSize.caption, color: colors.textMuted },
     segmentTextOn: { fontFamily: fontFamily.semibold, color: colors.primary },
     note: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted, lineHeight: 18 },
