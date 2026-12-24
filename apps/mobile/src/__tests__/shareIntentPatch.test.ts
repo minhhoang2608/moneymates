@@ -30,6 +30,6 @@ describe("expo-share-intent patch (unreadable shared image must not crash the ap
   it("onNewIntent and getShareIntent go through the guarded handleShareIntent", () => {
     const patch = readFileSync(patchFile, "utf8");
     expect(patch).toMatch(/\+\s+handleShareIntentUnsafe\(intent\)/);
-    expect(patch).toMatch(/\+\s+} catch \(e: Exception\) \{\n\+\s+Log\.w/);
+    expect(patch).toMatch(/\+\s+} catch \(e: Exception\) \{\n\+\s+android\.util\.Log\.w/);
   });
 });

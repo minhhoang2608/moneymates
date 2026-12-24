@@ -141,7 +141,7 @@ index ff5b100..99f99f9 100644
 +            try {
 +                handleShareIntentUnsafe(intent)
 +            } catch (e: Exception) {
-+                Log.w("ExpoShareIntent", "cannot handle share intent", e)
++                android.util.Log.w("ExpoShareIntent", "cannot handle share intent", e)
 +                try { notifyError(FILE_UNREADABLE) } catch (ignored: Exception) { }
 +            }
 +        }
