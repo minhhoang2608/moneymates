@@ -45,6 +45,7 @@ export const vi = {
     choose: "Chọn ›",
     createGroup: "Tạo nhóm",
     empty: "Chưa có nhóm nào",
+    emptyLabel: "Cần nhóm để ghi chi tiêu",
     line: "Ghi vào",
     pickerTitle: "Ghi vào nhóm nào?",
     cardLabel: "Đang ghi vào nhóm",

@@ -27,6 +27,8 @@ describe("GroupCardPicker", () => {
 
   it("Tạo nhóm on the empty card opens /group/edit", async () => {
     await render(<Host groups={[]} />);
+    expect(screen.getByText("Cần nhóm để ghi chi tiêu")).toBeTruthy();
+    expect(screen.getByTestId("group-card-empty-tile", { hidden: true })).toBeTruthy();
     await fireEvent.press(screen.getByTestId("group-card-create"));
     expect(mockPush).toHaveBeenCalledWith("/group/edit");
   });

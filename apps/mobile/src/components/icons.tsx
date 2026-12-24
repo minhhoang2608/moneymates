@@ -1,8 +1,8 @@
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
-type IconProps = { color: string; size?: number };
+type IconProps = { color: string; size?: number; strokeWidth?: number };
 
-function Base({ color, size = 24, children }: IconProps & { children: React.ReactNode }) {
+function Base({ color, size = 24, strokeWidth = 1.8, children }: IconProps & { children: React.ReactNode }) {
   return (
     <Svg
       width={size}
@@ -10,7 +10,7 @@ function Base({ color, size = 24, children }: IconProps & { children: React.Reac
       viewBox="0 0 24 24"
       fill="none"
       stroke={color}
-      strokeWidth={1.8}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -40,6 +40,14 @@ export const ListIcon = (p: IconProps) => (
 export const QrIcon = (p: IconProps) => (
   <Base {...p}>
     <Path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" />
+  </Base>
+);
+
+export const PeopleIcon = (p: IconProps) => (
+  <Base strokeWidth={2} {...p}>
+    <Circle cx="9" cy="8" r="3.2" />
+    <Path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" />
+    <Path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 13.9c2.1.7 3.5 2.6 3.5 5.1" />
   </Base>
 );
 
