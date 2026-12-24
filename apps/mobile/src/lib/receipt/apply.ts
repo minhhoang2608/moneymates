@@ -1,10 +1,18 @@
 import type { CategoryRow } from "@/db/repositories";
 import type { NewGroupExpense } from "@/db/repositories/groupExpenseRepository";
 import type { ReceiptCandidate } from "@/db/repositories/handOffRepository";
+import { needsRate, vndToGroupAmount } from "@/lib/money/exchangeRate";
 import { OTHER_NAME, pickInitialCategory } from "@/lib/payConfirm/category";
 
 import { MATCH_WINDOW_MS, matchReceipt, toPendingHandOff } from "./match";
 import type { ParsedReceipt } from "./rules";
+
+export type ReceiptGroup = {
+  id: string;
+  currency: string;
+  exchange_rate: number | null | undefined;
+  members: { id: string; isMe: boolean }[];
+};
 
 export type ReceiptDeps = {
   handOffs: {
@@ -14,7 +22,10 @@ export type ReceiptDeps = {
     detachReceipt: (id: string) => Promise<unknown>;
     clearPaidSignal: (id: string, signal: "receipt") => Promise<void>;
   };
-  groups: { getGroup: (id: string) => Promise<{ id: string; members: { id: string; isMe: boolean }[] }> };
+  groups: {
+    getGroup: (id: string) => Promise<ReceiptGroup>;
+    updateGroup: (id: string, patch: { exchange_rate: number | null }) => Promise<ReceiptGroup>;
+  };
   groupExpenses: { createGroupExpense: (input: NewGroupExpense) => Promise<unknown> };
   categories: { listByKind: (kind: "expense") => Promise<CategoryRow[]> };
 };
@@ -82,16 +93,22 @@ export async function saveReceiptTransaction(
   deps: ReceiptDeps,
   draft: ReceiptDraft,
   groupId: string | null,
+  opts: { rateX10000?: number | null; minorDigits: number } = { minorDigits: 2 },
 ): Promise<unknown> {
   if (!groupId) throw new Error("no_group");
   if (draft.amount === null || !Number.isInteger(draft.amount) || draft.amount <= 0 || !draft.categoryId) {
     throw new Error("invalid_amount");
   }
-  const g = await deps.groups.getGroup(groupId);
+  let g = await deps.groups.getGroup(groupId);
+  if (needsRate(g) && opts.rateX10000 != null)
+    g = await deps.groups.updateGroup(g.id, { exchange_rate: opts.rateX10000 });
+  // The receipt amount is VND: it is converted at the group rate, never saved as a foreign amount.
+  const converted = vndToGroupAmount(draft.amount, g, opts.minorDigits);
+  if (!converted.ok) throw new Error("needs_rate");
   const payer = g.members.find((m) => m.isMe) ?? g.members[0];
   return deps.groupExpenses.createGroupExpense({
     groupId: g.id,
-    amount: draft.amount,
+    amount: converted.minor,
     payerMemberId: payer.id,
     splitMode: "equal",
     shares: g.members.map((m) => ({ memberId: m.id })),

@@ -1,0 +1,47 @@
+# Shared receipt into a USD group without a rate (#907, E2E mode): the sheet asks for the rate, "Ghi vào nhóm" stays
+# disabled until it is typed, then the expense is saved in USD (55.000đ at 1 USD = 26.000đ -> 2,12 USD).
+# The seed creates the group "New York". The launch URL is read once from the initial URL, so the app must be stopped first.
+appId: com.moneymates.app
+---
+- clearState
+- stopApp
+- openLink: "moneymates:///?e2e_fx_group=1"
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 60000
+- tapOn:
+    id: "e2e-share-receipt"
+- extendedWaitUntil:
+    visible:
+      id: "receipt-rate-input"
+    timeout: 10000
+- assertVisible:
+    id: "receipt-save"
+    enabled: false
+- tapOn:
+    id: "receipt-rate-input"
+- inputText: "26000"
+- hideKeyboard
+- assertVisible:
+    id: "receipt-save"
+    enabled: true
+- tapOn:
+    id: "receipt-save"
+- assertNotVisible:
+    id: "receipt-sheet"
+- tapOn:
+    id: "bottom-tab-history"
+- assertVisible:
+    id: "screen-history"
+- assertVisible: "2,12 USD"
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    text: "New York"
+- assertVisible: "1 USD = 26.000đ"
