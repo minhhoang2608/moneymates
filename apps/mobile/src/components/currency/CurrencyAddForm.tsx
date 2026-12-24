@@ -5,6 +5,7 @@ import { GradientButton } from "@/components/GradientButton";
 import { PressableScale } from "@/components/PressableScale";
 import { CloseIcon } from "@/components/icons";
 import { KeyboardAccessoryBar, useFormKeys } from "@/components/keyboard";
+import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import type { NewCustomCurrency } from "@/db/repositories/customCurrencyRepository";
 import { vi } from "@/i18n/vi";
 import { CustomCurrencyError } from "@/lib/currency/errors";
@@ -69,49 +70,56 @@ export function CurrencyAddForm({ initialCode = "", onSubmit, onClose }: Props) 
         </PressableScale>
       </View>
 
-      <Text style={styles.label}>{t.codeLabel}</Text>
-      <TextInput
-        testID="currency-add-code"
-        accessibilityLabel={t.codeLabel}
-        style={styles.input}
-        value={code}
-        onChangeText={(v) => {
-          setCode(v);
-          setError(null);
-        }}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        maxLength={3}
-        placeholderTextColor={colors.textMuted}
-        {...keys.field("code", { mode: "next" })}
-      />
-      <Text style={styles.hint}>{t.codeHint}</Text>
-      {error && (
-        <Text testID="currency-add-error" accessibilityRole="alert" style={styles.error}>
-          {error}
-        </Text>
-      )}
+      <KeyboardScrollView
+        testID="currency-add-scroll"
+        style={styles.scroll}
+        contentContainerStyle={styles.body}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={styles.label}>{t.codeLabel}</Text>
+        <TextInput
+          testID="currency-add-code"
+          accessibilityLabel={t.codeLabel}
+          style={styles.input}
+          value={code}
+          onChangeText={(v) => {
+            setCode(v);
+            setError(null);
+          }}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={3}
+          placeholderTextColor={colors.textMuted}
+          {...keys.field("code", { mode: "next" })}
+        />
+        <Text style={styles.hint}>{t.codeHint}</Text>
+        {error && (
+          <Text testID="currency-add-error" accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        )}
 
-      <Text style={styles.label}>{t.nameLabel}</Text>
-      <TextInput
-        testID="currency-add-name"
-        accessibilityLabel={t.nameLabel}
-        style={styles.input}
-        value={name}
-        onChangeText={setName}
-        autoCorrect={false}
-        placeholderTextColor={colors.textMuted}
-        {...keys.field("name", { mode: "done-submit" })}
-      />
+        <Text style={styles.label}>{t.nameLabel}</Text>
+        <TextInput
+          testID="currency-add-name"
+          accessibilityLabel={t.nameLabel}
+          style={styles.input}
+          value={name}
+          onChangeText={setName}
+          autoCorrect={false}
+          placeholderTextColor={colors.textMuted}
+          {...keys.field("name", { mode: "done-submit" })}
+        />
 
-      <Text style={styles.label}>{t.decimalsLabel}</Text>
-      <View style={styles.segments} accessibilityRole="radiogroup">
-        {segment(0, t.decimalsNone)}
-        {segment(2, t.decimalsTwo)}
-      </View>
+        <Text style={styles.label}>{t.decimalsLabel}</Text>
+        <View style={styles.segments} accessibilityRole="radiogroup">
+          {segment(0, t.decimalsNone)}
+          {segment(2, t.decimalsTwo)}
+        </View>
 
-      <Text style={styles.note}>{t.addNote}</Text>
-      <GradientButton testID="currency-add-submit" label={t.addSubmit} disabled={!valid} onPress={keys.submit} />
+        <Text style={styles.note}>{t.addNote}</Text>
+        <GradientButton testID="currency-add-submit" label={t.addSubmit} disabled={!valid} onPress={keys.submit} />
+      </KeyboardScrollView>
       <KeyboardAccessoryBar keys={keys} />
     </View>
   );
@@ -120,6 +128,8 @@ export function CurrencyAddForm({ initialCode = "", onSubmit, onClose }: Props) 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     form: { flex: 1, gap: 8 },
+    scroll: { flexShrink: 1 },
+    body: { gap: 8, paddingBottom: 8 },
     header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
     title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
     close: {
