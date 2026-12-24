@@ -139,6 +139,13 @@ describe("#584 Nhìn lại chuyến đi", () => {
     expect(screen).toHaveSearchParams({ id: g.id });
   });
 
+  it("the top payer falls back to Tôi without a profile name", async () => {
+    const g = await seedTrip(DA_LAT);
+    await createProfileRepository(d()).setDisplayName("");
+    await openRecap(g.id);
+    expect(textOf("trip-recap-payer")).toBe("Ứng tiền nhiều nhất Tôi 2.400.000đ");
+  });
+
   it("AC2: shows every highlight of the Đà Lạt trip", async () => {
     const g = await seedTrip(DA_LAT);
     await openRecap(g.id);
@@ -146,7 +153,7 @@ describe("#584 Nhìn lại chuyến đi", () => {
     expect(textOf("trip-recap-meta")).toBe("10–12/01 · 4 người · 3 khoản chi");
     expect(textOf("trip-recap-total")).toBe("3.320.000đ");
     expect(textOf("trip-recap-average")).toBe("mỗi người 830.000đ");
-    expect(textOf("trip-recap-payer")).toBe("Ứng tiền nhiều nhất Tôi 2.400.000đ");
+    expect(textOf("trip-recap-payer")).toBe("Ứng tiền nhiều nhất Hoàng 2.400.000đ");
     expect(textOf("trip-recap-day")).toBe("Ngày chi nhiều nhất Chủ Nhật, 10/01 2.400.000đ");
     expect(textOf("trip-recap-largest")).toBe("Khoản lớn nhất Khách sạn 2.400.000đ");
     expect(textOf("trip-recap-meal")).toBe("Bữa đắt nhất Lẩu 800.000đ");
