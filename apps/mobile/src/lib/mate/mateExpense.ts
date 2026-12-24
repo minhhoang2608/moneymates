@@ -100,7 +100,7 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
 
   async function loadGroups(): Promise<MateGroup[]> {
     const rows = await repos.groups.listGroups();
-    const own = rows.some((g) => g.currency !== "VND") ? (await repos.customCurrencies?.list()) ?? [] : [];
+    const own = rows.some((g) => g.currency !== "VND") ? ((await repos.customCurrencies?.list()) ?? []) : [];
     return rows.map((g) => ({
       id: g.id,
       name: g.name,
@@ -285,7 +285,13 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
       waiting = { sentence: withoutAmounts(hints.sentence), groupId: group.id };
       return [{ text: groupCurrencyQuestion(group.name, group.currency?.code ?? "VND") }];
     }
-    const { payerId, ...draft } = draftFromAi({ ...answer.expense, amount: answer.expense.amount }, hints, group, categories, d.now());
+    const { payerId, ...draft } = draftFromAi(
+      { ...answer.expense, amount: answer.expense.amount },
+      hints,
+      group,
+      categories,
+      d.now(),
+    );
     if (payerId) return save({ ...draft, payerId }, group);
     return hints.payerQuestion ? askPayer(draft, group, hints.payerQuestion) : [{ text: vi.mate.error }];
   }

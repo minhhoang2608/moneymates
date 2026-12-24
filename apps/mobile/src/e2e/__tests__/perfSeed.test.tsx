@@ -8,7 +8,7 @@ import { db } from "@/db/client";
 import { groups, transactions } from "@/db/schema";
 
 import { PerfSeedGate } from "../PerfSeedGate";
-import { wantsFxGroup, wantsFxRate, wantsFxSummary } from "../fxSeed";
+import { wantsFxGroup, wantsFxRate, wantsFxSummary, fxSeedGroupOf } from "../fxSeed";
 import { wantsPerfSeed } from "../perfSeed";
 
 const SEED_URL = "moneymates:///?e2e_perf_seed=1";
@@ -85,6 +85,13 @@ describe("USD group seed (#874)", () => {
     expect(wantsFxRate("moneymates:///?e2e_fx_group=norate")).toBe(false);
   });
 
+  it("picks the Bangkok and Tokyo seed groups (#902)", () => {
+    expect(wantsFxGroup("moneymates:///?e2e_fx_group=bangkok")).toBe(true);
+    expect(fxSeedGroupOf("moneymates:///?e2e_fx_group=bangkok")).toEqual({ name: "Bangkok", currency: "USD" });
+    expect(fxSeedGroupOf("moneymates:///?e2e_fx_group=tokyo")).toEqual({ name: "Tokyo", currency: "JPY" });
+    expect(fxSeedGroupOf("moneymates:///?e2e_fx_group=1")).toEqual({ name: "New York", currency: "USD" });
+  });
+
   it("creates the group New York in USD with three members", async () => {
     process.env.EXPO_PUBLIC_E2E = "1";
     initialUrl.mockResolvedValue("moneymates:///?e2e_fx_group=1");
@@ -98,5 +105,14 @@ describe("USD group seed (#874)", () => {
     const flow = fs.readFileSync(path.join(__dirname, "../../../.maestro/group-currency-usd.yaml"), "utf8");
     expect(flow.indexOf("- stopApp")).toBeLessThan(flow.indexOf("e2e_fx_group=1"));
     expect(flow).toContain("12,50 USD");
+  });
+});
+
+describe("group seeds Bangkok and Tokyo (#902)", () => {
+  it("reads the group of the launch parameter", () => {
+    expect(fxSeedGroupOf("moneymates:///?e2e_fx_group=bangkok")).toEqual({ name: "Bangkok", currency: "USD" });
+    expect(fxSeedGroupOf("moneymates:///?e2e_fx_group=tokyo")).toEqual({ name: "Tokyo", currency: "JPY" });
+    expect(fxSeedGroupOf("moneymates:///?e2e_fx_group=1")).toEqual({ name: "New York", currency: "USD" });
+    expect(fxSeedGroupOf("moneymates:///?e2e_fx_group=paris")).toEqual({ name: "New York", currency: "USD" });
   });
 });

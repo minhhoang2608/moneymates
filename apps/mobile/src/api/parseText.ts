@@ -31,7 +31,10 @@ export function parseText(
 }
 
 /** A usable `other_currency` of an AI answer: a 3-letter code that differs from the group's currency. */
-export function otherCurrencyOf(res: { other_currency?: unknown } | null | undefined, groupCode: string): string | null {
+export function otherCurrencyOf(
+  res: { other_currency?: unknown } | null | undefined,
+  groupCode: string,
+): string | null {
   const c = res?.other_currency;
   return typeof c === "string" && /^[A-Z]{3}$/.test(c) && c !== groupCode ? c : null;
 }

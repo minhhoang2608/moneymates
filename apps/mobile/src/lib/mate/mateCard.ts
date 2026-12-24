@@ -16,7 +16,7 @@ export async function loadMateCard(repos: MateCardRepos, txnId: string): Promise
     repos.groupExpenses.getShares(txnId),
     repos.categories.listByKind("expense"),
   ]);
-  const own = group.currency !== "VND" ? (await repos.customCurrencies?.list()) ?? [] : [];
+  const own = group.currency !== "VND" ? ((await repos.customCurrencies?.list()) ?? []) : [];
   const categoryName = categories.find((c) => c.id === row.category_id)?.name ?? "";
   const payer = group.members.find((m) => m.id === row.paid_by_member_id);
   return {

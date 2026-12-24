@@ -7,12 +7,7 @@ export type GroupAmountPhrase = { start: number; len: number; amount: number; ot
 const COUNTERS = new Set(["nguoi", "ban", "phan", "suat", "do", "mon", "cai", "ly", "chai", "dem", "ngay", "phong"]);
 
 const strip = (t: string) => t.replace(/[.,;!?]+$/, "");
-const plain = (t: string) =>
-  t
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/đ/g, "d")
-    .toLowerCase();
+const plain = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").toLowerCase();
 
 /**
  * Finds the amounts in tokens for a group whose currency is not VND. A number with no unit is in the
@@ -24,7 +19,7 @@ export function findGroupAmounts(
 ): GroupAmountPhrase[] {
   const opts = { currency: currency.code, decimals: currency.minorDigits };
   const found: GroupAmountPhrase[] = [];
-  for (let i = 0; i < tokens.length; ) {
+  for (let i = 0; i < tokens.length;) {
     const first = strip(tokens[i]);
     if (!/^\d/.test(first)) {
       i++;
@@ -37,9 +32,19 @@ export function findGroupAmounts(
       continue;
     }
     const len = withUnit ? 2 : 1;
-    const r = parseGroupAmount(tokens.slice(i, i + len).map(strip).join(" "), opts);
+    const r = parseGroupAmount(
+      tokens
+        .slice(i, i + len)
+        .map(strip)
+        .join(" "),
+      opts,
+    );
     if (r) {
-      found.push("otherCurrency" in r ? { start: i, len, amount: 0, other: r.otherCurrency } : { start: i, len, amount: r.amount, other: null });
+      found.push(
+        "otherCurrency" in r
+          ? { start: i, len, amount: 0, other: r.otherCurrency }
+          : { start: i, len, amount: r.amount, other: null },
+      );
       i += len;
     } else i++;
   }

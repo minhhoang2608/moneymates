@@ -57,7 +57,16 @@ type Props = {
 };
 
 /** Voice tab of the "Thêm chi tiêu" sheet: listen, review what Mate understood, then "Gửi". Nothing is saved before. */
-export function VoicePane({ groupId, groupName, currency = VND, members, categories, occurredAt, available, onSaved }: Props) {
+export function VoicePane({
+  groupId,
+  groupName,
+  currency = VND,
+  members,
+  categories,
+  occurredAt,
+  available,
+  onSaved,
+}: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
@@ -82,7 +91,10 @@ export function VoicePane({ groupId, groupName, currency = VND, members, categor
   const spokenMembers = useMemo(() => members.map((m) => ({ id: m.id, name: m.displayName, isMe: m.isMe })), [members]);
   const spokenCats = useMemo(() => categories.map((c) => ({ id: c.id, name: c.name, type: c.type })), [categories]);
   const preview = useMemo(
-    () => (text.trim() ? buildVoicePreview(text, { categories: spokenCats, members: spokenMembers, groupName, currency }) : null),
+    () =>
+      text.trim()
+        ? buildVoicePreview(text, { categories: spokenCats, members: spokenMembers, groupName, currency })
+        : null,
     [text, spokenCats, spokenMembers, groupName, currency],
   );
 
