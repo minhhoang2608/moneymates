@@ -51,3 +51,12 @@ appId: com.moneymates.app
     id: "group-total-vnd"
     text: "≈ 923.000đ"
 - assertVisible: "1 USD = 26.000đ"
+- tapOn:
+    id: "bottom-tab-history"
+- tapOn:
+    id: "history-open-.*"
+- assertVisible:
+    id: "screen-transaction-detail"
+- assertVisible:
+    id: "detail-amount-vnd"
+    text: "≈ 923.000đ · 1 USD = 26.000đ"
