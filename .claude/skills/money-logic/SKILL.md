@@ -36,7 +36,7 @@ In a group with another currency, a number without a unit is in the group's curr
 
 Source: plan section 4e.
 
-- A group has one `currency`, locked once it has an expense. Existing groups are VND. Users can add a currency (3-letter code, name, 0 or 2 decimals); its code and decimals are locked once a group uses it.
+- A group has one `currency`, locked once it has an expense. Existing groups are VND. Users can add, edit and delete their own currencies (3-letter code, name, 0 or 2 decimals). Once a group uses one, only its name can change and it cannot be deleted.
 - The rate is optional, typed by the user and stored on the group as an integer: đồng for one unit × 10 000 (1 JPY = 170,5đ → 1 705 000). VND groups have none.
 - `toVnd(amount) = round_half_up(amount * rate / (10^decimals * 10 000))`, computed with `BigInt`, half away from zero for negative values.
 - Splits and balances are computed in the group's currency. **What a person owes in VND = `toVnd` of their whole balance before payments**, minus the VND they have already paid. Never sum converted lines. Example: 35,50 USD at 26 000 → 923 000đ; after paying 500 000đ, 423 000đ remains.
