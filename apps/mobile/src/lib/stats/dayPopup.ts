@@ -1,4 +1,4 @@
-const WEEKDAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+import { vi } from "@/i18n/vi";
 
 function parts(date: string): [number, number, number] {
   const [y, m, d] = date.split("-").map(Number);
@@ -26,7 +26,7 @@ export function shiftLocalDate(date: string, delta: number): string {
 export function formatDayTitle(date: string): string {
   const [y, m, d] = parts(date);
   const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  return `${WEEKDAYS[wd]}, ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
+  return `${vi.history.weekdays[wd]}, ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
 }
 
 /** My total share (integer VND) and the number of expenses of a day. */

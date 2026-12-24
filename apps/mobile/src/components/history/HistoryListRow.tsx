@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { PressableScale } from "@/components/PressableScale";
@@ -37,16 +37,24 @@ export const HistoryListRow = memo(function HistoryListRow(p: Props) {
     <Animated.View testID={`history-row-anim-${txn.id}`} style={[styles.card, round]} {...motionProps(p.reduceMotion)}>
       <SwipeableRow id={txn.id} onEdit={() => p.onEdit(txn.id)} onDelete={() => p.onDelete(txn)}>
         <PressableScale testID={`history-open-${txn.id}`} onPress={() => p.onOpen(txn.id)}>
-          <HistoryRow
-            txn={txn}
-            categoryName={p.categoryName}
-            categoryTile={p.categoryTile}
-            hasReceipt={txn.hasReceipt}
-            groupName={txn.groupName}
-            payerLabel={txn.payerName ? vi.history.paidBy(txn.payerName) : undefined}
-            myShare={txn.my_share}
-            place={p.place}
-          />
+          <View testID={`history-row-content-${txn.id}`} style={styles.inner}>
+            <HistoryRow
+              txn={txn}
+              categoryName={p.categoryName}
+              categoryTile={p.categoryTile}
+              hasReceipt={txn.hasReceipt}
+              groupName={txn.groupName}
+              payerLabel={
+                txn.payerIsMe
+                  ? vi.history.paidBy(vi.groups.me)
+                  : txn.payerName
+                    ? vi.history.paidBy(txn.payerName)
+                    : undefined
+              }
+              myShare={txn.my_share}
+              place={p.place}
+            />
+          </View>
         </PressableScale>
       </SwipeableRow>
     </Animated.View>
@@ -55,7 +63,8 @@ export const HistoryListRow = memo(function HistoryListRow(p: Props) {
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    card: { backgroundColor: colors.surface, paddingHorizontal: 16, overflow: "hidden" },
+    card: { backgroundColor: colors.surface, overflow: "hidden" },
+    inner: { paddingHorizontal: 16 },
     top: { borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card },
     bottom: { borderBottomLeftRadius: radii.card, borderBottomRightRadius: radii.card },
   });

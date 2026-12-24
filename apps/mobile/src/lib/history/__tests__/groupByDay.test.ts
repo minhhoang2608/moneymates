@@ -16,7 +16,7 @@ describe("groupByDay", () => {
       today,
     );
     expect(groups.map((g) => g.dayKey)).toEqual(["2026-11-22", "2026-11-21", "2026-11-20"]);
-    expect(groups.map((g) => g.label)).toEqual(["Hôm nay, 22/11", "Hôm qua, 21/11", "Thứ 6, 20/11"]);
+    expect(groups.map((g) => g.label)).toEqual(["Hôm nay, 22/11", "Hôm qua, 21/11", "Thứ Sáu, 20/11"]);
     expect(groups[0]).toMatchObject({ expenseTotal: 100_000, incomeTotal: 0 });
     expect(groups[1]).toMatchObject({ expenseTotal: 0, incomeTotal: 25_000_000 });
   });
@@ -27,9 +27,9 @@ describe("groupByDay", () => {
     expect(timeOf("2026-11-21T16:30:00Z")).toBe("23:30");
   });
 
-  it("labels Sunday as Chủ Nhật and Saturday as Thứ 7", () => {
+  it("labels Sunday as Chủ Nhật and Saturday as Thứ Bảy", () => {
     expect(dayLabel("2026-11-15", today)).toBe("Chủ Nhật, 15/11");
-    expect(dayLabel("2026-11-14", today)).toBe("Thứ 7, 14/11");
+    expect(dayLabel("2026-11-14", today)).toBe("Thứ Bảy, 14/11");
   });
 
   it("returns [] for no rows", () => {
@@ -47,5 +47,14 @@ describe("groupByDay", () => {
     );
     expect(day.expenseTotal).toBe(295_000);
     expect(day.incomeTotal).toBe(0);
+  });
+});
+
+describe("weekday words (#805)", () => {
+  it("never writes a weekday as 'Thứ <digit>'", () => {
+    for (let i = 2; i < 9; i++) {
+      const day = new Date(Date.UTC(2026, 10, 22 - i)).toISOString().slice(0, 10);
+      expect(dayLabel(day, today)).not.toMatch(/Thứ \d/);
+    }
   });
 });

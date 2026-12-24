@@ -307,7 +307,7 @@ describe("Lịch sử screen", () => {
     await fireEvent.press(screen.getByTestId(`history-delete-${t.id}`));
     expect(await screen.findByText("Xoá khoản chi này?")).toBeTruthy();
     expect(screen.getByTestId("expense-delete-popup-amount").props.children).toBe("120.000đ");
-    expect(screen.getByText("Nhóm · Tôi trả")).toBeTruthy(); // #663
+    expect(screen.getAllByText("Nhóm · Tôi trả").length).toBeGreaterThan(0); // #663 (row and popup)
     expect(screen.queryByText(/−/)).toBeNull();
     expect(screen.getByText("Số tiền mỗi người trong nhóm cần trả sẽ được tính lại.")).toBeTruthy();
     expect(screen.queryByTestId("expense-delete-popup-warning")).toBeNull();
@@ -404,7 +404,12 @@ describe("Lịch sử screen", () => {
       category_id: catId("Ăn uống", "expense"),
     });
     await renderHistory();
-    expect((await screen.findByTestId(`history-group-label-${t.id}`)).props.children).toContain("Nhóm Đà Lạt");
+    expect((await screen.findByTestId(`history-group-label-${t.id}`)).props.children).toBe("Đà Lạt · Tôi trả");
+    expect(screen.queryByText(/Hoá đơn · Nhóm|Nhóm Đà Lạt/)).toBeNull();
+    await fireEvent.changeText(screen.getByTestId("history-search"), "khách");
+    await waitFor(() =>
+      expect(screen.getByTestId(`history-group-label-${t.id}`).props.children).toBe("Đà Lạt · Tôi trả"),
+    );
     expect(screen.getByText("1.000.000đ")).toBeTruthy();
     expect(screen.queryByText("xăng")).toBeNull();
     expect(screen.queryByTestId(`history-delete-${p.id}`)).toBeNull();
