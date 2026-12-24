@@ -24,9 +24,9 @@ export function makeSnapshot(expenses = 10): BackupSnapshot {
       profile: [{ ...base("p-1"), display_name: "Tôi" }],
       bank_account: [{ ...base("b-1"), bin: "970436", account_number: "0123456789" }],
       groups: [
-        { ...base("g-1"), name: "Đà Lạt" },
-        { ...base("g-2"), name: "Nhà trọ" },
-        { ...base("g-3"), name: "Cũ", deleted_at: ts },
+        { ...base("g-1"), name: "Đà Lạt", currency: "VND" },
+        { ...base("g-2"), name: "Nhà trọ", currency: "VND" },
+        { ...base("g-3"), name: "Cũ", currency: "VND", deleted_at: ts },
       ],
       group_members: [],
       transactions: [

@@ -64,6 +64,7 @@ export const groups = sqliteTable(
     start_date: text("start_date"),
     end_date: text("end_date"),
     receiving_account_id: text("receiving_account_id").references(() => bankAccount.id),
+    currency: text("currency").notNull().default("VND"),
   },
   (t) => [
     index("groups_deleted_at_created_at_idx").on(t.deleted_at, t.created_at),

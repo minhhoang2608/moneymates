@@ -19,6 +19,14 @@ describe("preferencesRepository", () => {
     expect(tx.currency).toBe("VND");
   });
 
+  it("AC4: returns the stored code after setDefaultCurrency", async () => {
+    const { db } = openTestDb();
+    const repo = createPreferencesRepository(db as unknown as AnyDb);
+    expect(await repo.getDefaultCurrency()).toBe("VND");
+    await repo.setDefaultCurrency("EUR");
+    expect(await repo.getDefaultCurrency()).toBe("EUR");
+  });
+
   it("rejects an invalid currency code", async () => {
     const { db } = openTestDb();
     const repo = createPreferencesRepository(db as unknown as AnyDb);

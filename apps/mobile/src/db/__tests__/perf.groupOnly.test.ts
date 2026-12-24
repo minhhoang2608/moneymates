@@ -5,8 +5,15 @@ import { loadOverview } from "@/lib/stats/loadOverview";
 import { toTransactionFilter, defaultFilters } from "@/lib/history/filter";
 import { catId } from "@/testing/repoTestUtils";
 
+import { PERF_TARGET_MS } from "@/lib/perf/targets";
+
 import { newId } from "../ids";
-import { createCategoryRepository, createGroupExpenseRepository, createTransactionRepository } from "../repositories";
+import {
+  createCategoryRepository,
+  createGroupExpenseRepository,
+  createGroupRepository,
+  createTransactionRepository,
+} from "../repositories";
 import { expenseShares, groupMembers, groups, transactions } from "../schema";
 import type { AnyDb } from "../seed";
 import { openTestDb } from "../testing/testDb";
@@ -141,5 +148,17 @@ describe("group-only queries at 5.000 expenses (#524 AC4)", () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.every((r) => r.group_id !== null && r.my_share === 100_000)).toBe(true);
     expect(o.overview.expenseTotal).toBe(rows.length * 100_000);
+  });
+
+  it("AC6: listGroups returns the currency and stays within the tap target", async () => {
+    const { a } = seed();
+    const repo = createGroupRepository(a);
+    const t0 = Date.now();
+    const list = await repo.listGroups();
+    const hasExpenses = await repo.groupHasExpenses(list[0].id);
+    expect(Date.now() - t0).toBeLessThan(PERF_TARGET_MS.tapResponse);
+    expect(list).toHaveLength(30);
+    expect(list.every((g) => g.currency === "VND")).toBe(true);
+    expect(hasExpenses).toBe(true);
   });
 });

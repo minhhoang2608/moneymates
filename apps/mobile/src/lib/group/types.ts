@@ -8,6 +8,8 @@ export type GroupErrorCode =
   | "cannot_rename_me"
   | "member_has_transactions"
   | "invalid_account"
+  | "invalid_currency"
+  | "currency_locked"
   | "invalid_split"
   | "invalid_payer"
   | "invalid_share_member"
