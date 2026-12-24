@@ -80,6 +80,27 @@ describe("Lịch sử and Thống kê with foreign groups (#898)", () => {
     expect(screen.getByTestId("stats-unconverted-row")).toBeTruthy();
   });
 
+  it("E2E seed: my 1/3 share of 180 USD shows as Chưa quy đổi: 60,00 USD in Lịch sử and Thống kê (#953)", async () => {
+    const g = await createGroupRepository(d()).createGroup({
+      name: "New York",
+      currency: "USD",
+      exchange_rate: null,
+      members: ["An", "Bình"],
+    });
+    await createGroupExpenseRepository(d()).createGroupExpense({
+      groupId: g.id,
+      amount: 18_000,
+      payerMemberId: g.members[0].id,
+      splitMode: "equal",
+      shares: g.members.map((m) => ({ memberId: m.id })),
+      occurredAt: new Date().toISOString(),
+    });
+    await open("/history", "screen-history");
+    expect(await screen.findByText("Chưa quy đổi: 60,00 USD")).toBeTruthy();
+    await open("/stats", "screen-stats");
+    expect(await screen.findByText("Chưa quy đổi: 60,00 USD")).toBeTruthy();
+  });
+
   it("AC5: VND-only users see no row", async () => {
     await seed("Đà Lạt", "VND", null, 100_000);
     await open("/history", "screen-history");
