@@ -1,0 +1,59 @@
+# Home: a USD group without a rate shows "Chưa quy đổi"; adding the rate in Sửa nhóm moves it into the month (#897).
+# The launch URL is read once from the initial URL, so the app must be stopped first.
+appId: com.moneymates.app
+---
+- clearState
+- stopApp
+- openLink: "moneymates:///?e2e_fx_group=1"
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 60000
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    text: "New York"
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-manual"
+- tapOn:
+    id: "amount-input"
+- tapOn:
+    id: "pad-key-1"
+- tapOn:
+    id: "pad-key-8"
+- tapOn:
+    id: "pad-key-0"
+- assertVisible:
+    id: "amount-pad-value"
+    text: "180 USD"
+- tapOn:
+    id: "amount-continue"
+- tapOn: "Ăn uống"
+- tapOn:
+    id: "save-button"
+- assertVisible:
+    id: "screen-group-detail"
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "bottom-tab-home"
+- assertVisible: "Chưa quy đổi: 120,00 USD"
+- tapOn:
+    id: "home-unconverted-row"
+- tapOn:
+    id: "group-rate-input"
+- inputText: "26.000"
+- pressKey: Enter
+- tapOn:
+    id: "group-save"
+- tapOn:
+    id: "bottom-tab-home"
+- assertNotVisible:
+    id: "home-unconverted-row"

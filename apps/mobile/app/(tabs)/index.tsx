@@ -10,9 +10,11 @@ import { HomeCalendar } from "@/components/home/HomeCalendar";
 import { DaySheet } from "@/components/home/DaySheet";
 import { MonthYearPicker } from "@/components/home/MonthYearPicker";
 import { RecentExpenseRow } from "@/components/home/RecentExpenseRow";
+import { UnconvertedRow } from "@/components/summary/UnconvertedRow";
 import { WarningIcon } from "@/components/icons";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { useDayExpenses } from "@/hooks/useDayExpenses";
+import { useGroupFx } from "@/hooks/useGroupFx";
 import { useHomeMonth } from "@/hooks/useHomeMonth";
 import { vi } from "@/i18n/vi";
 import { fadeInProps, useReduceMotion } from "@/lib/motion";
@@ -86,6 +88,15 @@ export default function OverviewScreen() {
   const onOpenPicker = useCallback(() => setPickerOpen(true), []);
   const [dayOpen, setDayOpen] = useState<string | null>(null);
   const day = useDayExpenses(dayOpen);
+  const { groupFx, own } = useGroupFx();
+  const groupNameMap = useMemo(() => new Map([...groupFx].map(([id, g]) => [id, g.name])), [groupFx]);
+  const openGroupRate = useCallback(
+    (id: string) => {
+      setDayOpen(null);
+      router.push({ pathname: "/group/edit", params: { id } });
+    },
+    [router],
+  );
   const onDayPress = useCallback((date: string) => setDayOpen(date), []);
   const closeDay = useCallback(() => setDayOpen(null), []);
   const openExpense = useCallback(
@@ -151,6 +162,18 @@ export default function OverviewScreen() {
           onOpenPicker={onOpenPicker}
           onDayPress={onDayPress}
         />
+
+        {homeMonth.data && homeMonth.data.summary.unconverted.length > 0 ? (
+          <View style={homeMonth.isPlaceholderData ? styles.stale : undefined}>
+            <UnconvertedRow
+              testID="home-unconverted-row"
+              items={homeMonth.data.summary.unconverted}
+              groups={groupNameMap}
+              own={own}
+              onPress={openGroupRate}
+            />
+          </View>
+        ) : null}
 
         {groupCount === 0 ? (
           <View style={styles.startCard} testID="home-start-group">
@@ -264,7 +287,7 @@ export default function OverviewScreen() {
                     accessibilityRole="button"
                     onPress={() => router.push(`/transaction/${t.id}`)}
                   >
-                    <RecentExpenseRow expense={t} />
+                    <RecentExpenseRow expense={t} fx={groupFx} own={own} />
                   </PressableScale>
                 ))}
               </View>
@@ -280,6 +303,9 @@ export default function OverviewScreen() {
         categoryNames={day.categoryNames}
         categoryTiles={day.categoryTiles}
         payers={day.payers}
+        groupFx={day.groupFx}
+        own={day.own}
+        onAddRate={openGroupRate}
         onChangeDate={setDayOpen}
         onClose={closeDay}
         onOpenExpense={openExpense}
@@ -304,6 +330,7 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     root: { flex: 1, paddingTop: 56, backgroundColor: colors.background },
     scroll: { paddingHorizontal: layout.screenPadding, paddingBottom: layout.bottomBarClearance, gap: 16 },
+    stale: { opacity: 0.6 },
     greeting: { fontFamily: fontFamily.bold, fontSize: 20, color: colors.text },
     banner: {
       flexDirection: "row",

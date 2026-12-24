@@ -1,5 +1,8 @@
 import { vi } from "@/i18n/vi";
 
+import type { Currency } from "../currency";
+import { convertGroupBuckets, type Unconverted } from "./fxTotals";
+
 function parts(date: string): [number, number, number] {
   const [y, m, d] = date.split("-").map(Number);
   return [y, m, d];
@@ -38,4 +41,38 @@ export function daySummary(rows: { my_share: number }[]): { myShare: number; cou
 export function localDateToDate(date: string, now: Date = new Date()): Date {
   const [y, m, d] = parts(date);
   return new Date(y, m - 1, d, now.getHours(), now.getMinutes(), 0, 0);
+}
+
+/** Currency and exchange rate (× 10 000, null when unset) of a group. */
+export type GroupFx = { name: string; currency: string; rate: number | null };
+
+/**
+ * My share of a day in VND. Shares are converted once per (group, category) bucket, like the day cell, so the popup
+ * total equals the cell. Shares of foreign groups without a rate are left out and returned in `unconverted`.
+ */
+export function dayFxSummary(
+  rows: { group_id: string | null; category_id: string; my_share: number }[],
+  groupFx: ReadonlyMap<string, GroupFx>,
+  own: readonly Currency[] = [],
+): { myShare: number; count: number; unconverted: Unconverted[] } {
+  const buckets = new Map<
+    string,
+    { groupId: string; currency: string; rate: number | null; key: string; amount: number }
+  >();
+  for (const r of rows) {
+    const fx = r.group_id ? groupFx.get(r.group_id) : undefined;
+    const groupId = r.group_id ?? "";
+    const k = `${groupId}|${r.category_id}`;
+    const b = buckets.get(k) ?? {
+      groupId,
+      currency: fx?.currency ?? "VND",
+      rate: fx?.rate ?? null,
+      key: "day",
+      amount: 0,
+    };
+    b.amount += r.my_share;
+    buckets.set(k, b);
+  }
+  const { totals, unconverted } = convertGroupBuckets([...buckets.values()], own);
+  return { myShare: totals.get("day") ?? 0, count: rows.length, unconverted };
 }

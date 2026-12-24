@@ -134,11 +134,19 @@ describe("overview", () => {
     mockRepos.current = {
       profile: { getProfile: async () => ({ display_name: "Hoàng" }) },
       preferences: { getAlertOverLastMonth: async () => true },
-      groups: { countGroups: async () => 0 },
+      groups: { countGroups: async () => 0, listGroups: async () => [] },
+      customCurrencies: { list: async () => [] },
       groupExpenses: {
         mySharesInMonth: jest.fn(),
         getDayTotals: async () => ({}),
-        getMonthSummary: async () => ({ total: 0, previousTotal: 0, receivable: 0, changeBp: null, alert: "none" }),
+        getMonthSummary: async () => ({
+          total: 0,
+          previousTotal: 0,
+          receivable: 0,
+          changeBp: null,
+          alert: "none",
+          unconverted: [],
+        }),
         getYearMonthTotals: async () => ({}),
       },
     };
