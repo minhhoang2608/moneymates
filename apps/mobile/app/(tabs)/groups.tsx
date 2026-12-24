@@ -8,6 +8,8 @@ import { PlusIcon, UsersIcon } from "@/components/icons";
 import { SkeletonList } from "@/components/Skeleton";
 import { ActiveGroupCard, EndedGroupCard } from "@/components/group/GroupListCard";
 import { GroupTotals } from "@/components/group/GroupTotals";
+import { UnconvertedRow } from "@/components/summary/UnconvertedRow";
+import { useOwnCurrencies } from "@/hooks/useOwnCurrencies";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
 import { buildGroupsPage, type GroupsPage, type GroupsPageRow } from "@/lib/group/groupsPage";
@@ -24,6 +26,7 @@ export default function GroupsScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const reduceMotion = useReduceMotion();
+  const { own } = useOwnCurrencies();
   const { groups, settlements } = useRepositories();
   const [page, setPage] = useState<GroupsPage | null>(null);
   const version = useExpenseChanges((s) => s.version); // Mate saves over this page without a focus change
@@ -52,7 +55,11 @@ export default function GroupsScreen() {
         </Text>
         {rows.map((row) => (
           <Animated.View key={row.group.id} {...fadeInProps(reduceMotion)}>
-            <Card row={row} onPress={() => router.push({ pathname: "/group/[id]", params: { id: row.group.id } })} />
+            <Card
+              row={row}
+              own={own}
+              onPress={() => router.push({ pathname: "/group/[id]", params: { id: row.group.id } })}
+            />
           </Animated.View>
         ))}
       </>
@@ -92,6 +99,14 @@ export default function GroupsScreen() {
         {hasGroups && (
           <>
             <GroupTotals page={page} />
+            {page.unconverted.length > 0 && (
+              <UnconvertedRow
+                items={page.unconverted}
+                own={own}
+                groups={new Map([...page.active, ...page.ended].map((r) => [r.group.id, r.group.name]))}
+                onPress={(id) => router.push({ pathname: "/group/edit", params: { id } })}
+              />
+            )}
             {section(t.active, "groups-active", page.active, ActiveGroupCard)}
             {section(t.ended, "groups-ended", page.ended, EndedGroupCard)}
           </>

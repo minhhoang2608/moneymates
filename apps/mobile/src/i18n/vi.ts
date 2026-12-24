@@ -913,6 +913,11 @@ export const vi = {
     deleteConfirm: "Xoá",
     deleteCancel: "Huỷ",
   },
+  fx: {
+    unconverted: (summary: string) => `Chưa quy đổi: ${summary}`,
+    notAdded: "chưa cộng vào số trên",
+    addRate: "Thêm tỷ giá ›",
+  },
   groups: {
     currency: "Tiền tệ",
     currencyLocked: "Nhóm đã có khoản chi nên không đổi được tiền tệ.",
