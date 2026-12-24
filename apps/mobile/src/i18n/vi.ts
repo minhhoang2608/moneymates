@@ -40,6 +40,9 @@ export const vi = {
   common: {
     loading: "Đang tải",
   },
+  bank: {
+    unknown: (code: string) => `Ngân hàng khác (${code})`,
+  },
   target: {
     none: "Chưa chọn nhóm",
     choose: "Chọn ›",
@@ -47,6 +50,8 @@ export const vi = {
     empty: "Chưa có nhóm nào",
     emptyLabel: "Cần nhóm để ghi chi tiêu",
     line: "Ghi vào",
+    lineRecent: "Ghi vào · dùng gần nhất",
+    changeShort: "Đổi ›",
     pickerTitle: "Ghi vào nhóm nào?",
     cardLabel: "Đang ghi vào nhóm",
     change: "Đổi nhóm",

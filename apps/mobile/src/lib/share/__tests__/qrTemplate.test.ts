@@ -47,7 +47,9 @@ describe("AC1 content", () => {
     expect(c.footer).toBe("Ảnh tạm của MoneyMates · tự xoá sau khi dùng");
   });
   it("falls back to the BIN and truncates long names", () => {
-    expect(buildQrImageContent({ bankBin: "999999", account: "1" }).bankLine).toBe("999999 · 1");
+    expect(buildQrImageContent({ bankBin: "999999", account: "1" }).bankLine).toBe("Ngân hàng khác (999999) · 1");
+    expect(buildQrImageContent({ bankBin: "971025", account: "1" }).bankLine).toBe("MoMo · 1");
+    expect(buildQrImageContent({ bankBin: "971025", bankName: "971025", account: "1" }).bankLine).toBe("MoMo · 1");
     const c = buildQrImageContent({ ...PHO, name: "A".repeat(60) });
     expect(c.title!.endsWith("…")).toBe(true);
     expect(c.title!.length).toBeLessThanOrEqual(28);

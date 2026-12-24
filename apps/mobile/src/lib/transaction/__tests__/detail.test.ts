@@ -16,6 +16,10 @@ describe("qrDetails", () => {
     const qr = generateVietQr({ bankBin: "970436", account: "0123456789", name: "KS DALAT", message: "DAT PHONG" });
     expect(qrDetails(qr)).toEqual({ payee: "KS DALAT · 0123456789", bank: "Vietcombank", message: "DAT PHONG" });
   });
+  it("shows MoMo and the unknown-bank label", () => {
+    expect(qrDetails(generateVietQr({ bankBin: "971025", account: "0901234567" }))?.bank).toBe("MoMo");
+    expect(qrDetails(generateVietQr({ bankBin: "999999", account: "123" }))?.bank).toBe("Ngân hàng khác (999999)");
+  });
   it("returns null for null, empty and invalid payloads", () => {
     expect(qrDetails(null)).toBeNull();
     expect(qrDetails("")).toBeNull();

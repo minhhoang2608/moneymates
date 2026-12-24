@@ -25,7 +25,11 @@ describe("parseVietQr", () => {
   });
   it("tolerates surrounding whitespace and unknown BIN", () => {
     const r = parseVietQr(`\n${generateVietQr({ bankBin: "999999", account: "123" })}\r\n`);
-    expect(r).toMatchObject({ kind: "vietqr", bankName: "999999" });
+    expect(r).toMatchObject({ kind: "vietqr", bankName: "Ngân hàng khác (999999)" });
+  });
+  it("names MoMo from BIN 971025", () => {
+    const r = parseVietQr(generateVietQr({ bankBin: "971025", account: "0901234567" }));
+    expect(r).toMatchObject({ kind: "vietqr", bankName: "MoMo", account: "0901234567" });
   });
   it("returns other for non-NAPAS merchant codes and tag 38 without account", () => {
     const merchant = encodeTlvList([

@@ -1,5 +1,5 @@
 import { formatVnd } from "@/lib/money";
-import { findBankByBin, generateVietQr } from "@/lib/vietqr";
+import { bankLabel, generateVietQr } from "@/lib/vietqr";
 import QRCode from "qrcode";
 
 import { vi } from "@/i18n/vi";
@@ -67,7 +67,8 @@ export function buildQrImageContent(input: QrImageInput): QrImageContent {
     if (input.fallbackPayload === undefined) throw e;
     payload = input.fallbackPayload;
   }
-  const bankName = input.bankName?.trim() || findBankByBin(input.bankBin)?.shortName || input.bankBin;
+  const bankName =
+    (input.bankName && !/^\d+$/.test(input.bankName.trim()) ? input.bankName.trim() : "") || bankLabel(input.bankBin);
   const name = input.name?.trim() ? stripShopPrefix(input.name.trim()) : undefined;
   return {
     payload,
