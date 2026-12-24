@@ -543,4 +543,15 @@ describe("group currency migration", () => {
     migrate(drizzle(sqlite), { migrationsFolder: folder });
     expect(snapshot()).toEqual(after);
   });
+
+  it("creates custom_currencies (#883)", () => {
+    const sqlite = new Database(":memory:");
+    migrate(drizzle(sqlite), { migrationsFolder: folder });
+    const cols = (sqlite.prepare("pragma table_info(custom_currencies)").all() as { name: string }[]).map(
+      (c) => c.name,
+    );
+    expect(cols).toEqual(
+      expect.arrayContaining(["id", "created_at", "updated_at", "deleted_at", "owner_id", "code", "name", "decimals"]),
+    );
+  });
 });

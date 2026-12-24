@@ -3,6 +3,7 @@ import { BACKUP_TABLES, type BackupSnapshot } from "../../lib/backup";
 import {
   createBackupRepository,
   createBankAccountRepository,
+  createCustomCurrencyRepository,
   createGroupExpenseRepository,
   createGroupRepository,
   createPaymentAppPrefsRepository,
@@ -305,5 +306,38 @@ describe("restore chunk sizing", () => {
       c: 1500,
       s: (1500 * 1501) / 2,
     });
+  });
+
+  it("custom currencies and a group in them survive export and restore (#883)", async () => {
+    const a = openTestDb().db as unknown as AnyDb;
+    await createCustomCurrencyRepository(a).addCurrency({ code: "LAK", name: "Kíp Lào", decimals: 0 });
+    const groups = createGroupRepository(a);
+    const g = await groups.createGroup({ name: "Viêng Chăn", members: ["An"], currency: "LAK" });
+    const me = g.members.find((m) => m.is_me)!;
+    await createGroupExpenseRepository(a).createGroupExpense({
+      groupId: g.id,
+      amount: 150000,
+      payerMemberId: me.id,
+      splitMode: "equal",
+      shares: g.members.map((m) => ({ memberId: m.id })),
+      occurredAt: "2026-03-10T05:00:00Z",
+      note: "Cơm",
+    });
+    const snap = JSON.parse(JSON.stringify(await createBackupRepository(a).exportSnapshot()));
+
+    const b = openTestDb().db as unknown as AnyDb;
+    await createBackupRepository(b).restoreSnapshot(snap);
+    expect(await createCustomCurrencyRepository(b).list()).toEqual([
+      { code: "LAK", nameVi: "Kíp Lào", minorDigits: 0 },
+    ]);
+    const restored = (await createGroupRepository(b).listGroups())[0] as any;
+    expect(restored.currency).toBe("LAK");
+    expect(restored.total).toBe(150000);
+  });
+
+  it("a snapshot without custom_currencies restores with none (#883)", async () => {
+    const a = openTestDb().db as unknown as AnyDb;
+    await createBackupRepository(a).restoreSnapshot(restoreV1 as unknown as BackupSnapshot);
+    expect(await createCustomCurrencyRepository(a).list()).toEqual([]);
   });
 });

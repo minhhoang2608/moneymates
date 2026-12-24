@@ -6,6 +6,7 @@ import {
   createBackupRepository,
   createBankAccountRepository,
   createCategoryRepository,
+  createCustomCurrencyRepository,
   createGroupExpenseRepository,
   createGroupRepository,
   createHandOffMemoryRepository,
@@ -20,6 +21,7 @@ import {
   type BackupRepository,
   type BankAccountRepository,
   type CategoryRepository,
+  type CustomCurrencyRepository,
   type GroupExpenseRepository,
   type GroupRepository,
   type HandOffMemoryRepository,
@@ -48,6 +50,7 @@ export type Repositories = {
   handOffMemory: HandOffMemoryRepository;
   handOffs: HandOffRepository;
   backup: BackupRepository;
+  customCurrencies: CustomCurrencyRepository;
 };
 
 const RepositoriesContext = createContext<Repositories | null>(null);
@@ -71,6 +74,7 @@ export function RepositoriesProvider({ children, db }: { children: ReactNode; db
       handOffMemory: createHandOffMemoryRepository(target),
       handOffs: createHandOffRepository(target),
       backup: createBackupRepository(target),
+      customCurrencies: createCustomCurrencyRepository(target),
     };
   }, [db]);
   return <RepositoriesContext.Provider value={value}>{children}</RepositoriesContext.Provider>;

@@ -1,4 +1,4 @@
-import { BUILT_IN_CURRENCIES, findCurrency } from "../catalog";
+import { BUILT_IN_CURRENCIES, findCurrency, isBuiltInCurrency, mergeCatalog } from "../catalog";
 
 describe("catalog", () => {
   it("has unique 3-letter upper-case codes, VND first", () => {
@@ -22,5 +22,20 @@ describe("catalog", () => {
   it("finds case-insensitively", () => {
     expect(findCurrency("usd")?.code).toBe("USD");
     expect(findCurrency("XXX")).toBeUndefined();
+  });
+
+  it("LAK is not built in; it is a currency users add", () => {
+    expect(isBuiltInCurrency("LAK")).toBe(false);
+    expect(isBuiltInCurrency("usd")).toBe(true);
+  });
+  it("mergeCatalog lists built-ins first, then own, and built-in wins a clash", () => {
+    const lak = { code: "LAK", nameVi: "Kíp Lào", minorDigits: 0 as const };
+    const fake = { code: "USD", nameVi: "x", minorDigits: 0 as const };
+    const merged = mergeCatalog([lak, fake]);
+    expect(merged.slice(0, BUILT_IN_CURRENCIES.length)).toEqual([...BUILT_IN_CURRENCIES]);
+    expect(merged[merged.length - 1]).toEqual(lak);
+    expect(merged).toHaveLength(BUILT_IN_CURRENCIES.length + 1);
+    expect(findCurrency("lak", [lak])).toEqual(lak);
+    expect(findCurrency("LAK")).toBeUndefined();
   });
 });
