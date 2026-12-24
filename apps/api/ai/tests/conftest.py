@@ -31,10 +31,12 @@ class FakeOpenRouter:
     def __init__(self):
         self.script = {}
         self.calls = []
+        self.bodies = []
 
     def __call__(self, url, **kwargs):
         model = kwargs["json"]["model"]
         self.calls.append(model)
+        self.bodies.append(kwargs["json"])
         result = self.script.get(model, reply(GOOD))
         if isinstance(result, Exception):
             raise result
@@ -45,6 +47,11 @@ class FakeOpenRouter:
 @pytest.fixture(autouse=True)
 def _isolate(settings, monkeypatch, db):
     cache.clear()
+    from ai import client
+
+    client._reasoning_rejected.clear()
+    settings.OPENROUTER_REASONING_EFFORT = "none"
+    settings.OPENROUTER_NO_REASONING_MODELS = []
     settings.APP_SHARED_SECRET = SECRET
     settings.OPENROUTER_API_KEY = "test-key"
     settings.OPENROUTER_MODELS = ["m1", "m2"]
