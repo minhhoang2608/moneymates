@@ -20,11 +20,12 @@ import {
   createSettlementRepository,
   createTransactionRepository,
 } from "@/db/repositories";
+import { settlementPayments } from "@/db/schema";
 import { layout } from "@/theme";
 import { StyleSheet } from "react-native";
 import { loadOverview } from "@/lib/stats/loadOverview";
 import type { AnyDb } from "@/db/seed";
-import { generateVietQr } from "@/lib/vietqr";
+import { generateVietQr, parseVietQr } from "@/lib/vietqr";
 import { openTestDb } from "@/db/testing/testDb";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
@@ -162,5 +163,65 @@ describe("Tổng kết nhóm ngoại tệ (#880)", () => {
     const g = await createGroupRepository(d()).createGroup({ name: "X", members: ["An"], currency: "USD" });
     await open(g.id);
     expect(screen.queryByTestId("summary-fx-total")).toBeNull();
+  });
+
+  describe("pay back in VND (#882)", () => {
+    const payload = () => parseVietQr(screen.getByTestId("qr-popup-code").props.accessibilityLabel);
+    const seed = async () => {
+      const r = await setup(["An", "Bình"], true);
+      await expense(r.g.id, r.me, 7100, [r.me, r.binh!], "Taxi");
+      await expense(r.g.id, r.an, 2000, [r.an, r.me], "Cà phê");
+      return r;
+    };
+
+    it("AC1: the QR carries 923.000đ and the message, with the original below", async () => {
+      const { g, binh } = await seed();
+      await open(g.id);
+      await fireEvent.press(await screen.findByTestId(`qr-${binh}`));
+      await screen.findByTestId("qr-popup-code");
+      const p = payload();
+      expect(p.kind === "vietqr" && p.amount).toBe(923000);
+      expect(p.kind === "vietqr" && p.message).toBe("New York Binh");
+      expect(text("qr-popup-original")).toBe("35,50 USD");
+    });
+
+    it("AC2: partial payment in VND, QR follows the remaining, Hoàn tác restores it, bad amounts rejected", async () => {
+      const { g, binh } = await seed();
+      await open(g.id);
+      await fireEvent.press(await screen.findByTestId(`mark-paid-${binh}`));
+      await screen.findByTestId("partial-pay-sheet");
+      expect(text("partial-pay-original")).toBe("35,50 USD");
+      for (const bad of ["0", "923001"]) {
+        await fireEvent.changeText(screen.getByTestId("partial-pay-input"), bad);
+        expect(screen.getByTestId("partial-pay-error")).toBeTruthy();
+        expect(screen.getByTestId("partial-pay-save").props.accessibilityState?.disabled).toBe(true);
+      }
+      await fireEvent.changeText(screen.getByTestId("partial-pay-input"), "500000");
+      await fireEvent.press(screen.getByTestId("partial-pay-save"));
+      await waitFor(() => expect(rowTexts(`settle-item-${binh}`)).toContain("Bình trả Tôi 423.000đ"));
+      const stored = await (d() as never as { select: () => { from: (t: unknown) => Promise<{ amount: number }[]> } })
+        .select()
+        .from(settlementPayments);
+      expect(stored.map((x) => x.amount)).toEqual([500000]);
+      await fireEvent.press(screen.getByTestId(`qr-${binh}`));
+      await screen.findByTestId("qr-popup-code");
+      const p = payload();
+      expect(p.kind === "vietqr" && p.amount).toBe(423000);
+      expect(text("qr-popup-original")).toBe("16,27 USD");
+      await fireEvent.press(screen.getByTestId("qr-popup-close"));
+      await fireEvent.press(await screen.findByTestId(/undo-paid-/));
+      await waitFor(() => expect(rowTexts(`settle-item-${binh}`)).toContain("Bình trả Tôi 923.000đ"));
+    });
+
+    it("AC3: Tôi trả An has Đã trả but no QR, and a partial payment keeps the rest", async () => {
+      const { g, an } = await seed();
+      await open(g.id);
+      expect(screen.queryByTestId(`qr-${an}`)).toBeNull();
+      await fireEvent.press(await screen.findByTestId(`mark-paid-${an}`));
+      await screen.findByTestId("partial-pay-sheet");
+      await fireEvent.changeText(screen.getByTestId("partial-pay-input"), "100000");
+      await fireEvent.press(screen.getByTestId("partial-pay-save"));
+      await waitFor(() => expect(rowTexts(`settle-item-${an}`)).toContain("Tôi trả An 160.000đ"));
+    });
   });
 });

@@ -29,6 +29,8 @@ export type PartialPayTarget = {
   iPay: boolean;
   /** Still to pay before this payment (integer VND). */
   remaining: number;
+  /** Foreign groups: the remaining in the group currency ("35,50 USD"), a small line under "Còn …". */
+  original?: string;
 };
 
 function reasonText(reason: PartialPaymentReason, remaining: number): string {
@@ -121,6 +123,11 @@ function Form({
           <Text style={styles.sub} testID="partial-pay-left">
             {t.left(formatVnd(remaining))}
           </Text>
+          {target.original ? (
+            <Text style={styles.sub} testID="partial-pay-original">
+              {target.original}
+            </Text>
+          ) : null}
         </View>
         <PressableScale
           testID="partial-pay-close"
