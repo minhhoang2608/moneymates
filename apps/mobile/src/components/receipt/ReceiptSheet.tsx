@@ -10,6 +10,10 @@ import { ReceiptTargetRow } from "@/components/receipt/ReceiptTargetRow";
 import { useTargetDefault } from "@/components/target/useTargetDefault";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
+import { ExchangeRateField } from "@/components/group/ExchangeRateField";
+import { useOwnCurrencies } from "@/hooks/useOwnCurrencies";
+import { currencyOf } from "@/lib/currency";
+import { payGroupRate } from "@/lib/payConfirm/form";
 import { formatVnd, parseAmount } from "@/lib/money";
 import { saveReceiptTransaction, type ReceiptDeps, type ReceiptDraft } from "@/lib/receipt/apply";
 import { formatReceiptTime } from "@/lib/receipt/format";
@@ -88,6 +92,14 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
   const [message, setMessage] = useState(draft.note);
   const [categoryName, setCategoryName] = useState<string>("");
   const [error, setError] = useState(false);
+  const ownCurrencies = useOwnCurrencies();
+  const targetGroupId = target.kind === "group" ? target.groupId : null;
+  const targetGroup = targetGroupId ? targetState.groups.find((g) => g.id === targetGroupId) : undefined;
+  // The typed rate belongs to the group it was typed for, so changing the group drops it.
+  const [typedRate, setTypedRate] = useState<{ groupId: string; text: string } | null>(null);
+  const rateText = typedRate && typedRate.groupId === targetGroupId ? typedRate.text : "";
+  const setRateText = (text: string) => targetGroupId && setTypedRate({ groupId: targetGroupId, text });
+  const rate = targetGroup ? payGroupRate(targetGroup, rateText) : null;
 
   useEffect(() => {
     let alive = true;
@@ -127,10 +139,15 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
 
   const save = async () => {
     try {
+      const g = targetGroup;
       await saveReceiptTransaction(
         { groups, groupExpenses } as unknown as ReceiptDeps,
         edited(),
         target.kind === "group" ? target.groupId : null,
+        {
+          rateX10000: rate?.rateX10000 ?? null,
+          minorDigits: g ? currencyOf(g.currency, ownCurrencies.own).minorDigits : 0,
+        },
       );
       close();
     } catch {
@@ -157,6 +174,14 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
             </Text>
           </View>
         </View>
+        {targetGroup && rate?.needsField ? (
+          <ExchangeRateField
+            testIDPrefix="receipt-rate"
+            currency={targetGroup.currency}
+            value={rateText}
+            onChangeText={setRateText}
+          />
+        ) : null}
         <View>
           <Row label={vi.receipt.amount}>
             {amountEditable ? (
@@ -248,7 +273,7 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
           <GradientButton
             testID="receipt-save"
             label={target.kind === "group" ? vi.receipt.save : vi.txn.pickGroupToContinue}
-            disabled={target.kind !== "group"}
+            disabled={target.kind !== "group" || !(rate?.ok ?? true)}
             style={styles.flex}
             onPress={() => void save()}
           />

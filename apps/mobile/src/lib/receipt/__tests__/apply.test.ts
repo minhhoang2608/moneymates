@@ -129,6 +129,77 @@ describe("applyReceipt", () => {
     await expect(saveReceiptTransaction(deps, { ...r.draft, amount: 1.5 }, g.id)).rejects.toThrow("invalid_amount");
   });
 
+  describe("foreign-currency group (#907)", () => {
+    const draft = (amount: number) => ({
+      source: "receipt" as const,
+      uri,
+      amount,
+      recipient: "X",
+      note: "x",
+      categoryId: "c",
+      occurredAt: now.toISOString(),
+    });
+    const usd = async (rate?: number) => {
+      const { deps, groups, categories } = await setup();
+      const cat = (await categories.listByKind("expense"))[0];
+      const g = await groups.createGroup({
+        name: "Bangkok",
+        members: ["An"],
+        currency: "USD",
+        ...(rate ? { exchange_rate: rate } : {}),
+      });
+      return { deps, g, d: (n: number) => ({ ...draft(n), categoryId: cat.id }) };
+    };
+
+    it("converts at the group rate", async () => {
+      const { deps, g, d } = await usd(260_000_000);
+      const tx = (await saveReceiptTransaction(deps, d(260_000), g.id, { minorDigits: 2 })) as {
+        amount: number;
+        currency: string;
+      };
+      expect(tx).toMatchObject({ amount: 1000, currency: "USD" });
+    });
+
+    it("rounds half up", async () => {
+      const { deps, g, d } = await usd(260_000_000);
+      const tx = (await saveReceiptTransaction(deps, d(55_000), g.id, { minorDigits: 2 })) as { amount: number };
+      expect(tx.amount).toBe(212);
+    });
+
+    it("saves a typed rate to the group first", async () => {
+      const { deps, g, d } = await usd();
+      const update = jest.spyOn(deps.groups, "updateGroup");
+      const tx = (await saveReceiptTransaction(deps, d(260_000), g.id, {
+        rateX10000: 260_000_000,
+        minorDigits: 2,
+      })) as {
+        amount: number;
+      };
+      expect(update).toHaveBeenCalledWith(g.id, { exchange_rate: 260_000_000 });
+      expect(tx.amount).toBe(1000);
+    });
+
+    it("throws needs_rate without a rate and saves nothing", async () => {
+      const { deps, g, d } = await usd();
+      const create = jest.spyOn(deps.groupExpenses, "createGroupExpense");
+      await expect(saveReceiptTransaction(deps, d(260_000), g.id, { minorDigits: 2 })).rejects.toThrow("needs_rate");
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it("leaves a VND group unchanged and ignores a stray rate", async () => {
+      const { deps, groups, categories } = await setup();
+      const cat = (await categories.listByKind("expense"))[0];
+      const g = await groups.createGroup({ name: "VND", members: ["An"] });
+      const update = jest.spyOn(deps.groups, "updateGroup");
+      const tx = (await saveReceiptTransaction(deps, { ...draft(55_000), categoryId: cat.id }, g.id, {
+        rateX10000: 260_000_000,
+        minorDigits: 0,
+      })) as { amount: number };
+      expect(tx.amount).toBe(55_000);
+      expect(update).not.toHaveBeenCalled();
+    });
+  });
+
   it("returns an empty draft when the amount is unreadable", async () => {
     const { deps, categories } = await setup();
     const r = await applyReceipt(deps, { uri, parsed: parsed({ amount: null }), now });
