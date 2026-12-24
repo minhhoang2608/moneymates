@@ -451,3 +451,18 @@ describe("currency-edit-delete (#941)", () => {
     expect(src).not.toMatch(/- assertVisible: "VND"/);
   });
 });
+
+describe("FX seed with expenses (#956)", () => {
+  it.each(["group-fx-summary-norate", "group-fx-summary"])(
+    "%s opens the group by its card id, not by the name the Cần trả caption also shows",
+    (f) => {
+      const src = body(f);
+      expect(src).not.toMatch(/text: "New York"/);
+      const at = ['id: "group-card-[0-9a-f-]+"', 'id: "screen-group-detail"', 'id: "group-summary"'].map((s) =>
+        src.indexOf(s),
+      );
+      expect(at).not.toContain(-1);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+    },
+  );
+});

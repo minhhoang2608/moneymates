@@ -1,5 +1,6 @@
 # Tổng kết of a USD group with a rate (#880): debts in VND with the original below, table in both currencies, rate once.
 # The seed creates "New York" with the rate and two expenses. The launch URL is read once, so the app must be stopped first.
+# The group is opened by its card id: the Cần trả caption above the card also shows "New York" (#957).
 appId: com.moneymates.app
 ---
 - clearState
@@ -17,7 +18,11 @@ appId: com.moneymates.app
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:
-    text: "New York"
+    id: "group-card-[0-9a-f-]+"
+- extendedWaitUntil:
+    visible:
+      id: "screen-group-detail"
+    timeout: 10000
 - tapOn:
     id: "group-summary"
 - assertVisible:
