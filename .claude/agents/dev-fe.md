@@ -30,7 +30,7 @@ Load `testing-strategy` for every ticket, plus the skills of each app you touch.
 - Django + DRF: `POST /ai/parse-text`, `POST /ai/parse-bill` and `GET /me/features`, request limiting per device id + app secret, and model fallback with timeouts.
 - Always load `api-conventions`. Load `money-logic` when amounts are parsed or returned.
 - **OpenRouter is always mocked in tests.** Never call the real API from tests or CI. Keys come only from environment variables. Commit `.env.example` with placeholders and never read or write `.env`.
-- Models mirror the Drizzle schema names (sync-ready: UUID, `created_at`/`updated_at`/`deleted_at`, nullable `owner_id`, money as `BigIntegerField` VND).
+- Models mirror the Drizzle schema names (sync-ready: UUID, `created_at`/`updated_at`/`deleted_at`, nullable `owner_id`, money as `BigIntegerField` in the currency's smallest unit, with `currency`).
 - Deployment to Hawk Host is human-only. Document any new env var in `apps/api/.env.example` and in the PR.
 
 ### Both apps and integration

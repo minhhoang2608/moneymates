@@ -30,7 +30,7 @@ Every ticket's acceptance criteria map to tests at the lowest level that can pro
 ## API tests
 
 - **Never call OpenRouter.** Patch the client function (for example `apps/api/ai/client.py::complete`) or use `responses`. Fixtures in `apps/api/ai/tests/fixtures/` hold sample model outputs: valid, malformed JSON, empty, timeout, and 429 → fallback model.
-- Cover: input validation, response schema (amount is an integer VND), unknown category → "Khác", rate limit per device id + app secret (429 with a Vietnamese-friendly message code), missing or invalid app secret → 401/403.
+- Cover: input validation, response schema (amount is an integer in the smallest unit of the returned `currency`, VND when the request has none), unknown category → "Khác", rate limit per device id + app secret (429 with a Vietnamese-friendly message code), missing or invalid app secret → 401/403.
 
 ## E2E (Maestro on an Android emulator)
 

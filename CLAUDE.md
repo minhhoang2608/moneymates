@@ -2,7 +2,7 @@
 
 MoneyMates is an iOS/Android app for **group expenses** for Vietnamese users: trips, shared lunches, shared housing. You can log an expense by scanning a VietQR code and handing off to a bank/wallet app, by typing it, by voice, by photographing a bill, or by telling **Mate**, the in-app assistant. The app splits expenses and settles them "Tôi thu hộ" style (everyone pays or receives only from "me", with a VietQR code to collect). It is **local-first and offline**: the data lives in SQLite on the phone. The only server is a small Django API that holds the OpenRouter key for the AI endpoints. There is no login or sync. Backup is a password-protected file the user keeps.
 
-**The version being built is v1.1.** It removes personal expenses, incomes, money sources and bank-notification detection. Existing personal rows are hidden, never deleted. Tickets closed before v1.1 describe the old behaviour: where they differ from `docs/`, `docs/` wins.
+**The version being built is v1.1.** It removes personal expenses, incomes, money sources and bank-notification detection, and adds a currency and an optional exchange rate for each group (plan section 4e). Existing personal rows are hidden, never deleted. Tickets closed before v1.1 describe the old behaviour: where they differ from `docs/`, `docs/` wins.
 
 The project is built by an AI software factory. Read the source documents before you plan anything:
 
@@ -86,7 +86,7 @@ All sub-tickets closed → Tester verifies the parent feature end to end → clo
 
 ## Engineering rules
 
-- **Money is an integer number of VND** (`number` in TS, `int`/`BigIntegerField` in Python), always stored with `currency`. Never use floats for money. Rounding and remainder rules live in the `money-logic` skill.
+- **Money is an integer in the smallest unit of its currency** (VND: đồng, USD: cent; `number` in TS, `int`/`BigIntegerField` in Python), always stored with `currency`. Every group has one currency, VND by default; bank QR codes and settlement payments are always VND. Never use floats for money. Rounding and remainder rules live in the `money-logic` skill.
 - **Sync-ready schema from day one:** UUID primary keys generated on the device; `created_at`, `updated_at` (UTC) and `deleted_at` (soft delete) on every table; nullable `owner_id`; table and field names identical in Drizzle and Django.
 - **No secrets in code or in the app.** Keys live only in GitHub secrets and in server environment variables. Commit `.env.example` with placeholders. Never read, print or commit `.env` files or tokens.
 - **The mobile app never talks to a database or third-party AI directly.** Everything goes through the Django API.
