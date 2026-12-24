@@ -21,13 +21,23 @@ function Screen() {
   return popup;
 }
 
+// Fake time: the test decides when the frame after the popup unmount passes.
 const flush = () =>
   act(async () => {
-    await new Promise((r) => setTimeout(r, 50));
+    jest.advanceTimersByTime(50);
   });
 
 describe("useDiscardGuard (#760)", () => {
-  beforeEach(() => mockRepeat.mockClear());
+  let popupMountedAtRepeat: boolean | undefined;
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+    popupMountedAtRepeat = undefined;
+    mockRepeat.mockReset();
+    mockRepeat.mockImplementation(() => {
+      popupMountedAtRepeat = screen.queryByTestId("discard-popup") != null;
+    });
+  });
+  afterEach(() => jest.useRealTimers());
 
   it("repeats the blocked close only after the popup is gone, exactly once", async () => {
     await render(<Screen />);
@@ -36,7 +46,10 @@ describe("useDiscardGuard (#760)", () => {
     expect(mockRepeat).not.toHaveBeenCalled();
     await flush();
     expect(mockRepeat).toHaveBeenCalledTimes(1);
-    await flush();
+    expect(popupMountedAtRepeat).toBe(false);
+    await act(async () => {
+      jest.runAllTimers();
+    });
     expect(mockRepeat).toHaveBeenCalledTimes(1);
   });
 
