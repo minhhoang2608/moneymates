@@ -2,7 +2,7 @@ import { suggestCategory } from "../category";
 import { interpretPadInput, parseAmount } from "../money";
 import { hasNumberWord, normalizeToken, parseNumberWords } from "../voice/numberWords";
 import { parseDayWords } from "./dayWords";
-import { findBareMentions, matchGroupsByName, splitGroupPrefix } from "./groupDetect";
+import { findBareMentions, findGroupPhrase } from "./groupDetect";
 import type { MateGroup, MateMember } from "./groupDetect";
 import {
   NO_GROUP_REPLY,
@@ -277,22 +277,23 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
 
   // 1. Group.
   const current = ctx.groups.find((g) => g.id === ctx.currentGroupId) ?? null;
-  const prefix = splitGroupPrefix(text);
-  let body = prefix ? prefix.rest : text;
+  const phrase = findGroupPhrase(text, ctx.groups);
+  let body = phrase ? phrase.rest : text;
   let group: MateGroup;
-  if (prefix) {
-    const matches = matchGroupsByName(ctx.groups, prefix.mentioned);
-    if (matches.length === 0) {
+  if (phrase) {
+    if (phrase.kind === "unknown") {
       return {
         kind: "unknown_group",
-        mentioned: prefix.mentioned,
-        reply: unknownGroupReply(prefix.mentioned),
-        createLabel: createGroupLabel(prefix.mentioned),
+        mentioned: phrase.mentioned,
+        reply: unknownGroupReply(phrase.mentioned),
+        createLabel: createGroupLabel(phrase.mentioned),
         otherLabel: OTHER_GROUP_LABEL,
       };
     }
-    if (matches.length > 1) return { kind: "ambiguous_group", options: matches, reply: ambiguousGroupReply(matches) };
-    group = matches[0];
+    if (phrase.kind === "several") {
+      return { kind: "ambiguous_group", options: phrase.options, reply: ambiguousGroupReply(phrase.options) };
+    }
+    group = phrase.group;
   } else if (current) {
     const others = findBareMentions(
       ctx.groups.filter((g) => g.id !== current.id),
