@@ -1,6 +1,5 @@
 import { gcm } from "@noble/ciphers/aes";
 import { hmac } from "@noble/hashes/hmac";
-import { pbkdf2Async } from "@noble/hashes/pbkdf2";
 import { sha256 } from "@noble/hashes/sha256";
 import { getRandomBytes } from "expo-crypto";
 import { CHECK_BYTES, CHECK_LABEL } from "./format";
@@ -15,11 +14,63 @@ export interface DerivedKeys {
   check: Uint8Array;
 }
 
-/** PBKDF2 yields the AES key and a check value. Async ticks keep the JS thread responsive. */
+/** Lets the UI thread paint and handle touches: a macrotask, unlike the microtask tick in noble's pbkdf2Async. */
+export const yieldToEventLoop = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** Work budget between two yields, in ms. */
+const SLICE_MS = 8;
+/** The clock is read every this many iterations. */
+const CLOCK_EVERY = 256;
+
+/**
+ * PBKDF2-HMAC-SHA256 (RFC 8018) with the same output as noble's `pbkdf2`, but it yields to the event loop
+ * every ~8 ms so the JS thread is never blocked for the whole derivation.
+ */
+export async function pbkdf2Chunked(
+  password: Uint8Array,
+  salt: Uint8Array,
+  iterations: number,
+  dkLen: number,
+  yieldFn: () => Promise<void> = yieldToEventLoop,
+): Promise<Uint8Array> {
+  if (iterations < 1) throw new Error("iterations should be >= 1");
+  const prf = hmac.create(sha256, password);
+  const prfSalt = prf._cloneInto().update(salt);
+  const out = new Uint8Array(dkLen);
+  const u = new Uint8Array(prf.outputLen);
+  const counter = new Uint8Array(4);
+  const view = new DataView(counter.buffer);
+  let work: ReturnType<typeof prf._cloneInto> | undefined;
+  let sliceStart = Date.now();
+  try {
+    for (let block = 1, pos = 0; pos < dkLen; block++, pos += prf.outputLen) {
+      const ti = out.subarray(pos, pos + prf.outputLen);
+      view.setInt32(0, block, false);
+      (work = prfSalt._cloneInto(work)).update(counter).digestInto(u);
+      ti.set(u.subarray(0, ti.length));
+      for (let i = 1; i < iterations; i++) {
+        prf._cloneInto(work).update(u).digestInto(u);
+        for (let j = 0; j < ti.length; j++) ti[j]! ^= u[j]!;
+        if (i % CLOCK_EVERY === 0 && Date.now() - sliceStart >= SLICE_MS) {
+          await yieldFn();
+          sliceStart = Date.now();
+        }
+      }
+    }
+    return out;
+  } finally {
+    prf.destroy();
+    prfSalt.destroy();
+    work?.destroy();
+    u.fill(0);
+  }
+}
+
+/** PBKDF2 yields the AES key and a check value. It yields to the event loop while it works. */
 export async function deriveKeys(password: string, salt: Uint8Array, iterations: number): Promise<DerivedKeys> {
   const pw = enc.encode(password.normalize("NFC"));
   try {
-    const out = await pbkdf2Async(sha256, pw, salt, { c: iterations, dkLen: 64, asyncTick: 10 });
+    const out = await pbkdf2Chunked(pw, salt, iterations, 64);
     const key = out.slice(0, 32);
     const checkKey = out.slice(32);
     const check = hmac(sha256, checkKey, enc.encode(CHECK_LABEL)).slice(0, CHECK_BYTES);

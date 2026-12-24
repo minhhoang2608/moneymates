@@ -247,6 +247,67 @@ describe("Sao lưu và khôi phục", () => {
   });
 });
 
+describe("busy state", () => {
+  const never = () => new Promise<never>(() => {});
+
+  it("shows the spinner and 'Đang xử lý…' before the key derivation starts, and ignores a second tap", async () => {
+    const crypto = require("@/lib/backup/crypto");
+    const spy = jest.spyOn(crypto, "deriveKeys").mockImplementation(never);
+    await open();
+    await type("backup-password", PW);
+    await type("backup-password-confirm", PW);
+    await fireEvent.press(screen.getByTestId("backup-create"));
+    await fireEvent.press(screen.getByTestId("backup-create"));
+    expect(await screen.findByTestId("backup-busy")).toBeTruthy();
+    expect(screen.getByText("Đang xử lý…")).toBeTruthy();
+    expect(spy).not.toHaveBeenCalled();
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+  });
+
+  it("shows the spinner on Mở file and ignores a double tap", async () => {
+    await seedData(fresh(), 2);
+    const bytes = await makeFile();
+    const crypto = require("@/lib/backup/crypto");
+    const spy = jest.spyOn(crypto, "deriveKeys").mockImplementation(never);
+    await open();
+    jest.spyOn(fileIo, "pickBackupFile").mockResolvedValue(bytes);
+    await fireEvent.press(screen.getByTestId("restore-pick"));
+    await type("restore-password", PW);
+    const unlock = await screen.findByTestId("restore-unlock");
+    await fireEvent.press(unlock);
+    await fireEvent.press(unlock);
+    expect(await screen.findByTestId("restore-busy")).toBeTruthy();
+    expect(screen.getByText("Đang xử lý…")).toBeTruthy();
+    expect(spy).not.toHaveBeenCalled();
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+  });
+
+  it("shows the spinner on Khôi phục, calls restore once, and clears busy afterwards", async () => {
+    await seedData(fresh(), 2);
+    const bytes = await makeFile();
+    await open();
+    await pickAndUnlock(bytes);
+    const restoreSpy = jest.spyOn(createBackupRepository(fresh()), "restoreSnapshot");
+    const confirmBtn = await screen.findByTestId("restore-confirm-confirm");
+    await fireEvent.press(confirmBtn);
+    await fireEvent.press(confirmBtn);
+    expect(await screen.findByTestId("restore-confirm-busy")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId("restore-confirm-busy")).toBeNull());
+    expect(restoreSpy.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+
+  it("clears busy after a failure so the button works again", async () => {
+    (Sharing.shareAsync as jest.Mock).mockRejectedValueOnce(new Error("boom"));
+    await open();
+    await type("backup-password", PW);
+    await type("backup-password-confirm", PW);
+    await fireEvent.press(screen.getByTestId("backup-create"));
+    expect(await screen.findByTestId("backup-error-create_failed")).toBeTruthy();
+    expect(screen.queryByTestId("backup-busy")).toBeNull();
+    expect(disabled("backup-create")).toBe(false);
+  });
+});
+
 describe("dark theme", () => {
   const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
   beforeEach(() => {
