@@ -190,4 +190,16 @@ describe("MatePopup", () => {
     await fireEvent.press(screen.getByTestId("mate-slow-cancel"));
     await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
   });
+
+  it("shows the mic for an empty draft and Gửi once text is typed, in the same input row (#791)", async () => {
+    useMate.setState({ open: true });
+    await render(<MatePopup />);
+    expect(screen.getByTestId("mate-input-row")).toBeTruthy();
+    expect(screen.getByTestId("mate-mic")).toBeTruthy();
+    expect(screen.queryByTestId("mate-send")).toBeNull();
+    await fireEvent.changeText(screen.getByTestId("mate-input"), "An trả lẩu 800k");
+    expect(screen.getByTestId("mate-send")).toBeTruthy();
+    expect(screen.queryByTestId("mate-mic")).toBeNull();
+    expect(screen.getByTestId("mate-input-row")).toBeTruthy();
+  });
 });
