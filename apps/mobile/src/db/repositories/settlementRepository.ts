@@ -10,10 +10,13 @@ import {
   type SettlementItem,
   type SettlementPayment,
   validatePartialPayment,
+  vndSettlement,
+  type VndSettlementResult,
 } from "../../lib/settlement";
+import { currencyOf, type Currency } from "../../lib/currency";
 import { nowUtc } from "../columns";
 import { newId } from "../ids";
-import { expenseShares, groupMembers, groups, settlementPayments, transactions } from "../schema";
+import { customCurrencies, expenseShares, groupMembers, groups, settlementPayments, transactions } from "../schema";
 import type { AnyDb } from "../seed";
 
 export type SettlementPaymentRow = typeof settlementPayments.$inferSelect;
@@ -106,6 +109,22 @@ export function createSettlementRepository(db: AnyDb) {
     return [...rows].sort((a, b) => Number(b.is_me) - Number(a.is_me));
   }
 
+  /** The group's currency (custom ones resolved from `custom_currencies`) and exchange rate. */
+  async function groupCurrency(groupId: string): Promise<{ code: string; currency: Currency; rate: number | null }> {
+    const g = await db
+      .select({ currency: groups.currency, rate: groups.exchange_rate })
+      .from(groups)
+      .where(eq(groups.id, groupId));
+    const code = g[0]?.currency ?? "VND";
+    const own = (
+      await db
+        .select({ code: customCurrencies.code, name: customCurrencies.name, decimals: customCurrencies.decimals })
+        .from(customCurrencies)
+        .where(isNull(customCurrencies.deleted_at))
+    ).map((c): Currency => ({ code: c.code, nameVi: c.name, minorDigits: c.decimals === 2 ? 2 : 0 }));
+    return { code, currency: currencyOf(code, own), rate: g[0]?.rate ?? null };
+  }
+
   /** Live members, expenses (with ids) and payments of a group, ready for the pure settlement logic. */
   async function getGroupState(groupId: string): Promise<GroupState> {
     await requireGroup(groupId);
@@ -172,8 +191,22 @@ export function createSettlementRepository(db: AnyDb) {
     return { members, expenses, payments };
   }
 
-  async function summary(groupId: string): Promise<GroupSettlementSummary> {
+  /**
+   * VND settlement: a VND group returns its normal items; a foreign group converts each member's whole balance with
+   * `toVnd` and applies the VND payments after; no rate gives `no_rate`.
+   */
+  async function getVndSettlement(groupId: string): Promise<VndSettlementResult> {
+    const { code, currency, rate } = await groupCurrency(groupId);
+    if (code === "VND") return { kind: "vnd", items: (await summary(groupId)).items };
     const { members, expenses, payments } = await getGroupState(groupId);
+    return vndSettlement({ members, expenses, payments, currency, rateX10000: rate });
+  }
+
+  async function summary(groupId: string): Promise<GroupSettlementSummary> {
+    const { members, expenses, payments: allPayments } = await getGroupState(groupId);
+    const foreign = (await groupCurrency(groupId)).code !== "VND";
+    // VND payments of a foreign group never mix into original-unit balances.
+    const payments = foreign ? [] : allPayments;
     const me = members.find((m) => m.isMe);
     const settleMembers = members;
     const balances = computeBalances({ members: settleMembers, expenses, payments });
@@ -234,6 +267,7 @@ export function createSettlementRepository(db: AnyDb) {
   return {
     getGroupSummary: summary,
     getGroupState,
+    getVndSettlement,
 
     /**
      * "Còn được nhận": sum of "m trả Tôi" amounts across all live groups (integer VND, not month-scoped).
@@ -262,8 +296,16 @@ export function createSettlementRepository(db: AnyDb) {
       const members = await orderedMembers(groupId);
       const member = members.find((m) => m.id === memberId);
       if (!member || member.is_me) throw new GroupError("member_not_found");
-      const { rows } = await summary(groupId);
-      const balance = rows.find((r) => r.memberId === memberId)?.balance ?? 0;
+      let balance: number;
+      if ((await groupCurrency(groupId)).code === "VND") {
+        const { rows } = await summary(groupId);
+        balance = rows.find((r) => r.memberId === memberId)?.balance ?? 0;
+      } else {
+        const vnd = await getVndSettlement(groupId);
+        if (vnd.kind === "no_rate") throw new GroupError("exchange_rate_missing");
+        const item = vnd.items.find((i) => i.memberId === memberId);
+        balance = item ? (item.direction === "pay_to_me" ? -item.remaining : item.remaining) : 0;
+      }
       const check = validatePartialPayment(amount, Math.abs(balance));
       if (!check.ok) {
         if (check.reason === "nothing_remaining") throw new GroupError("nothing_to_settle", { reason: check.reason });
