@@ -106,13 +106,17 @@ describe("root layout splash overlay", () => {
     const splash = await screen.findByTestId("animated-splash");
     const splashStyle = StyleSheet.flatten(splash.props.style);
     expect(splash.props.pointerEvents).not.toBe("none");
+    let maxZ = 0;
+    let maxElevation = 0;
     for (const id of ["bottom-bar", "bottom-bar-plus", "mate-button"]) {
-      const node = screen.queryByTestId(id);
-      if (!node) continue;
+      const node = await screen.findByTestId(id);
       const style = StyleSheet.flatten(node.props.style) ?? {};
+      maxZ = Math.max(maxZ, style.zIndex ?? 0);
+      maxElevation = Math.max(maxElevation, style.elevation ?? 0);
       expect(splashStyle.zIndex).toBeGreaterThan(style.zIndex ?? 0);
       expect(splashStyle.elevation).toBeGreaterThan(style.elevation ?? 0);
     }
+    expect(maxZ + maxElevation).toBeGreaterThan(0);
     expect(SPLASH_Z).toBeGreaterThan(8);
   });
 });
