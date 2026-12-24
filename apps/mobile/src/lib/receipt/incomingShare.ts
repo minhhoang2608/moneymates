@@ -11,6 +11,8 @@ export type ShareSource = {
   getInitial(): Promise<SharedPayload>;
   /** Shares received while the app is running. Returns an unsubscribe function. */
   onShare(cb: (payload: SharedPayload) => void): () => void;
+  /** Native side could not read the shared file (no permission, file gone). Optional. */
+  onError?(cb: () => void): () => void;
   /** Tell the native side the share was consumed. */
   reset(): void;
 };
@@ -41,7 +43,7 @@ function defaultSource(): ShareSource {
  */
 export function subscribeIncomingImage(
   cb: (uri: string) => void,
-  deps: { source?: ShareSource; now?: () => number } = {},
+  deps: { source?: ShareSource; now?: () => number; onUnreadable?: () => void } = {},
 ): () => void {
   const source = deps.source ?? defaultSource();
   const now = deps.now ?? Date.now;
@@ -62,6 +64,9 @@ export function subscribeIncomingImage(
   };
 
   const off = source.onShare(deliver);
+  const offError = source.onError?.(() => {
+    if (active) deps.onUnreadable?.();
+  });
   source
     .getInitial()
     .then(deliver)
@@ -70,5 +75,6 @@ export function subscribeIncomingImage(
   return () => {
     active = false;
     off();
+    offError?.();
   };
 }

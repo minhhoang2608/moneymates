@@ -33,6 +33,11 @@ export function createNativeShareSource(): ShareSource {
       }
       return () => sub.remove();
     },
+    onError(cb) {
+      if (!ShareIntentModule) return () => undefined;
+      const sub = ShareIntentModule.addListener("onError", () => cb());
+      return () => sub.remove();
+    },
     reset() {
       try {
         void ShareIntentModule?.clearShareIntent(getShareExtensionKey({}));

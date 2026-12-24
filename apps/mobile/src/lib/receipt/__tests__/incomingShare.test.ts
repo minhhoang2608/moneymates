@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { emitE2eSharedImage, getE2eShareSource } from "@/e2e/incomingShare";
+import { emitE2eShareError, emitE2eSharedImage, getE2eShareSource } from "@/e2e/incomingShare";
 
 import {
   DUPLICATE_WINDOW_MS,
@@ -119,6 +119,38 @@ describe("subscribeIncomingImage", () => {
     subscribeIncomingImage(cb, { source: getE2eShareSource() });
     emitE2eSharedImage();
     expect(cb).toHaveBeenCalledWith("file:///data/local/tmp/bill-share.jpg");
+  });
+
+  it("a source error calls onUnreadable and never cb; unsubscribe stops it", () => {
+    const cb = jest.fn();
+    const onUnreadable = jest.fn();
+    let errCb: (() => void) | null = null;
+    const off = jest.fn();
+    const { source } = fakeSource();
+    source.onError = (c) => {
+      errCb = c;
+      return off;
+    };
+    const unsub = subscribeIncomingImage(cb, { source, onUnreadable });
+    errCb!();
+    expect(onUnreadable).toHaveBeenCalledTimes(1);
+    expect(cb).not.toHaveBeenCalled();
+    unsub();
+    expect(off).toHaveBeenCalled();
+    errCb!();
+    expect(onUnreadable).toHaveBeenCalledTimes(1);
+  });
+
+  it("the E2E fake reports unreadable shares", () => {
+    const onUnreadable = jest.fn();
+    subscribeIncomingImage(jest.fn(), { source: getE2eShareSource(), onUnreadable });
+    emitE2eShareError();
+    expect(onUnreadable).toHaveBeenCalled();
+  });
+
+  it("payloads with null path or MIME type are ignored without throwing", () => {
+    expect(firstImageUri({ files: [{ path: null, mimeType: null }] })).toBeNull();
+    expect(firstImageUri({ files: [{ path: "file:///a", mimeType: null }] })).toBeNull();
   });
 
   it("default native source is inert without the native module", async () => {

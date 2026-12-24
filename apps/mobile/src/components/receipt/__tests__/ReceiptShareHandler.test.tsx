@@ -26,9 +26,11 @@ const mockPush = jest.fn();
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
 
 let emit: (uri: string) => void = () => undefined;
+let emitUnreadable: () => void = () => undefined;
 jest.mock("@/lib/receipt/incomingShare", () => ({
-  subscribeIncomingImage: (cb: (uri: string) => void) => {
+  subscribeIncomingImage: (cb: (uri: string) => void, d?: { onUnreadable?: () => void }) => {
     emit = cb;
+    emitUnreadable = d?.onUnreadable ?? (() => undefined);
     return () => undefined;
   },
 }));
@@ -128,6 +130,14 @@ describe("ReceiptShareHandler", () => {
     expect(rows[0].group_id).not.toBeNull();
     expect(useReceiptSheet.getState().current).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("an unreadable shared image shows a toast, keeps the screen and opens nothing", async () => {
+    await setup({ pending: false, lines: LINES });
+    await act(async () => emitUnreadable());
+    expect(await screen.findByText("Không đọc được ảnh được chia sẻ. Hãy thử lại.")).toBeTruthy();
+    expect(screen.queryByTestId("receipt-sheet")).toBeNull();
     expect(mockPush).not.toHaveBeenCalled();
   });
 

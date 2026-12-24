@@ -23,6 +23,16 @@ beforeEach(() => {
 });
 
 describe("createNativeShareSource (with the native module)", () => {
+  it("onError forwards the native onError event and unsubscribes", () => {
+    const cb = jest.fn();
+    const off = createNativeShareSource().onError!(cb);
+    expect(mockMod.addListener).toHaveBeenCalledWith("onError", expect.any(Function));
+    mockMod.addListener.mock.calls[0][1]({ value: "file-unreadable" });
+    expect(cb).toHaveBeenCalledTimes(1);
+    off();
+    expect(mockRemove).toHaveBeenCalled();
+  });
+
   it("getInitial reads the pending share and parses it", async () => {
     mockMod.getShareIntent.mockReturnValue("file:///a.png");
     const payload = await createNativeShareSource().getInitial();

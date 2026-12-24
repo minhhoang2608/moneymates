@@ -37,20 +37,27 @@ export function ReceiptShareHandler({ deps }: { deps?: Partial<SharedReceiptDeps
   }, [handOffs, categories, groups, groupExpenses, injected]);
 
   useEffect(() => {
-    return subscribeIncomingImage((uri) => {
-      handleSharedReceipt(resolved, uri)
-        .then((out) => {
-          if (out.kind === "matched") {
-            useToast.getState().show(vi.receipt.attached(out.recipient), {
-              label: vi.receipt.undo,
-              onPress: () => void undoReceipt(resolved.receipt, out.undo).catch((e) => console.warn(e)),
-            });
-          } else {
-            useReceiptSheet.getState().open({ draft: out.draft, parsed: out.parsed });
-          }
-        })
-        .catch((e) => console.warn("could not handle shared receipt", e));
-    });
+    const showUnreadable = () => useToast.getState().show(vi.receipt.unreadable);
+    return subscribeIncomingImage(
+      (uri) => {
+        handleSharedReceipt(resolved, uri)
+          .then((out) => {
+            if (out.kind === "matched") {
+              useToast.getState().show(vi.receipt.attached(out.recipient), {
+                label: vi.receipt.undo,
+                onPress: () => void undoReceipt(resolved.receipt, out.undo).catch((e) => console.warn(e)),
+              });
+            } else {
+              useReceiptSheet.getState().open({ draft: out.draft, parsed: out.parsed });
+            }
+          })
+          .catch((e) => {
+            console.warn("could not handle shared receipt", e);
+            showUnreadable();
+          });
+      },
+      { onUnreadable: showUnreadable },
+    );
   }, [resolved]);
 
   const edit = (d: ReceiptDraft) =>
