@@ -1,5 +1,4 @@
-=======
->>>>>>> 85945ff (feat(mobile): add own currencies from the currency picker (#884))
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { BUILT_IN_CURRENCIES } from "@/lib/currency";
 import { CustomCurrencyError } from "@/lib/currency/errors";
