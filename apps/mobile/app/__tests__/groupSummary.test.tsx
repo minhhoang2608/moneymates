@@ -20,6 +20,8 @@ import {
   createSettlementRepository,
   createTransactionRepository,
 } from "@/db/repositories";
+import { layout } from "@/theme";
+import { StyleSheet } from "react-native";
 import { loadOverview } from "@/lib/stats/loadOverview";
 import type { AnyDb } from "@/db/seed";
 import { generateVietQr } from "@/lib/vietqr";
@@ -311,6 +313,16 @@ describe("Tổng kết nhóm", () => {
       // The next popup starts from what is left.
       await fireEvent.press(screen.getByTestId(`mark-paid-${binh}`));
       expect(screen.getByTestId("partial-pay-input").props.value).toBe("250.000đ");
+    });
+
+    it("#787: Còn phải thu amount clears the Mate column", async () => {
+      const { binh } = await daLat();
+      await pay(binh, "300k");
+      await screen.findByText("Bình trả Tôi 250.000đ");
+      expect(text("summary-remaining")).toBe("1.200.000đ");
+      const card = screen.getByTestId("summary-remaining").parent;
+      const style = StyleSheet.flatten(card?.props.style);
+      expect(layout.screenPadding + style.paddingRight).toBeGreaterThanOrEqual(layout.mateRight + layout.mateButtonSize);
     });
 
     it("AC4: Hoàn tác removes only the latest payment; paying to 0đ clears the row, which can be undone", async () => {

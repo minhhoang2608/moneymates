@@ -83,6 +83,10 @@ export const layout = {
   mateButtonSize: 60,
   mateGap: 16,
   mateClearance: 60 + 16,
+  /** Distance of the Mate button from the screen's right edge. */
+  mateRight: 20,
+  /** Width from the right screen edge that the Mate button can cover (its inset, its size and an 8 px margin). */
+  mateColumn: 20 + 60 + 8,
   /** Bottom padding for scroll content: the "+" rises 26 above the bar, a 24 gap, and the Mate button (76). */
   bottomBarClearance: 26 + 24 + 76,
 } as const;

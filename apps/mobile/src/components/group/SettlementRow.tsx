@@ -1,10 +1,12 @@
 import { StyleSheet, Text, View } from "react-native";
 import { PressableScale } from "@/components/PressableScale";
+import { QrIcon } from "@/components/icons";
 
 import { vi } from "@/i18n/vi";
 import type { SummaryItemView } from "@/lib/group/summaryView";
 import { fontFamily, fontSize, radii } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
+import { useTheme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.groupSummary;
@@ -27,6 +29,7 @@ export function SettlementRow({
   onUndo: (paymentId: string) => void;
 }) {
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const { lastPaymentId } = item;
   const caption = item.paidCaption ? (
     <Text style={styles.caption} testID={`settle-paid-${item.memberId}`}>
@@ -69,6 +72,7 @@ export function SettlementRow({
             style={styles.qrBtn}
             onPress={onQr}
           >
+            <QrIcon color={colors.primary} size={16} />
             <Text style={styles.qrText}>{t.qr}</Text>
           </PressableScale>
         ) : null}
@@ -107,7 +111,9 @@ const makeStyles = ({ colors }: Theme) =>
       paddingHorizontal: 12,
       borderRadius: radii.sm,
       backgroundColor: colors.primarySoft,
-      justifyContent: "center",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
     },
     qrText: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.primary },
     outlineBtn: {

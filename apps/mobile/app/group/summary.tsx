@@ -345,6 +345,8 @@ const makeStyles = ({ colors }: Theme) =>
       backgroundColor: colors.primarySoft,
       borderRadius: radii.card,
       padding: 16,
+      // Keep the amount left of the Mate button column so the floating button never covers it.
+      paddingRight: layout.mateColumn - layout.screenPadding,
     },
     remainingLabel: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
     remainingValue: { fontFamily: fontFamily.bold, fontSize: fontSize.title, color: colors.primary },
