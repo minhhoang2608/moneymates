@@ -29,7 +29,9 @@ Same headers. Multipart body: `image` (JPEG or PNG, at most `AI_BILL_MAX_BYTES`,
 Response: `{"amount": int|null, "currency": "VND", "shop": str|null, "date": "YYYY-MM-DD"|null, "category": str|null}`.
 Errors are the same as parse-text. Models come from `OPENROUTER_VISION_MODELS` (falls back to `OPENROUTER_MODELS`); set it to vision-capable models on the server.
 
-Env vars: `OPENROUTER_VISION_MODELS`, `AI_BILL_MAX_BYTES`, `OPENROUTER_API_KEY`, `OPENROUTER_MODELS` (comma-separated, tried in order), `OPENROUTER_TIMEOUT_S` (per model, default 10, capped at half of the 20 s overall deadline so a second model always gets an attempt), `AI_LIMIT_PER_MINUTE` (20), `AI_LIMIT_PER_DAY` (50), `APP_SHARED_SECRET`.
+Env vars: `OPENROUTER_VISION_MODELS`, `AI_BILL_MAX_BYTES`, `OPENROUTER_API_KEY`, `OPENROUTER_MODELS` (comma-separated, tried in order), `OPENROUTER_TIMEOUT_S` (per model, default 10, capped at half of the 20 s overall deadline so a second model always gets an attempt), `AI_BILL_MODEL_TIMEOUT_S` (bill per model, default 20) and `AI_BILL_TOTAL_TIMEOUT_S` (bill total, default 45; the app timeout must be above it), `AI_LIMIT_PER_MINUTE` (20), `AI_LIMIT_PER_DAY` (50), `APP_SHARED_SECRET`.
+
+Attempt log lines end with `endpoint=text|bill|mate`, e.g. `openrouter model=m1 outcome=timeout latency_ms=123 endpoint=bill`. Model answers wrapped in a code fence or prose are accepted if they contain a JSON object.
 
 ## Deploy on Hawk Host
 

@@ -93,6 +93,8 @@ OPENROUTER_VISION_MODELS = _csv("OPENROUTER_VISION_MODELS")
 AI_BILL_MAX_BYTES = int(os.environ.get("AI_BILL_MAX_BYTES", str(1_500_000)))
 APP_SHARED_SECRET = os.environ.get("APP_SHARED_SECRET", "")
 OPENROUTER_TIMEOUT_S = float(os.environ.get("OPENROUTER_TIMEOUT_S", "10"))
+AI_BILL_MODEL_TIMEOUT_S = float(os.environ.get("AI_BILL_MODEL_TIMEOUT_S", "20"))
+AI_BILL_TOTAL_TIMEOUT_S = float(os.environ.get("AI_BILL_TOTAL_TIMEOUT_S", "45"))
 AI_LIMIT_PER_MINUTE = int(os.environ.get("AI_LIMIT_PER_MINUTE", "20"))
 AI_LIMIT_PER_DAY = int(os.environ.get("AI_LIMIT_PER_DAY", "50"))
 
