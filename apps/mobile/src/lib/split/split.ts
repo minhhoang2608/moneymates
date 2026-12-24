@@ -18,7 +18,7 @@ function assertMembers(ids: string[]): void {
   if (new Set(ids).size !== ids.length) throw new Error("duplicate member ids");
 }
 
-/** Equal split; the remainder (1đ each) goes to the first members in input order. */
+/** Equal split; the remainder (one smallest unit each) goes to the first members in input order. */
 export function splitEqual(amount: number, memberIds: string[]): SplitResult {
   assertNonNegInt(amount, "amount");
   assertMembers(memberIds);
@@ -47,7 +47,7 @@ export function splitByAmount(amount: number, parts: Share[]): SplitResult {
 }
 
 /**
- * Split by basis points (10000 = 100%). Shares are floored, then leftover đồng go
+ * Split by basis points (10000 = 100%). Shares are floored, then leftover smallest units go
  * one at a time to the largest fractional remainders (ties: input order).
  */
 export function splitByPercent(amount: number, percents: { memberId: string; bp: number }[]): SplitResult {

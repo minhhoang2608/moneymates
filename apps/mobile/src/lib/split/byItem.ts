@@ -54,7 +54,7 @@ function memberOrderOf(items: BillItem[], memberOrder: string[] | undefined): st
 
 /**
  * Distributes `amount` over `weights` in proportion, flooring each part and handing
- * the leftover đồng one at a time to the largest fractional remainders (ties: input order).
+ * the leftover smallest units one at a time to the largest fractional remainders (ties: input order).
  * Uses BigInt so the products stay exact for any safe-integer amounts.
  */
 function distributeByWeight(amount: number, weights: number[]): number[] {
