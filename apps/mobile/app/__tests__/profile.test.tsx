@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { StyleSheet } from "react-native";
 import { router } from "expo-router";
 import * as safeArea from "react-native-safe-area-context";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
@@ -161,6 +162,32 @@ describe("Hồ sơ screen", () => {
     } finally {
       global.fetch = original;
     }
+  });
+
+  describe.each(["light", "dark"] as const)("#853 name field is not clipped in %s", (scheme) => {
+    afterEach(() => act(async () => useThemeStore.getState().setPreference("light")));
+
+    it("gives the input and the buttons a 44 dp touch area and room for accents", async () => {
+      freshFile();
+      await renderProfile();
+      await act(async () => useThemeStore.getState().setPreference(scheme));
+      const edit = StyleSheet.flatten(screen.getByTestId("profile-edit-name").props.style);
+      expect(edit.minHeight).toBeGreaterThanOrEqual(44);
+      expect(edit.height).toBeUndefined();
+
+      await fireEvent.press(screen.getByTestId("profile-edit-name"));
+      await fireEvent.changeText(screen.getByTestId("profile-name-input"), "Hoàng Tố Ấn");
+      const input = StyleSheet.flatten(screen.getByTestId("profile-name-input").props.style);
+      expect(input.minHeight).toBeGreaterThanOrEqual(44);
+      expect(input.height).toBeUndefined();
+      expect(input.paddingVertical).toBeGreaterThan(0);
+      expect(input.includeFontPadding).toBe(false);
+      expect(input.textAlignVertical).toBe("center");
+
+      const save = StyleSheet.flatten(screen.getByTestId("profile-name-save").props.style);
+      expect(save.minHeight).toBeGreaterThanOrEqual(44);
+      expect(save.height).toBeUndefined();
+    });
   });
 
   describe.each(["light", "dark"] as const)("#706 v1.1 colours in %s", (scheme) => {
