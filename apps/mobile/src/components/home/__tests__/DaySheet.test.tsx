@@ -25,13 +25,18 @@ const row = (id: string, amount: number, my_share: number, note: string) =>
     hasReceipt: false,
   }) as unknown as TransactionWithReceiptFlag;
 
-async function setup(rows: TransactionWithReceiptFlag[], loaded = true) {
+async function setup(
+  rows: TransactionWithReceiptFlag[],
+  loaded = true,
+  fx?: Map<string, { name: string; currency: string; rate: number | null }>,
+) {
   const p = {
     onChangeDate: jest.fn(),
     onClose: jest.fn(),
     onOpenExpense: jest.fn(),
     onOpenHistory: jest.fn(),
     onAdd: jest.fn(),
+    onAddRate: jest.fn(),
   };
   await render(
     <DaySheet
@@ -42,6 +47,7 @@ async function setup(rows: TransactionWithReceiptFlag[], loaded = true) {
       categoryNames={{ c1: "Ăn uống" }}
       categoryTiles={{ c1: { icon: "ĂU", color: "#0E7C66" } }}
       payers={{ m1: "An", m2: "Tôi" }}
+      groupFx={fx}
       {...p}
     />,
   );
@@ -103,5 +109,36 @@ describe("DaySheet (#547)", () => {
     await setup(rows);
     for (const r of rows) expect(screen.getByTestId(`day-sheet-row-${r.id}`)).toBeTruthy();
     expect(screen.getByTestId("day-sheet-history")).toBeTruthy();
+  });
+});
+
+describe("DaySheet with foreign groups (#897)", () => {
+  const usdRow = (id: string, group: string, amount: number, share: number) =>
+    ({ ...row(id, amount, share, "Taxi"), group_id: group, currency: "USD" }) as unknown as TransactionWithReceiptFlag;
+
+  it("sums converted shares and shows the original currency with the VND line", async () => {
+    const fx = new Map([
+      ["g1", { name: "Đà Lạt", currency: "VND", rate: null }],
+      ["usd", { name: "Seoul", currency: "USD", rate: 260_000_000 }],
+    ]);
+    await setup([row("a", 1_000_000, 500_000, "Bún bò"), usdRow("u", "usd", 2000, 1000)], true, fx);
+    expect(screen.getByTestId("day-sheet-summary")).toHaveTextContent("Phần bạn 760.000đ · 2 khoản");
+    expect(screen.getByText("20,00 USD")).toBeTruthy();
+    expect(screen.getByTestId("day-sheet-vnd-u")).toHaveTextContent("≈ 520.000đ");
+    expect(screen.getByText("phần bạn 10,00 USD")).toBeTruthy();
+    expect(screen.queryByTestId("day-sheet-unconverted-row")).toBeNull();
+  });
+
+  it("keeps an unconverted share out of the total and opens Sửa nhóm from the row", async () => {
+    const fx = new Map([
+      ["g1", { name: "Đà Lạt", currency: "VND", rate: null }],
+      ["ny", { name: "New York", currency: "USD", rate: null }],
+    ]);
+    const p = await setup([row("a", 1_000_000, 500_000, "Bún bò"), usdRow("u", "ny", 24_000, 12_000)], true, fx);
+    expect(screen.getByTestId("day-sheet-summary")).toHaveTextContent("Phần bạn 500.000đ · 2 khoản");
+    expect(screen.getByText("Chưa quy đổi: 120,00 USD")).toBeTruthy();
+    expect(screen.queryByTestId("day-sheet-vnd-u")).toBeNull();
+    await fireEvent.press(screen.getByTestId("day-sheet-unconverted-row"));
+    expect(p.onAddRate).toHaveBeenCalledWith("ny");
   });
 });

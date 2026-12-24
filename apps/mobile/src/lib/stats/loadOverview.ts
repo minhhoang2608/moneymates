@@ -16,6 +16,8 @@ export type OverviewExpense = {
   amount: number;
   myShare: number;
   groupName: string;
+  /** Group id, to look up its currency and rate. */
+  groupId: string | null;
   payerName: string;
   category: { name: string; icon: string; color: string } | null;
 };
@@ -55,6 +57,7 @@ export async function loadOverview(
       amount: r.amount,
       myShare: r.my_share,
       groupName: r.groupName,
+      groupId: r.group_id,
       // My own member row has no name of its own.
       payerName: r.payerName || vi.groups.me,
       category: c ? { name: c.name, icon: c.icon, color: c.color } : null,

@@ -6,11 +6,16 @@ import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "@/components/icons
 import type { TransactionWithReceiptFlag } from "@/db/repositories/transactionRepository";
 import { vi } from "@/i18n/vi";
 import { categoryTileColors } from "@/lib/category/palette";
+import { UnconvertedRow } from "@/components/summary/UnconvertedRow";
+import { currencyOf, type Currency } from "@/lib/currency";
+import { formatMoney, vndLine } from "@/lib/money";
 import { formatVnd } from "@/lib/money/formatVnd";
-import { daySummary, formatDayTitle, shiftLocalDate } from "@/lib/stats/dayPopup";
+import { dayFxSummary, type GroupFx, formatDayTitle, shiftLocalDate } from "@/lib/stats/dayPopup";
 import { fontFamily, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
+
+const NO_FX: ReadonlyMap<string, GroupFx> = new Map();
 
 /** Pixel cap: a percentage maxHeight resolves against the auto-height sheet wrapper and squeezes the list to one row. */
 export function daySheetMaxHeight(windowHeight: number): number {
@@ -26,6 +31,9 @@ export function DaySheet({
   categoryNames,
   categoryTiles = {},
   payers = {},
+  groupFx = NO_FX,
+  own,
+  onAddRate,
   onChangeDate,
   onClose,
   onOpenExpense,
@@ -40,6 +48,11 @@ export function DaySheet({
   categoryTiles?: Record<string, { icon: string; color: string }>;
   /** Member id → payer label ("Tôi" for me). */
   payers?: Record<string, string>;
+  /** Group id → currency and rate; rows of groups missing here are shown as VND. */
+  groupFx?: ReadonlyMap<string, GroupFx>;
+  own?: readonly Currency[];
+  /** Opens Sửa nhóm of the group to add a rate. */
+  onAddRate?: (groupId: string) => void;
   onChangeDate: (date: string) => void;
   onClose: () => void;
   onOpenExpense: (id: string) => void;
@@ -53,7 +66,8 @@ export function DaySheet({
   // Keep the last date while the exit animation runs.
   const shown = date ?? "1970-01-01";
   const title = formatDayTitle(shown);
-  const { myShare, count } = daySummary(rows);
+  const { myShare, count, unconverted } = dayFxSummary(rows, groupFx, own);
+  const groupNameMap = new Map([...groupFx].map(([id, g]) => [id, g.name]));
   const empty = loaded && count === 0;
 
   return (
@@ -83,6 +97,17 @@ export function DaySheet({
                 </Text>
                 {vi.daySheet.summaryCount(count)}
               </Text>
+            ) : null}
+            {!empty && unconverted.length > 0 ? (
+              <View style={styles.unconverted}>
+                <UnconvertedRow
+                  testID="day-sheet-unconverted-row"
+                  items={unconverted}
+                  groups={groupNameMap}
+                  own={own}
+                  onPress={(id) => onAddRate?.(id)}
+                />
+              </View>
             ) : null}
           </View>
           <PressableScale
@@ -137,6 +162,10 @@ export function DaySheet({
                 const payer = r.paid_by_member_id ? payers[r.paid_by_member_id] : undefined;
                 const sub = group && payer ? `${group} · ${vi.history.paidBy(payer)}` : group;
                 const tile = categoryTiles[r.category_id];
+                const fx = r.group_id ? groupFx.get(r.group_id) : undefined;
+                const cur = currencyOf(fx?.currency ?? "VND", own);
+                const foreign = cur.code !== "VND";
+                const money = (n: number) => (foreign ? formatMoney(n, cur) : formatVnd(n));
                 const pair = categoryTileColors(tile?.color, theme);
                 return (
                   <PressableScale
@@ -162,8 +191,13 @@ export function DaySheet({
                       ) : null}
                     </View>
                     <View style={styles.rowAmounts}>
-                      <Text style={styles.rowAmount}>{formatVnd(r.amount)}</Text>
-                      <Text style={styles.rowSub}>{vi.daySheet.rowShare(formatVnd(r.my_share))}</Text>
+                      <Text style={styles.rowAmount}>{money(r.amount)}</Text>
+                      {foreign && vndLine(r.amount, cur, fx?.rate) ? (
+                        <Text style={styles.rowSub} testID={`day-sheet-vnd-${r.id}`}>
+                          {vndLine(r.amount, cur, fx?.rate)}
+                        </Text>
+                      ) : null}
+                      <Text style={styles.rowSub}>{vi.daySheet.rowShare(money(r.my_share))}</Text>
                     </View>
                   </PressableScale>
                 );
@@ -197,6 +231,7 @@ const makeStyles = ({ colors }: Theme) =>
     },
     head: { flexDirection: "row", alignItems: "center", gap: 8 },
     titleBox: { flex: 1, gap: 2 },
+    unconverted: { marginTop: 6 },
     title: { fontFamily: fontFamily.bold, fontSize: 17, color: colors.text },
     summary: { fontFamily: fontFamily.regular, fontSize: 13, color: colors.textMuted },
     summaryAmount: { fontFamily: fontFamily.bold, color: colors.primary },

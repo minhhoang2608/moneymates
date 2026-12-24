@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 import { vi } from "@/i18n/vi";
 import { useRepositories } from "@/db/RepositoriesProvider";
+import { useGroupFx } from "@/hooks/useGroupFx";
 import { shiftLocalDate } from "@/lib/stats/dayPopup";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 
@@ -11,6 +12,7 @@ export function useDayExpenses(date: string | null) {
   const repos = useRepositories();
   const queryClient = useQueryClient();
   const version = useExpenseChanges((s) => s.version);
+  const { groupFx, own } = useGroupFx(date !== null);
 
   const names = useQuery({
     queryKey: ["dayNames"],
@@ -58,5 +60,7 @@ export function useDayExpenses(date: string | null) {
     categoryNames: names.data?.categories ?? {},
     categoryTiles: names.data?.categoryTiles ?? {},
     payers: names.data?.payers ?? {},
+    groupFx,
+    own,
   };
 }

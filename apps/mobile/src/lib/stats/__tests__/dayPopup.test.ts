@@ -1,4 +1,4 @@
-import { daySummary, formatDayTitle, isLocalDate, localDateToDate, shiftLocalDate } from "../dayPopup";
+import { dayFxSummary, daySummary, formatDayTitle, isLocalDate, localDateToDate, shiftLocalDate } from "../dayPopup";
 
 describe("dayPopup helpers (#547)", () => {
   it("shifts across month end, year end and leap day", () => {
@@ -26,5 +26,30 @@ describe("dayPopup helpers (#547)", () => {
     expect(isLocalDate("2026-12-05")).toBe(true);
     const d = localDateToDate("2026-12-05", new Date(2026, 0, 1, 0, 30));
     expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2026, 11, 5, 0, 30]);
+  });
+
+  it("converts a foreign share at the group rate and leaves a rate-less group out (#897)", () => {
+    const fx = new Map([
+      ["vnd", { name: "Đà Lạt", currency: "VND", rate: null }],
+      ["usd", { name: "Seoul", currency: "USD", rate: 260_000_000 }],
+      ["ny", { name: "New York", currency: "USD", rate: null }],
+    ]);
+    const rows = [
+      { group_id: "vnd", category_id: "c1", my_share: 500_000 },
+      { group_id: "usd", category_id: "c1", my_share: 1000 },
+      { group_id: "ny", category_id: "c1", my_share: 12_000 },
+    ];
+    const r = dayFxSummary(rows, fx);
+    expect(r.myShare).toBe(760_000);
+    expect(r.count).toBe(3);
+    expect(r.unconverted).toEqual([{ groupId: "ny", currency: "USD", amount: 12_000 }]);
+  });
+
+  it("treats rows of unknown groups as VND (#897)", () => {
+    expect(dayFxSummary([{ group_id: null, category_id: "c", my_share: 5 }], new Map())).toEqual({
+      myShare: 5,
+      count: 1,
+      unconverted: [],
+    });
   });
 });

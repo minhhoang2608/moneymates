@@ -2,16 +2,32 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { vi } from "@/i18n/vi";
 import { categoryTileColors } from "@/lib/category/palette";
-import { formatVnd } from "@/lib/money";
+import { currencyOf, type Currency } from "@/lib/currency";
+import { formatMoney, formatVnd, vndLine } from "@/lib/money";
+import type { GroupFx } from "@/lib/stats/dayPopup";
 import type { OverviewExpense } from "@/lib/stats/loadOverview";
 import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 /** One row of "Khoản chi gần đây": the full amount, with my share under it. */
-export function RecentExpenseRow({ expense }: { expense: OverviewExpense }) {
+export function RecentExpenseRow({
+  expense,
+  fx,
+  own,
+}: {
+  expense: OverviewExpense;
+  /** Group id → currency and rate. Rows of groups missing here are shown as VND. */
+  fx?: ReadonlyMap<string, GroupFx>;
+  own?: readonly Currency[];
+}) {
   const styles = useThemedStyles(makeStyles);
   const { id, title, amount, myShare, groupName, payerName, category } = expense;
+  const g = expense.groupId ? fx?.get(expense.groupId) : undefined;
+  const cur = currencyOf(g?.currency ?? "VND", own);
+  const foreign = cur.code !== "VND";
+  const money = (n: number) => (foreign ? formatMoney(n, cur) : formatVnd(n));
+  const vnd = foreign ? vndLine(amount, cur, g?.rate) : null;
   const tile = categoryTileColors(category?.color, useTheme());
   return (
     <View style={styles.row} testID={`recent-expense-${id}`}>
@@ -27,9 +43,14 @@ export function RecentExpenseRow({ expense }: { expense: OverviewExpense }) {
         </Text>
       </View>
       <View style={styles.amounts}>
-        <Text style={styles.amount}>{formatVnd(amount)}</Text>
+        <Text style={styles.amount}>{money(amount)}</Text>
+        {vnd ? (
+          <Text style={styles.sub} testID={`recent-vnd-${id}`}>
+            {vnd}
+          </Text>
+        ) : null}
         <Text style={styles.sub} testID={`recent-share-${id}`}>
-          {vi.overview.recentShare(formatVnd(myShare))}
+          {vi.overview.recentShare(money(myShare))}
         </Text>
       </View>
     </View>
