@@ -5,7 +5,8 @@ import { vi } from "@/i18n/vi";
 import { formatGroupDates, memberLabel } from "@/lib/group/format";
 import type { GroupsPageRow } from "@/lib/group/groupsPage";
 import { groupIconFor } from "@/lib/group/icons";
-import { formatVnd } from "@/lib/money";
+import { currencyOf, type Currency } from "@/lib/currency";
+import { formatMoney } from "@/lib/money/formatMoney";
 import { fontFamily, fontSize, radii } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -17,22 +18,23 @@ const t = vi.groups;
 /** As many as the design shows; the rest is a "+N" so the amount keeps its room. */
 const MAX_AVATARS = 6;
 
-type Props = { row: GroupsPageRow; onPress: () => void };
+type Props = { row: GroupsPageRow; onPress: () => void; own?: readonly Currency[] };
 
 const labelOf = ({ group }: GroupsPageRow, status: string[]) =>
   [group.name, ...group.members.map(memberLabel), ...status].join(", ");
 
 /** Running group: pastel card in the pair of its icon, with total, members and what is still open. */
-export function ActiveGroupCard({ row, onPress }: Props) {
+export function ActiveGroupCard({ row, onPress, own }: Props) {
   const styles = useThemedStyles(makeStyles);
   const { pastels } = useTheme();
   const { group: g, receivable, payable } = row;
+  const money = (n: number) => formatMoney(n, currencyOf(g.currency, own));
   const icon = groupIconFor(g.icon);
   const pair = pastels[icon.tone];
   const status: { key: string; text: string; style: object }[] = [];
   if (receivable > 0)
-    status.push({ key: "receivable", text: t.groupReceivable(formatVnd(receivable)), style: styles.receivable });
-  if (payable > 0) status.push({ key: "payable", text: t.groupPayable(formatVnd(payable)), style: styles.payable });
+    status.push({ key: "receivable", text: t.groupReceivable(money(receivable)), style: styles.receivable });
+  if (payable > 0) status.push({ key: "payable", text: t.groupPayable(money(payable)), style: styles.payable });
   if (status.length === 0 && g.total > 0) status.push({ key: "settled", text: t.settled, style: styles.settled });
   const hidden = g.members.length - MAX_AVATARS;
 
@@ -57,7 +59,7 @@ export function ActiveGroupCard({ row, onPress }: Props) {
             {g.members.length} {t.memberCount} · {formatGroupDates(g.start_date, g.end_date)}
           </Text>
         </View>
-        <Text style={styles.total}>{formatVnd(g.total)}</Text>
+        <Text style={styles.total}>{money(g.total)}</Text>
       </View>
       <View style={styles.bottom}>
         <View style={styles.avatars}>
@@ -87,13 +89,14 @@ export function ActiveGroupCard({ row, onPress }: Props) {
 }
 
 /** Finished group: one compact neutral row. */
-export function EndedGroupCard({ row, onPress }: Props) {
+export function EndedGroupCard({ row, onPress, own }: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const { group: g, receivable, payable } = row;
+  const money = (n: number) => formatMoney(n, currencyOf(g.currency, own));
   const status: string[] = [];
-  if (receivable > 0) status.push(t.endedReceivable(formatVnd(receivable)));
-  if (payable > 0) status.push(t.endedPayable(formatVnd(payable)));
+  if (receivable > 0) status.push(t.endedReceivable(money(receivable)));
+  if (payable > 0) status.push(t.endedPayable(money(payable)));
   if (status.length === 0 && g.total > 0) status.push(t.endedSettled);
 
   return (
@@ -110,7 +113,7 @@ export function EndedGroupCard({ row, onPress }: Props) {
       <View style={styles.info}>
         <Text style={styles.endedName}>{g.name}</Text>
         <Text testID={`group-ended-${g.id}`} style={styles.meta}>
-          {[formatVnd(g.total), ...status].join(" · ")}
+          {[money(g.total), ...status].join(" · ")}
         </Text>
       </View>
     </PressableScale>

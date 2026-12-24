@@ -2,6 +2,9 @@ export const vi = {
   fx: {
     approx: (vnd: string) => `≈ ${vnd}`,
     rate: (code: string, rate: string) => `1 ${code} = ${rate}đ`,
+    unconverted: (summary: string) => `Chưa quy đổi: ${summary}`,
+    notAdded: "chưa cộng vào số trên",
+    addRate: "Thêm tỷ giá ›",
   },
   backup: {
     title: "Sao lưu và khôi phục",

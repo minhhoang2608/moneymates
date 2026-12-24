@@ -194,6 +194,7 @@ describe("groups", () => {
     mockRepos.current = {
       groups: { listGroups: () => d.promise },
       settlements: { listOpenBalances: async () => [] },
+      customCurrencies: { list: async () => [] },
     };
     await render(<GroupsScreen />);
     expect(screen.getByTestId("groups-skeleton")).toBeTruthy();
