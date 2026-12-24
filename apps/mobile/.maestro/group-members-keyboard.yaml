@@ -27,7 +27,9 @@ appId: com.moneymates.app
 - assertVisible:
     id: "member-name-3"
     text: "Chi"
-- hideKeyboard
+- tapOn:
+    id: "group-edit-title"
+- waitForAnimationToEnd
 # The page is scrolled to the add row, so the first rows sit above the viewport.
 - scrollUntilVisible:
     element:

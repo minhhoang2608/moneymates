@@ -238,6 +238,24 @@ describe("Tạo/sửa nhóm", () => {
     spy.mockRestore();
   });
 
+  it("shows Lưu nhóm after Enter on the name even without keyboardDidHide", async () => {
+    freshFile();
+    const all: Record<string, Array<() => void>> = {};
+    const spy = jest.spyOn(Keyboard, "addListener").mockImplementation(((event: string, cb: () => void) => {
+      (all[event] ??= []).push(cb);
+      return { remove: jest.fn() };
+    }) as never);
+    await renderEdit();
+    await act(async () => {
+      all.keyboardDidShow.forEach((cb) => cb());
+    });
+    expect(screen.queryByTestId("group-save")).toBeNull();
+    await fireEvent(screen.getByTestId("group-name"), "submitEditing", { nativeEvent: { text: "Đà Lạt" } });
+    expect(screen.getByTestId("group-save")).toBeTruthy();
+    expect(screen.queryByTestId("discard-popup")).toBeNull();
+    spy.mockRestore();
+  });
+
   it("submitting the group name dismisses the keyboard", async () => {
     freshFile();
     const spy = jest.spyOn(Keyboard, "dismiss");

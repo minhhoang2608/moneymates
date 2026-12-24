@@ -46,6 +46,8 @@ appId: com.moneymates.app
     id: "mate-input-row"
 - tapOn:
     id: "mate-close"
+# The Mate modal and its keyboard must be gone before the group form opens.
+- waitForAnimationToEnd
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:

@@ -10,6 +10,7 @@ const FLOWS = [
   "settings",
   "settings-effects",
   "categories",
+  "group-members-keyboard",
 ];
 const TARGETS = [
   "group-edit-title",
@@ -57,6 +58,25 @@ describe("maestro keyboard dismissal", () => {
       expect(members.length).toBe(2);
     },
   );
+
+  it("group-members-keyboard keeps its keyboard assertions and dismisses via the title", () => {
+    const src = read("group-members-keyboard");
+    expect(src).not.toContain("pressKey: Back");
+    expect(src.match(/- pressKey: Enter/g)).toHaveLength(3);
+    const dismiss = src.indexOf('id: "group-edit-title"');
+    expect(dismiss).toBeGreaterThan(0);
+    for (const id of ["member-add-input", "member-add", "member-name-3"]) {
+      const at = src.indexOf(`- assertVisible:\n    id: "${id}"`);
+      expect(at).toBeGreaterThan(0);
+      expect(at).toBeLessThan(dismiss);
+    }
+  });
+
+  it("keyboard-visible waits for the Mate modal to close and keeps its group-save check", () => {
+    const src = read("keyboard-visible");
+    expect(src).toMatch(/id: "mate-close"\n(#.*\n)?- waitForAnimationToEnd/);
+    expect(src).toMatch(/- pressKey: Enter\n- waitForAnimationToEnd\n(#.*\n)?- extendedWaitUntil:\n    visible:\n      id: "group-save"/);
+  });
 
   it("the add-member subflow dismisses the keyboard with Enter", () => {
     const src = fs.readFileSync(path.join(dir, "subflows", "add-member.yaml"), "utf8");
