@@ -49,6 +49,19 @@ async function setup(rows: TransactionWithReceiptFlag[], loaded = true) {
 }
 
 describe("DaySheet (#547)", () => {
+  it("shows the summary amount bold in the primary colour (#777)", async () => {
+    await setup([row("a", 200000, 100000, "Bún bò"), row("b", 300000, 150000, "Cà phê")]);
+    const { tokensFor } = require("@/theme/tokens");
+    const { fontFamily } = require("@/theme");
+    const light = tokensFor("light").colors;
+    const summary = screen.getByTestId("day-sheet-summary");
+    expect(summary).toHaveTextContent("Phần bạn 250.000đ · 2 khoản");
+    expect(StyleSheet.flatten(summary.props.style)).toMatchObject({ fontSize: 13, color: light.textMuted });
+    const amount = screen.getByTestId("day-sheet-summary-amount");
+    expect(amount).toHaveTextContent("250.000đ");
+    expect(StyleSheet.flatten(amount.props.style)).toMatchObject({ fontFamily: fontFamily.bold, color: light.primary });
+  });
+
   it("lists rows with summary and moves by one day", async () => {
     const p = await setup([row("a", 200000, 100000, "Bún bò"), row("b", 300000, 150000, "Cà phê")]);
     expect(screen.getByTestId("day-sheet-summary")).toHaveTextContent("Phần bạn 250.000đ · 2 khoản");
