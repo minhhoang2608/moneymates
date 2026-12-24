@@ -1,0 +1,37 @@
+# Nhóm: foreign currency group shows the optional rate field; add the rate later in Sửa nhóm.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "group-empty-create"
+- tapOn:
+    id: "group-name"
+- inputText: "Tokyo"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "group-currency-change"
+- tapOn:
+    id: "currency-search"
+- inputText: "USD"
+- tapOn:
+    id: "currency-option-USD"
+- assertVisible: "Tỷ giá sang tiền Việt (không bắt buộc)"
+- assertVisible: "1 USD ="
+- tapOn:
+    id: "group-save"
+- tapOn:
+    text: "Tokyo"
+- tapOn:
+    id: "group-edit"
+- tapOn:
+    id: "group-rate-input"
+- inputText: "26.000"
+- pressKey: Enter
+- tapOn:
+    id: "group-save"
+- tapOn:
+    id: "group-edit"
+- assertVisible: "26.000"
