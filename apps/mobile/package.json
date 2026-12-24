@@ -12,7 +12,8 @@
     "perf:seed": "jest --config jest.perf.config.js perf/seed.perf.ts",
     "perf:backup": "jest --config jest.perf.config.js perf/backup.perf.ts",
     "format": "prettier --write .",
-    "icons": "node scripts/generate-icons.mjs"
+    "icons": "node scripts/generate-icons.mjs",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
@@ -72,6 +73,7 @@
     "eslint-config-expo": "58.0.4",
     "jest": "30.5.2",
     "jest-expo": "58.0.15",
+    "patch-package": "8.0.1",
     "prettier": "3.10.1",
     "typescript": "6.0.3"
   }

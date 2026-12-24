@@ -269,6 +269,7 @@ export const vi = {
     attached: (recipient: string) =>
       recipient ? `Đã đính kèm biên lai · ${recipient} đã trả` : "Đã đính kèm biên lai · đã trả",
     undo: "Hoàn tác",
+    unreadable: "Không đọc được ảnh được chia sẻ. Hãy thử lại.",
     sheetTitle: "Biên lai chuyển khoản",
     from: (bank: string) => `Từ ${bank} · đọc trên máy`,
     fromUnknown: "Đọc trên máy",

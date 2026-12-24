@@ -1,0 +1,179 @@
+diff --git a/node_modules/expo-share-intent/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt b/node_modules/expo-share-intent/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt
+index ff5b100..99f99f9 100644
+--- a/node_modules/expo-share-intent/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt
++++ b/node_modules/expo-share-intent/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt
+@@ -55,63 +55,96 @@ class ExpoShareIntentModule : Module() {
+             instance!!.sendEvent("onError", mapOf("value" to message))
+         }
+ 
+-        @SuppressLint("Range")
+-        private fun getFileInfo(uri: Uri): Map<String, String?> {
+-            val resolver: ContentResolver? = instance?.currentActivity?.contentResolver
+-                    ?: instance?.context?.contentResolver
+-            if (resolver == null) {
+-                notifyError("Cannot get resolver (getFileInfo)")
+-                return mapOf(
+-                    "contentUri" to uri.toString(),
+-                    "filePath" to instance?.getAbsolutePath(uri),
+-                )
+-            }
+-            val queryResult: Cursor = resolver.query(uri, null, null, null, null)!!
+-            queryResult.moveToFirst()
+-            val fileName = queryResult.getString(queryResult.getColumnIndex(OpenableColumns.DISPLAY_NAME))
+-            val fileSize = queryResult.getString(queryResult.getColumnIndex(OpenableColumns.SIZE))
+-            queryResult.close()
+-
+-            val mimeType = resolver.getType(uri)!!
+-
+-            var mediaWidth: String? = null;
+-            var mediaHeight: String? = null;
+-            var mediaDuration: String? = null;
+-            if (mimeType.startsWith("image/")) {
+-                val options = BitmapFactory.Options().apply {
+-                    inJustDecodeBounds = true
++        private const val FILE_UNREADABLE = "file-unreadable"
++
++        private fun queryString(cursor: Cursor, column: String): String? {
++            val index = cursor.getColumnIndex(column)
++            if (index < 0) return null
++            return try { cursor.getString(index) } catch (e: Exception) { null }
++        }
++
++        /**
++         * Returns null when the shared file cannot be read (no permission, file gone, empty cursor).
++         */
++        private fun getFileInfo(uri: Uri): Map<String, String?>? {
++            try {
++                val resolver: ContentResolver? = instance?.currentActivity?.contentResolver
++                        ?: instance?.context?.contentResolver
++                if (resolver == null) {
++                    notifyError("Cannot get resolver (getFileInfo)")
++                    return mapOf(
++                        "contentUri" to uri.toString(),
++                        "filePath" to instance?.getAbsolutePath(uri),
++                    )
+                 }
+-                BitmapFactory.decodeStream(resolver.openInputStream(uri), null, options)
+-                mediaHeight = options.outHeight.toString()
+-                mediaWidth = options.outWidth.toString()
+-            }
+-            if (mimeType.startsWith("video/")) {
+-                val retriever = MediaMetadataRetriever()
+-                retriever.setDataSource(instance?.getAbsolutePath(uri))
+-                mediaWidth = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toInt().toString() ?: null
+-                mediaHeight = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toInt().toString() ?: null
+-                // Check orientation and flip size if required
+-                val metaRotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toInt() ?: 0;
+-                if (metaRotation == 90 || metaRotation == 270) {
+-                    mediaWidth = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toInt().toString() ?: null
+-                    mediaHeight = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toInt().toString() ?: null
++                var fileName: String? = null
++                var fileSize: String? = null
++                val cursor: Cursor? = resolver.query(uri, null, null, null, null)
++                if (cursor == null) return null
++                cursor.use {
++                    if (!it.moveToFirst()) return null
++                    fileName = queryString(it, OpenableColumns.DISPLAY_NAME)
++                    fileSize = queryString(it, OpenableColumns.SIZE)
+                 }
+-                mediaDuration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toInt().toString() ?: null
+-            }
+ 
+-            return mapOf(
+-                    "contentUri" to uri.toString(),
+-                    "filePath" to instance?.getAbsolutePath(uri),
+-                    "fileName" to fileName,
+-                    "fileSize" to fileSize,
+-                    "mimeType" to mimeType,
+-                    "width" to mediaWidth,
+-                    "height" to mediaHeight,
+-                    "duration" to mediaDuration
+-            )
++                val mimeType = resolver.getType(uri) ?: return null
++
++                var mediaWidth: String? = null
++                var mediaHeight: String? = null
++                var mediaDuration: String? = null
++                if (mimeType.startsWith("image/")) {
++                    val options = BitmapFactory.Options().apply {
++                        inJustDecodeBounds = true
++                    }
++                    val stream = resolver.openInputStream(uri) ?: return null
++                    stream.use { BitmapFactory.decodeStream(it, null, options) }
++                    mediaHeight = options.outHeight.toString()
++                    mediaWidth = options.outWidth.toString()
++                }
++                if (mimeType.startsWith("video/")) {
++                    val retriever = MediaMetadataRetriever()
++                    retriever.setDataSource(instance?.getAbsolutePath(uri))
++                    mediaWidth = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toInt().toString() ?: null
++                    mediaHeight = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toInt().toString() ?: null
++                    // Check orientation and flip size if required
++                    val metaRotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toInt() ?: 0;
++                    if (metaRotation == 90 || metaRotation == 270) {
++                        mediaWidth = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toInt().toString() ?: null
++                        mediaHeight = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toInt().toString() ?: null
++                    }
++                    mediaDuration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toInt().toString() ?: null
++                }
++
++                return mapOf(
++                        "contentUri" to uri.toString(),
++                        "filePath" to instance?.getAbsolutePath(uri),
++                        "fileName" to fileName,
++                        "fileSize" to fileSize,
++                        "mimeType" to mimeType,
++                        "width" to mediaWidth,
++                        "height" to mediaHeight,
++                        "duration" to mediaDuration
++                )
++            } catch (e: SecurityException) {
++                return null
++            } catch (e: IllegalArgumentException) {
++                return null
++            } catch (e: Exception) {
++                return null
++            }
+         }
+ 
++        /** Never throws: the share intent is handled on the main thread and a crash closes the app. */
+         fun handleShareIntent(intent: Intent) {
++            try {
++                handleShareIntentUnsafe(intent)
++            } catch (e: Exception) {
++                android.util.Log.w("ExpoShareIntent", "cannot handle share intent", e)
++                try { notifyError(FILE_UNREADABLE) } catch (ignored: Exception) { }
++            }
++        }
++
++        private fun handleShareIntentUnsafe(intent: Intent) {
+             val activity = instance?.currentActivity
+             if (activity != null && !activity.isTaskRoot) {
+                 val newIntent = Intent(intent).apply {
+@@ -142,14 +175,24 @@ class ExpoShareIntentModule : Module() {
+                 if (intent.action == Intent.ACTION_SEND) {
+                     val uri = intent.parcelable<Uri>(Intent.EXTRA_STREAM);
+                     if (uri != null) {
+-                        notifyShareIntent(mapOf( "files" to arrayOf(getFileInfo(uri), "type" to "file")))
++                        val info = getFileInfo(uri)
++                        if (info != null) {
++                            notifyShareIntent(mapOf( "files" to arrayOf(info, "type" to "file")))
++                        } else {
++                            notifyError(FILE_UNREADABLE)
++                        }
+                     } else {
+                         notifyError("empty uri for file sharing: " + intent.action)
+                     }
+                 } else if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+                     val uris = intent.parcelableArrayList<Uri>(Intent.EXTRA_STREAM)
+                     if (uris != null) {
+-                        notifyShareIntent(mapOf( "files" to uris.map { getFileInfo(it) }, "type" to "file"))
++                        val infos = uris.mapNotNull { getFileInfo(it) }
++                        if (infos.isNotEmpty()) {
++                            notifyShareIntent(mapOf( "files" to infos, "type" to "file"))
++                        } else {
++                            notifyError(FILE_UNREADABLE)
++                        }
+                     } else {
+                         notifyError("empty uris array for file sharing: " + intent.action)
+                     }
