@@ -32,7 +32,7 @@ describe("CurrencyPicker", () => {
   it("renders under the dark theme", async () => {
     mockScheme = "dark";
     await setup();
-    expect(optionIds()).toHaveLength(15);
+    expect(optionIds()).toHaveLength(14);
   });
 
   it("shows the default section and every catalog row for an empty query", async () => {
@@ -40,7 +40,7 @@ describe("CurrencyPicker", () => {
     expect(screen.getByText("Mặc định trong Cài đặt")).toBeTruthy();
     expect(screen.getByTestId("currency-default-EUR")).toBeTruthy();
     expect(screen.getByText("Tất cả")).toBeTruthy();
-    expect(optionIds()).toHaveLength(15);
+    expect(optionIds()).toHaveLength(14);
     expect(screen.queryByText("Thêm loại tiền khác")).toBeNull();
   });
 

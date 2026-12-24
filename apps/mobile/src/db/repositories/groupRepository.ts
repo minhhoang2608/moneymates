@@ -40,6 +40,8 @@ export type NewGroup = {
   receiving_account_id?: string | null;
   /** ISO-style 3-letter code. Defaults to VND. */
   currency?: string;
+  /** Đồng per 1 unit of the group currency × 10 000, or null when unset. */
+  exchange_rate?: number | null;
 };
 export type GroupPatch = Partial<Omit<NewGroup, "members">>;
 
@@ -60,6 +62,12 @@ function cleanCurrency(code: string): string {
   const cleaned = code.trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(cleaned)) throw new GroupError("invalid_currency");
   return cleaned;
+}
+
+function cleanRate(rate: number | null): number | null {
+  if (rate === null) return null;
+  if (!Number.isSafeInteger(rate) || rate <= 0) throw new GroupError("invalid_exchange_rate");
+  return rate;
 }
 
 export function createGroupRepository(db: AnyDb) {
@@ -90,6 +98,15 @@ export function createGroupRepository(db: AnyDb) {
       .select({ id: transactions.id })
       .from(transactions)
       .where(and(eq(transactions.group_id, groupId), eq(transactions.type, "expense"), isNull(transactions.deleted_at)))
+      .limit(1);
+    return rows.length > 0;
+  }
+
+  async function groupHasPayments(groupId: string): Promise<boolean> {
+    const rows = await db
+      .select({ id: settlementPayments.id })
+      .from(settlementPayments)
+      .where(and(eq(settlementPayments.group_id, groupId), isNull(settlementPayments.deleted_at)))
       .limit(1);
     return rows.length > 0;
   }
@@ -153,6 +170,7 @@ export function createGroupRepository(db: AnyDb) {
     async createGroup(input: NewGroup): Promise<GroupWithMembers> {
       const name = cleanName(input.name);
       const currency = input.currency === undefined ? DEFAULT_CURRENCY : cleanCurrency(input.currency);
+      const exchangeRate = cleanRate(input.exchange_rate ?? null);
       checkDates(input.start_date, input.end_date);
       const memberNames = (input.members ?? []).map((m) => m.trim()).filter(Boolean);
       let accountId: string | null;
@@ -188,6 +206,7 @@ export function createGroupRepository(db: AnyDb) {
             end_date: input.end_date ?? null,
             receiving_account_id: accountId,
             currency,
+            exchange_rate: exchangeRate,
           })
           .run();
         tx.insert(groupMembers).values(memberRows).run();
@@ -212,6 +231,13 @@ export function createGroupRepository(db: AnyDb) {
         if (currency !== current.currency) {
           if (await groupHasExpenses(id)) throw new GroupError("currency_locked");
           set.currency = currency;
+        }
+      }
+      if (patch.exchange_rate !== undefined) {
+        const rate = cleanRate(patch.exchange_rate);
+        if (rate !== current.exchange_rate) {
+          if (await groupHasPayments(id)) throw new GroupError("exchange_rate_locked");
+          set.exchange_rate = rate;
         }
       }
       await db.update(groups).set(set).where(eq(groups.id, id));
@@ -256,6 +282,9 @@ export function createGroupRepository(db: AnyDb) {
 
     /** True when the group has at least one live expense (its currency is then locked). */
     groupHasExpenses,
+
+    /** True when the group has at least one live settlement payment (its exchange rate is then locked). */
+    groupHasPayments,
 
     /** Number of live groups, for screens that need no group data. */
     async countGroups(): Promise<number> {

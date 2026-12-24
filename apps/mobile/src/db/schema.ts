@@ -65,6 +65,8 @@ export const groups = sqliteTable(
     end_date: text("end_date"),
     receiving_account_id: text("receiving_account_id").references(() => bankAccount.id),
     currency: text("currency").notNull().default("VND"),
+    /** Đồng per 1 unit of `currency` × 10 000; null when unset (always null for VND). */
+    exchange_rate: integer("exchange_rate"),
   },
   (t) => [
     index("groups_deleted_at_created_at_idx").on(t.deleted_at, t.created_at),

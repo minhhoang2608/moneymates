@@ -261,4 +261,19 @@ describe("hasTransactions", () => {
     expect(await s.groups.groupHasExpenses(g.id)).toBe(false);
     expect((await s.groups.updateGroup(g.id, { currency: "EUR" })).currency).toBe("EUR");
   });
+
+  it("exchange rate: optional, validated, settable later (#876)", async () => {
+    const s = setup();
+    const g = await s.groups.createGroup({ name: "A", currency: "JPY" });
+    expect(g.exchange_rate).toBeNull();
+    const set = await s.groups.updateGroup(g.id, { exchange_rate: 1_705_000 });
+    expect(set.exchange_rate).toBe(1_705_000);
+    expect((await s.groups.updateGroup(g.id, { exchange_rate: null })).exchange_rate).toBeNull();
+    for (const bad of [0, -1, 1.5]) {
+      expect(await code(s.groups.updateGroup(g.id, { exchange_rate: bad }))).toBe("invalid_exchange_rate");
+      expect(await code(s.groups.createGroup({ name: "B", exchange_rate: bad }))).toBe("invalid_exchange_rate");
+    }
+    const made = await s.groups.createGroup({ name: "C", currency: "USD", exchange_rate: 260_000_000 });
+    expect(made.exchange_rate).toBe(260_000_000);
+  });
 });

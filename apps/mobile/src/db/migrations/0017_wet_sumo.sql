@@ -1,0 +1,1 @@
+ALTER TABLE `groups` ADD `exchange_rate` integer;

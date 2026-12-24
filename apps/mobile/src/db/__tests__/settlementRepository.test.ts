@@ -193,4 +193,28 @@ describe("partial payments", () => {
       fullyPaid: false,
     });
   });
+
+  it("group exchange rate: locked by a live payment, unlocked by undo, other groups unaffected (#876)", async () => {
+    const s = await setup();
+    expect(s.g.exchange_rate).toBeNull();
+    await s.spend(900000, s.me);
+    const other = await s.groups.createGroup({ name: "Khác", currency: "JPY" });
+
+    expect((await s.groups.updateGroup(s.g.id, { exchange_rate: 1_705_000 })).exchange_rate).toBe(1_705_000);
+    expect(await s.groups.groupHasPayments(s.g.id)).toBe(false);
+
+    const p = await s.st.markPaid(s.g.id, s.an, 100000);
+    expect(await s.groups.groupHasPayments(s.g.id)).toBe(true);
+    expect(await s.groups.groupHasPayments(other.id)).toBe(false);
+    expect(await code(s.groups.updateGroup(s.g.id, { exchange_rate: 2_000_000 }))).toBe("exchange_rate_locked");
+    expect((await s.groups.getGroup(s.g.id)).exchange_rate).toBe(1_705_000);
+    // Same value and other fields stay allowed.
+    expect((await s.groups.updateGroup(s.g.id, { exchange_rate: 1_705_000, name: "B" })).name).toBe("B");
+    // A payment elsewhere doesn't lock this group.
+    expect((await s.groups.updateGroup(other.id, { exchange_rate: 5_000 })).exchange_rate).toBe(5_000);
+
+    await s.st.undoPayment(p.id);
+    expect(await s.groups.groupHasPayments(s.g.id)).toBe(false);
+    expect((await s.groups.updateGroup(s.g.id, { exchange_rate: 2_000_000 })).exchange_rate).toBe(2_000_000);
+  });
 });
