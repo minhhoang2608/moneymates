@@ -83,13 +83,13 @@ Boards that draw a sheet or popup show the page behind it dimmed. The dimmed pag
 | Nhìn lại chuyến đi | `screens/Recap.dc.html` |
 | Sao lưu và khôi phục; confirm restore | `screens/Backup.dc.html`, `screens/RestoreConfirm.dc.html` |
 
-### Currency and exchange rate by group (v1.2, not part of v1.1)
+### Currency and exchange rate by group
 
 | Screen | File |
 | --- | --- |
 | Tạo nhóm: currency and optional rate | `screens/FxGroupEdit.dc.html` |
 | Sửa nhóm: currency locked, rate added later | `screens/FxGroupEditLocked.dc.html` |
-| Chọn tiền tệ | `screens/FxCurrencyPicker.dc.html` |
+| Chọn tiền tệ; add, edit and delete your own currency | `screens/FxCurrencyPicker.dc.html`, `screens/FxCurrencyAdd.dc.html`, `screens/FxCurrencyEdit.dc.html`, `screens/FxCurrencyEditLocked.dc.html`, `screens/FxCurrencyDelete.dc.html` |
 | Đổi cách chia, both currencies | `screens/FxSplitSheet.dc.html` |
 | Chi tiết khoản chi, both currencies | `screens/FxTxnDetail.dc.html` |
 | Nhóm: amount not converted yet | `screens/FxGroups.dc.html` |
