@@ -322,7 +322,9 @@ describe("Tổng kết nhóm", () => {
       expect(text("summary-remaining")).toBe("1.200.000đ");
       const card = screen.getByTestId("summary-remaining").parent;
       const style = StyleSheet.flatten(card?.props.style);
-      expect(layout.screenPadding + style.paddingRight).toBeGreaterThanOrEqual(layout.mateRight + layout.mateButtonSize);
+      expect(layout.screenPadding + style.paddingRight).toBeGreaterThanOrEqual(
+        layout.mateRight + layout.mateButtonSize,
+      );
     });
 
     it("AC4: Hoàn tác removes only the latest payment; paying to 0đ clears the row, which can be undone", async () => {

@@ -67,7 +67,7 @@ describe.each([
     expect(btn).toHaveStyle({ flexDirection: "row", gap: 6, backgroundColor: colors.primarySoft });
     const icon = within(btn).getByTestId("qr-icon");
     expect(icon.props.accessibilityLabel).toBe(`${colors.primary}:16`);
-    const order = btn.children.map((c) => (typeof c === "string" ? c : c.props.testID ?? c.props.children));
+    const order = btn.children.map((c) => (typeof c === "string" ? c : (c.props.testID ?? c.props.children)));
     expect(order.indexOf("qr-icon")).toBeLessThan(order.indexOf("QR"));
   });
 
