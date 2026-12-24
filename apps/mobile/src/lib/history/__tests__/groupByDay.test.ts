@@ -27,8 +27,8 @@ describe("groupByDay", () => {
     expect(timeOf("2026-11-21T16:30:00Z")).toBe("23:30");
   });
 
-  it("labels Sunday as Chủ nhật and Saturday as Thứ 7", () => {
-    expect(dayLabel("2026-11-15", today)).toBe("Chủ nhật, 15/11");
+  it("labels Sunday as Chủ Nhật and Saturday as Thứ 7", () => {
+    expect(dayLabel("2026-11-15", today)).toBe("Chủ Nhật, 15/11");
     expect(dayLabel("2026-11-14", today)).toBe("Thứ 7, 14/11");
   });
 

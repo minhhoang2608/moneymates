@@ -147,7 +147,7 @@ describe("#584 Nhìn lại chuyến đi", () => {
     expect(textOf("trip-recap-total")).toBe("3.320.000đ");
     expect(textOf("trip-recap-average")).toBe("mỗi người 830.000đ");
     expect(textOf("trip-recap-payer")).toBe("Ứng tiền nhiều nhất Tôi 2.400.000đ");
-    expect(textOf("trip-recap-day")).toBe("Ngày chi nhiều nhất Chủ nhật, 10/01 2.400.000đ");
+    expect(textOf("trip-recap-day")).toBe("Ngày chi nhiều nhất Chủ Nhật, 10/01 2.400.000đ");
     expect(textOf("trip-recap-largest")).toBe("Khoản lớn nhất Khách sạn 2.400.000đ");
     expect(textOf("trip-recap-meal")).toBe("Bữa đắt nhất Lẩu 800.000đ");
     expect(textOf("trip-recap-category-0")).toBe("Lưu trú 2.400.000đ");
