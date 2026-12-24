@@ -416,3 +416,38 @@ describe("e2e group-filters (#929)", () => {
     expect(body(f)).not.toContain("hideKeyboard");
   });
 });
+
+describe("currency-edit-delete (#941)", () => {
+  const flows = fs
+    .readdirSync(dir, { recursive: true })
+    .map(String)
+    .filter((f) => f.endsWith(".yaml"));
+
+  it("only uses bottom tabs that exist", () => {
+    for (const f of flows) {
+      const ids = [...fs.readFileSync(path.join(dir, f), "utf8").matchAll(/bottom-tab-([a-z]+)/g)].map((m) => m[1]);
+      for (const id of ids) expect(["home", "history", "groups", "profile"]).toContain(id);
+    }
+  });
+
+  it.each(["currency-edit-delete", "currency-add"])("%s reaches Cài đặt through Hồ sơ", (f) => {
+    const src = body(f);
+    const at = ["bottom-tab-profile", "row-settings", "settings-currency"].map((id) => src.indexOf(`id: "${id}"`));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(src).toMatch(/scrollUntilVisible:\s*\n\s*element:\s*\n\s*id: "settings-currency"/);
+  });
+
+  it("edits then deletes LAK and asserts the currency value by id", () => {
+    const src = body("currency-edit-delete");
+    const at = [
+      "currency-edit-save",
+      "currency-edit-delete",
+      "currency-delete-confirm-confirm",
+      "settings-currency-value",
+    ].map((id) => src.indexOf(`id: "${id}"`));
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(src).toMatch(/currency-delete-confirm-confirm"\s*\n- waitForAnimationToEnd/);
+    expect(src).not.toMatch(/- assertVisible: "VND"/);
+  });
+});
