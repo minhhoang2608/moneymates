@@ -1,3 +1,4 @@
+import { capitalizeFirst } from "./capitalize";
 import type { MateAiAnswer, MateAiRequest } from "../../api/mate";
 import type { Repositories } from "../../db/RepositoriesProvider";
 import { vi } from "../../i18n/vi";
@@ -108,7 +109,7 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
       shares: draft.split.memberIds.map((memberId) => ({ memberId })),
       occurredAt: at.toISOString(),
       categoryId: draft.categoryId ?? undefined,
-      note: draft.name,
+      note: capitalizeFirst(draft.name),
       source: "manual",
     });
     const moved = await moveTo(group);

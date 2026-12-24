@@ -165,6 +165,28 @@ describe("amounts in words (#731)", () => {
   });
 });
 
+describe("meal words and bill category (#786)", () => {
+  it.each([
+    "hôm bữa ăn sáng ở quán góc đường tốn hai trăm ba chục ngàn mình ứng trước",
+    "hom bua an sang o quan goc duong ton hai tram ba chuc ngan minh ung truoc",
+    "ăn trưa 90k",
+    "an toi 120k",
+  ])("%s → Ăn uống", (text) => {
+    const r = parseMateExpense(text, ctx());
+    expect(r.kind).toBe("ready");
+    if (r.kind === "ready") expect(r.draft.categoryId).toBe("c-food");
+  });
+
+  it("keeps Binh tra tien nuoc as a bill", () => {
+    const r = parseMateExpense("Binh tra tien nuoc 90k chia cho Binh va Chi", {
+      ...ctx(),
+      categories: [...categories, { id: "c-bill", name: "Hoá đơn", type: "expense" }],
+    });
+    expect(r.kind).toBe("ready");
+    if (r.kind === "ready") expect(r.draft.categoryId).toBe("c-bill");
+  });
+});
+
 describe("who shares (#712)", () => {
   const run = (t: string) => parseMateExpense(t, ctx());
   const [me, an, binh, chi] = dalat.members.map((m) => m.id);

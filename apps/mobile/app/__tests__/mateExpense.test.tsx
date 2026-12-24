@@ -189,7 +189,7 @@ it("a voice expense saved in Thêm chi tiêu opens Mate with its card", async ()
     splitMode: "equal",
     shares: members.map((m) => ({ memberId: m.id })),
     occurredAt: new Date().toISOString(),
-    note: "tiền xăng",
+    note: "Tiền xăng",
     source: "voice",
   });
   await renderRouter("./app", { initialUrl: "/groups" });

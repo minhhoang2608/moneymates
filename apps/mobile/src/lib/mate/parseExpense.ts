@@ -1,6 +1,6 @@
 import { suggestCategory } from "../category";
 import { interpretPadInput, parseAmount } from "../money";
-import { normalizeToken, parseNumberWords } from "../voice/numberWords";
+import { hasNumberWord, normalizeToken, parseNumberWords } from "../voice/numberWords";
 import { parseDayWords } from "./dayWords";
 import { findBareMentions, matchGroupsByName, splitGroupPrefix } from "./groupDetect";
 import type { MateGroup, MateMember } from "./groupDetect";
@@ -389,7 +389,8 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
 
   // 3. Amount missing: only a sentence we recognise (a category matched) is worth asking about.
   if (amounts.length === 0) {
-    if (!categoryRow) return needsAi;
+    // An unsure amount in words ("ăn sáng hai trăm") is for the AI, not a question.
+    if (!categoryRow || hasNumberWord(tokens)) return needsAi;
     return {
       kind: "needs_amount",
       partial: {

@@ -53,7 +53,7 @@ export function MateExpenseCard({ card, onFix }: { card: MateCard; onFix: (txnId
       </View>
       <View style={styles.row}>
         <Text style={styles.name} testID="mate-card-name">
-          {shown.name.charAt(0).toUpperCase() + shown.name.slice(1)}
+          {shown.name}
         </Text>
         <Text style={styles.amount} testID="mate-card-amount">
           {formatVnd(shown.amount)}

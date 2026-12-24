@@ -1,3 +1,4 @@
+import { capitalizeFirst } from "../mate/capitalize";
 import type { ApiErrorCode } from "../../api/errors";
 import type { GroupExpenseRepository } from "../../db/repositories/groupExpenseRepository";
 import { evaluateSplitDraft } from "../group/splitDraft";
@@ -85,7 +86,7 @@ export async function submitVoiceExpense(i: SubmitVoiceInput): Promise<SubmitVoi
           type: "expense",
           amount,
           category_id: categoryId,
-          note: preview.name,
+          note: capitalizeFirst(preview.name),
           occurred_at: (i.now ?? new Date()).toISOString(),
           photo_uri: null,
           group_id: i.groupId,
@@ -118,7 +119,7 @@ export async function submitVoiceExpense(i: SubmitVoiceInput): Promise<SubmitVoi
           if (id) patch.payerMemberId = id;
         }
         const note = typeof ai.note === "string" ? ai.note.trim() : "";
-        if (wantsName && note) patch.note = note;
+        if (wantsName && note) patch.note = capitalizeFirst(note);
         if (Object.keys(patch).length === 0) return;
         if (i.currentRow && (await i.currentRow(txnId))?.updated_at !== savedAt) return;
         await i.groupExpenses.updateGroupExpense(txnId, patch);
