@@ -536,3 +536,71 @@ describe("keyboard keys (#846)", () => {
     await waitFor(() => expect(count("transactions")).toBe(10));
   });
 });
+
+describe("restore errors are visible and the keyboard returns (#895)", () => {
+  const layout = (id: string, y: number) =>
+    fireEvent(screen.getByTestId(id), "layout", { nativeEvent: { layout: { x: 0, y, width: 300, height: 50 } } });
+  const stubScroll = () =>
+    jest.spyOn(ScrollView.prototype as unknown as Record<string, () => void>, "scrollTo").mockImplementation(() => {});
+  const { within } = require("expo-router/testing-library");
+
+  it("focuses the password field after a pick; a cancelled picker opens no keyboard", async () => {
+    const focus = jest.spyOn(TextInput.prototype, "focus");
+    const spy = jest.spyOn(fileIo, "pickBackupFile").mockResolvedValue(null);
+    await open();
+    await fireEvent.press(screen.getByTestId("restore-pick"));
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    expect(focus).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("restore-field")).toBeNull();
+    spy.mockResolvedValue(await makeFile());
+    await fireEvent.press(screen.getByTestId("restore-pick"));
+    await screen.findByTestId("restore-password");
+    expect(focus).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the Hoàn tất key", async () => fireEvent(screen.getByTestId("restore-password"), "submitEditing")],
+    ["the Mở file button", async () => fireEvent.press(screen.getByTestId("restore-unlock"))],
+  ])("a wrong password shows inside the restore field via %s, keeps the text and refocuses", async (_n, act) => {
+    const scrollTo = stubScroll();
+    await open();
+    jest.spyOn(fileIo, "pickBackupFile").mockResolvedValue(await makeFile());
+    await fireEvent.press(screen.getByTestId("restore-pick"));
+    await screen.findByTestId("restore-password");
+    await layout("restore-card", 700);
+    await layout("restore-field", 90);
+    await type("restore-password", "saimatkhau1");
+    const focus = jest.spyOn(TextInput.prototype, "focus");
+    await act();
+    const err = await screen.findByTestId("backup-error-wrong_password");
+    expect(within(screen.getByTestId("restore-field")).getByTestId("backup-error-wrong_password")).toBe(err);
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ y: 700 + 90 - 12, animated: true }));
+    expect(focus).toHaveBeenCalled();
+    expect(screen.getByTestId("restore-password").props.value).toBe("saimatkhau1");
+    await type("restore-password", PW);
+    await fireEvent.press(screen.getByTestId("restore-unlock"));
+    expect(await screen.findByText("Khôi phục từ file này?")).toBeTruthy();
+  });
+
+  it.each([
+    ["damaged", async () => ({ bytes: new Uint8Array([1, 2, 3, 4, 5]), pw: PW })],
+    ["picker_unavailable", null],
+    ["read_failed", null],
+  ])("%s shows inside the restore card and scrolls to it", async (kind, make) => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    const scrollTo = stubScroll();
+    await open();
+    await layout("restore-card", 700);
+    if (make) {
+      const { bytes, pw } = await make();
+      await pickAndUnlock(bytes, pw);
+    } else {
+      jest.spyOn(fileIo, "pickBackupFile").mockRejectedValue(new fileIo.BackupPickError(kind as never));
+      await fireEvent.press(screen.getByTestId("restore-pick"));
+    }
+    const err = await screen.findByTestId(`backup-error-${kind}`);
+    expect(within(screen.getByTestId("restore-card")).getByTestId(`backup-error-${kind}`)).toBe(err);
+    expect(dismiss).toHaveBeenCalled();
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ y: 700 - 12, animated: true }));
+  });
+});
