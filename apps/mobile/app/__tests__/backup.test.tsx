@@ -22,7 +22,7 @@ import { buildBackup, FORMAT_VERSION } from "@/lib/backup";
 import { useAppLock } from "@/stores/appLock";
 import { useThemeStore } from "@/stores/theme";
 import { darkColors, lightColors } from "@/theme/tokens";
-import { StyleSheet } from "react-native";
+import { Keyboard, ScrollView, StyleSheet, TextInput } from "react-native";
 import { kdfOverride } from "@/lib/backup/useBackupActions";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
@@ -436,3 +436,103 @@ async function newer(real: Uint8Array, td: TextDecoder, te: TextEncoder): Promis
   out.set(rest, prefix + hb.length + 32);
   return out;
 }
+
+describe("keyboard keys (#846)", () => {
+  const submit = (id: string) => fireEvent(screen.getByTestId(id), "submitEditing");
+
+  const layout = (id: string, y: number) =>
+    fireEvent(screen.getByTestId(id), "layout", { nativeEvent: { layout: { x: 0, y, width: 300, height: 50 } } });
+
+  const stubScroll = () =>
+    jest.spyOn(ScrollView.prototype as unknown as Record<string, () => void>, "scrollTo").mockImplementation(() => {});
+
+  it("sets the key type and keeps the keyboard open on submit", async () => {
+    await open();
+    expect(screen.getByTestId("backup-password").props.returnKeyType).toBe("next");
+    expect(screen.getByTestId("backup-password").props.submitBehavior).toBe("submit");
+    expect(screen.getByTestId("backup-password-confirm").props.returnKeyType).toBe("done");
+    expect(screen.getByTestId("backup-password-confirm").props.submitBehavior).toBe("submit");
+    jest.spyOn(fileIo, "pickBackupFile").mockResolvedValue(await makeFile());
+    await fireEvent.press(screen.getByTestId("restore-pick"));
+    const pw = await screen.findByTestId("restore-password");
+    expect(pw.props.returnKeyType).toBe("done");
+    expect(pw.props.submitBehavior).toBe("submit");
+  });
+
+  it("next moves to the confirm field and starts nothing", async () => {
+    const focus = jest.spyOn(TextInput.prototype, "focus");
+    await open();
+    await type("backup-password", PW);
+    await submit("backup-password");
+    expect(focus).toHaveBeenCalled();
+    expect(screen.queryByTestId("backup-busy")).toBeNull();
+    expect(Sharing.shareAsync).not.toHaveBeenCalled();
+  });
+
+  it("done with valid input closes the keyboard, scrolls to the button and creates the backup", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    const scrollTo = stubScroll();
+    await open();
+    await type("backup-password", PW);
+    await type("backup-password-confirm", PW);
+    await layout("backup-card", 100);
+    await layout("backup-create", 400);
+    await submit("backup-password-confirm");
+    expect(dismiss).toHaveBeenCalled();
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ y: 100 + 400 - 120, animated: true }));
+    await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([
+    ["too short", "abc", "abc", "Mật khẩu cần ít nhất 8 ký tự."],
+    ["mismatch", PW, "matkhau124", "Hai mật khẩu chưa khớp."],
+  ])("done with invalid input (%s) shows the reason and starts nothing", async (_n, a, b, text) => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    await open();
+    await type("backup-password", a);
+    await type("backup-password-confirm", b);
+    await submit("backup-password-confirm");
+    expect(screen.getByTestId("backup-password-reason").props.children).toBe(text);
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("backup-busy")).toBeNull();
+    expect(Sharing.shareAsync).not.toHaveBeenCalled();
+  });
+
+  it("key twice, or key then button, creates once", async () => {
+    await seedData(fresh(), 2);
+    const spy = jest.spyOn(require("@/lib/backup"), "buildBackup");
+    await open();
+    await type("backup-password", PW);
+    await type("backup-password-confirm", PW);
+    await submit("backup-password-confirm");
+    await submit("backup-password-confirm");
+    await fireEvent.press(screen.getByTestId("backup-create"));
+    await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("restore: the key opens the file once and the confirmation still appears; the key never restores", async () => {
+    await seedData(fresh());
+    const bytes = await makeFile();
+    sqlite.exec("delete from expense_shares; delete from transactions");
+    const focus = jest.spyOn(TextInput.prototype, "focus");
+    const scrollTo = stubScroll();
+    await open();
+    jest.spyOn(fileIo, "pickBackupFile").mockResolvedValue(bytes);
+    await fireEvent.press(screen.getByTestId("restore-pick"));
+    await screen.findByTestId("restore-password");
+    expect(focus).toHaveBeenCalled();
+    await type("restore-password", PW);
+    await layout("restore-card", 700);
+    await layout("restore-field", 90);
+    await layout("restore-unlock", 80);
+    await submit("restore-password");
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ y: 700 + 90 + 80 - 120, animated: true }));
+    await submit("restore-password");
+    expect(await screen.findByText("Khôi phục từ file này?")).toBeTruthy();
+    await submit("restore-password");
+    expect(count("transactions")).toBe(0);
+    await fireEvent.press(screen.getByTestId("restore-confirm-confirm"));
+    await waitFor(() => expect(count("transactions")).toBe(10));
+  });
+});
