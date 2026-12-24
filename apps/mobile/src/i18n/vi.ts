@@ -576,6 +576,8 @@ export const vi = {
   },
   daySheet: {
     summary: (amount: string, count: number) => `Phần bạn ${amount} · ${count} khoản`,
+    summaryPrefix: "Phần bạn ",
+    summaryCount: (count: number) => ` · ${count} khoản`,
     rowShare: (amount: string) => `phần bạn ${amount}`,
     previousDay: "Ngày trước",
     nextDay: "Ngày sau",

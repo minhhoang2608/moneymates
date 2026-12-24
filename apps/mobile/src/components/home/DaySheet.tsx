@@ -77,7 +77,11 @@ export function DaySheet({
             </Text>
             {!empty && count > 0 ? (
               <Text style={styles.summary} testID="day-sheet-summary">
-                {vi.daySheet.summary(formatVnd(myShare), count)}
+                {vi.daySheet.summaryPrefix}
+                <Text style={styles.summaryAmount} testID="day-sheet-summary-amount">
+                  {formatVnd(myShare)}
+                </Text>
+                {vi.daySheet.summaryCount(count)}
               </Text>
             ) : null}
           </View>
@@ -195,6 +199,7 @@ const makeStyles = ({ colors }: Theme) =>
     titleBox: { flex: 1, gap: 2 },
     title: { fontFamily: fontFamily.bold, fontSize: 17, color: colors.text },
     summary: { fontFamily: fontFamily.regular, fontSize: 13, color: colors.textMuted },
+    summaryAmount: { fontFamily: fontFamily.bold, color: colors.primary },
     round: {
       width: 44,
       height: 44,
