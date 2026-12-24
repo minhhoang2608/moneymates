@@ -1,3 +1,4 @@
+import type { Unconverted } from "./fxTotals";
 import { alertLevel, type AlertLevel } from "./alert";
 import { shiftMonthKey } from "./monthKey";
 
@@ -12,6 +13,10 @@ export type HomeMonthSummary = {
   /** Month-over-month change in basis points (3000 = +30%); null when last month is 0. */
   changeBp: number | null;
   alert: AlertLevel;
+  /** This month's share of groups without an exchange rate, in each group's currency. Not part of any total. */
+  unconverted: Unconverted[];
+  /** What I owe in groups without a rate (positive amounts, group currency). Not part of "Bạn cần trả". */
+  payableUnconverted: Unconverted[];
 };
 
 /** "YYYY-MM" for a year and 1-based month. */
@@ -34,13 +39,21 @@ export function monthChangeBp(thisMonth: number, lastMonth: number): number | nu
   return num < 0 ? -q : q;
 }
 
-export function buildMonthSummary(total: number, previousTotal: number, receivable: number): HomeMonthSummary {
+export function buildMonthSummary(
+  total: number,
+  previousTotal: number,
+  receivable: number,
+  unconverted: Unconverted[] = [],
+  payableUnconverted: Unconverted[] = [],
+): HomeMonthSummary {
   return {
     total,
     previousTotal,
     receivable,
     changeBp: monthChangeBp(total, previousTotal),
     alert: alertLevel(total, previousTotal),
+    unconverted,
+    payableUnconverted,
   };
 }
 

@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
 
 import { DEFAULT_CATEGORIES } from "../../lib/category/defaults";
+import type { Currency } from "../../lib/currency";
 import type { RecapExpense } from "../../lib/group/tripRecap";
 import { GroupError } from "../../lib/group/types";
 import { monthBounds } from "../../lib/history/filter";
@@ -12,10 +13,11 @@ import {
   type HomeMonthSummary,
 } from "../../lib/stats/homeCalendar";
 import { splitByAmount, splitByPercent, splitEqual, type SplitResult } from "../../lib/split";
+import { convertGroupBuckets, type GroupBucket, type Unconverted } from "../../lib/stats/fxTotals";
 import type { MyShare } from "../../lib/stats/monthTotals";
 import { nowUtc } from "../columns";
 import { newId } from "../ids";
-import { category, expenseShares, groupMembers, groups, transactions } from "../schema";
+import { category, customCurrencies, expenseShares, groupMembers, groups, transactions } from "../schema";
 import type { AnyDb } from "../seed";
 import {
   billColumns,
@@ -187,35 +189,73 @@ export function createGroupExpenseRepository(db: AnyDb) {
     return rows.sort((a, b) => Number(b.is_me) - Number(a.is_me)).map((r) => r.share);
   }
 
-  async function mySharesInRange(from: string, to: string): Promise<MyShare[]> {
+  async function ownCurrencies(): Promise<Currency[]> {
     const rows = await db
+      .select({ code: customCurrencies.code, name: customCurrencies.name, decimals: customCurrencies.decimals })
+      .from(customCurrencies)
+      .where(isNull(customCurrencies.deleted_at));
+    return rows.map((c): Currency => ({ code: c.code, nameVi: c.name, minorDigits: c.decimals === 2 ? 2 : 0 }));
+  }
+
+  /**
+   * My live share of live group expenses in [from, to), summed in SQL per (group, key) in the group's own currency.
+   * `key` is a SQL expression (day, month, category…); without it everything of a group is one bucket.
+   */
+  async function myBuckets(from: string, to: string, key?: SQL): Promise<GroupBucket[]> {
+    const keyExpr = key ?? sql<string>`''`;
+    const q = db
       .select({
-        amount: expenseShares.amount,
-        occurredAt: transactions.occurred_at,
-        categoryId: transactions.category_id,
+        groupId: groups.id,
+        currency: groups.currency,
+        rate: groups.exchange_rate,
+        key: sql<string>`${keyExpr}`,
+        total: sql<number>`coalesce(sum(${expenseShares.amount}), 0)`,
       })
       .from(expenseShares)
       .innerJoin(transactions, eq(transactions.id, expenseShares.transaction_id))
       .innerJoin(groupMembers, eq(groupMembers.id, expenseShares.member_id))
       .innerJoin(groups, and(eq(groups.id, transactions.group_id), isNull(groups.deleted_at)))
-      .where(
-        and(
-          liveShare,
-          liveTxn,
-          isNotNull(transactions.group_id),
-          eq(groupMembers.is_me, true),
-          eq(transactions.type, "expense"),
-          gte(transactions.occurred_at, from),
-          lt(transactions.occurred_at, to),
-        ),
-      )
-      .orderBy(asc(transactions.occurred_at));
-    return rows.map((r) => ({ amount: Number(r.amount), occurredAt: r.occurredAt, categoryId: r.categoryId }));
+      .where(myShareWhere(from, to));
+    const rows = key ? await q.groupBy(groups.id, key) : await q.groupBy(groups.id);
+    return rows.map((r) => ({
+      groupId: r.groupId,
+      currency: r.currency,
+      rate: r.rate ?? null,
+      key: String(r.key),
+      amount: Number(r.total),
+    }));
+  }
+
+  /** `convertGroupBuckets`, loading the custom currencies only when a foreign group is involved. */
+  async function convertBuckets(rows: GroupBucket[]) {
+    const foreign = rows.some((r) => r.currency !== "VND" && r.rate !== null);
+    return convertGroupBuckets(rows, foreign ? await ownCurrencies() : []);
+  }
+
+  const VN_DAY = sql`strftime('%Y-%m-%d', ${transactions.occurred_at}, '+7 hours')`;
+  const VN_MONTH = sql`strftime('%Y-%m', ${transactions.occurred_at}, '+7 hours')`;
+
+  /** My share per (VN day, category), converted to VND bucket by bucket. Same sums as the month totals. */
+  async function mySharesInRange(from: string, to: string): Promise<MyShare[]> {
+    const rows = await myBuckets(from, to, sql`${VN_DAY} || '|' || coalesce(${transactions.category_id}, '')`);
+    const { totals } = await convertBuckets(rows);
+    return [...totals.entries()]
+      .map(([key, amount]) => {
+        const [day, cat] = key.split("|");
+        return { amount, occurredAt: dayBounds(day).from, categoryId: cat || null };
+      })
+      .filter((s) => s.amount !== 0)
+      .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
   }
 
   async function mySharesInMonth(month: string): Promise<MyShare[]> {
     const { from, to } = monthBounds(month);
     return mySharesInRange(from, to);
+  }
+
+  /** Amounts of groups without a rate in [from, to), per group in the group's currency. */
+  async function myUnconvertedInRange(from: string, to: string): Promise<Unconverted[]> {
+    return (await convertBuckets(await myBuckets(from, to))).unconverted;
   }
 
   /** Live expenses of one group, narrowed down. Served by `transactions_group_id_deleted_at_idx`. */
@@ -252,27 +292,29 @@ export function createGroupExpenseRepository(db: AnyDb) {
    */
   async function myCategoryTotalsInMonth(month: string): Promise<MyShare[]> {
     const { from, to } = monthBounds(month);
-    const rows = await db
-      .select({ categoryId: transactions.category_id, total: sql<number>`sum(${expenseShares.amount})` })
-      .from(expenseShares)
-      .innerJoin(transactions, eq(transactions.id, expenseShares.transaction_id))
-      .innerJoin(groupMembers, eq(groupMembers.id, expenseShares.member_id))
-      .innerJoin(groups, and(eq(groups.id, transactions.group_id), isNull(groups.deleted_at)))
-      .where(myShareWhere(from, to))
-      .groupBy(transactions.category_id);
-    return rows.map((r) => ({ amount: Number(r.total), occurredAt: from, categoryId: r.categoryId }));
+    const rows = await myBuckets(from, to, sql`coalesce(${transactions.category_id}, '')`);
+    const { totals } = await convertBuckets(rows);
+    return [...totals.entries()].map(([cat, amount]) => ({ amount, occurredAt: from, categoryId: cat || null }));
   }
 
-  async function myShareSum(month: string): Promise<number> {
+  /** My converted share of a month plus what groups without a rate hold (one aggregated query). */
+  async function myShareSum(month: string): Promise<{ total: number; unconverted: Unconverted[] }> {
     const { from, to } = monthBounds(month);
-    const rows = await db
-      .select({ total: sql<number>`coalesce(sum(${expenseShares.amount}), 0)` })
-      .from(expenseShares)
-      .innerJoin(transactions, eq(transactions.id, expenseShares.transaction_id))
-      .innerJoin(groupMembers, eq(groupMembers.id, expenseShares.member_id))
-      .innerJoin(groups, and(eq(groups.id, transactions.group_id), isNull(groups.deleted_at)))
-      .where(myShareWhere(from, to));
-    return Number(rows[0]?.total ?? 0);
+    const { totals, unconverted } = await convertBuckets(await myBuckets(from, to));
+    return { total: totals.get("") ?? 0, unconverted };
+  }
+
+  async function getMonthDetail(
+    year: number,
+    month: number,
+  ): Promise<{ dayTotals: Record<number, number>; unconverted: Unconverted[] }> {
+    const { from, to } = monthBounds(monthKeyFor(year, month));
+    const { totals, unconverted } = await convertBuckets(
+      await myBuckets(from, to, sql`strftime('%d', ${transactions.occurred_at}, '+7 hours')`),
+    );
+    const dayTotals: Record<number, number> = {};
+    for (const [day, total] of totals) if (total > 0) dayTotals[Number(day)] = total;
+    return { dayTotals, unconverted };
   }
 
   return {
@@ -543,67 +585,66 @@ export function createGroupExpenseRepository(db: AnyDb) {
     mySharesInRange,
     myCategoryTotalsInMonth,
 
+    getMonthDetail,
+
     /** My share per Vietnam-local day of a month (`month` is 1-12). Days with nothing are omitted. */
     async getDayTotals(year: number, month: number): Promise<Record<number, number>> {
-      const { from, to } = monthBounds(monthKeyFor(year, month));
-      const rows = await db
-        .select({
-          day: sql<string>`strftime('%d', ${transactions.occurred_at}, '+7 hours')`,
-          total: sql<number>`sum(${expenseShares.amount})`,
-        })
-        .from(expenseShares)
-        .innerJoin(transactions, eq(transactions.id, expenseShares.transaction_id))
-        .innerJoin(groupMembers, eq(groupMembers.id, expenseShares.member_id))
-        .innerJoin(groups, and(eq(groups.id, transactions.group_id), isNull(groups.deleted_at)))
-        .where(myShareWhere(from, to))
-        .groupBy(sql`strftime('%d', ${transactions.occurred_at}, '+7 hours')`);
-      const out: Record<number, number> = {};
-      for (const r of rows) {
-        const total = Number(r.total);
-        if (total > 0) out[Number(r.day)] = total;
-      }
-      return out;
+      return (await getMonthDetail(year, month)).dayTotals;
     },
 
     /** My share per Vietnam-local month of a year, keyed 1-12. Months with nothing are omitted. */
     async getYearMonthTotals(year: number): Promise<Record<number, number>> {
       const from = monthBounds(monthKeyFor(year, 1)).from;
       const to = monthBounds(monthKeyFor(year, 12)).to;
-      const rows = await db
-        .select({
-          month: sql<string>`strftime('%m', ${transactions.occurred_at}, '+7 hours')`,
-          total: sql<number>`sum(${expenseShares.amount})`,
-        })
-        .from(expenseShares)
-        .innerJoin(transactions, eq(transactions.id, expenseShares.transaction_id))
-        .innerJoin(groupMembers, eq(groupMembers.id, expenseShares.member_id))
-        .innerJoin(groups, and(eq(groups.id, transactions.group_id), isNull(groups.deleted_at)))
-        .where(myShareWhere(from, to))
-        .groupBy(sql`strftime('%m', ${transactions.occurred_at}, '+7 hours')`);
+      const { totals } = await convertBuckets(
+        await myBuckets(from, to, sql`strftime('%m', ${transactions.occurred_at}, '+7 hours')`),
+      );
       const out: Record<number, number> = {};
-      for (const r of rows) {
-        const total = Number(r.total);
-        if (total > 0) out[Number(r.month)] = total;
-      }
+      for (const [m, total] of totals) if (total > 0) out[Number(m)] = total;
       return out;
     },
 
     /**
-     * My total this month, the previous month, "Còn được nhận" and the month-over-month change.
+     * My converted share per Vietnam-local month `YYYY-MM` in [from, to) (each group's month bucket is converted once),
+     * for the 6-month trend. Months with nothing are omitted.
+     */
+    async myMonthTotalsInRange(from: string, to: string): Promise<Record<string, number>> {
+      const { totals } = await convertBuckets(await myBuckets(from, to, VN_MONTH));
+      return Object.fromEntries(totals);
+    },
+
+    myUnconvertedInRange,
+
+    async myUnconvertedInMonth(month: string): Promise<Unconverted[]> {
+      const { from, to } = monthBounds(month);
+      return myUnconvertedInRange(from, to);
+    },
+
+    /**
+     * My total this month, the previous month, "Còn được nhận" and the month-over-month change. The change and the
+     * alert use converted amounts only; groups without a rate are listed in `unconverted` (this month).
      * "Còn được nhận" is the same for every month, so a caller that already knows it can pass it in.
      */
     async getMonthSummary(
       year: number,
       month: number,
       loadReceivable: () => Promise<number> = createSettlementRepository(db).totalReceivable,
+      loadUnconvertedBalances: () => Promise<Unconverted[]> = createSettlementRepository(db).unconvertedBalances,
     ): Promise<HomeMonthSummary> {
       const key = monthKeyFor(year, month);
-      const [total, previousTotal, receivable] = await Promise.all([
+      const [cur, prev, receivable, balances] = await Promise.all([
         myShareSum(key),
         myShareSum(previousMonthKey(key)),
         loadReceivable(),
+        loadUnconvertedBalances(),
       ]);
-      return buildMonthSummary(total, previousTotal, receivable);
+      return buildMonthSummary(
+        cur.total,
+        prev.total,
+        receivable,
+        cur.unconverted,
+        balances.filter((b) => b.amount < 0).map((b) => ({ ...b, amount: -b.amount })),
+      );
     },
 
     /** Group expenses of a Vietnam-local day `YYYY-MM-DD` with my share, newest first. */

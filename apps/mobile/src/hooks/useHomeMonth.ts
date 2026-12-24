@@ -22,12 +22,23 @@ export function useHomeMonth({ year, month }: YearMonth) {
   const fetchMonth = useCallback(
     (y: number, m: number) =>
       // "Còn được nhận" reads every expense but no month: it is read again only after an invalidation of KEY.
-      loadHomeMonth(repos, y, m, () =>
-        queryClient.fetchQuery({
-          queryKey: [KEY, "receivable"],
-          queryFn: () => repos.settlements.totalReceivable(),
-          staleTime: Infinity,
-        }),
+      loadHomeMonth(
+        repos,
+        y,
+        m,
+        () =>
+          queryClient.fetchQuery({
+            queryKey: [KEY, "receivable"],
+            queryFn: () => repos.settlements.totalReceivable(),
+            staleTime: Infinity,
+          }),
+        // Read once with "Còn được nhận" (the key extends it, so it is invalidated with it).
+        () =>
+          queryClient.fetchQuery({
+            queryKey: [KEY, "receivable", "unconverted"],
+            queryFn: () => repos.settlements.unconvertedBalances(),
+            staleTime: Infinity,
+          }),
       ),
     [repos, queryClient],
   );
