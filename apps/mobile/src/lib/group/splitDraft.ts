@@ -1,4 +1,4 @@
-import { parseAmount } from "../money";
+import { parseAmount, parseMoneyInput } from "../money";
 import { splitByAmount, splitByPercent, splitEqual, type SplitResult } from "../split";
 
 export type DraftMode = "equal" | "amount" | "percent";
@@ -29,6 +29,8 @@ export type SplitDraftInput = {
   ticked: Set<string>;
   amountInputs: Record<string, string>;
   percentInputs: Record<string, string>;
+  /** Currency of the group; VND when left out. */
+  currency?: { code: string; minorDigits: number };
 };
 
 /** "33,5" / "33.5" / "50" → basis points (max 2 decimals), else null. No float math. */
@@ -55,9 +57,18 @@ export function evaluateSplitDraft(input: SplitDraftInput): SplitDraft {
     const parts: { memberId: string; amount: number }[] = [];
     for (const memberId of ids) {
       const text = (input.amountInputs[memberId] ?? "").trim();
-      const p = text === "0" ? ({ ok: true, vnd: 0 } as const) : parseAmount(text);
-      if (!p.ok) return INVALID;
-      parts.push({ memberId, amount: p.vnd });
+      let value: number;
+      if (text === "0") value = 0;
+      else if (input.currency && input.currency.code !== "VND") {
+        const m = parseMoneyInput(text, input.currency.minorDigits);
+        if (!m.ok) return INVALID;
+        value = m.minor;
+      } else {
+        const a = parseAmount(text);
+        if (!a.ok) return INVALID;
+        value = a.vnd;
+      }
+      parts.push({ memberId, amount: value });
     }
     shares = parts;
     result = splitByAmount(input.amount, parts);

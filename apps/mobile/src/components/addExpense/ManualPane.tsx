@@ -9,7 +9,8 @@ import type { BillField } from "@/api/parseBill";
 import type { CategoryRow, GroupMember } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import type { DraftMode } from "@/lib/group/splitDraft";
-import { formatVnd } from "@/lib/money";
+import { VND, type Currency } from "@/lib/currency";
+import { formatMoney } from "@/lib/money";
 import { formatTxnDateLabel } from "@/lib/transaction/form";
 import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -21,6 +22,9 @@ type Props = {
   /** Fields read from a bill that the AI is not sure about. */
   toCheck?: BillField[];
   amountText: string;
+  /** Currency of the group; VND when left out. */
+  currency?: Currency;
+  /** Minor units of the group currency (integer VND in a VND group). */
   amountVnd: number | null;
   onAmountText: (t: string) => void;
   onOpenPad: () => void;
@@ -60,6 +64,7 @@ function CheckTag({ field, toCheck }: { field: BillField; toCheck?: BillField[] 
 const HIDDEN_INPUT_OPACITY = 0.011;
 
 export function ManualPane(p: Props) {
+  const cur = p.currency ?? VND;
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const keys = useFormKeys(["name"]);
@@ -78,7 +83,7 @@ export function ManualPane(p: Props) {
   const splitText =
     p.splitProblem ??
     (p.splitMode === "equal"
-      ? vi.addExpense.splitEqual(p.splitCount, formatVnd(p.perPerson ?? 0))
+      ? vi.addExpense.splitEqual(p.splitCount, formatMoney(p.perPerson ?? 0, cur))
       : p.byItem
         ? vi.billItems.summary(p.splitCount)
         : vi.addExpense.splitOther(vi.splitSheet[p.splitMode], p.splitCount));
@@ -92,7 +97,7 @@ export function ManualPane(p: Props) {
           adjustsFontSizeToFit
           style={[styles.amount, !p.amountVnd && styles.noAmount, p.error === "amount" && styles.errorText]}
         >
-          {formatVnd(p.amountVnd ?? 0)}
+          {formatMoney(p.amountVnd ?? 0, cur)}
         </Text>
         <CheckTag field="amount" toCheck={p.toCheck} />
         {p.error === "amount" ? (
@@ -111,7 +116,7 @@ export function ManualPane(p: Props) {
           onChangeText={p.onAmountText}
           onFocus={p.onOpenPad}
           showSoftInputOnFocus={false}
-          accessibilityLabel={`${vi.txn.amount} ${formatVnd(p.amountVnd ?? 0)}. ${vi.addExpense.tapToEdit}`}
+          accessibilityLabel={`${vi.txn.amount} ${formatMoney(p.amountVnd ?? 0, cur)}. ${vi.addExpense.tapToEdit}`}
           caretHidden
           contextMenuHidden
           autoCapitalize="none"

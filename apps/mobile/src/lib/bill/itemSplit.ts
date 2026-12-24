@@ -3,7 +3,7 @@ import type { ExpenseBill, ExpenseBillInput } from "@/db/repositories";
 import type { SplitForm } from "@/lib/group/splitForm";
 import { vi } from "@/i18n/vi";
 
-import { parseAmount } from "../money";
+import { parseAmount, parseMoneyInput } from "../money";
 import { splitByItem } from "../split";
 
 export type ItemRow = {
@@ -79,9 +79,16 @@ export function togglePerson(form: ItemForm, item: ItemRow, memberId: string, me
 }
 
 /** Reads a typed price: "120000", "120.000đ", "120k", and 0 for a free item. */
-export function parsePrice(text: string): number | null {
+export function parsePrice(
+  text: string,
+  currency: { code: string; minorDigits: number } = { code: "VND", minorDigits: 0 },
+): number | null {
   const s = text.trim().replace(/\s*[đ₫]$/i, "");
   if (/^0+$/.test(s)) return 0;
+  if (currency.code !== "VND") {
+    const m = parseMoneyInput(s.replace(new RegExp(`\\s*${currency.code}$`, "i"), ""), currency.minorDigits);
+    return m.ok ? m.minor : null;
+  }
   const p = parseAmount(s);
   return p.ok ? p.vnd : null;
 }

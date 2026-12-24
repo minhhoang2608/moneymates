@@ -1,4 +1,5 @@
-import { formatVnd } from "../money";
+import { formatMoney } from "../money";
+import { VND, type Currency } from "../currency/catalog";
 import type { MemberBalance, SettleMember } from "./balances";
 
 export type SettlementItem = { from: string; to: string; amount: number };
@@ -18,9 +19,13 @@ export function settlementList(members: SettleMember[], balances: MemberBalance[
   return items;
 }
 
-export function formatSettlementItem(item: SettlementItem, nameOf: (id: string) => string): string {
+export function formatSettlementItem(
+  item: SettlementItem,
+  nameOf: (id: string) => string,
+  currency: Currency = VND,
+): string {
   const from = nameOf(item.from);
   const to = nameOf(item.to);
   const verb = "trả";
-  return `${from} ${verb} ${to} ${formatVnd(item.amount)}`;
+  return `${from} ${verb} ${to} ${formatMoney(item.amount, currency)}`;
 }

@@ -1,13 +1,15 @@
 import type { ExpenseBillInput } from "../../db/repositories/expenseBill";
 import type { NewGroupExpense, ShareInput, SplitMode } from "../../db/repositories/groupExpenseRepository";
 import type { TransactionSource } from "../../db/repositories/transactionRepository";
-import { formatVnd, parseAmount } from "../money";
+import { formatVnd, parseAmount, parseMoneyInput } from "../money";
 
 export type FormType = "expense" | "income";
 
 export type FormState = {
   type: FormType;
   amountText: string;
+  /** Currency of the group; VND (shorthand allowed) when left out. */
+  currency?: { code: string; minorDigits: number };
   categoryId: string | null;
   note: string;
   occurredAt: Date;
@@ -33,7 +35,12 @@ export type FormErrors = { amount?: true; category?: true; group?: true };
 export type ValidateResult = { ok: true; input: FormInput } | { ok: false; errors: FormErrors };
 
 export function validateForm(s: FormState): ValidateResult {
-  const parsed = parseAmount(s.amountText);
+  const parsed =
+    s.currency && s.currency.code !== "VND"
+      ? ((m) => (m.ok ? ({ ok: true, vnd: m.minor } as const) : m))(
+          parseMoneyInput(s.amountText, s.currency.minorDigits),
+        )
+      : parseAmount(s.amountText);
   const errors: FormErrors = {};
   if (!parsed.ok) errors.amount = true;
   if (!s.categoryId) errors.category = true;

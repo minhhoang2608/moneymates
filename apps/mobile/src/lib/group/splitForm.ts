@@ -1,6 +1,7 @@
 import { vi } from "@/i18n/vi";
 
-import { formatVnd } from "../money";
+import { formatMoney, minorToInputText } from "../money";
+import { VND, type Currency } from "../currency/catalog";
 import { splitEqual } from "../split";
 import { evaluateSplitDraft, type DraftMode, type SplitDraft } from "./splitDraft";
 
@@ -38,6 +39,7 @@ export function splitFromStored(
   mode: DraftMode,
   shares: { memberId: string; amount: number; value: number | null }[],
   memberIds: string[],
+  currency: Currency = VND,
 ): SplitForm {
   const joined = new Set(shares.map((s) => s.memberId));
   const inputs = (toText: (s: (typeof shares)[number]) => string): Inputs =>
@@ -45,7 +47,7 @@ export function splitFromStored(
   return {
     mode,
     unticked: memberIds.filter((id) => !joined.has(id)),
-    amountInputs: mode === "amount" ? inputs((s) => String(s.amount)) : null,
+    amountInputs: mode === "amount" ? inputs((s) => minorToInputText(s.amount, currency.minorDigits)) : null,
     percentInputs: mode === "percent" ? inputs((s) => percentText(s.value ?? 0)) : null,
   };
 }
@@ -57,9 +59,15 @@ function equalInputs(total: number, ids: string[], toText: (n: number) => string
 }
 
 /** Evaluates the form for an amount. An empty field counts as 0, so the banner shows what is still missing. */
-export function viewSplit(form: SplitForm, memberIds: string[], amount: number | null): SplitView {
+export function viewSplit(
+  form: SplitForm,
+  memberIds: string[],
+  amount: number | null,
+  currency: Currency = VND,
+): SplitView {
   const ids = memberIds.filter((id) => !form.unticked.includes(id));
-  const amountInputs = form.amountInputs ?? (amount ? equalInputs(amount, ids, String) : {});
+  const amountInputs =
+    form.amountInputs ?? (amount ? equalInputs(amount, ids, (n) => minorToInputText(n, currency.minorDigits)) : {});
   const percentInputs = form.percentInputs ?? equalInputs(10_000, ids, percentText);
   const orZero = (inputs: Inputs): Inputs => Object.fromEntries(ids.map((id) => [id, inputs[id]?.trim() || "0"]));
   const ticked = new Set(ids);
@@ -70,6 +78,7 @@ export function viewSplit(form: SplitForm, memberIds: string[], amount: number |
     ticked,
     amountInputs: orZero(amountInputs),
     percentInputs: orZero(percentInputs),
+    currency,
   });
   return { ticked, amountInputs, percentInputs, draft };
 }
@@ -87,13 +96,13 @@ export function typeSplitValue(form: SplitForm, view: SplitView, id: string, tex
 }
 
 /** Why the split can't be saved, or null when it is fine. */
-export function splitProblem(draft: SplitDraft): string | null {
+export function splitProblem(draft: SplitDraft, currency: Currency = VND): string | null {
   const s = draft.status;
   switch (s.kind) {
     case "short":
-      return vi.groupSplit.short(formatVnd(s.diff));
+      return vi.groupSplit.short(formatMoney(s.diff, currency));
     case "over":
-      return vi.groupSplit.over(formatVnd(s.diff));
+      return vi.groupSplit.over(formatMoney(s.diff, currency));
     case "percentNot100":
       return s.over
         ? vi.groupSplit.percentOver(percentText(s.diffBp))

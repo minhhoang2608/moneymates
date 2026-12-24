@@ -12,7 +12,8 @@ import { vi } from "@/i18n/vi";
 import type { DraftMode } from "@/lib/group/splitDraft";
 import { splitProblem, toggleSplitMember, typeSplitValue, type SplitForm, type SplitView } from "@/lib/group/splitForm";
 import { haptics } from "@/lib/haptics";
-import { formatVnd } from "@/lib/money";
+import { VND, type Currency } from "@/lib/currency";
+import { formatMoney } from "@/lib/money";
 import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -31,21 +32,23 @@ type Props = {
   members: GroupMember[];
   form: SplitForm;
   view: SplitView;
+  /** Currency of the group; VND when left out. */
+  currency?: Currency;
   onChange: (form: SplitForm) => void;
   onClose: () => void;
 };
 
 /** "Đổi cách chia": changes apply to the form at once; "Xong" stays off while the parts don't match the amount. */
-export function SplitSheet({ visible, amount, members, form, view, onChange, onClose }: Props) {
+export function SplitSheet({ visible, amount, members, form, view, currency = VND, onChange, onClose }: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
   const { draft, ticked } = view;
-  const problem = amount ? splitProblem(draft) : null;
+  const problem = amount ? splitProblem(draft, currency) : null;
   const order = members
     .filter((m) => ticked.has(m.id) && (form.mode === "amount" || form.mode === "percent"))
     .map((m) => `${form.mode}:${m.id}`);
-  const keys = useFormKeys(order, { validate: () => (amount ? splitProblem(draft) : null), onAction: onClose });
+  const keys = useFormKeys(order, { validate: () => (amount ? splitProblem(draft, currency) : null), onAction: onClose });
   const lastKey = order[order.length - 1];
   const keyMode = (name: string) => ({ mode: name === lastKey ? ("done-submit" as const) : ("next" as const) });
   const shareOf = (id: string) => draft.preview.find((s) => s.memberId === id)?.amount;
@@ -67,7 +70,7 @@ export function SplitSheet({ visible, amount, members, form, view, onChange, onC
       >
         <View style={styles.head}>
           <Text style={styles.title} accessibilityRole="header" testID="split-sheet-title">
-            {amount ? t.title(formatVnd(amount)) : t.titleNoAmount}
+            {amount ? t.title(formatMoney(amount, currency)) : t.titleNoAmount}
           </Text>
           <PressableScale
             testID="split-sheet-close"
@@ -150,7 +153,7 @@ export function SplitSheet({ visible, amount, members, form, view, onChange, onC
                   <>
                     {share !== undefined ? (
                       <Text style={styles.percentShare} testID={`split-share-${m.id}`}>
-                        {formatVnd(share)}
+                        {formatMoney(share, currency)}
                       </Text>
                     ) : null}
                     <TextInput
@@ -170,7 +173,7 @@ export function SplitSheet({ visible, amount, members, form, view, onChange, onC
                 ) : null}
                 {on && form.mode === "equal" && share !== undefined ? (
                   <Text style={styles.share} testID={`split-share-${m.id}`}>
-                    {formatVnd(share)}
+                    {formatMoney(share, currency)}
                   </Text>
                 ) : null}
               </View>
@@ -185,7 +188,7 @@ export function SplitSheet({ visible, amount, members, form, view, onChange, onC
         ) : amount ? (
           <View style={[styles.banner, styles.bannerOk]} testID="split-sheet-ok">
             <Text style={styles.bannerOkText}>{t.complete}</Text>
-            <Text style={[styles.bannerStrong, styles.bannerOkText]}>{formatVnd(amount)}</Text>
+            <Text style={[styles.bannerStrong, styles.bannerOkText]}>{formatMoney(amount, currency)}</Text>
           </View>
         ) : (
           <View style={[styles.banner, styles.bannerOk]} testID="split-sheet-no-amount">

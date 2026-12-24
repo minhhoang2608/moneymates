@@ -39,7 +39,7 @@ export type ShareInput = { memberId: string; amount?: number; bp?: number };
 
 export type NewGroupExpense = {
   groupId: string;
-  /** Integer VND, > 0. */
+  /** Integer in the smallest unit of the group currency (VND: đồng), > 0. */
   amount: number;
   payerMemberId: string;
   splitMode: SplitMode;
@@ -281,7 +281,7 @@ export function createGroupExpenseRepository(db: AnyDb) {
       if (!MODES.includes(input.splitMode)) throw new GroupError("invalid_split", { reason: "mode" });
       const occurred_at = checkOccurredAt(input.occurredAt);
       const groupRows = await db
-        .select({ id: groups.id })
+        .select({ id: groups.id, currency: groups.currency })
         .from(groups)
         .where(and(eq(groups.id, input.groupId), isNull(groups.deleted_at)));
       if (groupRows.length === 0) throw new GroupError("not_found");
@@ -300,7 +300,7 @@ export function createGroupExpenseRepository(db: AnyDb) {
             updated_at: now,
             type: "expense",
             amount,
-            currency: "VND",
+            currency: groupRows[0].currency,
             category_id: input.categoryId ?? OTHER_CATEGORY,
             note: (input.note ?? "").trim(),
             occurred_at,

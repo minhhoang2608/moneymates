@@ -35,3 +35,8 @@ export function findCurrency(code: string, own: readonly Currency[] = []): Curre
   const upper = code.trim().toUpperCase();
   return mergeCatalog(own).find((c) => c.code === upper);
 }
+
+/** Lookup that never fails: a code outside the catalog behaves as a 0-decimal currency. */
+export function currencyOf(code: string, own: readonly Currency[] = []): Currency {
+  return findCurrency(code, own) ?? { code, nameVi: code, minorDigits: 0 };
+}

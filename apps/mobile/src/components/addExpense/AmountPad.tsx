@@ -5,37 +5,46 @@ import { GradientButton } from "@/components/GradientButton";
 import { BackspaceIcon } from "@/components/icons";
 import { PressableScale } from "@/components/PressableScale";
 import { vi } from "@/i18n/vi";
-import { formatVnd, interpretPadInput } from "@/lib/money";
+import { VND, type Currency } from "@/lib/currency";
+import { formatMoney, interpretPadInputIn, padKeyAccepts } from "@/lib/money";
 import { fontFamily, fontSize } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 import { amountPadLayout, PILL_HEIGHT, TYPED_LINE } from "./amountPadLayout";
 
-const ROWS = [
-  ["1", "2", "3"],
-  ["4", "5", "6"],
-  ["7", "8", "9"],
-  ["000", "0", "⌫"],
-] as const;
+type Key = "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "000" | "0" | "," | "⌫";
+
+/** Groups with decimals trade the "000" key for the decimal comma; the grid stays the same. */
+function rowsFor(minorDigits: number): Key[][] {
+  return [
+    ["1", "2", "3"],
+    ["4", "5", "6"],
+    ["7", "8", "9"],
+    [minorDigits > 0 ? "," : "000", "0", "⌫"],
+  ];
+}
 
 type Props = {
   text: string;
   onChange: (text: string) => void;
   onDone: () => void;
+  /** Currency of the group; VND when left out. */
+  currency?: Currency;
   /** Height of the sheet below its header. The pad takes all of it. */
   available: number;
 };
 
 /** "Nhập tay – gõ số tiền": the number the user types, 3 quick amounts and a 3×4 pad. */
-export function AmountPad({ text, onChange, onDone, available }: Props) {
+export function AmountPad({ text, onChange, onDone, currency = VND, available }: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const layout = amountPadLayout(available, useSafeAreaInsets().bottom);
-  const { vnd, suggestions } = interpretPadInput(text);
-  const press = (k: (typeof ROWS)[number][number]) => {
+  const { vnd, suggestions } = interpretPadInputIn(text, currency);
+  const rows = rowsFor(currency.minorDigits);
+  const press = (k: Key) => {
     if (k === "⌫") onChange(text.slice(0, -1));
-    else if (text === "" && k === "000") return;
+    else if (!padKeyAccepts(text, k, currency.minorDigits)) return;
     else onChange(text + k);
   };
   return (
@@ -58,7 +67,7 @@ export function AmountPad({ text, onChange, onDone, available }: Props) {
           numberOfLines={1}
           adjustsFontSizeToFit
         >
-          {formatVnd(vnd ?? 0)}
+          {formatMoney(vnd ?? 0, currency)}
         </Text>
         <View style={styles.pills}>
           {suggestions.map((s, i) => (
@@ -75,7 +84,7 @@ export function AmountPad({ text, onChange, onDone, available }: Props) {
                 adjustsFontSizeToFit
                 style={[styles.pillText, vnd === s && styles.pillTextActive]}
               >
-                {formatVnd(s)}
+                {formatMoney(s, currency)}
               </Text>
             </PressableScale>
           ))}
@@ -85,12 +94,12 @@ export function AmountPad({ text, onChange, onDone, available }: Props) {
         testID="amount-pad-keys"
         style={[styles.pad, { paddingTop: layout.padTop, paddingBottom: layout.paddingBottom, gap: layout.keyGap }]}
       >
-        {ROWS.map((row) => (
+        {rows.map((row) => (
           <View key={row[0]} testID={`pad-row-${row[0]}`} style={styles.row}>
             {row.map((k) => (
               <PressableScale
                 key={k}
-                testID={k === "⌫" ? "pad-key-backspace" : `pad-key-${k}`}
+                testID={k === "⌫" ? "pad-key-backspace" : k === "," ? "pad-key-comma" : `pad-key-${k}`}
                 accessibilityRole="button"
                 accessibilityLabel={k === "⌫" ? vi.addExpense.backspace : k}
                 onPress={() => press(k)}
