@@ -8,7 +8,7 @@ import type { TargetPickerSheetProps } from "@/components/target/TargetPickerShe
 import { vi } from "@/i18n/vi";
 import { targetName } from "@/lib/target";
 import type { Target } from "@/lib/target";
-import { fontFamily, fontSize } from "@/theme";
+import { fontFamily, fontSize, layout } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -104,7 +104,8 @@ const makeStyles = ({ colors }: Theme) =>
       alignItems: "center",
       gap: 12,
       paddingVertical: 10,
-      paddingHorizontal: 14,
+      paddingLeft: 14,
+      paddingRight: 14 + layout.mateColumn - layout.screenPadding,
       borderRadius: 14,
       backgroundColor: colors.surface,
     },

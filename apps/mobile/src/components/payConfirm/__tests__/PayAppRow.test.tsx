@@ -1,6 +1,8 @@
+import { StyleSheet } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import type { PayApp } from "@/lib/payConfirm/apps";
+import { layout } from "@/theme";
 import { PayAppRow } from "../PayAppRow";
 
 jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tokens").tokensFor("light") }));
@@ -16,6 +18,11 @@ const app = (over: Partial<PayApp>): PayApp => ({
 });
 
 describe("PayAppRow", () => {
+  it("#914: keeps 'Đổi ›' left of the Mate button column", async () => {
+    await render(<PayAppRow app={app({})} onChange={jest.fn()} />);
+    const style = StyleSheet.flatten(screen.getByTestId("pay-app-row").props.style);
+    expect(style.paddingRight).toBeGreaterThanOrEqual(layout.mateColumn - layout.screenPadding);
+  });
   it("shows the name, the scan-image badge and the change link", async () => {
     await render(<PayAppRow app={app({})} onChange={jest.fn()} />);
     expect(screen.getByTestId("pay-app-row-name")).toHaveTextContent("TPBank");

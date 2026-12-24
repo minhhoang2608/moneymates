@@ -13,6 +13,7 @@ appId: com.moneymates.app
     id: "scan-e2e-feed"
 - assertVisible:
     id: "screen-pay-confirm"
+# #914: "Đổi ›" is tappable right after the page opens, without scrolling, when the row is on screen.
 - scrollUntilVisible:
     element:
       id: "pay-app-row-name"

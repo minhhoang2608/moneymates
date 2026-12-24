@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { PressableScale } from "@/components/PressableScale";
 import { vi } from "@/i18n/vi";
 import type { PayApp } from "@/lib/payConfirm/apps";
-import { fontFamily, fontSize, radii } from "@/theme";
+import { fontFamily, fontSize, layout, radii } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
@@ -41,7 +41,8 @@ const makeStyles = ({ colors }: Theme) =>
       alignItems: "center",
       gap: 12,
       minHeight: 56,
-      paddingHorizontal: 14,
+      paddingLeft: 14,
+      paddingRight: 14 + layout.mateColumn - layout.screenPadding,
       paddingVertical: 8,
       backgroundColor: colors.surface,
       borderRadius: radii.card,

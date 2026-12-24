@@ -27,7 +27,7 @@ import { bankBadge } from "@/lib/vietqr";
 import { aiText, pickInitialCategory } from "@/lib/payConfirm/category";
 import { useBankApps } from "@/api/bankApps";
 import { buildPayApps, normalizeAppId } from "@/lib/payConfirm/apps";
-import { buildQrGroupExpense, canSubmit } from "@/lib/payConfirm/form";
+import { amountEditText, amountFieldText, buildQrGroupExpense, canSubmit } from "@/lib/payConfirm/form";
 import { buildClipboardText } from "@/lib/payConfirm/deeplink";
 import { makeHandOff } from "@/lib/payConfirm/handOffDeps";
 import { parsePayConfirmParams } from "@/lib/payConfirm/params";
@@ -67,6 +67,7 @@ export default function PayConfirmScreen() {
   const { target } = targetState;
 
   const [amountText, setAmountText] = useState(model.amount !== undefined ? String(model.amount) : "");
+  const [amountFocused, setAmountFocused] = useState(false);
   const [note, setNote] = useState(model.message ?? "");
   const [cats, setCats] = useState<CategoryRow[]>([]);
   const [initialId, setInitialId] = useState<string | null>(null);
@@ -146,6 +147,7 @@ export default function PayConfirmScreen() {
   const selectedId = appId ?? preselectApp(model.bankBin, enabledApps, lastUsed, payApps);
   const selected = payApps.find((a) => a.id === selectedId) ?? payApps[0];
 
+  const amountKeys = keys.field("amount", { mode: "next", keyboardType: "numeric" });
   const parsed = parseAmount(amountText);
   const needsGroup = target.kind !== "group";
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -286,9 +288,15 @@ export default function PayConfirmScreen() {
             <Text style={styles.muted}>{vi.payConfirm.amount}</Text>
             <TextInput
               testID="pay-amount"
-              {...keys.field("amount", { mode: "next", keyboardType: "numeric" })}
-              value={amountText}
+              {...amountKeys}
+              value={amountFieldText(amountText, amountFocused)}
               onChangeText={setAmountText}
+              onFocus={() => {
+                amountKeys.onFocus();
+                setAmountFocused(true);
+                setAmountText(amountEditText);
+              }}
+              onBlur={() => setAmountFocused(false)}
               keyboardType="numeric"
               autoFocus={model.amount === undefined}
               placeholder="0"
@@ -442,7 +450,7 @@ const makeStyles = ({ colors, pastels }: Theme) =>
     back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
     backText: { fontSize: 30, color: colors.text, fontFamily: fontFamily.regular },
     title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
-    body: { paddingHorizontal: layout.screenPadding, paddingTop: 4, paddingBottom: 24 + layout.mateClearance, gap: 14 },
+    body: { paddingHorizontal: layout.screenPadding, paddingTop: 4, paddingBottom: 24 + layout.mateClearance, gap: 12 },
     card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: 16, gap: 14 },
     recipient: { flexDirection: "row", alignItems: "center", gap: 12 },
     badge: {
@@ -460,7 +468,13 @@ const makeStyles = ({ colors, pastels }: Theme) =>
     amountBlock: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 14, gap: 4 },
     amountInput: { fontFamily: fontFamily.bold, fontSize: fontSize.hero, color: colors.text, padding: 0 },
     hint: { fontFamily: fontFamily.medium, fontSize: fontSize.caption, color: colors.primary },
-    noteRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
+    noteRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 12,
+      paddingRight: layout.mateColumn - layout.screenPadding,
+    },
     noteInput: {
       flex: 1,
       textAlign: "right",
@@ -470,7 +484,7 @@ const makeStyles = ({ colors, pastels }: Theme) =>
       color: colors.text,
     },
     section: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.textMuted },
-    chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingRight: layout.mateColumn - layout.screenPadding },
     chip: {
       height: 36,
       paddingHorizontal: 14,

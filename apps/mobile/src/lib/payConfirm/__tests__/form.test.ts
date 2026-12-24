@@ -1,4 +1,4 @@
-import { buildQrGroupExpense, canSubmit } from "../form";
+import { amountEditText, amountFieldText, buildQrGroupExpense, canSubmit } from "../form";
 import type { PayConfirmModel } from "../params";
 
 const model: PayConfirmModel = {
@@ -37,5 +37,21 @@ describe("buildQrGroupExpense", () => {
         qrData: "000201...",
       },
     );
+  });
+});
+
+describe("amount field text (#914)", () => {
+  it("shows 55.000đ when blurred and the typed text while focused", () => {
+    expect(amountFieldText("55000", false)).toBe("55.000đ");
+    expect(amountFieldText("55000", true)).toBe("55000");
+    expect(amountFieldText("50k", false)).toBe("50.000đ");
+  });
+  it("keeps invalid text as typed", () => {
+    expect(amountFieldText("abc", false)).toBe("abc");
+    expect(amountEditText("abc")).toBe("abc");
+  });
+  it("edit text is integer digits", () => {
+    expect(amountEditText("50k")).toBe("50000");
+    expect(amountEditText("55000")).toBe("55000");
   });
 });

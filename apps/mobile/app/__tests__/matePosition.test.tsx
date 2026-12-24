@@ -219,3 +219,18 @@ describe("Chi tiết khoản chi footer (TxnDetail design)", () => {
     });
   });
 });
+
+describe("PayConfirm keeps controls out of the Mate column (#914)", () => {
+  it.each([
+    ["light", lightColors],
+    ["dark", darkColors],
+  ])("pay app row leaves the Mate column free (%s)", async (theme) => {
+    useThemeStore.setState({ mode: theme as "light" | "dark" } as never);
+    await open(PAY_URL, "screen-pay-confirm");
+    await screen.findByTestId("pay-submit");
+    const inset = layout.mateColumn - layout.screenPadding;
+    const row = StyleSheet.flatten(screen.getByTestId("pay-app-row").props.style);
+    expect(row.paddingRight).toBeGreaterThanOrEqual(inset);
+    expect(screen.getByTestId("pay-app-change")).toBeTruthy();
+  });
+});

@@ -1,5 +1,5 @@
 import type { NewGroupExpense } from "../../db/repositories/groupExpenseRepository";
-import { parseAmount } from "../money";
+import { formatVnd, parseAmount } from "../money";
 import type { PayConfirmModel } from "./params";
 
 /** True when the amount text parses to an integer > 0. */
@@ -28,4 +28,17 @@ export function buildQrGroupExpense(
     source: "qr",
     qrData: model.payload || null,
   };
+}
+
+/** Digits-only text to edit when the field gets focus. */
+export function amountEditText(text: string): string {
+  const parsed = parseAmount(text);
+  return parsed.ok ? String(parsed.vnd) : text;
+}
+
+/** Text shown in the amount field: digits while editing, "55.000đ" otherwise (invalid text stays as typed). */
+export function amountFieldText(text: string, focused: boolean): string {
+  const parsed = parseAmount(text);
+  if (!parsed.ok) return text;
+  return focused ? text : formatVnd(parsed.vnd);
 }
