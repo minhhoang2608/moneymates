@@ -127,6 +127,54 @@ describe("MatePopup", () => {
     setSpeechRecognizer(null);
   });
 
+  it("shows the listening sheet with live text, then stop closes it and the text waits in the input (#838)", async () => {
+    let h!: SpeechHandlers;
+    const stop = jest.fn(() => h.onEnd());
+    setSpeechRecognizer({
+      requestPermission: async () => true,
+      start: (_l, handlers) => {
+        h = handlers;
+      },
+      stop,
+    });
+    const handler = jest.fn(async () => []);
+    setSubmitHandler(handler);
+    useMate.setState({ open: true });
+    await render(<MatePopup />);
+    expect(screen.queryByTestId("mate-listening-sheet")).toBeNull();
+    await act(async () => await fireEvent.press(screen.getByTestId("mate-mic")));
+    expect(screen.getByTestId("mate-listening-sheet")).toBeTruthy();
+    expect(screen.getByText(vi.voice.listening)).toBeTruthy();
+    expect(screen.getByTestId("voice-bars", { hidden: true })).toBeTruthy();
+    await act(async () => h.onText("An trả lẩu 800k"));
+    expect(screen.getByTestId("mate-listening-text")).toHaveTextContent("An trả lẩu 800k");
+    await act(async () => h.onVolume?.(0.5));
+    await act(async () => await fireEvent.press(screen.getByTestId("mate-voice-stop")));
+    expect(stop).toHaveBeenCalled();
+    expect(screen.queryByTestId("mate-listening-sheet")).toBeNull();
+    expect(screen.getByTestId("mate-input").props.value).toBe("An trả lẩu 800k");
+    expect(handler).not.toHaveBeenCalled();
+    setSpeechRecognizer(null);
+  });
+
+  it("a speech error closes the listening sheet and shows the notice (#838)", async () => {
+    let h!: SpeechHandlers;
+    setSpeechRecognizer({
+      requestPermission: async () => true,
+      start: (_l, handlers) => {
+        h = handlers;
+      },
+      stop: jest.fn(),
+    });
+    useMate.setState({ open: true });
+    await render(<MatePopup />);
+    await act(async () => await fireEvent.press(screen.getByTestId("mate-mic")));
+    await act(async () => h.onError("no-speech"));
+    expect(screen.queryByTestId("mate-listening-sheet")).toBeNull();
+    expect(screen.getByTestId("mate-voice-notice")).toBeTruthy();
+    setSpeechRecognizer(null);
+  });
+
   it("unavailable speech: nothing starts, notice with Nhập tay focuses the input", async () => {
     const start = jest.fn();
     setSpeechRecognizer({ isAvailable: () => false, requestPermission: async () => true, start, stop: jest.fn() });

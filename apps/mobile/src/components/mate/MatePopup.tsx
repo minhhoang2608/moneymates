@@ -18,7 +18,8 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 import { MateMessage } from "./MateMessage";
 import { MateRobot } from "./MateRobot";
-import type { SpeechErrorKind } from "@/voice/speech";
+import { getSpeechRecognizer, type SpeechErrorKind } from "@/voice/speech";
+import { MateListeningSheet } from "./MateListeningSheet";
 import { MateVoiceInput } from "./MateVoiceInput";
 import { TypingDots } from "./TypingDots";
 
@@ -64,6 +65,7 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
   const { profile } = useRepositories();
   const [name, setName] = useState("");
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [listen, setListen] = useState<{ text: string; level: number | null } | null>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const messages = useMate((s) => s.messages);
   const draft = useMate((s) => s.draft);
@@ -238,7 +240,7 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
               { borderColor: colors.border, backgroundColor: colors.background, color: colors.text },
             ]}
           />
-          {draft.trim() ? (
+          {draft.trim() && !listen ? (
             <PressableScale
               testID="mate-send"
               accessibilityRole="button"
@@ -250,9 +252,12 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
               <Text style={styles.sendText}>{vi.mate.send}</Text>
             </PressableScale>
           ) : (
-            <MateVoiceInput onText={setDraft} onError={(k) => setVoiceNotice(VOICE_NOTICE[k])} />
+            <MateVoiceInput onText={setDraft} onError={(k) => setVoiceNotice(VOICE_NOTICE[k])} onListen={setListen} />
           )}
         </KeyboardLift>
+        {listen ? (
+          <MateListeningSheet text={listen.text} level={listen.level} onStop={() => getSpeechRecognizer().stop()} />
+        ) : null}
       </View>
     </Modal>
   );

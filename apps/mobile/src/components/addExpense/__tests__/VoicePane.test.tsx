@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { vi } from "@/i18n/vi";
@@ -71,6 +72,18 @@ beforeEach(() => {
 afterAll(() => setSpeechRecognizer(null));
 
 describe("VoicePane", () => {
+  it("#838: shows animated bars and a plain 72px stop button without rings", async () => {
+    await mount();
+    expect(screen.getAllByTestId(/^voice-bar-/, { hidden: true })).toHaveLength(10);
+    expect(screen.queryByTestId("voice-rings")).toBeNull();
+    expect(StyleSheet.flatten(screen.getByTestId("voice-stop").props.style)).toMatchObject({
+      width: 72,
+      height: 72,
+      backgroundColor: "#FFFFFF",
+    });
+    expect(screen.getByTestId("voice-stop-square")).toBeTruthy();
+  });
+
   it("AC1: shows the live transcript, then the preview after stopping", async () => {
     await mount();
     expect(screen.getByText("Mate đang nghe…")).toBeTruthy();

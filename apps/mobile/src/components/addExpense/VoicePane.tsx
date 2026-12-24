@@ -11,7 +11,8 @@ import { GradientButton, GradientFill } from "@/components/GradientButton";
 import { MicIcon, SendIcon } from "@/components/icons";
 import { MateRobot } from "@/components/mate/MateRobot";
 import { PressableScale } from "@/components/PressableScale";
-import { VoiceRings } from "@/components/VoiceRings";
+import { VoiceBars } from "@/components/voice/VoiceBars";
+import { VoiceStopButton } from "@/components/voice/VoiceStopButton";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { CategoryRow, GroupMember } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
@@ -29,8 +30,6 @@ import { useThemedStyles } from "@/theme/useThemedStyles";
 import { TRANSCRIPT_LINE, voiceListenLayout } from "./voiceListenLayout";
 
 const STOP_GRACE_MS = 1500;
-const BARS = [14, 26, 40, 30, 48, 34, 44, 22, 32, 16];
-const BARS_HEIGHT = 48;
 const EXAMPLES = [vi.addExpense.voiceExample1, vi.addExpense.voiceExample2];
 
 const ERROR_TEXT: Record<Exclude<SpeechErrorKind, "unavailable">, string> = {
@@ -228,18 +227,7 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
               {text}
             </Text>
           </ScrollView>
-          <View style={[styles.bars, { height: layout.bars }]} accessibilityElementsHidden>
-            {BARS.map((h, i) => (
-              <View
-                key={i}
-                style={[
-                  styles.bar,
-                  { height: phase === "listening" ? (h * layout.bars) / BARS_HEIGHT : 6 },
-                  { backgroundColor: ["#FFD9AE", "#8CF0D2", "#FFFFFF", "#FFC9DA"][i % 4] },
-                ]}
-              />
-            ))}
-          </View>
+          <VoiceBars active={phase === "listening"} level={level} height={layout.bars} reduceMotion={reduceMotion} />
           {unavailable ? (
             <>
               <Text testID="voice-unavailable" style={styles.errorOnGradient}>
@@ -257,20 +245,12 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
           ) : (
             <>
               <View style={styles.micWrap}>
-                <VoiceRings active={phase === "listening"} reduceMotion={reduceMotion} level={level} />
-                <PressableScale
+                <VoiceStopButton
                   testID={phase === "listening" ? "voice-stop" : "voice-mic"}
-                  accessibilityRole="button"
-                  accessibilityLabel={phase === "listening" ? vi.addExpense.voiceStop : vi.addExpense.voiceStart}
+                  listening={phase === "listening"}
+                  label={phase === "listening" ? vi.addExpense.voiceStop : vi.addExpense.voiceStart}
                   onPress={phase === "listening" ? stop : () => void begin()}
-                  style={styles.stopBtn}
-                >
-                  {phase === "listening" ? (
-                    <View style={[styles.stopSquare, { backgroundColor: colors.primary }]} />
-                  ) : (
-                    <MicIcon color={colors.primary} size={30} />
-                  )}
-                </PressableScale>
+                />
               </View>
               {unavailable ? null : error ? (
                 <Text testID="voice-error" style={styles.errorOnGradient}>
@@ -383,17 +363,7 @@ const makeStyles = ({ colors }: Theme) =>
       color: colors.onPrimary,
       textAlign: "center",
     },
-    bars: { flexDirection: "row", alignItems: "center", gap: 7 },
-    bar: { width: 6, borderRadius: 3 },
     micWrap: { alignItems: "center", justifyContent: "center" },
-    stopBtn: {
-      width: 72,
-      height: 72,
-      borderRadius: 36,
-      backgroundColor: "#FFFFFF",
-      alignItems: "center",
-      justifyContent: "center",
-    },
     manualBtn: {
       height: 52,
       minWidth: 160,
@@ -404,7 +374,6 @@ const makeStyles = ({ colors }: Theme) =>
       justifyContent: "center",
     },
     manualText: { fontFamily: fontFamily.semibold, fontSize: 15 },
-    stopSquare: { width: 24, height: 24, borderRadius: 6 },
     caption: {
       fontFamily: fontFamily.regular,
       fontSize: fontSize.secondary,

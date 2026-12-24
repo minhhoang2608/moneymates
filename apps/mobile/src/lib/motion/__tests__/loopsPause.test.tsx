@@ -8,7 +8,7 @@ import { AppState } from "react-native";
 import { TypingDots } from "@/components/mate/TypingDots";
 import { ScanFrame } from "@/components/scanner/ScanFrame";
 import { Skeleton } from "@/components/Skeleton";
-import { VoiceRings } from "@/components/VoiceRings";
+import { VoiceBars } from "@/components/voice/VoiceBars";
 
 type SharedValue = { value: unknown; get: () => unknown; set: (v: unknown) => void };
 const LOOP = "loop";
@@ -28,7 +28,7 @@ jest.mock("react-native-reanimated", () => {
     },
     useAnimatedStyle: () => ({}),
     withRepeat: () => "loop",
-    withDelay: () => "delay",
+    withDelay: (_ms: number, anim: unknown) => anim,
     cancelAnimation: (v: SharedValue) => {
       if (v.value === "loop") v.value = 0;
     },
@@ -58,7 +58,7 @@ const LOOPING: [string, ReactElement, number][] = [
   ["TypingDots", <TypingDots key="t" reduceMotion={false} />, 3],
   ["Skeleton", <Skeleton key="s" />, 1],
   ["ScanFrame", <ScanFrame key="f" />, 1],
-  ["VoiceRings", <VoiceRings key="v" active reduceMotion={false} level={null} />, 1],
+  ["VoiceBars", <VoiceBars key="v" active reduceMotion={false} level={null} />, 10],
 ];
 
 describe("looping animations (#582 AC3, AC4)", () => {
