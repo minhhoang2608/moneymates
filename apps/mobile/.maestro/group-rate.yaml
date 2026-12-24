@@ -47,6 +47,13 @@ appId: com.moneymates.app
     timeout: 5000
 - tapOn:
     id: "group-save"
+# Wait until the closing form is really gone: it stays in the hierarchy during the pop
+# animation, so a tap on group-edit or a wait for screen-group-edit would hit the old form (#949).
+- extendedWaitUntil:
+    notVisible:
+      id: "screen-group-edit"
+    timeout: 5000
+- waitForAnimationToEnd
 - extendedWaitUntil:
     visible:
       id: "screen-group-detail"
@@ -55,7 +62,7 @@ appId: com.moneymates.app
     id: "group-edit"
 - extendedWaitUntil:
     visible:
-      id: "screen-group-edit"
+      id: "group-rate-input"
     timeout: 5000
 - assertVisible:
     id: "group-rate-input"
