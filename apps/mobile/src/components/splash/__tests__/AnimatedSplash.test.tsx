@@ -1,7 +1,7 @@
 import { act, render } from "@testing-library/react-native";
-import { Appearance, Text, View } from "react-native";
+import { Appearance, StyleSheet, Text, View } from "react-native";
 
-import { AnimatedSplash } from "../AnimatedSplash";
+import { AnimatedSplash, SPLASH_Z } from "../AnimatedSplash";
 import { COIN_OFFSET, FADE_OUT_MS, TOTAL_MS } from "../splashTiming";
 
 let mockReduce = false;
@@ -42,7 +42,16 @@ describe("AnimatedSplash", () => {
     );
     expect(screen.getByText("home")).toBeTruthy();
     expect(fetchHome).toHaveBeenCalled();
-    expect(screen.getByTestId("animated-splash").props.pointerEvents).toBe("none");
+    expect(screen.getByTestId("animated-splash").props.pointerEvents).toBe("auto");
+  });
+
+  it("AC1/AC4: sits above the bottom bar and Mate button and takes every touch", async () => {
+    const screen = await render(<AnimatedSplash onDone={() => {}} />);
+    const style = StyleSheet.flatten(screen.getByTestId("animated-splash").props.style);
+    expect(style.zIndex).toBe(SPLASH_Z);
+    expect(style.elevation).toBe(SPLASH_Z);
+    expect(SPLASH_Z).toBeGreaterThan(8);
+    expect(style.position).toBe("absolute");
   });
 
   it("AC2: reduce motion shows the final frame and finishes at once", async () => {
