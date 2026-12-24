@@ -62,6 +62,8 @@ export default function BackupScreen() {
   const createY = useRef(0);
   const cardY = useRef(0);
   const unlockY = useRef(0);
+  const restoreCardY = useRef(0);
+  const restoreFieldY = useRef(0);
 
   const [picked, setPicked] = useState<Uint8Array | null>(null);
   const [restorePw, setRestorePw] = useState("");
@@ -139,7 +141,7 @@ export default function BackupScreen() {
 
   const submitUnlock = () => {
     if (!restorePw || busyRef.current || pending) return;
-    revealButton(unlockY.current);
+    revealButton(restoreCardY.current + restoreFieldY.current + unlockY.current);
     void onUnlock();
   };
 
@@ -258,6 +260,7 @@ export default function BackupScreen() {
         ) : null}
 
         <View
+          testID="backup-card"
           style={styles.card}
           onLayout={(e) => {
             cardY.current = e.nativeEvent.layout.y;
@@ -345,11 +348,23 @@ export default function BackupScreen() {
           </PressableScale>
         </View>
 
-        <View style={styles.card}>
+        <View
+          testID="restore-card"
+          style={styles.card}
+          onLayout={(e) => {
+            restoreCardY.current = e.nativeEvent.layout.y;
+          }}
+        >
           <Text style={styles.h2}>{vi.backup.restoreHeading}</Text>
           <Text style={styles.muted}>{vi.backup.restoreHint}</Text>
           {picked ? (
-            <View style={styles.field}>
+            <View
+              testID="restore-field"
+              style={styles.field}
+              onLayout={(e) => {
+                restoreFieldY.current = e.nativeEvent.layout.y;
+              }}
+            >
               <Text style={styles.muted}>{vi.backup.askPassword}</Text>
               <TextInput
                 testID="restore-password"

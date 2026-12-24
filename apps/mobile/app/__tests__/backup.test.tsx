@@ -22,7 +22,7 @@ import { buildBackup, FORMAT_VERSION } from "@/lib/backup";
 import { useAppLock } from "@/stores/appLock";
 import { useThemeStore } from "@/stores/theme";
 import { darkColors, lightColors } from "@/theme/tokens";
-import { Keyboard, StyleSheet, TextInput } from "react-native";
+import { Keyboard, ScrollView, StyleSheet, TextInput } from "react-native";
 import { kdfOverride } from "@/lib/backup/useBackupActions";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
@@ -440,6 +440,12 @@ async function newer(real: Uint8Array, td: TextDecoder, te: TextEncoder): Promis
 describe("keyboard keys (#846)", () => {
   const submit = (id: string) => fireEvent(screen.getByTestId(id), "submitEditing");
 
+  const layout = (id: string, y: number) =>
+    fireEvent(screen.getByTestId(id), "layout", { nativeEvent: { layout: { x: 0, y, width: 300, height: 50 } } });
+
+  const stubScroll = () =>
+    jest.spyOn(ScrollView.prototype as unknown as Record<string, () => void>, "scrollTo").mockImplementation(() => {});
+
   it("sets the key type and keeps the keyboard open on submit", async () => {
     await open();
     expect(screen.getByTestId("backup-password").props.returnKeyType).toBe("next");
@@ -463,13 +469,17 @@ describe("keyboard keys (#846)", () => {
     expect(Sharing.shareAsync).not.toHaveBeenCalled();
   });
 
-  it("done with valid input closes the keyboard and creates the backup", async () => {
+  it("done with valid input closes the keyboard, scrolls to the button and creates the backup", async () => {
     const dismiss = jest.spyOn(Keyboard, "dismiss");
+    const scrollTo = stubScroll();
     await open();
     await type("backup-password", PW);
     await type("backup-password-confirm", PW);
+    await layout("backup-card", 100);
+    await layout("backup-create", 400);
     await submit("backup-password-confirm");
     expect(dismiss).toHaveBeenCalled();
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ y: 100 + 400 - 120, animated: true }));
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
   });
 
@@ -506,13 +516,18 @@ describe("keyboard keys (#846)", () => {
     const bytes = await makeFile();
     sqlite.exec("delete from expense_shares; delete from transactions");
     const focus = jest.spyOn(TextInput.prototype, "focus");
+    const scrollTo = stubScroll();
     await open();
     jest.spyOn(fileIo, "pickBackupFile").mockResolvedValue(bytes);
     await fireEvent.press(screen.getByTestId("restore-pick"));
     await screen.findByTestId("restore-password");
     expect(focus).toHaveBeenCalled();
     await type("restore-password", PW);
+    await layout("restore-card", 700);
+    await layout("restore-field", 90);
+    await layout("restore-unlock", 80);
     await submit("restore-password");
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ y: 700 + 90 + 80 - 120, animated: true }));
     await submit("restore-password");
     expect(await screen.findByText("Khôi phục từ file này?")).toBeTruthy();
     await submit("restore-password");
