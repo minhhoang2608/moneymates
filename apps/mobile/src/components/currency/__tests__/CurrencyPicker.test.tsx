@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+=======
+>>>>>>> 85945ff (feat(mobile): add own currencies from the currency picker (#884))
 
 import { BUILT_IN_CURRENCIES } from "@/lib/currency";
+import { CustomCurrencyError } from "@/lib/currency/errors";
 
 import { CurrencyPicker } from "../CurrencyPicker";
 
@@ -69,5 +71,90 @@ describe("CurrencyPicker", () => {
     expect(screen.getByTestId("currency-option-EUR").props.accessibilityState).toMatchObject({ selected: false });
     await fireEvent.press(screen.getByTestId("currency-option-JPY"));
     expect(onSelect).toHaveBeenCalledWith("JPY");
+  });
+
+  describe("own currencies", () => {
+    const LAK = { code: "LAK", nameVi: "Kíp Lào", minorDigits: 0 as const };
+
+    it("adds a currency and selects it", async () => {
+      const onAdd = jest.fn().mockResolvedValue("LAK");
+      const onSelect = await setup({ onAdd });
+      await fireEvent.press(screen.getByTestId("currency-add"));
+      expect(screen.getByText("Thêm loại tiền")).toBeTruthy();
+      expect(screen.getByTestId("currency-add-submit")).toBeDisabled();
+      await fireEvent.changeText(screen.getByTestId("currency-add-code"), "LAK");
+      await fireEvent.changeText(screen.getByTestId("currency-add-name"), "Kíp Lào");
+      await fireEvent.press(screen.getByTestId("currency-add-submit"));
+      await waitFor(() => expect(onSelect).toHaveBeenCalledWith("LAK"));
+      expect(onAdd).toHaveBeenCalledWith({ code: "LAK", name: "Kíp Lào", decimals: 0 });
+    });
+
+    it("sends 2 decimals when chosen", async () => {
+      const onAdd = jest.fn().mockResolvedValue("LAK");
+      await setup({ onAdd });
+      await fireEvent.press(screen.getByTestId("currency-add"));
+      await fireEvent.changeText(screen.getByTestId("currency-add-code"), "LAK");
+      await fireEvent.changeText(screen.getByTestId("currency-add-name"), "Kíp");
+      await fireEvent.press(screen.getByTestId("currency-decimals-2"));
+      await fireEvent.press(screen.getByTestId("currency-add-submit"));
+      await waitFor(() => expect(onAdd).toHaveBeenCalledWith({ code: "LAK", name: "Kíp", decimals: 2 }));
+    });
+
+    it("cannot save a code that is not 3 letters", async () => {
+      const onAdd = jest.fn();
+      await setup({ onAdd });
+      await fireEvent.press(screen.getByTestId("currency-add"));
+      await fireEvent.changeText(screen.getByTestId("currency-add-name"), "Kíp");
+      for (const bad of ["LA", "L4K"]) {
+        await fireEvent.changeText(screen.getByTestId("currency-add-code"), bad);
+        await fireEvent.press(screen.getByTestId("currency-add-submit"));
+        expect(screen.getByTestId("currency-add-submit")).toBeDisabled();
+      }
+      expect(onAdd).not.toHaveBeenCalled();
+    });
+
+    it("shows the duplicate error and does not select", async () => {
+      const onAdd = jest.fn().mockRejectedValue(new CustomCurrencyError("duplicate"));
+      const onSelect = await setup({ onAdd });
+      await fireEvent.press(screen.getByTestId("currency-add"));
+      await fireEvent.changeText(screen.getByTestId("currency-add-code"), "LAK");
+      await fireEvent.changeText(screen.getByTestId("currency-add-name"), "Kíp");
+      await fireEvent.press(screen.getByTestId("currency-add-submit"));
+      expect(await screen.findByTestId("currency-add-error")).toHaveTextContent("Loại tiền này đã có.");
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it("suggests adding when a search finds nothing, prefilling a 3-letter query", async () => {
+      await setup({ onAdd: jest.fn() });
+      await fireEvent.changeText(screen.getByTestId("currency-search"), "kip");
+      expect(screen.getByText("Không tìm thấy loại tiền")).toBeTruthy();
+      await fireEvent.press(screen.getByTestId("currency-add-suggest"));
+      expect(screen.getByTestId("currency-add-code").props.value).toBe("KIP");
+    });
+
+    it("lists own currencies in their section; only they have a pencil", async () => {
+      const onEdit = jest.fn();
+      await setup({ ownCurrencies: [LAK], onAdd: jest.fn(), onEdit });
+      expect(screen.getByText("Loại tiền tự thêm")).toBeTruthy();
+      expect(screen.getByTestId("currency-own-LAK")).toBeTruthy();
+      expect(screen.getAllByTestId(/^currency-edit-/)).toHaveLength(1);
+      expect(screen.getByLabelText("Sửa Kíp Lào")).toBeTruthy();
+      await fireEvent.press(screen.getByTestId("currency-edit-LAK"));
+      expect(onEdit).toHaveBeenCalledWith("LAK");
+      expect(optionIds()).toHaveLength(BUILT_IN_CURRENCIES.length);
+    });
+
+    it("renders the add chip with the primary colour in both themes", async () => {
+      for (const scheme of ["light", "dark"] as const) {
+        mockScheme = scheme;
+        await setup({ onAdd: jest.fn() });
+        const chip = screen.getByTestId("currency-add");
+        expect(JSON.stringify(chip.props.style)).toBeDefined();
+        expect(screen.getByText("Thêm loại tiền khác")).toHaveStyle({
+          color: require("@/theme/tokens").tokensFor(scheme).colors.primary,
+        });
+        await screen.unmount();
+      }
+    });
   });
 });

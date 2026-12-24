@@ -1,0 +1,38 @@
+# Nhóm: add LAK as an own currency from the picker, use it for a group, then see it in Cài đặt.
+appId: com.moneymates.app
+---
+- runFlow: subflows/launch-fresh.yaml
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "group-empty-create"
+- tapOn:
+    id: "group-name"
+- inputText: "Viêng Chăn"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "group-currency-change"
+- tapOn:
+    id: "currency-search"
+- inputText: "kip"
+- tapOn:
+    id: "currency-add-suggest"
+- tapOn:
+    id: "currency-add-code"
+- inputText: "LAK"
+- tapOn:
+    id: "currency-add-name"
+- inputText: "Kíp Lào"
+- pressKey: Enter
+- tapOn:
+    id: "currency-add-submit"
+- assertVisible: "LAK · Kíp Lào"
+- tapOn:
+    id: "group-save"
+- tapOn:
+    id: "bottom-tab-settings"
+- tapOn:
+    id: "settings-currency"
+- assertVisible: "Loại tiền tự thêm"
+- assertVisible: "Kíp Lào"

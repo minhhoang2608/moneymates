@@ -15,6 +15,7 @@ import { GroupGlyph } from "@/components/group/GroupIconTile";
 import { DateTimeField } from "@/components/transaction/DateTimeField";
 import { CurrencyPicker } from "@/components/currency/CurrencyPicker";
 import { LockIcon } from "@/components/icons";
+import { useOwnCurrencies } from "@/hooks/useOwnCurrencies";
 import { findCurrency } from "@/lib/currency";
 import { SheetPicker } from "@/components/transaction/SheetPicker";
 import { useRepositories } from "@/db/RepositoriesProvider";
@@ -67,6 +68,7 @@ export default function GroupEditScreen() {
   const [defaultCurrency, setDefaultCurrency] = useState("VND");
   const [locked, setLocked] = useState(false);
   const [currencySheet, setCurrencySheet] = useState(false);
+  const ownCurrencies = useOwnCurrencies();
   const [items, setItems] = useState<Item[]>([]);
   const [confirmItem, setConfirmItem] = useState<Item | null>(null);
   const [removed, setRemoved] = useState<string[]>([]);
@@ -252,7 +254,7 @@ export default function GroupEditScreen() {
     }
   }
 
-  const cur = findCurrency(currency);
+  const cur = findCurrency(currency, ownCurrencies.own);
   const account = accounts.find((a) => a.id === accountId);
 
   return (
@@ -516,6 +518,8 @@ export default function GroupEditScreen() {
         title={vi.currency.pickerTitleGroup}
         selected={currency}
         defaultCode={defaultCurrency}
+        ownCurrencies={ownCurrencies.own}
+        onAdd={ownCurrencies.add}
         onSelect={(code) => {
           setCurrency(code);
           setCurrencySheet(false);

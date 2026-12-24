@@ -9,6 +9,7 @@ import { fireEvent, renderRouter, screen, waitFor, within, act } from "expo-rout
 
 import {
   createAppSettingRepository,
+  createCustomCurrencyRepository,
   createMoneySourceRepository,
   createPaymentAppPrefsRepository,
   createPreferencesRepository,
@@ -147,6 +148,18 @@ describe("Cài đặt screen", () => {
       expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(mateTop);
       expect(within(screen.getByTestId("screen-settings")).queryByTestId("bottom-bar")).toBeNull();
     });
+  });
+
+  it("default currency: own currencies are listed with a pencil and picking one saves it", async () => {
+    await createCustomCurrencyRepository(fresh()).addCurrency({ code: "LAK", name: "Kíp Lào", decimals: 0 });
+    await open();
+    await fireEvent.press(screen.getByTestId("settings-currency"));
+    expect(await screen.findByText("Loại tiền tự thêm")).toBeTruthy();
+    expect(screen.getByTestId("currency-edit-LAK")).toBeTruthy();
+    expect(screen.queryByTestId("currency-edit-USD")).toBeNull();
+    await fireEvent.press(screen.getByTestId("currency-own-LAK"));
+    await waitFor(async () => expect(await createPreferencesRepository(fresh()).getDefaultCurrency()).toBe("LAK"));
+    expect(screen.getByTestId("settings-currency-value").props.children).toBe("LAK ›");
   });
 
   it("default currency: opens the picker, saves EUR and shows it", async () => {
