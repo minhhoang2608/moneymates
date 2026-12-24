@@ -1,5 +1,5 @@
 import { renderRouter, screen, waitFor } from "expo-router/testing-library";
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 
 import { db } from "@/db/client";
@@ -14,6 +14,7 @@ import { setAppLockAuth } from "@/lib/appLock/auth";
 import { useAppLock } from "@/stores/appLock";
 import { usePendingHandOff } from "@/stores/pendingHandOff";
 import { resetLeftoverSweepForTests } from "@/lib/qrImage";
+import { SPLASH_Z } from "@/components/splash/AnimatedSplash";
 import { DEFAULT_FEATURES, useFeatures } from "@/api/features";
 
 jest.mock("@/db/client", () => {
@@ -86,6 +87,37 @@ describe("root layout native splash", () => {
     (SplashScreen.hideAsync as jest.Mock).mockClear();
     await renderRouter("./app", { initialUrl: "/" });
     await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalled(), { timeout: 3000 });
+  });
+});
+
+describe("root layout splash overlay", () => {
+  const originalE2E = process.env.EXPO_PUBLIC_E2E;
+  afterEach(() => {
+    if (originalE2E === undefined) delete process.env.EXPO_PUBLIC_E2E;
+    else process.env.EXPO_PUBLIC_E2E = originalE2E;
+  });
+
+  it("AC4: the splash is drawn above the bottom bar and the Mate button", async () => {
+    delete process.env.EXPO_PUBLIC_E2E;
+    global.fetch = jest.fn(async () => {
+      throw new Error("offline");
+    }) as unknown as typeof fetch;
+    await renderRouter("./app", { initialUrl: "/" });
+    const splash = await screen.findByTestId("animated-splash");
+    const splashStyle = StyleSheet.flatten(splash.props.style);
+    expect(splash.props.pointerEvents).not.toBe("none");
+    let maxZ = 0;
+    let maxElevation = 0;
+    for (const id of ["bottom-bar", "bottom-bar-plus", "mate-button"]) {
+      const node = await screen.findByTestId(id);
+      const style = StyleSheet.flatten(node.props.style) ?? {};
+      maxZ = Math.max(maxZ, style.zIndex ?? 0);
+      maxElevation = Math.max(maxElevation, style.elevation ?? 0);
+      expect(splashStyle.zIndex).toBeGreaterThan(style.zIndex ?? 0);
+      expect(splashStyle.elevation).toBeGreaterThan(style.elevation ?? 0);
+    }
+    expect(maxZ + maxElevation).toBeGreaterThan(0);
+    expect(SPLASH_Z).toBeGreaterThan(8);
   });
 });
 

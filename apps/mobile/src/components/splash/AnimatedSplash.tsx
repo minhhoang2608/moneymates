@@ -19,6 +19,8 @@ import {
 const GRADIENT_FROM = "#00836B";
 const GRADIENT_TO = "#3E63E6";
 const SIZE = 200;
+/** Above the bottom bar (zIndex 1, elevation 8) and the Mate button (elevation 6). */
+export const SPLASH_Z = 1000;
 const coinEase = Easing.bezier(0.2, 0.9, 0.3, 1.2);
 
 type Props = {
@@ -72,7 +74,7 @@ export function AnimatedSplash({ onDone, onReady }: Props) {
   return (
     <Animated.View
       testID="animated-splash"
-      pointerEvents="none"
+      pointerEvents="auto"
       onLayout={onReady}
       style={[StyleSheet.absoluteFill, styles.root, rootStyle]}
     >
@@ -118,7 +120,14 @@ export function AnimatedSplash({ onDone, onReady }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: GRADIENT_FROM },
+  root: {
+    zIndex: SPLASH_Z,
+    elevation: SPLASH_Z,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    backgroundColor: GRADIENT_FROM,
+  },
   logo: { width: SIZE, height: SIZE },
   wordmark: {
     fontFamily: "Inter_800ExtraBold",
