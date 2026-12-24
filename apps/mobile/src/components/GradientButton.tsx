@@ -1,5 +1,13 @@
-import type { ReactNode } from "react";
-import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { useState, type ReactNode } from "react";
+import {
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { PressableScale } from "@/components/PressableScale";
@@ -23,16 +31,27 @@ export function GradientFill({
   id?: string;
   testID?: string;
 }) {
+  // Android resolves "100%" once at the first native layout, so a host that grows later (Mate header gets its group
+  // card after mount) would keep the short first size. Measure the host and hand the Svg numeric sizes instead.
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const onLayout = (e: LayoutChangeEvent) => {
+    const width = Math.round(e.nativeEvent.layout.width);
+    const height = Math.round(e.nativeEvent.layout.height);
+    setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+  };
+  const measured = size.width > 0 && size.height > 0;
+  const w = measured ? size.width : "100%";
+  const h = measured ? size.height : "100%";
   return (
-    <View testID={testID} style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Svg width="100%" height="100%" preserveAspectRatio="none">
+    <View testID={testID} style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={onLayout}>
+      <Svg width={w} height={h} preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor={gradient.from} />
             <Stop offset="1" stopColor={gradient.to} />
           </LinearGradient>
         </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+        <Rect x="0" y="0" width={w} height={h} fill={`url(#${id})`} />
       </Svg>
     </View>
   );
