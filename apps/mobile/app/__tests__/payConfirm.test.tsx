@@ -18,7 +18,7 @@ import { useToast } from "@/stores/toast";
 import { seedGroup } from "@/testing/repoTestUtils";
 import { openTestDb } from "@/db/testing/testDb";
 import { setHapticsEnabled } from "@/lib/haptics";
-import { hasValidCrc, parseVietQr } from "@/lib/vietqr";
+import { generateVietQr, hasValidCrc, parseVietQr } from "@/lib/vietqr";
 import { scanResultToRoute } from "@/lib/vietqr/scanRoute";
 
 jest.mock("@expo-google-fonts/inter", () => ({ useFonts: () => [true, null] }));
@@ -276,6 +276,21 @@ describe("pay-confirm screen", () => {
     await fireEvent.changeText(await screen.findByTestId("pay-amount"), "30000");
     const value = screen.getByTestId("qr-svg", { includeHiddenElements: true }).props.value as string;
     expect(parseVietQr(value)).toMatchObject({ kind: "vietqr", amount: 30000 });
+  });
+
+  it("names MoMo and shows the MO badge", async () => {
+    const code = generateVietQr({ bankBin: "971025", account: "0901234567", name: "NGUYEN VAN A" });
+    await renderRouter("./app", { initialUrl: urlFor(code) });
+    expect((await screen.findByTestId("pay-confirm-bank")).props.children).toBe("MoMo · 0901234567");
+    expect(screen.getByText("MO")).toBeTruthy();
+  });
+
+  it("shows an unknown BIN as 'Ngân hàng khác' with a ? badge", async () => {
+    const code = generateVietQr({ bankBin: "999999", account: "0123456789", name: "NGUYEN VAN A" });
+    await renderRouter("./app", { initialUrl: urlFor(code) });
+    expect((await screen.findByTestId("pay-confirm-bank")).props.children).toBe("Ngân hàng khác (999999) · 0123456789");
+    expect(screen.getByText("?")).toBeTruthy();
+    expect(screen.queryByText("99")).toBeNull();
   });
 
   it("share option shows on Android only", async () => {
