@@ -475,3 +475,13 @@ describe("groups-unconverted pad value (#955)", () => {
     expect(body("groups-unconverted")).toContain(`text: "${expected}"`);
   });
 });
+
+describe("group-fx-summary asserts what the real seed renders (#957)", () => {
+  it("every assertVisible text is checked by fxSeedSummary.test.tsx", () => {
+    const flow = body("group-fx-summary");
+    const unit = fs.readFileSync(path.join(__dirname, "fxSeedSummary.test.tsx"), "utf8");
+    const texts = [...flow.matchAll(/^- assertVisible: "(.+)"$/gm)].map((m) => m[1]);
+    expect(texts).toHaveLength(5);
+    for (const t of texts) expect(unit).toContain(`"${t}"`);
+  });
+});
