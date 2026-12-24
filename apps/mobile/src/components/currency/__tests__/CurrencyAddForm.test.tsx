@@ -1,5 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
 
+import { StyleSheet } from "react-native";
+
+import { tokensFor } from "@/theme/tokens";
+
 import { CurrencyAddForm } from "../CurrencyAddForm";
 
 jest.mock("@/theme/ThemeProvider", () => ({
@@ -33,5 +37,26 @@ describe("CurrencyAddForm", () => {
     const scroll = screen.getByTestId("currency-add-scroll");
     expect(within(scroll).getByTestId("currency-add-submit")).toBeTruthy();
     expect(within(scroll).getByTestId("currency-add-name")).toBeTruthy();
+  });
+
+  it("styles inputs, labels and segments like the design", async () => {
+    await setup();
+    const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style) ?? {};
+    const light = tokensFor("light").colors;
+    for (const id of ["currency-add-code", "currency-add-name"]) {
+      expect(flat(id)).toMatchObject({
+        height: 48,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: light.border,
+        backgroundColor: light.surface,
+        fontSize: 15,
+      });
+    }
+    const label = StyleSheet.flatten(screen.getByText("Tên").props.style);
+    expect(label).toMatchObject({ fontSize: 13, color: light.textMuted, fontFamily: "Inter_400Regular" });
+    expect(flat("currency-decimals-0").minHeight).toBeGreaterThanOrEqual(44);
+    expect(flat("currency-decimals-0")).toMatchObject({ shadowOpacity: 0.1, shadowOffset: { width: 0, height: 1 } });
+    expect(flat("currency-decimals-2").shadowOpacity).toBeUndefined();
   });
 });

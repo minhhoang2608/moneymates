@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
+import { StyleSheet } from "react-native";
+
 import { CustomCurrencyError } from "@/lib/currency/errors";
+import { tokensFor } from "@/theme/tokens";
 
 import { CurrencyEditForm } from "../CurrencyEditForm";
 
@@ -60,5 +63,41 @@ describe("CurrencyEditForm", () => {
   it("locked with several groups shows the number", async () => {
     await setup({ count: 2, firstGroupName: "A" });
     expect(screen.getByText("Đang dùng ở 2 nhóm nên chỉ sửa được tên, không xoá được.")).toBeTruthy();
+  });
+
+  const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style) ?? {};
+  const light = tokensFor("light").colors;
+
+  it("styles inputs, labels and segments like the design", async () => {
+    await setup();
+    for (const id of ["currency-edit-code", "currency-edit-name"]) {
+      expect(flat(id)).toMatchObject({
+        height: 48,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: light.border,
+        backgroundColor: light.surface,
+        fontSize: 15,
+      });
+    }
+    expect(flat("currency-edit-code").backgroundColor).not.toBe("#F1F3F5");
+    const label = StyleSheet.flatten(screen.getByText("Tên").props.style);
+    expect(label).toMatchObject({ fontSize: 13, color: light.textMuted, fontFamily: "Inter_400Regular" });
+    expect(flat("currency-edit-decimals-0").minHeight).toBeGreaterThanOrEqual(44);
+    expect(flat("currency-edit-decimals-0")).toMatchObject({
+      shadowOpacity: 0.1,
+      shadowOffset: { width: 0, height: 1 },
+    });
+    expect(flat("currency-edit-decimals-2").shadowOpacity).toBeUndefined();
+  });
+
+  it("locked: muted filled code field, no opacity fade, no shadow", async () => {
+    await setup({ count: 1, firstGroupName: "A" });
+    expect(flat("currency-edit-code")).toMatchObject({ backgroundColor: "#F1F3F5", color: light.textMuted });
+    expect(flat("currency-edit-code").opacity ?? 1).toBe(1);
+    for (const id of ["currency-edit-decimals-0", "currency-edit-decimals-2"]) {
+      expect(flat(id).opacity ?? 1).toBe(1);
+    }
+    expect(flat("currency-edit-decimals-0")).toMatchObject({ backgroundColor: light.surface, shadowOpacity: 0 });
   });
 });

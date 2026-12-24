@@ -13,7 +13,8 @@ import type {
 } from "@/db/repositories/customCurrencyRepository";
 import { vi } from "@/i18n/vi";
 import { CustomCurrencyError } from "@/lib/currency/errors";
-import { fontFamily, fontSize } from "@/theme";
+import { fontFamily, fontSize, radii } from "@/theme";
+import { segmentShadow } from "./formStyles";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
@@ -59,10 +60,12 @@ export function CurrencyEditForm({ row, usage, onSave, onDelete, onClose }: Prop
         accessibilityRole="radio"
         accessibilityState={{ selected: on, disabled: locked }}
         disabled={locked}
-        style={[styles.segment, on && styles.segmentOn, locked && styles.muted]}
+        style={[styles.segment, on && styles.segmentOn, on && locked && styles.segmentOnLocked]}
         onPress={() => setDecimals(value)}
       >
-        <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{label}</Text>
+        <Text style={[styles.segmentText, on && styles.segmentTextOn, locked && styles.segmentTextLocked]}>
+          {label}
+        </Text>
       </PressableScale>
     );
   };
@@ -87,7 +90,7 @@ export function CurrencyEditForm({ row, usage, onSave, onDelete, onClose }: Prop
       <TextInput
         testID="currency-edit-code"
         accessibilityLabel={t.codeLabel}
-        style={[styles.input, locked && styles.muted]}
+        style={[styles.input, locked && styles.inputLocked]}
         value={code}
         editable={!locked}
         onChangeText={(v) => {
@@ -172,22 +175,32 @@ const makeStyles = ({ colors }: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    label: { fontFamily: fontFamily.semibold, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 8 },
+    label: {
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.secondary,
+      color: colors.textMuted,
+      marginTop: 8,
+      marginBottom: -2,
+    },
     input: {
-      minHeight: 48,
-      borderRadius: 12,
-      backgroundColor: colors.segmentBg,
-      paddingHorizontal: 14,
-      fontFamily: fontFamily.medium,
+      height: 48,
+      borderRadius: radii.sm,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 12,
+      fontFamily: fontFamily.regular,
       fontSize: fontSize.row,
       color: colors.text,
     },
-    muted: { opacity: 0.5 },
+    inputLocked: { backgroundColor: colors.fieldDisabled, color: colors.textMuted },
+    segmentOnLocked: { shadowOpacity: 0, elevation: 0 },
+    segmentTextLocked: { color: colors.textMuted },
     hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     error: { fontFamily: fontFamily.medium, fontSize: fontSize.caption, color: colors.danger },
     segments: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 12, backgroundColor: colors.segmentBg },
-    segment: { flex: 1, minHeight: 40, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-    segmentOn: { backgroundColor: colors.surface },
+    segment: { flex: 1, minHeight: 44, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+    segmentOn: { backgroundColor: colors.surface, ...segmentShadow },
     segmentText: { fontFamily: fontFamily.medium, fontSize: fontSize.caption, color: colors.textMuted },
     segmentTextOn: { fontFamily: fontFamily.semibold, color: colors.primary },
     note: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted, lineHeight: 18 },
