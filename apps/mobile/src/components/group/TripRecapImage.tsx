@@ -32,7 +32,8 @@ export function TripRecapImage({ recap }: { recap: TripRecap }) {
             key: "payer",
             tone: "blue" as const,
             label: t.topPayer,
-            value: topPayer.isMe ? vi.groups.me : topPayer.name,
+            // The group never sees "Tôi": the picture carries the user's name when there is one.
+            value: topPayer.isMe ? topPayer.name.trim() || vi.groups.me : topPayer.name,
             amount: topPayer.amount,
           },
         ]
