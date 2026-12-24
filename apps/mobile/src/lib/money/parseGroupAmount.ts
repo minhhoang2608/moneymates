@@ -77,6 +77,12 @@ function parsePlain(num: string, decimals: number): number | null {
   return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
 }
 
+/** True for a word that follows a number as its unit or currency ("k", "tr", "euro", "usd"). */
+export function isAmountWord(word: string): boolean {
+  const w = word.normalize("NFC").toLowerCase();
+  return VND_UNITS.has(w) || wordToCode(w) !== undefined;
+}
+
 /**
  * Finds the amount in a sentence for a group with the given currency.
  * Returns `{ otherCurrency }` when the text names another currency (or uses VND

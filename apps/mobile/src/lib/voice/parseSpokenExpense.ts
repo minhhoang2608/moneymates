@@ -1,16 +1,25 @@
 import { suggestCategory } from "../category";
 import { cleanExpenseName, spendWordsBeside } from "../expenseName";
 import { capitalizeFirst } from "../mate/capitalize";
-import { parseAmount } from "../money";
+import { findGroupAmounts, parseAmount } from "../money";
 import { normalizeToken, parseNumberWords } from "./numberWords";
 
 export type SpokenMember = { id: string; name: string; isMe: boolean };
 export type SpokenCategory = { id: string; name: string; type: string };
-export type SpokenParseOptions = { members?: readonly SpokenMember[]; categories: readonly SpokenCategory[] };
+export type SpokenCurrency = { code: string; minorDigits: number };
+export type SpokenParseOptions = {
+  members?: readonly SpokenMember[];
+  categories: readonly SpokenCategory[];
+  /** The group's currency; VND (the default) keeps the VND rules. */
+  currency?: SpokenCurrency;
+};
 
 export type ParsedSpokenExpense = {
+  /** Minor units of `currency`. */
   amount: number | null;
-  currency: "VND";
+  currency: string;
+  /** Another currency the sentence names: the caller asks for the amount in `currency`. */
+  otherCurrency: string | null;
   note: string;
   category: { id: string; name: string } | null;
   payer: { memberId: string | null; name: string; matched: boolean };
@@ -106,8 +115,14 @@ export function parseSpokenExpense(text: string, options: SpokenParseOptions): P
   const tokens = text.normalize("NFC").trim().split(/\s+/).filter(Boolean);
   const shadow = tokens.map(normalizeToken);
 
-  const amounts = findAmounts(tokens, shadow);
-  const amount = amounts.length === 1 ? amounts[0].vnd : null;
+  const code = options.currency?.code ?? "VND";
+  const foreign = options.currency && code !== "VND" ? options.currency : null;
+  const amounts: (Phrase & { other?: string | null })[] = foreign
+    ? findGroupAmounts(tokens, foreign).map((a) => ({ start: a.start, len: a.len, vnd: a.amount, other: a.other }))
+    : findAmounts(tokens, shadow);
+  const single = amounts.length === 1 ? amounts[0] : null;
+  const otherCurrency = single?.other ?? null;
+  const amount = single && !otherCurrency ? single.vnd : null;
 
   const { payer, clauseLen, ambiguous } = findPayer(shadow, options.members);
 
@@ -123,10 +138,11 @@ export function parseSpokenExpense(text: string, options: SpokenParseOptions): P
 
   return {
     amount,
-    currency: "VND",
+    currency: code,
+    otherCurrency,
     note,
     category,
     payer,
-    needsAi: amount === null || category === null || ambiguous,
+    needsAi: (amount === null && !otherCurrency) || category === null || ambiguous,
   };
 }

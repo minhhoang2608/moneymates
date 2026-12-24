@@ -1,6 +1,7 @@
 import { capitalizeFirst } from "../mate/capitalize";
 import { trimSpendWords } from "../expenseName";
 import type { ApiErrorCode } from "../../api/errors";
+import { otherCurrencyOf, type ParseTextCurrency } from "../../api/parseText";
 import type { GroupExpenseRepository } from "../../db/repositories/groupExpenseRepository";
 import { evaluateSplitDraft } from "../group/splitDraft";
 import { buildGroupExpenseInput } from "../transaction/form";
@@ -17,7 +18,14 @@ export type SubmitVoiceInput = {
   categories: readonly { id: string; name: string }[];
   groupExpenses: Pick<GroupExpenseRepository, "createGroupExpense" | "updateGroupExpense">;
   aiAvailable: boolean;
-  parseTextFn: (text: string, categories: string[], members?: string[]) => Promise<AiParseResult>;
+  parseTextFn: (
+    text: string,
+    categories: string[],
+    members?: string[],
+    currency?: ParseTextCurrency,
+  ) => Promise<AiParseResult>;
+  /** The group's decimals, sent to the AI with `preview.currency` for a non-VND group. */
+  decimals?: number;
   now?: Date;
   /** Reads the saved row again, so a late AI answer never overwrites an edit the user made meanwhile. */
   currentRow?: (id: string) => Promise<{ updated_at: string } | null>;
@@ -26,7 +34,9 @@ export type SubmitVoiceInput = {
 };
 
 export type SubmitVoiceResult =
-  { ok: true; txnId: string } | { ok: false; error: "no_amount" | "ai_failed" | "save"; aiError?: ApiErrorCode };
+  | { ok: true; txnId: string }
+  | { ok: false; error: "no_amount" | "ai_failed" | "save"; aiError?: ApiErrorCode }
+  | { ok: false; error: "other_currency"; code: string };
 
 function aiCode(e: unknown): ApiErrorCode {
   return (e as { code?: ApiErrorCode })?.code ?? "network";
@@ -41,12 +51,19 @@ export async function submitVoiceExpense(i: SubmitVoiceInput): Promise<SubmitVoi
   const aiNames = () => ({ cats: categories.map((c) => c.name), people: members.map((m) => m.name) });
   const useAi = i.aiAvailable && preview.needsAi;
 
+  if (preview.otherCurrency) return { ok: false, error: "other_currency", code: preview.otherCurrency };
+  const foreignGroup = preview.currency !== "VND";
   let amount = preview.amount;
   let aiTried: Promise<AiParseResult | null> | null = null;
   const askAi = () => {
     aiTried ??= (async () => {
       const { cats, people } = aiNames();
-      return i.parseTextFn(i.text, cats, people);
+      return i.parseTextFn(
+        i.text,
+        cats,
+        people,
+        foreignGroup ? { currency: preview.currency, decimals: i.decimals ?? 2 } : undefined,
+      );
     })();
     return aiTried;
   };
@@ -55,6 +72,8 @@ export async function submitVoiceExpense(i: SubmitVoiceInput): Promise<SubmitVoi
     if (!useAi) return { ok: false, error: "no_amount" };
     try {
       const ai = await askAi();
+      const foreign = otherCurrencyOf(ai, preview.currency);
+      if (foreign) return { ok: false, error: "other_currency", code: foreign };
       if (ai && Number.isInteger(ai.amount) && (ai.amount as number) > 0) amount = ai.amount as number;
     } catch (e) {
       return { ok: false, error: "ai_failed", aiError: aiCode(e) };
