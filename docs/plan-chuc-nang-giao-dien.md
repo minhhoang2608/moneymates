@@ -57,7 +57,8 @@ Tech stack xem ở file `tech-stack.md`. Giao diện: `docs/design/README.md` (b
 | --- | --- |
 | v1 và v1.0.1 (đã xong) | Quét QR + mở app bank/ví; nhập tay; voice; chụp bill; danh mục; nhóm, chia tiền, Tổng kết, QR đòi tiền; thống kê; hướng dẫn lần đầu; trang App thanh toán; ảnh QR tạm tự xoá; nhận biên lai qua Chia sẻ |
 | **v1.1 (đang làm)** | Các việc A–O ở bảng đầu trang |
-| Để sau v1.1 | Nhắc nợ; ngân sách chuyến đi; khoản lặp lại; đa tiền tệ; khoá/lưu trữ trip |
+| **v1.2 (sau khi xong v1.1, chưa làm)** | Tiền tệ và tỷ giá theo nhóm (mục 4e) |
+| Để sau v1.1 | Nhắc nợ; ngân sách chuyến đi; khoản lặp lại; khoá/lưu trữ trip |
 | Sau này | Đăng nhập + sync nhiều máy; mời thành viên nhóm bằng tài khoản thật (email/SĐT), nhóm dùng chung nhiều máy |
 | Khi phổ biến app – Free / Pro | Xem mục 7 |
 | Đã loại | Chi tiêu cá nhân, khoản thu, nguồn tiền; tự nhận biết chuyển khoản qua thông báo ngân hàng; đọc SMS ngân hàng; widget; lưu người nhận; trả tiền cho thành viên qua app |
@@ -223,7 +224,7 @@ Mate là chatbot có biểu tượng robot. Nút tròn Mate nổi ở mọi tran
 ### 4. Chi tiêu nhóm
 
 - **Trang Nhóm:** "Còn được nhận" và "Bạn cần trả" tính trên mọi nhóm; danh sách nhóm đang diễn ra và đã kết thúc, mỗi nhóm có tổng chi và số còn được nhận / cần trả. Chưa có nhóm thì có màn hướng dẫn tạo.
-- CRUD nhóm: tên, biểu tượng, ngày bắt đầu/kết thúc (tuỳ chọn), tài khoản nhận tiền của nhóm (mặc định là TK chính trong Hồ sơ).
+- CRUD nhóm: tên, biểu tượng, ngày bắt đầu/kết thúc (tuỳ chọn), tài khoản nhận tiền của nhóm (mặc định là TK chính trong Hồ sơ). Từ v1.2 có thêm tiền tệ và tỷ giá (mục 4e).
 - Thành viên: thêm bằng tên; "Tôi" lấy tên từ Hồ sơ, luôn có sẵn và không xoá được; không xoá thành viên đã có khoản chi (chỉ đổi tên).
 - **Chi tiết nhóm:** tổng chi, còn được nhận, "Tổng kết & đòi tiền", "Nhìn lại chuyến đi", tìm và lọc theo người trả, danh sách khoản chi.
 - Màn Tổng kết:
@@ -253,6 +254,48 @@ Mate là chatbot có biểu tượng robot. Nút tròn Mate nổi ở mọi tran
 - Mục nào không có dữ liệu thì ẩn. Nhóm chưa có khoản chi thì không hiện lối vào.
 - Không chứa số tài khoản hay ai nợ ai. Có "Chia sẻ ảnh".
 
+### 4e. Tiền tệ và tỷ giá theo nhóm (v1.2)
+
+Phần này thuộc **v1.2**, không làm trong v1.1. Trong v1.1 mọi nhóm vẫn là VND.
+
+**Chọn tiền tệ**
+
+- Form Tạo/Sửa nhóm có ô "Tiền tệ", điền sẵn theo tiền tệ mặc định trong Cài đặt. Bấm vào thì mở danh sách có ô tìm kiếm theo mã hoặc tên (VND, USD, EUR, THB, JPY, KRW, SGD, CNY…).
+- Mỗi nhóm chỉ dùng một loại tiền. Nhóm đã có khoản chi thì khoá ô này, kèm dòng "Nhóm đã có khoản chi nên không đổi được tiền tệ."
+- Các nhóm có từ trước là VND.
+
+**Ghi khoản chi**
+
+- Mọi khoản trong nhóm nhập, chia và hiển thị theo tiền của nhóm. Loại tiền có số lẻ (USD, EUR…) nhập được 2 chữ số thập phân; loại không có số lẻ (VND, JPY, KRW) chỉ nhập số nguyên.
+- Voice, Mate và Chụp bill: câu hoặc bill không ghi loại tiền thì hiểu là tiền của nhóm. Nếu ghi loại tiền khác với nhóm thì app hỏi lại, không tự quy đổi.
+- Quét QR ngân hàng luôn trả bằng VND. Khi ghi khoản đó vào nhóm ngoại tệ, app quy đổi theo tỷ giá của nhóm; nhóm chưa có tỷ giá thì hỏi tỷ giá ngay lúc đó và lưu vào nhóm.
+
+**Tỷ giá của nhóm**
+
+- Nhóm khác VND có thêm ô "Tỷ giá sang tiền Việt (không bắt buộc)" trong form Tạo/Sửa nhóm: "1 USD = [26.000] đ". User tự nhập, cho phép số lẻ (ví dụ 1 JPY = 170,5đ). App không lấy tỷ giá từ mạng.
+- Để trống vẫn tạo nhóm và ghi khoản chi bình thường. Có thể thêm sau, ví dụ khi đi về, trong Sửa nhóm. Thêm xong thì các khoản đã ghi cũng hiện tiền Việt.
+- Chưa có tỷ giá: mọi màn chỉ hiện tiền gốc, không có dòng tiền Việt. Ở Tổng kết, nút QR, "Đã trả", "QR chung" và "Gửi tổng kết" bị khoá, kèm lối vào "Thêm tỷ giá" mở Sửa nhóm. Lưu xong thì quay lại Tổng kết.
+- Đã có tỷ giá: ở Tổng kết, mỗi dòng nợ hiện số VND, bên dưới là số tiền gốc. Ví dụ 1 USD = 26.000đ, Bình nợ 35,50 USD → "Bình trả Tôi 923.000đ" và "35,50 USD". QR đòi tiền dùng số VND. Làm tròn tới 1đ, tính riêng cho từng người.
+- Chưa ai trả thì sửa tỷ giá thoải mái, mọi số VND tính lại ngay.
+- "Đã trả" và trả một phần ghi bằng VND. Đã có lần trả thì khoá tỷ giá, để số nợ của người đã trả không bị đổi. Muốn sửa thì Hoàn tác các lần trả đó trước.
+- Ví dụ trả một phần: Bình nợ 923.000đ, trả 500.000đ → còn 423.000đ.
+- Ảnh "Gửi tổng kết" ghi cả số VND, số tiền gốc và tỷ giá đã dùng. Ảnh "Nhìn lại chuyến đi" chỉ dùng tiền gốc.
+
+**Hiện cả hai loại tiền để dễ kiểm tra**
+
+- Khi nhóm đã có tỷ giá, mọi chỗ có thông tin chia tiền đều hiện cả tiền gốc và VND: bảng từng người trong Tổng kết (Đã chi, Phải chịu, Chênh lệch), danh sách từng khoản khi bấm vào một người, phần chia trong Chi tiết khoản chi, màn Đổi cách chia và Chia theo món, ảnh "Gửi tổng kết".
+- Tiền gốc là dòng chính, VND là dòng phụ nhỏ hơn bên dưới, có dấu "≈". Ví dụ "35,50 USD" và "≈ 923.000đ". Riêng danh sách nợ thì ngược lại: VND là dòng chính vì đó là số cần chuyển, không có dấu "≈".
+- Số nợ VND quy đổi từ tổng nợ bằng tiền gốc, không cộng từ các dòng "≈" đã làm tròn, nên cộng tay các dòng có thể lệch vài đồng.
+- Tỷ giá (ví dụ "1 USD = 26.000đ") ghi một lần ở khu vực tổng của mỗi màn hoặc ảnh có hiện VND, không lặp lại ở từng thành viên. Bảng từng người dùng chung một chú thích thay cho chữ "USD" và "đ" ở từng ô.
+- Nhóm chưa có tỷ giá thì chỉ hiện tiền gốc. Nhóm VND hiện như hiện nay, không có dòng phụ.
+
+**Các con số cộng nhiều nhóm** (Home, lịch, Lịch sử, Thống kê, trang Nhóm)
+
+- Luôn hiện bằng VND. Nhóm ngoại tệ đã có tỷ giá thì quy đổi rồi cộng vào.
+- Nhóm chưa có tỷ giá thì không cộng, và hiện một dòng riêng, ví dụ "Chưa quy đổi: 120,00 USD". Bấm vào thì mở Sửa nhóm để thêm tỷ giá.
+- Từng khoản trong Lịch sử và Chi tiết nhóm hiện theo tiền gốc, có thêm dòng VND nhỏ bên dưới khi nhóm đã có tỷ giá.
+- Cảnh báo lệch hơn 20% chỉ tính phần đã quy đổi được.
+
 ### 5. Danh mục
 
 - Mặc định (không xoá được, đổi được icon/màu): Ăn uống, Di chuyển, Lưu trú, Mua sắm, Dịch vụ, Hoá đơn, Giải trí, Sức khoẻ, Khác.
@@ -267,7 +310,7 @@ Mate là chatbot có biểu tượng robot. Nút tròn Mate nổi ở mọi tran
 - **Khi app không tự điền** (chủ yếu cho iOS): "Ảnh QR, tự xoá" (mặc định) hoặc "Không lưu ảnh".
 - **Giao diện:** Sáng / Tối / Tự động. Tự động theo chế độ của điện thoại, là mặc định, đổi ngay không cần mở lại app. Mọi màn đều có bản tối, kể cả popup và Mate; ảnh QR luôn đen trên trắng.
 - **Cảnh báo khi chi vượt tháng trước:** bật (mức 20%, mặc định) hoặc tắt.
-- Khoá app bằng Face ID / vân tay (tuỳ chọn); tiền tệ mặc định VND; Sao lưu và khôi phục.
+- Khoá app bằng Face ID / vân tay (tuỳ chọn); tiền tệ mặc định VND (từ v1.2 chọn được loại khác, chỉ dùng để điền sẵn khi tạo nhóm mới); Sao lưu và khôi phục.
 
 ### 6b. Cảm giác chạm & chuyển động
 
@@ -297,7 +340,7 @@ Hiện một lần khi mở app lần đầu. 4 bước, có thanh tiến độ,
 
 ### 6d. Sao lưu và khôi phục
 
-- **Sao lưu:** user đặt mật khẩu (nhập hai lần, tối thiểu 8 ký tự), app tạo một file được mã hoá bằng mật khẩu đó và mở bảng chia sẻ để user tự cất (Drive, Zalo, máy tính). App không gửi file đi đâu và không lưu mật khẩu. Hiện ngày sao lưu gần nhất ở trang này và ở Cài đặt.
+- **Sao lưu:** user đặt mật khẩu (nhập hai lần, tối thiểu 8 ký tự), app tạo một file được mã hoá bằng mật khẩu đó rồi để user tự cất: lưu vào máy hoặc mở bảng chia sẻ (Drive, Zalo, máy tính). App không gửi file đi đâu và không lưu mật khẩu. Hiện ngày sao lưu gần nhất ở trang này và ở Cài đặt.
 - Cảnh báo ngay tại chỗ: "Quên mật khẩu thì không mở lại được file, kể cả MoneyMates."
 - File chứa toàn bộ dữ liệu trên máy (kể cả giao dịch cá nhân đang ẩn). Ảnh bill, ảnh biên lai và ảnh đại diện **không** nằm trong file; app nói rõ điều này trước khi tạo.
 - **Khôi phục:** chọn file, nhập mật khẩu, app hiện ngày của file, số nhóm, số khoản chi và hỏi xác nhận vì dữ liệu trên máy sẽ được thay toàn bộ. Thay hết hoặc không thay gì: lỗi giữa chừng thì dữ liệu cũ còn nguyên.
@@ -395,6 +438,7 @@ Giữ các bảng hiện có và quy tắc phục vụ sync (xem `tech-stack.md`
 - Chia theo món lưu kết quả thành phần chia theo số tiền. Danh sách món được giữ cùng khoản chi để mở lại xem và sửa.
 - Cài đặt thêm: chế độ giao diện (sáng / tối / tự động), ngày sao lưu gần nhất. Bỏ dùng: tự nhận biết chuyển khoản.
 - Nguồn tiền, danh mục Thu: giữ dữ liệu, không hiện.
+- v1.2: nhóm có thêm tiền tệ (nhóm cũ là VND) và tỷ giá (có thể trống); mỗi lần trả lưu số VND.
 - Cập nhật từ v1.0.1 phải giữ nguyên nhóm, khoản chi, thanh toán, tài khoản, danh mục, cài đặt.
 
 ## Lưu ý kỹ thuật & rủi ro

@@ -128,6 +128,8 @@ Làm đúng từ v1 thì lúc bật sync không phải migrate dữ liệu cũ.
 - **Thời gian:** mọi bảng có `created_at`, `updated_at` (UTC); sửa gì cũng cập nhật `updated_at`.
 - **Xóa mềm:** dùng `deleted_at` thay vì xóa hẳn, để lần sync sau báo được cho máy khác.
 - **Tiền:** lưu số nguyên theo đồng (VND không có số lẻ), kèm `currency`; không dùng float. Trên PostgreSQL dùng `numeric`/`bigint`.
+- **Tiền ngoại tệ (v1.2):** lưu số nguyên theo đơn vị nhỏ nhất của loại tiền (USD: cent, JPY: yên), kèm `currency`; VND giữ nguyên như trên.
+- **Tỷ giá (v1.2):** lưu ở nhóm dưới dạng số nguyên, bằng số đồng cho 1 đơn vị tiền nhân 10.000 (1 JPY = 170,5đ lưu là 1705000). Phép quy đổi dùng số nguyên lớn (BigInt) để không tràn số, làm tròn nửa lên tới 1đ. Số VND của khoản nợ không lưu, luôn tính từ tiền gốc và tỷ giá; số VND của mỗi lần trả thì lưu.
 - **Chủ sở hữu:** thêm `owner_id` (để trống ở v1) cho dữ liệu cá nhân; dữ liệu nhóm gắn `group_id`.
 - **Thành viên nhóm:** `GroupMember` có thêm `user_id?` để sau này ghép thành viên "theo tên" với tài khoản thật khi họ nhận lời mời.
 - **Xung đột:** bản ghi nào có `updated_at` mới hơn thì thắng (last-write-wins theo từng dòng); đủ dùng cho app thu chi.
