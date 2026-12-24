@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { sha256 } from "@noble/hashes/sha256";
 import * as DocumentPicker from "expo-document-picker";
+import { File } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 
@@ -259,6 +260,39 @@ describe("Sao lưu và khôi phục", () => {
   });
 });
 
+describe("pick errors", () => {
+  const err = (k: string) => `backup-error-${k}`;
+  it("picker failure shows its own message, not 'damaged'", async () => {
+    jest.spyOn(fileIo, "pickBackupFile").mockRejectedValue(new fileIo.BackupPickError("picker_unavailable"));
+    await open();
+    await fireEvent.press(screen.getByTestId("restore-pick"));
+    expect(await screen.findByTestId(err("picker_unavailable"))).toBeTruthy();
+    expect(screen.getByText("Không mở được trình chọn file trên máy này.")).toBeTruthy();
+    expect(screen.queryByText(/File bị hỏng/)).toBeNull();
+    expect(screen.queryByTestId("restore-password")).toBeNull();
+  });
+  it("read failure and unknown errors show read_failed, never damaged", async () => {
+    const spy = jest.spyOn(fileIo, "pickBackupFile").mockRejectedValue(new Error("boom"));
+    await open();
+    await fireEvent.press(screen.getByTestId("restore-pick"));
+    expect(await screen.findByTestId(err("read_failed"))).toBeTruthy();
+    expect(screen.queryByText(/File bị hỏng/)).toBeNull();
+    spy.mockRejectedValue(new fileIo.BackupPickError("read_failed"));
+    await fireEvent.press(screen.getByTestId("restore-pick"));
+    expect(await screen.findByText("Không đọc được file. Hãy tải file về máy rồi thử lại.")).toBeTruthy();
+  });
+  it("cancel clears an earlier error and shows none", async () => {
+    const spy = jest.spyOn(fileIo, "pickBackupFile").mockRejectedValue(new Error("x"));
+    await open();
+    await fireEvent.press(screen.getByTestId("restore-pick"));
+    await screen.findByTestId(err("read_failed"));
+    spy.mockResolvedValue(null);
+    await fireEvent.press(screen.getByTestId("restore-pick"));
+    await waitFor(() => expect(screen.queryByTestId(err("read_failed"))).toBeNull());
+    expect(screen.getByTestId("restore-pick")).toBeTruthy();
+  });
+});
+
 describe("busy state", () => {
   const never = () => new Promise<never>(() => {});
 
@@ -364,8 +398,22 @@ describe("fileIo", () => {
   it("returns null when the picker is cancelled", async () => {
     expect(await fileIo.pickBackupFile()).toBeNull();
     expect(DocumentPicker.getDocumentAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ copyToCacheDirectory: true }),
+      expect.objectContaining({ copyToCacheDirectory: false }),
     );
+  });
+  it("throws picker_unavailable when the picker cannot open", async () => {
+    (DocumentPicker.getDocumentAsync as jest.Mock).mockRejectedValueOnce(new Error("no activity"));
+    await expect(fileIo.pickBackupFile()).rejects.toMatchObject({ kind: "picker_unavailable" });
+  });
+  it("throws read_failed when the chosen file cannot be read, and never deletes it", async () => {
+    (DocumentPicker.getDocumentAsync as jest.Mock).mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: "file:///nope/x.mmbk" }],
+    });
+    const del = jest.spyOn(File.prototype, "delete");
+    jest.spyOn(File.prototype, "bytes").mockRejectedValueOnce(new Error("offline"));
+    await expect(fileIo.pickBackupFile()).rejects.toMatchObject({ kind: "read_failed" });
+    expect(del).not.toHaveBeenCalled();
   });
   it("names the file moneymates-YYYYMMDD-HHmm.mmbk", () => {
     expect(fileIo.backupFileName(new Date(2026, 11, 5, 9, 7))).toBe("moneymates-20261205-0907.mmbk");

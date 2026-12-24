@@ -11,7 +11,7 @@ import { useLastBackupAt } from "@/hooks/useLastBackupAt";
 import { vi } from "@/i18n/vi";
 import { validateBackupPassword, type BackupError, type BackupHeader, type BackupSnapshot } from "@/lib/backup";
 import { formatBackupDate } from "@/lib/backup/dates";
-import { pickBackupFile } from "@/lib/backup/fileIo";
+import { BackupPickError, pickBackupFile } from "@/lib/backup/fileIo";
 import { useBackupActions } from "@/lib/backup/useBackupActions";
 import { useToast } from "@/stores/toast";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
@@ -27,7 +27,7 @@ const nextFrame = () =>
   });
 
 type Pending = { header: BackupHeader; snapshot: BackupSnapshot };
-type Banner = BackupError | "restore_failed" | "create_failed";
+type Banner = BackupError | "restore_failed" | "create_failed" | "picker_unavailable" | "read_failed";
 
 const bannerText: Record<Banner, string> = {
   wrong_password: vi.backup.wrongPassword,
@@ -35,6 +35,8 @@ const bannerText: Record<Banner, string> = {
   newer_version: vi.backup.newerVersion,
   restore_failed: vi.backup.restoreFailed,
   create_failed: vi.backup.createFailed,
+  picker_unavailable: vi.backup.pickerUnavailable,
+  read_failed: vi.backup.readFailed,
 };
 
 export default function BackupScreen() {
@@ -89,8 +91,8 @@ export default function BackupScreen() {
         setPicked(bytes);
         setRestorePw("");
       }
-    } catch {
-      setBanner("damaged");
+    } catch (e) {
+      setBanner(e instanceof BackupPickError ? e.kind : "read_failed");
     }
   };
 

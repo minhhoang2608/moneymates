@@ -31,19 +31,26 @@ export async function shareBackupFile(bytes: Uint8Array, createdAt: Date): Promi
   }
 }
 
-/** Opens the document picker. Null when cancelled. The picked cache copy is deleted after reading. */
+export class BackupPickError extends Error {
+  constructor(public kind: "picker_unavailable" | "read_failed") {
+    super(kind);
+    this.name = "BackupPickError";
+  }
+}
+
+/** Opens the document picker. Null when cancelled. The chosen document is read in place and never deleted. */
 export async function pickBackupFile(): Promise<Uint8Array | null> {
   if (isE2E()) return e2ePickBackup();
-  const res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, type: "*/*" });
-  if (res.canceled || !res.assets?.[0]) return null;
-  const file = new File(res.assets[0].uri);
+  let res: DocumentPicker.DocumentPickerResult;
   try {
-    return await file.bytes();
-  } finally {
-    try {
-      file.delete();
-    } catch {
-      // ignore
-    }
+    res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: false, type: "*/*" });
+  } catch {
+    throw new BackupPickError("picker_unavailable");
+  }
+  if (res.canceled || !res.assets?.[0]) return null;
+  try {
+    return await new File(res.assets[0].uri).bytes();
+  } catch {
+    throw new BackupPickError("read_failed");
   }
 }
