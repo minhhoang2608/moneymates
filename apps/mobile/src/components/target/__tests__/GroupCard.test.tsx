@@ -41,6 +41,22 @@ describe("GroupCard", () => {
     expect(onCreateGroup).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["light", "dark"] as const)("empty state shows tile, caption and name in %s theme", async (scheme) => {
+    mockScheme = scheme;
+    const c = tokensFor(scheme).colors;
+    await render(
+      <GroupCard value={{ kind: "none" }} hasGroups={false} onPress={jest.fn()} onCreateGroup={jest.fn()} />,
+    );
+    const tile = StyleSheet.flatten(screen.getByTestId("group-card-empty-tile", { hidden: true }).props.style);
+    expect(tile).toMatchObject({ width: 40, height: 40, borderRadius: 12, backgroundColor: c.primarySoft });
+    expect(screen.getByText("Cần nhóm để ghi chi tiêu")).toBeTruthy();
+    const caption = StyleSheet.flatten(screen.getByTestId("group-card-empty-label").props.style);
+    expect(caption).toMatchObject({ fontSize: 12, color: c.textMuted });
+    const name = StyleSheet.flatten(screen.getByTestId("group-card-empty-name").props.style);
+    expect(name.fontSize).toBe(17);
+    expect(StyleSheet.flatten(screen.getByText("Tạo nhóm").props.style).color).toBe(c.primary);
+  });
+
   it.each(["light", "dark"] as const)("uses %s theme tokens", async (scheme) => {
     mockScheme = scheme;
     const c = tokensFor(scheme).colors;

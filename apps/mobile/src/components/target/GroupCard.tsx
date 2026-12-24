@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { PressableScale } from "@/components/PressableScale";
+import { PeopleIcon } from "@/components/icons";
 import { GroupGlyph } from "@/components/group/GroupIconTile";
 import { vi } from "@/i18n/vi";
 import { groupIconFor } from "@/lib/group/icons";
@@ -21,12 +22,25 @@ export type GroupCardProps = {
 /** "Đang ghi vào nhóm <tên> · Đổi nhóm" card; the whole card opens the picker. */
 export function GroupCard({ value, hasGroups, onPress, onCreateGroup, disabled }: GroupCardProps) {
   const styles = useThemedStyles(makeStyles);
-  const { pastels } = useTheme();
+  const { pastels, colors } = useTheme();
   if (!hasGroups) {
     return (
       <View style={styles.card} testID="group-card-empty">
+        <View
+          testID="group-card-empty-tile"
+          style={[styles.tile, styles.tileEmpty, styles.tileEmptyRadius]}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <PeopleIcon color={colors.primary} size={22} />
+        </View>
         <View style={styles.flex}>
-          <Text style={styles.name}>{vi.target.empty}</Text>
+          <Text style={styles.label} testID="group-card-empty-label">
+            {vi.target.emptyLabel}
+          </Text>
+          <Text style={styles.name} numberOfLines={1} testID="group-card-empty-name">
+            {vi.target.empty}
+          </Text>
         </View>
         <PressableScale
           testID="group-card-create"
@@ -88,6 +102,7 @@ const makeStyles = ({ colors }: Theme) =>
     },
     tile: { width: 40, height: 40, borderRadius: radii.sm, alignItems: "center", justifyContent: "center" },
     tileEmpty: { backgroundColor: colors.primarySoft },
+    tileEmptyRadius: { borderRadius: 12 },
     label: { fontFamily: fontFamily.regular, fontSize: 12, color: colors.textMuted },
     name: { fontFamily: fontFamily.bold, fontSize: 17, color: colors.text },
     pill: {
