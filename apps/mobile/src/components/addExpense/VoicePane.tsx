@@ -173,7 +173,7 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
 
   if (phase !== "review") {
     return (
-      <View style={{ maxHeight: available }} testID="voice-pane">
+      <View style={{ flex: 1, justifyContent: "flex-end", maxHeight: available }} testID="voice-pane">
         {layout.examples > 0 ? (
           <View style={styles.hints} testID="voice-hints">
             <Text style={styles.label}>{vi.addExpense.voiceCanSay}</Text>

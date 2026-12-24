@@ -602,7 +602,7 @@ const makeStyles = ({ colors }: Theme) =>
     fill: { flex: 1 },
     root: { flex: 1, justifyContent: "flex-end" },
     sheet: {
-      maxHeight: `${SHEET_SHARE * 100}%`,
+      height: `${SHEET_SHARE * 100}%`,
       borderTopLeftRadius: radii.sheet,
       borderTopRightRadius: radii.sheet,
       backgroundColor: colors.background,
@@ -620,7 +620,7 @@ const makeStyles = ({ colors }: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    pane: { flexShrink: 1 },
+    pane: { flex: 1 },
     hiddenPane: { position: "absolute", left: 0, right: 0, opacity: 0 },
     footer: {
       flexDirection: "row",

@@ -145,7 +145,7 @@ describe.each(["light", "dark"] as const)("the form behind the amount pad (#690)
     expect(screen.queryByTestId("amount-pad")).toBeNull();
     expect(screen.getByTestId("amount-preview")).toHaveTextContent("150.000đ");
     expect(screen.getByTestId("note-input").props.value).toBe("Ăn tối");
-    expect(StyleSheet.flatten(screen.getByTestId("add-expense-pane").props.style)).toEqual({ flexShrink: 1 });
+    expect(StyleSheet.flatten(screen.getByTestId("add-expense-pane").props.style)).toEqual({ flex: 1 });
     await openPad();
     expect(screen.getByTestId("amount-pad")).toBeTruthy();
   });
@@ -300,5 +300,21 @@ describe.each(["light", "dark"] as const)("the raw amount input stays hidden (#7
     expect(input.props.showSoftInputOnFocus).toBe(false);
     await fireEvent.changeText(input, "200");
     expect(screen.getByTestId("amount-preview")).toHaveTextContent("200.000đ");
+  });
+});
+
+describe("the sheet keeps one height in every mode (#761)", () => {
+  it("AC1: the panel is 92% high and the pane fills it in Nhập tay, Voice and Chụp bill", async () => {
+    await openSheet();
+    const panel = () => StyleSheet.flatten(screen.getByTestId("add-expense-panel").props.style);
+    const first = panel();
+    expect(first.height).toBe("92%");
+    expect(first.maxHeight).toBeUndefined();
+    for (const mode of ["voice", "bill", "manual"]) {
+      await fireEvent.press(screen.getByTestId(`entry-mode-${mode}`));
+      expect(panel()).toMatchObject({ height: "92%" });
+      expect(panel().maxHeight).toBeUndefined();
+      expect(StyleSheet.flatten(screen.getByTestId("add-expense-pane").props.style)).toEqual({ flex: 1 });
+    }
   });
 });
