@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { FlatList, Modal, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Keyboard, Modal, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
@@ -74,7 +74,12 @@ function PopupBody({ open, groupCardSlot, onFix, onOpenSummary }: Props & { open
   const actSlow = useMate((s) => s.actSlow);
   const setDraft = useMate((s) => s.setDraft);
   const submit = useMate((s) => s.submit);
-  const closePopup = useMate((s) => s.closePopup);
+  const closeMate = useMate((s) => s.closePopup);
+  // Close the keyboard first: a Modal that closes with its IME open tears the IME down across two windows (#930).
+  const closePopup = () => {
+    Keyboard.dismiss();
+    closeMate();
+  };
   const list = useRef<FlatList>(null);
   const animate = open && appActive && !reduceMotion;
 

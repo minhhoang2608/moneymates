@@ -10,9 +10,12 @@ export function mockKeyboard(os: "android" | "ios" = "android") {
     handlers.set(event, set.add(handler));
     return { remove: () => set.delete(handler) };
   }) as never);
+  let visible = false;
+  jest.spyOn(Keyboard, "isVisible").mockImplementation(() => visible);
   jest.spyOn(Keyboard, "scheduleLayoutAnimation").mockImplementation(() => {});
   const emit = (event: string, e?: unknown) => act(async () => [...(handlers.get(event) ?? [])].forEach((h) => h(e)));
   const send = async (event: "Show" | "Hide", e?: unknown) => {
+    visible = event === "Show";
     if (os === "ios") await emit(`keyboardWill${event}`, e);
     await emit(`keyboardDid${event}`, e);
   };
@@ -20,6 +23,8 @@ export function mockKeyboard(os: "android" | "ios" = "android") {
     show: (height: number) => send("Show", { duration: 250, easing: "keyboard", endCoordinates: { height } }),
     showWithoutSize: () => send("Show"),
     hide: () => send("Hide", { duration: 250, easing: "keyboard", endCoordinates: { height: 0 } }),
+    /** Sends only the show event while `Keyboard.isVisible()` stays false: a stale event from a closing Modal. */
+    staleShow: () => emit("keyboardDidShow", { endCoordinates: { height: 300 } }),
     listeners: () => [...handlers.values()].reduce((n, set) => n + set.size, 0),
   };
 }

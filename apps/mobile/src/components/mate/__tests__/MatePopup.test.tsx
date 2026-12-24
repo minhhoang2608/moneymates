@@ -1,4 +1,4 @@
-import { AppState, ScrollView, StyleSheet } from "react-native";
+import { AppState, Keyboard, ScrollView, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { mockKeyboard } from "@/testing/keyboard";
@@ -40,6 +40,23 @@ beforeEach(() => {
 });
 
 describe("MatePopup", () => {
+  it("mate-close and Android Back dismiss the keyboard before closing (#930)", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {
+      expect(useMate.getState().open).toBe(true);
+    });
+    useMate.setState({ open: true });
+    await render(<MatePopup />);
+    await fireEvent.press(screen.getByTestId("mate-close"));
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(useMate.getState().open).toBe(false);
+    await act(async () => useMate.getState().openPopup());
+    let modal = screen.getByTestId("mate-popup").parent;
+    while (modal && !("onRequestClose" in modal.props)) modal = modal.parent;
+    await act(async () => modal!.props.onRequestClose());
+    expect(dismiss).toHaveBeenCalledTimes(2);
+    expect(useMate.getState().open).toBe(false);
+  });
+
   it("renders nothing until first opened; the shell touches only the profile row, never expenses", async () => {
     await render(<MatePopup />);
     expect(screen.queryByTestId("mate-popup")).toBeNull();

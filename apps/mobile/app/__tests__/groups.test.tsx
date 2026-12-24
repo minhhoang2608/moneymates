@@ -225,6 +225,7 @@ describe("Tạo/sửa nhóm", () => {
       (all[event] ??= []).push(cb);
       return { remove: jest.fn() };
     }) as never);
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
     await renderEdit();
     expect(screen.getByTestId("group-save")).toBeTruthy();
     await act(async () => {
@@ -238,6 +239,39 @@ describe("Tạo/sửa nhóm", () => {
     spy.mockRestore();
   });
 
+  it("a keyboardDidShow while the keyboard is not visible does not hide Lưu nhóm", async () => {
+    freshFile();
+    const all: Record<string, Array<() => void>> = {};
+    jest.spyOn(Keyboard, "addListener").mockImplementation(((event: string, cb: () => void) => {
+      (all[event] ??= []).push(cb);
+      return { remove: jest.fn() };
+    }) as never);
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(false);
+    await renderEdit();
+    await act(async () => {
+      all.keyboardDidShow.forEach((cb) => cb());
+    });
+    expect(screen.getByTestId("group-save")).toBeTruthy();
+  });
+
+  it("blur on the name with no visible keyboard shows Lưu nhóm", async () => {
+    freshFile();
+    const all: Record<string, Array<() => void>> = {};
+    jest.spyOn(Keyboard, "addListener").mockImplementation(((event: string, cb: () => void) => {
+      (all[event] ??= []).push(cb);
+      return { remove: jest.fn() };
+    }) as never);
+    const visible = jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+    await renderEdit();
+    await act(async () => {
+      all.keyboardDidShow.forEach((cb) => cb());
+    });
+    expect(screen.queryByTestId("group-save")).toBeNull();
+    visible.mockReturnValue(false);
+    await fireEvent(screen.getByTestId("group-name"), "blur");
+    expect(screen.getByTestId("group-save")).toBeTruthy();
+  });
+
   it("shows Lưu nhóm after Enter on the name even without keyboardDidHide", async () => {
     freshFile();
     const all: Record<string, Array<() => void>> = {};
@@ -245,6 +279,7 @@ describe("Tạo/sửa nhóm", () => {
       (all[event] ??= []).push(cb);
       return { remove: jest.fn() };
     }) as never);
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
     await renderEdit();
     await act(async () => {
       all.keyboardDidShow.forEach((cb) => cb());

@@ -151,6 +151,7 @@ describe("Mate button position (#661)", () => {
 
   it("Tạo nhóm: bar, Mate and footer hide while the keyboard is open and return after (#709)", async () => {
     const handlers: Record<string, ((e: never) => void)[]> = {};
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
     jest.spyOn(Keyboard, "addListener").mockImplementation((event, handler) => {
       (handlers[event] ??= []).push(handler as (e: never) => void);
       return { remove: jest.fn() } as never;

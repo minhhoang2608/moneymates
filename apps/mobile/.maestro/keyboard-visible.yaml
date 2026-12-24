@@ -52,9 +52,17 @@ appId: com.moneymates.app
     id: "bottom-tab-groups"
 - tapOn:
     id: "group-empty-create"
+- extendedWaitUntil:
+    visible:
+      id: "screen-group-edit"
+    timeout: 5000
 - tapOn:
     id: "group-name"
 - inputText: "Đà Lạt"
+# If group-name lost its focus, the text is missing here and Enter would have hit the ✕ button.
+- assertVisible:
+    id: "group-name"
+    text: "Đà Lạt"
 - pressKey: Enter
 - waitForAnimationToEnd
 # The save button is hidden while the keyboard is open, so this fails when the page still counts it as open.
