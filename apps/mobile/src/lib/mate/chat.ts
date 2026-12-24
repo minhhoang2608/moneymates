@@ -1,3 +1,6 @@
+/** The group currency of an amount. */
+export type MateCurrency = { code: string; minorDigits: number };
+
 /** A button under a Mate message. */
 export type MateAction = {
   label: string;
@@ -11,8 +14,10 @@ export type MateAction = {
 export type MateCard = {
   txnId: string;
   name: string;
-  /** Integer VND. */
+  /** Integer minor units of `currency`. */
   amount: number;
+  /** The group currency (VND when absent). */
+  currency?: MateCurrency;
   payerName: string;
   splitMode: "equal" | "amount" | "percent";
   shareCount: number;
@@ -27,6 +32,8 @@ export type MateAnswer = {
   title: string;
   /** Null when a sum says nothing, as for the recent expenses. */
   total: number | null;
+  /** The group currency (VND when absent). */
+  currency?: MateCurrency;
   rows: { label: string; amount: number }[];
   /** Opens Tổng kết of the group the numbers belong to. */
   summary?: { groupId: string; label: string };

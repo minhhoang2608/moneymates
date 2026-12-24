@@ -2,14 +2,15 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { PressableScale } from "@/components/PressableScale";
 import type { MateAnswer } from "@/lib/mate";
-import { formatVnd } from "@/lib/money";
+import { VND } from "@/lib/currency";
+import { formatMoney } from "@/lib/money";
 import { fontFamily } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 /** The answer to a spending question (ChatQuery): a heading, the total, one line per row and the way to Tổng kết. */
 export function MateAnswerCard({
-  answer: { title, total, rows, summary },
+  answer: { title, total, rows, summary, currency = VND },
   onOpenSummary,
 }: {
   answer: MateAnswer;
@@ -24,14 +25,14 @@ export function MateAnswerCard({
         </Text>
         {total === null ? null : (
           <Text style={styles.total} testID="mate-answer-total">
-            {formatVnd(total)}
+            {formatMoney(total, currency)}
           </Text>
         )}
       </View>
       {rows.map((r, i) => (
         <View key={i} style={styles.row} testID={`mate-answer-row-${i}`}>
           <Text style={styles.label}>{r.label}</Text>
-          <Text style={styles.amount}>{formatVnd(r.amount)}</Text>
+          <Text style={styles.amount}>{formatMoney(r.amount, currency)}</Text>
         </View>
       ))}
       {summary ? (

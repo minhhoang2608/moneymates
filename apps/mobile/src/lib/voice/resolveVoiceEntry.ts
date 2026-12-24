@@ -51,11 +51,13 @@ export async function resolveVoiceEntry(text: string, opts: ResolveVoiceOptions)
   if (off.otherCurrency) out.otherCurrency = off.otherCurrency;
   if (off.needsAi && aiAvailable && !out.otherCurrency) {
     try {
-      const ai = await parseTextFn(
+      const ai = await (parseTextFn as (...a: unknown[]) => Promise<AiParseResult>)(
         text,
         categories.map((c) => c.name),
         members?.map((m) => m.name),
-        opts.currency ? { currency: opts.currency.code, decimals: opts.currency.minorDigits } : undefined,
+        ...(opts.currency && opts.currency.code !== "VND"
+          ? [{ currency: opts.currency.code, decimals: opts.currency.minorDigits }]
+          : []),
       );
       const foreign = otherCurrencyOf(ai, off.currency);
       if (foreign && out.amount === null) out.otherCurrency = foreign;

@@ -107,11 +107,28 @@ export function readMateAnswer(raw: unknown): MateAiAnswer {
   }
   if (raw.intent !== "add_expense" || !isRecord(raw.expense)) return REFUSE;
   const { amount, name, payer, category, split, date } = raw.expense;
-  if (hasFreeText(raw.expense, ["name", "payer", "category", "split", "date"])) return REFUSE;
-  if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0 || split !== "equal") return REFUSE;
+  if (hasFreeText(raw.expense, ["name", "payer", "category", "split", "date", "other_currency"])) return REFUSE;
+  // `other_currency` is a 3-letter code; with it the amount is null, without it the amount is a positive integer.
+  const other = raw.expense.other_currency ?? null;
+  if (other !== null && (typeof other !== "string" || !/^[A-Z]{3}$/.test(other))) return REFUSE;
+  if (split !== "equal") return REFUSE;
+  if (other !== null) {
+    if (amount !== null) return REFUSE;
+  } else if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0) return REFUSE;
   if (!textOrNull(name) || !textOrNull(payer) || !textOrNull(category) || !textOrNull(date)) return REFUSE;
   if (date !== null && !isLocalDate(date)) return REFUSE;
-  return { intent: "add_expense", expense: { amount, name, payer, category, split, date } };
+  return {
+    intent: "add_expense",
+    expense: {
+      amount: other === null ? (amount as number) : null,
+      ...(other === null ? {} : { other_currency: other }),
+      name,
+      payer,
+      category,
+      split,
+      date,
+    },
+  };
 }
 
 const AMOUNT_WORD = /\d|\b(muoi|chuc|tram|nghin|ngan|trieu|cu|lit|xi|ty|ruoi|nua)\b/;
