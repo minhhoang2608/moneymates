@@ -1,5 +1,6 @@
 import { StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
+import { KeyboardAccessoryBar, useFormKeys } from "@/components/keyboard";
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { GradientButton, GradientFill } from "@/components/GradientButton";
@@ -41,6 +42,12 @@ export function SplitSheet({ visible, amount, members, form, view, onChange, onC
   const { height } = useWindowDimensions();
   const { draft, ticked } = view;
   const problem = amount ? splitProblem(draft) : null;
+  const order = members
+    .filter((m) => ticked.has(m.id) && (form.mode === "amount" || form.mode === "percent"))
+    .map((m) => `${form.mode}:${m.id}`);
+  const keys = useFormKeys(order, { validate: () => (amount ? splitProblem(draft) : null), onAction: onClose });
+  const lastKey = order[order.length - 1];
+  const keyMode = (name: string) => ({ mode: name === lastKey ? ("done-submit" as const) : ("next" as const) });
   const shareOf = (id: string) => draft.preview.find((s) => s.memberId === id)?.amount;
 
   return (
@@ -128,6 +135,7 @@ export function SplitSheet({ visible, amount, members, form, view, onChange, onC
                 {on && form.mode === "amount" ? (
                   <TextInput
                     testID={`split-amount-${m.id}`}
+                    {...keys.field(`amount:${m.id}`, keyMode(`amount:${m.id}`))}
                     accessibilityLabel={t.amountOf(name)}
                     value={view.amountInputs[m.id] ?? ""}
                     onChangeText={(text) => onChange(typeSplitValue(form, view, m.id, text))}
@@ -147,6 +155,7 @@ export function SplitSheet({ visible, amount, members, form, view, onChange, onC
                     ) : null}
                     <TextInput
                       testID={`split-percent-${m.id}`}
+                      {...keys.field(`percent:${m.id}`, { ...keyMode(`percent:${m.id}`), keyboardType: "decimal-pad" })}
                       accessibilityLabel={t.percentOf(name)}
                       value={view.percentInputs[m.id] ?? ""}
                       onChangeText={(text) => onChange(typeSplitValue(form, view, m.id, text))}
@@ -184,7 +193,8 @@ export function SplitSheet({ visible, amount, members, form, view, onChange, onC
           </View>
         )}
 
-        <GradientButton testID="split-sheet-done" label={t.done} disabled={problem !== null} onPress={onClose} />
+        <GradientButton testID="split-sheet-done" label={t.done} disabled={problem !== null} onPress={keys.submit} />
+        <KeyboardAccessoryBar keys={keys} />
       </View>
     </AnimatedSheet>
   );

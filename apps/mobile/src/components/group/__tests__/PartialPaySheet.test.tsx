@@ -93,4 +93,22 @@ describe("PartialPaySheet", () => {
     expect(flat("partial-pay-input").borderColor).toBe(colors.danger);
     expect(flat("partial-pay-error").color).toBe(colors.danger);
   });
+
+  it("#850: the Hoàn tất key saves a valid amount once, and shows the error otherwise", async () => {
+    const { onSave } = await open();
+    expect(input().props.returnKeyType).toBe("done");
+    await fireEvent.changeText(input(), "300k");
+    await fireEvent(input(), "submitEditing");
+    await fireEvent.press(screen.getByTestId("partial-pay-save"));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledWith(binh, 300000);
+  });
+
+  it("#850: the key does not save an amount above what remains", async () => {
+    const { onSave } = await open();
+    await fireEvent.changeText(input(), "900000");
+    await fireEvent(input(), "submitEditing");
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByTestId("partial-pay-error")).toBeTruthy();
+  });
 });

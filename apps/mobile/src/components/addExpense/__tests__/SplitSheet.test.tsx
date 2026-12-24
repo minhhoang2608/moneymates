@@ -137,4 +137,28 @@ describe("SplitSheet", () => {
     await fireEvent.changeText(screen.getByTestId(`split-amount-${ids[0]}`), "0");
     expect(bg("split-sheet-problem")).toBe(colors.warningBg);
   });
+
+  it("#850: Tiếp moves through the members and the last key closes only with a right sum", async () => {
+    const { ids, onClose } = await openSplit("300000");
+    await fireEvent.press(screen.getByTestId("split-mode-amount"));
+    const input = (i: number) => screen.getByTestId(`split-amount-${ids[i]}`);
+    expect(input(0).props.returnKeyType).toBe("next");
+    expect(input(1).props.returnKeyType).toBe("next");
+    expect(input(2).props.returnKeyType).toBe("done");
+    await fireEvent(input(0), "submitEditing");
+    // Wrong sum: nothing applied, the reason stays, the sheet stays open.
+    await fireEvent.changeText(input(0), "1");
+    await fireEvent.changeText(input(1), "1");
+    await fireEvent.changeText(input(2), "1");
+    await fireEvent(input(2), "focus");
+    await fireEvent(input(2), "submitEditing");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId("split-sheet-problem")).toBeTruthy();
+    // Right sum: the last key and the button together close once.
+    await fireEvent.changeText(input(0), "100000");
+    await fireEvent.changeText(input(1), "100000");
+    await fireEvent.changeText(input(2), "100000");
+    await fireEvent(input(2), "submitEditing");
+    expect(screen.queryByTestId("split-sheet")).toBeNull();
+  });
 });

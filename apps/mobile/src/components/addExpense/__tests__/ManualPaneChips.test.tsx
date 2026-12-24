@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { useState } from "react";
+import { Keyboard } from "react-native";
 
 import type { CategoryRow } from "@/db/repositories";
 
@@ -53,5 +54,18 @@ describe("ManualPane category chips (#805)", () => {
     expect(order()).toEqual(["d", "a", "b", "c"]);
     expect(screen.getByTestId("category-chip-b").props.accessibilityState.selected).toBe(true);
     expect(screen.getByTestId("category-chip-d").props.accessibilityState.selected).toBe(false);
+  });
+});
+
+describe("ManualPane keyboard key (#850)", () => {
+  it("name field shows Hoàn tất and only closes the keyboard", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
+    await render(<Harness initial="a" />);
+    const note = screen.getByTestId("note-input");
+    expect(note.props.returnKeyType).toBe("done");
+    expect(note.props.submitBehavior).toBe("blurAndSubmit");
+    await fireEvent(note, "submitEditing");
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
   });
 });
