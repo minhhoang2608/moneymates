@@ -4,7 +4,7 @@ import pytest
 
 from ai.currency import to_minor
 
-from .conftest import BODY, JPEG, MATE_BODY, reply
+from .conftest import BODY, MATE_BODY, reply
 
 USD = {"currency": "USD", "decimals": 2}
 JPY = {"currency": "JPY", "decimals": 0}
