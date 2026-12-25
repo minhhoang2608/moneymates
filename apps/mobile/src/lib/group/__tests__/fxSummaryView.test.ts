@@ -1,4 +1,4 @@
-import { toFxSummaryView } from "../summaryView";
+import { rateLockedBy, toFxSummaryView } from "../summaryView";
 import type { VndSettlementItem } from "../../settlement";
 import type { GroupSettlementSummary } from "../../../db/repositories/settlementRepository";
 import { vndSettlement } from "../../settlement";
@@ -139,5 +139,45 @@ describe("toCollectOriginal (#971)", () => {
   it("ignores items I pay", () => {
     const v = run([an, item("binh", "pay_from_me", 86_580)]);
     expect(v.toCollectOriginal).toBe("3,33 USD");
+  });
+});
+
+describe("paid caption and original line (#1013)", () => {
+  const balances = { me: 666, an: -333, binh: -333 };
+  const run = (items: VndSettlementItem[]) => toFxSummaryView(members, summaryOf(balances), items, USD, RATE, "Tôi");
+
+  it("partial payment: caption is VND only, originalLine is the remaining original", () => {
+    const an = { ...item("an", "pay_to_me", 86_580), paidAmount: 50_000, remaining: 36_580 };
+    const [row] = run([an]).items;
+    expect(row.paidCaption).toBe("Đã trả 50.000đ");
+    expect(row.originalLine).toBe("1,41 USD");
+    expect(row.originalLine).toBe(row.remainingOriginal);
+  });
+
+  it("partial payment I make: no whole original next to the paid amount", () => {
+    const an = { ...item("an", "pay_from_me", 86_580), paidAmount: 20_000, remaining: 66_580 };
+    const [row] = run([an]).items;
+    expect(row.paidCaption).toBe("Đã trả 20.000đ");
+    expect(row.paidCaption).not.toContain("USD");
+  });
+
+  it("full payment keeps Đã trả dd/mm · whole original", () => {
+    const an = { ...item("an", "pay_to_me", 86_580), paidAmount: 86_580, remaining: 0, fullyPaid: true };
+    const last = new Map([["pay_to_me:an", { id: "p1", paid_at: "2026-03-05T10:00:00.000Z" }]]);
+    const [row] = toFxSummaryView(members, summaryOf(balances), [an], USD, RATE, "Tôi", last).items;
+    expect(row.paidCaption).toMatch(/^Đã trả \d{2}\/\d{2} · 3,33 USD$/);
+  });
+});
+
+describe("rateLockedBy (#1013)", () => {
+  const pay = (key: string, paid_at: string) => [key, { paid_at }] as const;
+  it("names me when I paid, the member when they paid me, null without payments", () => {
+    expect(rateLockedBy(new Map(), members, "Tôi")).toBeNull();
+    expect(rateLockedBy(new Map([pay("pay_from_me:an", "2026-03-01")]), members, "Tôi")).toBe("Tôi");
+    expect(rateLockedBy(new Map([pay("pay_to_me:an", "2026-03-01")]), members, "Tôi")).toBe("An");
+  });
+  it("uses the earliest payment", () => {
+    const map = new Map([pay("pay_to_me:an", "2026-03-02"), pay("pay_from_me:binh", "2026-03-01")]);
+    expect(rateLockedBy(map, members, "Tôi")).toBe("Tôi");
   });
 });

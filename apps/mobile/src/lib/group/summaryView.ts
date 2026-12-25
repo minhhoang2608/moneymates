@@ -169,7 +169,7 @@ export function toFxSummaryView(
       const base = last ? vi.groupSummary.paidOn(dayMonth(last.paid_at)) : vi.groupSummary.markPaid;
       paidCaption = `${base} · ${originalLine}`;
     } else if (it.paidAmount > 0) {
-      paidCaption = `${vi.groupSummary.paidSoFar(formatMoney(it.paidAmount, VND))} · ${originalLine}`;
+      paidCaption = vi.groupSummary.paidSoFar(formatMoney(it.paidAmount, VND));
     }
     const remainingOriginal =
       it.fullyPaid || !remainingConvertible ? undefined : `${formatMinor(remainingMinor, currency)} ${currency.code}`;
@@ -184,9 +184,23 @@ export function toFxSummaryView(
       fullyPaid: it.fullyPaid,
       paidCaption,
       lastPaymentId: last?.id ?? null,
-      originalLine: it.fullyPaid || it.paidAmount > 0 ? undefined : originalLine,
+      originalLine: it.fullyPaid ? undefined : it.paidAmount > 0 ? remainingOriginal : originalLine,
     };
   });
   const toCollect = vnd.filter((it) => it.to === meId).reduce((s, it) => s + it.remaining, 0);
   return { rows, items, toCollect, toCollectOriginal: `${formatMinor(owedToMeOriginal, currency)} ${currency.code}` };
+}
+
+/** Who made the first payment, and so locked the rate: "me" for pay_from_me, otherwise the member who paid me. */
+export function rateLockedBy(
+  latestPayments: Map<string, Pick<SettlementPaymentRow, "paid_at">>,
+  members: { id: string; displayName: string; isMe: boolean }[],
+  meLabel: string,
+): string | null {
+  if (latestPayments.size === 0) return null;
+  const earliest = [...latestPayments.entries()].sort((a, b) => a[1].paid_at.localeCompare(b[1].paid_at))[0];
+  const [direction, memberId] = earliest[0].split(":");
+  if (direction === "pay_from_me") return meLabel;
+  const m = members.find((x) => x.id === memberId);
+  return m ? (m.isMe ? meLabel : m.displayName) : null;
 }

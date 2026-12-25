@@ -15,7 +15,7 @@ import type { BankAccountRow, GroupWithMembers, MemberExpense } from "@/db/repos
 import { useMateFooter } from "@/stores/mateLayout";
 import { vi } from "@/i18n/vi";
 import { buildPaybackQr } from "@/lib/group/paybackQr";
-import { toFxSummaryView, toSummaryView, type SummaryView } from "@/lib/group/summaryView";
+import { rateLockedBy, toFxSummaryView, toSummaryView, type SummaryView } from "@/lib/group/summaryView";
 import { haptics } from "@/lib/haptics";
 import { currencyOf } from "@/lib/currency";
 import { formatMoney, rateLine, vndLine } from "@/lib/money";
@@ -88,13 +88,7 @@ export default function GroupSummaryScreen() {
       vnd && vnd.kind === "vnd" && rate
         ? toFxSummaryView(group.members, summary, vnd.items, cur, rate, vi.groups.me, latestPayments)
         : null;
-    let lockedBy: string | null = null;
-    if (fxView && latestPayments.size > 0) {
-      const earliest = [...latestPayments.entries()].sort((a, b) => a[1].paid_at.localeCompare(b[1].paid_at))[0];
-      const memberId = earliest[0].split(":")[1];
-      const m = group.members.find((x) => x.id === memberId);
-      lockedBy = m ? (m.isMe ? vi.groups.me : m.displayName) : null;
-    }
+    const lockedBy = fxView ? rateLockedBy(latestPayments, group.members, vi.groups.me) : null;
     return {
       group,
       total,

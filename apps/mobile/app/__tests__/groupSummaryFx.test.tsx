@@ -203,6 +203,8 @@ describe("Tổng kết nhóm ngoại tệ (#880)", () => {
         .select()
         .from(settlementPayments);
       expect(stored.map((x) => x.amount)).toEqual([500000]);
+      expect(text(`settle-paid-${binh}`)).toBe("Đã trả 500.000đ");
+      expect(text(`settle-original-${binh}`)).toBe("16,27 USD");
       await fireEvent.press(screen.getByTestId(`qr-${binh}`));
       await screen.findByTestId("qr-popup-code");
       const p = payload();
@@ -222,6 +224,8 @@ describe("Tổng kết nhóm ngoại tệ (#880)", () => {
       await fireEvent.changeText(screen.getByTestId("partial-pay-input"), "100000");
       await fireEvent.press(screen.getByTestId("partial-pay-save"));
       await waitFor(() => expect(rowTexts(`settle-item-${an}`)).toContain("Tôi trả An 160.000đ"));
+      expect(text(`settle-paid-${an}`)).toBe("Đã trả 100.000đ");
+      expect(text("summary-rate-locked")).toContain("Khoá vì Tôi đã trả");
     });
   });
 });

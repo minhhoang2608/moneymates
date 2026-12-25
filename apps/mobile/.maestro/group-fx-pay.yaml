@@ -69,6 +69,7 @@ appId: com.moneymates.app
     visible: "Bình trả Tôi 423.000đ"
     timeout: 10000
 - assertVisible: "Đã trả 500.000đ"
+- assertVisible: "16,27 USD"
 - tapOn:
     id: "qr-.*"
     index: 0
