@@ -183,6 +183,17 @@ describe("Tổng kết nhóm ngoại tệ (#880)", () => {
     }
   });
 
+  it("#1032: main amounts and the balance stay on one line (no amount clipped under Mate)", async () => {
+    const { g, me, binh } = await setup();
+    await expense(g.id, me, 7100, [me, binh], "Taxi");
+    await open(g.id);
+    for (const part of ["paid", "owed", "balance"]) {
+      const num = screen.getByTestId(`summary-num-${binh}-${part}`);
+      expect(num.props.numberOfLines).toBe(1);
+      expect(num.props.adjustsFontSizeToFit).toBe(true);
+    }
+  });
+
   it("#1032: fx table follows FxSummary.dc.html (columns 0.8/1/1/1.1, rows 6, head 7)", async () => {
     const { g, me, binh } = await setup();
     await expense(g.id, me, 7100, [me, binh], "Taxi");

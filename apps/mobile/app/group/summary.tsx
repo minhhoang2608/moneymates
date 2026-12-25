@@ -262,7 +262,7 @@ export default function GroupSummaryScreen() {
                     {r.name}
                   </Text>
                   <View style={styles.cell}>
-                    <Text style={[styles.right, styles.num]} {...oneLine}>
+                    <Text style={[styles.right, styles.num]} {...oneLine} testID={`summary-num-${r.memberId}-paid`}>
                       {r.paid}
                     </Text>
                     {r.paidVnd ? (
@@ -272,7 +272,7 @@ export default function GroupSummaryScreen() {
                     ) : null}
                   </View>
                   <View style={styles.cell}>
-                    <Text style={[styles.right, styles.num]} {...oneLine}>
+                    <Text style={[styles.right, styles.num]} {...oneLine} testID={`summary-num-${r.memberId}-owed`}>
                       {r.owed}
                     </Text>
                     {r.owedVnd ? (
@@ -291,6 +291,7 @@ export default function GroupSummaryScreen() {
                         r.tone === "zero" && styles.zero,
                       ]}
                       {...oneLine}
+                      testID={`summary-num-${r.memberId}-balance`}
                     >
                       {r.balance}
                     </Text>
