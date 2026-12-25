@@ -1,19 +1,23 @@
 # Bill photo in a USD group (#903, E2E mode, fake image source + fixture AI): the fake AI answers in cents when the request names USD.
+# Cause (#992): after clearState the emulator sometimes kills the new process and leaves a blank screen, so the launch is retried (as in home-unconverted.yaml, #954).
 # The seed creates the group "New York". The launch URL is read once from the initial URL, so the app must be stopped first.
 appId: com.moneymates.app
 ---
 - clearState
-- stopApp
-- openLink: "moneymates:///?e2e_fx_group=1"
-- runFlow:
-    when:
-      visible: ".*isn't responding.*"
+- retry:
+    maxRetries: 2
     commands:
-      - tapOn: "Wait"
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 60000
+      - stopApp
+      - openLink: "moneymates:///?e2e_fx_group=1"
+      - runFlow:
+          when:
+            visible: ".*isn't responding.*"
+          commands:
+            - tapOn: "Wait"
+      - extendedWaitUntil:
+          visible:
+            id: "screen-overview"
+          timeout: 60000
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:
@@ -45,8 +49,12 @@ appId: com.moneymates.app
     id: "bill-items-use"
 - tapOn:
     id: "save-button"
-- assertVisible:
-    id: "screen-group-detail"
-- assertVisible:
-    id: "group-total"
-    text: "42,35 USD"
+- extendedWaitUntil:
+    visible:
+      id: "screen-group-detail"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: "group-total"
+      text: "42,35 USD"
+    timeout: 10000
