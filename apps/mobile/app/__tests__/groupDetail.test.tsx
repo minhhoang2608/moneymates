@@ -1,4 +1,4 @@
-import { Keyboard } from "react-native";
+import { Keyboard, StyleSheet } from "react-native";
 import * as safeArea from "react-native-safe-area-context";
 import fs from "node:fs";
 import os from "node:os";
@@ -423,5 +423,44 @@ describe("Chi tiết nhóm shows VND next to a foreign amount (#878)", () => {
       expect(screen.getByTestId(`group-expense-amount-${e.id}-vnd`).props.children).toBe("≈ 887.500đ"),
     );
     expect(screen.getByTestId("group-total-vnd").props.children).toBe("≈ 887.500đ");
+  });
+});
+
+describe("Chi tiết nhóm #1049 swipe row clipping", () => {
+  async function seed() {
+    const { g, me, an } = await setup();
+    const e = await createGroupExpenseRepository(d()).createGroupExpense({
+      groupId: g.id,
+      amount: 120000,
+      payerMemberId: me,
+      splitMode: "equal",
+      shares: [{ memberId: me }, { memberId: an }],
+      occurredAt: "2026-11-20T08:00:00Z",
+      note: "Cà phê",
+    });
+    await open(g.id);
+    await screen.findByText("Cà phê");
+    return e;
+  }
+
+  describe.each([
+    ["light", "#FFFFFF"],
+    ["dark", "#1A2436"],
+  ] as const)("in %s", (scheme, surface) => {
+    it("AC1: the card clips the sliding row and has no side padding", async () => {
+      const e = await seed();
+      await act(async () => useThemeStore.getState().setPreference(scheme));
+      const card = StyleSheet.flatten(screen.getByTestId(`group-expense-card-${e.id}`).props.style);
+      expect(card.overflow).toBe("hidden");
+      expect(card.paddingHorizontal).toBeUndefined();
+      expect(card.backgroundColor).toBe(surface);
+    });
+  });
+
+  it("AC2: the 16px padding is inside the swipe front, around the amount", async () => {
+    const e = await seed();
+    const content = screen.getByTestId(`group-expense-content-${e.id}`);
+    expect(StyleSheet.flatten(content.props.style).paddingHorizontal).toBe(16);
+    expect(within(content).getByTestId(`group-expense-amount-${e.id}`)).toBeTruthy();
   });
 });
