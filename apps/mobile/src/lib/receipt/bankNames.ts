@@ -39,6 +39,7 @@ const ALIASES: Record<string, string> = {
   vimomo: "MOMO",
   vizalopay: "ZALOPAY",
   vietcombank: "VCB",
+  kythuong: "TCB",
 };
 
 type Index = { byKey: Map<string, Bank>; maxWindow: number };

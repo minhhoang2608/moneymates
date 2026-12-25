@@ -59,8 +59,9 @@ export function extractBankAccount(line: string): { bankName: string | null; acc
   return { bankName: bank ? bank.shortName : null, accountNumber };
 }
 
-const TIME_FIRST = /(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/;
-const DATE_FIRST = /(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/;
+// The time and the date may be separated by spaces, "-", "–" or a printed "|".
+const TIME_FIRST = /(\d{1,2}):(\d{2})(?::(\d{2}))?[\s\-|–]+(\d{1,2})\/(\d{1,2})\/(\d{4})/;
+const DATE_FIRST = /(\d{1,2})\/(\d{1,2})\/(\d{4})[\s\-|–]+(\d{1,2}):(\d{2})(?::(\d{2}))?/;
 
 /**
  * Receipts show Vietnam local time (UTC+7); the result is an ISO UTC string.
@@ -84,7 +85,7 @@ export function extractPaidAt(text: string): string | null {
   return date.toISOString();
 }
 
-const TX_LABEL = /(?:ma giao dich|ma gd|so tham chieu|ref)\s*[:.]?\s*([a-z0-9]{6,})/i;
+const TX_LABEL = /(?:ma giao dich|ma gd|so tham chieu|ref)\s*[:.]?\s*([a-z0-9_]{6,})/i;
 const TX_TOKEN = /\bFT[0-9A-Z]{8,}\b/;
 
 export function extractTransactionId(text: string): string | null {
