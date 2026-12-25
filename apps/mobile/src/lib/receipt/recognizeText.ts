@@ -4,7 +4,7 @@ import { createNativeTextRecognizer } from "./nativeTextRecognizer";
 
 import { ReceiptReadError } from "./readError";
 
-import type { TextRecognizer } from "./textRecognizer";
+import type { RecognizedLine, TextBox, TextRecognizer } from "./textRecognizer";
 
 function defaultRecognizer(): TextRecognizer {
   if (isE2E()) {
@@ -17,14 +17,38 @@ function defaultRecognizer(): TextRecognizer {
 
 const MAX_SIDE = 3000;
 
-function clean(raw: string[]): string[] {
-  return raw
-    .flatMap((s) => s.normalize("NFC").split(/\r?\n/))
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
+function validBox(b: unknown): b is TextBox {
+  if (!b || typeof b !== "object") return false;
+  const { x, y, width, height } = b as Record<string, unknown>;
+  return (
+    [x, y, width, height].every((n) => typeof n === "number" && Number.isFinite(n)) &&
+    (width as number) >= 0 &&
+    (height as number) >= 0
+  );
 }
 
-async function attempt(recognizer: TextRecognizer, uri: string): Promise<string[]> {
+function clean(raw: unknown[]): RecognizedLine[] {
+  const out: RecognizedLine[] = [];
+  for (const item of raw) {
+    if (typeof item === "string") {
+      for (const part of item.normalize("NFC").split(/\r?\n/)) {
+        const text = part.trim();
+        if (text) out.push({ text });
+      }
+    } else if (item && typeof item === "object" && typeof (item as RecognizedLine).text === "string") {
+      const { text: rawText, box } = item as RecognizedLine;
+      const text = rawText
+        .normalize("NFC")
+        .replace(/\s*\r?\n\s*/g, " ")
+        .trim();
+      if (!text) continue;
+      out.push(validBox(box) ? { text, box: { x: box.x, y: box.y, width: box.width, height: box.height } } : { text });
+    }
+  }
+  return out;
+}
+
+async function attempt(recognizer: TextRecognizer, uri: string): Promise<RecognizedLine[]> {
   let raw: unknown;
   try {
     raw = await recognizer.recognize(uri);
@@ -32,7 +56,7 @@ async function attempt(recognizer: TextRecognizer, uri: string): Promise<string[
     throw e instanceof ReceiptReadError ? e : new ReceiptReadError("recognize-failed");
   }
   if (!Array.isArray(raw)) throw new ReceiptReadError("bad-result");
-  return clean(raw.filter((s): s is string => typeof s === "string"));
+  return clean(raw);
 }
 
 /** Opaque, size-capped JPEG copy: avoids huge or transparent RGBA PNGs the decoder may reject. */
@@ -51,11 +75,14 @@ async function reencode(uri: string): Promise<string> {
  * Returns `[]` only when the image was read and has no text. Throws `ReceiptReadError` when it
  * could not be opened or recognised, even after a retry on a re-encoded copy.
  */
-export async function recognizeText(uri: string, deps: { recognizer?: TextRecognizer } = {}): Promise<string[]> {
+export async function recognizeText(
+  uri: string,
+  deps: { recognizer?: TextRecognizer } = {},
+): Promise<RecognizedLine[]> {
   if (typeof uri !== "string" || !uri.trim()) throw new ReceiptReadError("open-failed");
   const recognizer = deps.recognizer ?? defaultRecognizer();
   let first: ReceiptReadError | null = null;
-  let lines: string[] = [];
+  let lines: RecognizedLine[] = [];
   try {
     lines = await attempt(recognizer, uri);
     if (lines.length > 0) return lines;
