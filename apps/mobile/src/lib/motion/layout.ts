@@ -18,3 +18,11 @@ export function motionProps(reduceMotion: boolean): MotionProps {
 export function fadeInProps(reduceMotion: boolean): { entering?: typeof fadeIn } {
   return reduceMotion ? {} : { entering: fadeIn };
 }
+
+/** Whole-list fade-in when a filter swaps the list (old rows unmount at once). */
+export const listSwap = FadeIn.duration(durations.press);
+
+/** Props for the wrapper of a list that is swapped on a filter change; empty with reduce motion. */
+export function listSwapProps(reduceMotion: boolean): { entering?: typeof listSwap } {
+  return reduceMotion ? {} : { entering: listSwap };
+}

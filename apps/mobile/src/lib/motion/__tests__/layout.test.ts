@@ -14,3 +14,13 @@ describe("motion layout helpers", () => {
     expect(fadeInProps(true)).toEqual({});
   });
 });
+
+describe("list swap", () => {
+  it("is empty with reduce motion and fades in otherwise", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { listSwapProps, listSwap } = require("../layout");
+    expect(listSwapProps(true)).toEqual({});
+    expect(listSwapProps(false).entering).toBe(listSwap);
+    expect(listSwap.getDuration()).toBeLessThanOrEqual(150);
+  });
+});

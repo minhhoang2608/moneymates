@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
+import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
 
 import { SearchField } from "@/components/SearchField";
 import { SkeletonList } from "@/components/Skeleton";
@@ -33,7 +34,7 @@ import { convertDayTotals } from "@/lib/history/dayTotals";
 import type { Unconverted } from "@/lib/stats/fxTotals";
 import { dayBounds } from "@/lib/stats/homeCalendar";
 import { formatVnd } from "@/lib/money";
-import { useReduceMotion } from "@/lib/motion";
+import { listSwapProps, useReduceMotion } from "@/lib/motion";
 import { useDataVersion } from "@/stores/dataVersion";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout } from "@/theme";
@@ -47,7 +48,7 @@ type Picker = "month" | "group" | "category" | null;
 export { HISTORY_PAGE_SIZE };
 /** Items (rows and day headers) mounted at first, about one and a half screens. */
 export const HISTORY_INITIAL_ITEMS = 15;
-const SEARCH_DEBOUNCE_MS = 150;
+export const SEARCH_DEBOUNCE_MS = 100;
 
 type Item = { kind: "header"; group: DayGroup<HistoryRowData> } | { kind: "row"; txn: HistoryRowData; place: RowPlace };
 
@@ -88,6 +89,8 @@ export default function HistoryScreen() {
   }
   const [debouncedSearch, setDebouncedSearch] = useState(filters.search);
   const [rows, setRows] = useState<HistoryRowData[]>([]);
+  // Changes only with the filter (not with delete / undo reloads), so a filter change swaps the whole list.
+  const [listKey, setListKey] = useState("");
   const [cursor, setCursor] = useState<HistoryCursor | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -129,6 +132,7 @@ export default function HistoryScreen() {
           if (mine !== token.current) return; // a newer request replaced this one
           loadedKey.current = key.join("|");
           setRows(page.rows);
+          setListKey(JSON.stringify([effective, range]));
           setUnconverted(effective.groupId ? unc.filter((u) => u.groupId === effective.groupId) : unc);
           setCursor(page.cursor);
           setGroupNames(Object.fromEntries(gs.map((g) => [g.id, g.name])));
@@ -328,23 +332,32 @@ export default function HistoryScreen() {
           <SkeletonList testID="history-skeleton" count={5} />
         </View>
       ) : (
-        <FlatList
+        <Animated.View
+          key={listKey}
           style={styles.listScroll}
-          contentContainerStyle={styles.list}
-          testID="history-list"
-          data={items}
-          keyExtractor={keyOf}
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.5}
-          initialNumToRender={HISTORY_INITIAL_ITEMS}
-          windowSize={5}
-          ListEmptyComponent={
-            <Text style={styles.empty} testID="history-empty">
-              {customized ? vi.history.noMatch : vi.history.empty}
-            </Text>
-          }
-          renderItem={renderItem}
-        />
+          testID="history-list-swap"
+          {...listSwapProps(reduceMotion)}
+        >
+          <LayoutAnimationConfig skipEntering skipExiting>
+            <FlatList
+              style={styles.listScroll}
+              contentContainerStyle={styles.list}
+              testID="history-list"
+              data={items}
+              keyExtractor={keyOf}
+              onEndReached={loadMore}
+              onEndReachedThreshold={0.5}
+              initialNumToRender={HISTORY_INITIAL_ITEMS}
+              windowSize={5}
+              ListEmptyComponent={
+                <Text style={styles.empty} testID="history-empty">
+                  {customized ? vi.history.noMatch : vi.history.empty}
+                </Text>
+              }
+              renderItem={renderItem}
+            />
+          </LayoutAnimationConfig>
+        </Animated.View>
       )}
       {deletePopup}
       <SheetPicker
