@@ -34,6 +34,7 @@ import {
   type TransactionRepository,
 } from "./repositories";
 import type { AnyDb } from "./seed";
+import { trackAllWrites } from "./trackWrites";
 
 export type Repositories = {
   profile: ProfileRepository;
@@ -59,7 +60,7 @@ const RepositoriesContext = createContext<Repositories | null>(null);
 export function RepositoriesProvider({ children, db }: { children: ReactNode; db?: AnyDb }) {
   const value = useMemo(() => {
     const target = db ?? (defaultDb as unknown as AnyDb);
-    return {
+    return trackAllWrites({
       profile: createProfileRepository(target),
       bankAccounts: createBankAccountRepository(target),
       categories: createCategoryRepository(target),
@@ -75,7 +76,7 @@ export function RepositoriesProvider({ children, db }: { children: ReactNode; db
       handOffs: createHandOffRepository(target),
       backup: createBackupRepository(target),
       customCurrencies: createCustomCurrencyRepository(target),
-    };
+    } satisfies Repositories);
   }, [db]);
   return <RepositoriesContext.Provider value={value}>{children}</RepositoriesContext.Provider>;
 }

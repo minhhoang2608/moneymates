@@ -65,7 +65,11 @@ describe("history", () => {
 
   it("AC2: shows a skeleton first, then the rows", async () => {
     const { release } = setup([txn("a"), txn("b")]);
-    await render(<HistoryScreen />);
+    await render(
+      <QueryClientProvider client={new QueryClient()}>
+        <HistoryScreen />
+      </QueryClientProvider>,
+    );
     expect(screen.getByTestId("history-skeleton")).toBeTruthy();
     expect(screen.queryByTestId("history-row-anim-a")).toBeNull();
     release();
@@ -76,7 +80,11 @@ describe("history", () => {
 
   it("AC1: rows carry entering, exiting and layout animations", async () => {
     const { release } = setup([txn("a")]);
-    await render(<HistoryScreen />);
+    await render(
+      <QueryClientProvider client={new QueryClient()}>
+        <HistoryScreen />
+      </QueryClientProvider>,
+    );
     release();
     const row = await screen.findByTestId("history-row-anim-a");
     expect(row.props.entering).toBeDefined();
@@ -87,7 +95,11 @@ describe("history", () => {
   it("AC4: no animations with reduce motion", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
     const { release } = setup([txn("a")]);
-    await render(<HistoryScreen />);
+    await render(
+      <QueryClientProvider client={new QueryClient()}>
+        <HistoryScreen />
+      </QueryClientProvider>,
+    );
     release();
     await screen.findByTestId("history-row-anim-a");
     await waitFor(() => expect(screen.getByTestId("history-row-anim-a").props.entering).toBeUndefined());

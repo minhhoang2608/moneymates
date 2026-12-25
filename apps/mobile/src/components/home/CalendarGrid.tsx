@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PanResponder, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
@@ -28,6 +28,8 @@ type Props = {
   today: number | null;
   /** Days after this one are drawn muted; null when none are. */
   mutedAfter: number | null;
+  /** The totals still belong to the previous month: cells are drawn without amounts until the new ones arrive. */
+  stale?: boolean;
   onDayPress: (date: string) => void;
   onSwipe: (direction: -1 | 1) => void;
 };
@@ -67,7 +69,7 @@ const DayCell = memo(function DayCell({ day, month, date, total, isToday, muted,
 
 /** Weekday row and Monday-first day cells of one month. Swipe left/right moves the month. */
 export const CalendarGrid = memo(function CalendarGrid(props: Props) {
-  const { year, month, dayTotals, today, mutedAfter, onDayPress } = props;
+  const { year, month, dayTotals, today, mutedAfter, onDayPress, stale = false } = props;
   const styles = useThemedStyles(makeStyles);
   const reduceMotion = useReduceMotion();
   const swipeRef = useRef(props.onSwipe);
@@ -89,7 +91,8 @@ export const CalendarGrid = memo(function CalendarGrid(props: Props) {
   const fade = useSharedValue(1);
   const key = `${year}-${month}`;
   const lastKey = useRef(key);
-  useEffect(() => {
+  // A layout effect runs before the new month is painted, so the cells never show once in full and then fade.
+  useLayoutEffect(() => {
     if (lastKey.current === key) return;
     lastKey.current = key;
     if (reduceMotion) return;
@@ -109,7 +112,7 @@ export const CalendarGrid = memo(function CalendarGrid(props: Props) {
         day={d}
         month={month}
         date={`${year}-${mm}-${String(d).padStart(2, "0")}`}
-        total={dayTotals[d] ?? 0}
+        total={stale ? 0 : (dayTotals[d] ?? 0)}
         isToday={today === d}
         muted={mutedAfter !== null && d > mutedAfter}
         onPress={onDayPress}

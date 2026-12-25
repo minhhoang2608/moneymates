@@ -101,6 +101,7 @@ export function HomeCalendar(p: Props) {
           year={p.year}
           month={p.month}
           dayTotals={data.dayTotals}
+          stale={p.stale}
           today={p.today}
           mutedAfter={p.mutedAfter}
           onDayPress={p.onDayPress}

@@ -1,5 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
@@ -13,10 +14,13 @@ import { RecentExpenseRow } from "@/components/home/RecentExpenseRow";
 import { UnconvertedRow } from "@/components/summary/UnconvertedRow";
 import { WarningIcon } from "@/components/icons";
 import { useRepositories } from "@/db/RepositoriesProvider";
-import { useDayExpenses } from "@/hooks/useDayExpenses";
+import { prefetchDay, useDayExpenses } from "@/hooks/useDayExpenses";
+import { prefetchGroupsList } from "@/hooks/useGroupsList";
+import { prefetchHistoryFirst } from "@/lib/history/loadHistoryFirst";
 import { useGroupFx } from "@/hooks/useGroupFx";
 import { useHomeMonth } from "@/hooks/useHomeMonth";
 import { vi } from "@/i18n/vi";
+import { PREFETCH_AFTER_PAINT_MS } from "@/lib/home/prefetchDelay";
 import { fadeInProps, useReduceMotion } from "@/lib/motion";
 import { currentVnMonth, shiftMonth, vnToday, type YearMonth } from "@/lib/stats/calendarGrid";
 import { monthKeyFor } from "@/lib/stats/homeCalendar";
@@ -24,6 +28,7 @@ import { formatCompactVnd } from "@/lib/stats/formatCompactVnd";
 import { categoryChartColors } from "@/lib/stats/categoryColors";
 import { loadOverview, type OverviewData } from "@/lib/stats/loadOverview";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
+import { useDataVersion } from "@/stores/dataVersion";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
@@ -43,44 +48,55 @@ export default function OverviewScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [selected, setSelected] = useState<YearMonth>(() => currentVnMonth(new Date()));
   const today = useMemo(() => vnToday(new Date()), []);
+  const todayDate = `${today.year}-${String(today.month).padStart(2, "0")}-${String(today.day).padStart(2, "0")}`;
   const isCurrentMonth = selected.year === today.year && selected.month === today.month;
   const selectedKey = monthKeyFor(selected.year, selected.month);
   const homeMonth = useHomeMonth(selected);
   const version = useExpenseChanges((s) => s.version); // Mate saves over this page without a focus change
 
+  // One loader for the overview, the profile, the alert setting and the group count. A focus with the same key as the
+  // last load (no write, no month change) does nothing: no query and no state update.
+  const loadedKey = useRef<string | null>(null);
+  const dataVersion = useDataVersion((s) => s.version);
   useFocusEffect(
     useCallback(() => {
+      const key = `${selectedKey}|${dataVersion}|${version}`;
+      if (loadedKey.current === key) return;
       let alive = true;
       Promise.all([
         loadOverview(repos, isCurrentMonth ? {} : { now: new Date(`${selectedKey}-15T00:00:00Z`) }),
         profile.getProfile(),
         repos.preferences.getAlertOverLastMonth(),
-      ]).then(([d, p, a]) => {
+        repos.groups.countGroups(),
+      ]).then(([d, p, a, n]) => {
         if (!alive) return;
+        loadedKey.current = key;
         setData(d);
         setName(p.display_name);
         setAlertOn(a);
+        setGroupCount(n);
       });
       return () => {
         alive = false;
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [repos, profile, isCurrentMonth, selectedKey, version]),
+    }, [repos, profile, isCurrentMonth, selectedKey, version, dataVersion]),
   );
 
-  // Groups load on their own so the start card never waits on the overview.
-  useFocusEffect(
-    useCallback(() => {
-      let alive = true;
-      repos.groups.countGroups().then((n) => {
-        if (alive) setGroupCount(n);
-      });
-      return () => {
-        alive = false;
-      };
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [repos, version]),
-  );
+  // After the first paint: warm what the first taps need (groups for the day popup, today's day, Lịch sử), so they
+  // render from the cache. Nothing here runs before the first frame, so the cold start is not slowed.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    // Two frames after mount, so the first paint is never delayed.
+    const timer = setTimeout(() => {
+      const { version: dv } = useDataVersion.getState();
+      const changes = useExpenseChanges.getState().version;
+      void prefetchGroupsList(queryClient, repos, dv, changes);
+      void prefetchDay(queryClient, repos, todayDate, changes + dv);
+      void prefetchHistoryFirst(queryClient, repos, dv, changes);
+    }, PREFETCH_AFTER_PAINT_MS);
+    return () => clearTimeout(timer);
+  }, [queryClient, repos, todayDate]);
 
   const goTo = useCallback((delta: number) => setSelected((s) => shiftMonth(s, delta)), []);
   const onPrevious = useCallback(() => goTo(-1), [goTo]);
