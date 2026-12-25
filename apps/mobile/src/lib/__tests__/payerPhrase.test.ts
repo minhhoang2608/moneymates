@@ -31,7 +31,22 @@ const rows: Row[] = [
   ["phở 50k", "me", "phở"],
   ["An với mình đi taxi 800k", "me", "An với mình đi taxi"],
   ["ăn trưa chỉ mình và An thôi 200k", "me", ""],
+  ["An ứng 300k taxi", "an", "taxi"],
+  ["taxi 300k An ứng trước", "an", "taxi"],
+  ["taxi 300k An ứng", "an", "taxi"],
+  ["An mua taxi 300k", "me", "An mua taxi"],
 ];
+
+/** Rows for a USD group (the owner's real-phone sentences). */
+const usdRows: Row[] = [
+  ["lau 7,5 An tra", "an", "lau"],
+  ["Lẩu 7,5 An trả", "an", "Lẩu"],
+  ["Bình ứng trước tiền vé xem phim cho cả nhóm 21 đô", "binh", "tiền vé xem phim cho cả nhóm"],
+];
+const usd = { code: "USD", minorDigits: 2 };
+const mateUsd = (text: string) =>
+  parseMateExpense(text, { groups: [{ ...group, currency: usd }], currentGroupId: "g", categories, now });
+const voiceUsd = (text: string) => parseSpokenExpense(text, { categories, members, currency: usd });
 
 const lower = (s: string) => s.toLowerCase();
 
@@ -56,6 +71,26 @@ describe("payer anywhere in the sentence (#1020)", () => {
       if (name && !text.includes("với") && !text.includes("Hôm qua")) {
         expect(lower(r.note)).toBe(lower(conv(name)));
       }
+    });
+  });
+
+  describe.each([
+    ["with accents", (t: string) => t],
+    ["without accents", bare],
+  ])("USD group, %s", (_label, conv) => {
+    it.each(usdRows)("Mate: %s", (text, payerId, name) => {
+      const r = mateUsd(conv(text));
+      expect(r.kind).toBe("ready");
+      if (r.kind !== "ready") return;
+      expect(r.draft.payerId).toBe(payerId);
+      expect(r.draft.amount).toBeGreaterThan(0);
+      expect(lower(r.draft.name)).toBe(lower(conv(name)));
+    });
+    it.each(usdRows)("Voice: %s", (text, payerId, name) => {
+      const r = voiceUsd(conv(text));
+      expect(r.payer.memberId).toBe(payerId);
+      expect(r.amount).toBeGreaterThan(0);
+      expect(lower(r.note)).toBe(lower(conv(name)));
     });
   });
 

@@ -84,13 +84,13 @@ export function findPayerClause(
 
   for (let v = 1; v < shadow.length; v++) {
     const verb = shadow[v];
-    if (verb !== "tra" && verb !== "chi" && !(verb === "bao" && v <= MAX_NAME_TOKENS)) continue;
+    if (verb !== "tra" && verb !== "ung" && verb !== "chi" && !(verb === "bao" && v <= MAX_NAME_TOKENS)) continue;
     // "chia cho Bình, Chi": a member named Chi after a comma is a sharer, not a pay verb.
     if (verb === "chi" && /[,;]$/.test(tokens[v - 1])) continue;
     let end = v;
     if (end >= 2 && NAME_FILLERS.has(shadow[end - 1])) end--;
     const match = matchBefore(shadow, end, members);
-    const strict = verb === "tra" || (verb === "chi" && chiEndsClause(shadow, v)) || verb === "bao";
+    const strict = verb === "tra" || verb === "ung" || (verb === "chi" && chiEndsClause(shadow, v)) || verb === "bao";
     if (!match && (!strict || verb === "chi")) continue;
     if (clauses.length > 0 && clauses[clauses.length - 1].start + clauses[clauses.length - 1].len > v) continue;
 
@@ -140,7 +140,7 @@ export function findPayerClause(
   for (const c of clauses) for (let i = c.start; i < c.start + c.len; i++) covered.add(i);
   let stray = unsure;
   for (let v = 1; v < shadow.length && !stray; v++) {
-    if (shadow[v] !== "tra" || covered.has(v)) continue;
+    if ((shadow[v] !== "tra" && shadow[v] !== "ung") || covered.has(v)) continue;
     for (let i = Math.max(0, v - 3); i < v; i++) {
       if (!covered.has(i) && membersMatching(members, [shadow[i]]).length > 0) stray = true;
     }
