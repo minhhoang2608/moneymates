@@ -6,6 +6,7 @@ import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-li
 
 import { createGroupRepository, createProfileRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
+import { formatExchangeRate, parseExchangeRate } from "@/lib/money/exchangeRate";
 import { useThemeStore } from "@/stores/theme";
 import { openTestDb } from "@/db/testing/testDb";
 
@@ -52,5 +53,21 @@ describe("Group rate field (reopen)", () => {
     await waitFor(async () => expect((await groupsRepo().getGroup(g.id)).exchange_rate).toBe(260_000_000));
     await renderEdit(g.id);
     await waitFor(() => expect(screen.getByTestId("group-rate-input").props.value).toBe("26.000"));
+  });
+
+  it("typing digits only (26000) reopens as 26.000 (#994)", async () => {
+    const g = await groupsRepo().createGroup({ name: "Tokyo", currency: "USD" });
+    await renderEdit(g.id);
+    await fireEvent.changeText(screen.getByTestId("group-rate-input"), "26000");
+    await fireEvent.press(screen.getByTestId("group-save"));
+    await waitFor(async () => expect((await groupsRepo().getGroup(g.id)).exchange_rate).toBe(260_000_000));
+    await renderEdit(g.id);
+    await waitFor(() => expect(screen.getByTestId("group-rate-input").props.value).toBe("26.000"));
+  });
+
+  it("a comma is a decimal separator: 26,000 is rate 26, not 26.000 (cause of #994)", () => {
+    expect(parseExchangeRate("26,000")).toEqual(parseExchangeRate("26"));
+    expect(formatExchangeRate(260_000)).toBe("26");
+    expect(formatExchangeRate(260_000_000)).toBe("26.000");
   });
 });

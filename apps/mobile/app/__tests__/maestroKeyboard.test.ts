@@ -129,7 +129,7 @@ describe("the amount pad is used with its own keys (#679)", () => {
   it("group-rate checks the typed rate before Enter and waits for group-save after it (#932)", () => {
     const src = read("group-rate");
     expect(src).toMatch(
-      /- inputText: "26.000"\n- assertVisible:\n    id: "group-rate-input"\n    text: "26.000"\n(#.*\n)?- pressKey: Enter\n- waitForAnimationToEnd\n- extendedWaitUntil:\n    visible:\n      id: "group-save"/,
+      /- inputText: "26000"\n- assertVisible:\n    id: "group-rate-input"\n    text: "26000"\n(#.*\n)?- pressKey: Enter\n- waitForAnimationToEnd\n- extendedWaitUntil:\n    visible:\n      id: "group-save"/,
     );
     expect(src).toMatch(/id: "screen-group-detail"\n- tapOn:\n    id: "group-edit"/);
   });
@@ -137,7 +137,7 @@ describe("the amount pad is used with its own keys (#679)", () => {
   it("group-rate waits for the closing form to be gone before reopening it (#949)", () => {
     const src = read("group-rate");
     expect(src).toMatch(
-      /id: "group-save"\n(?:- extendedWaitUntil:\n    visible:\n      id: "screen-group-detail"\n    timeout: 5000\n)?(#.*\n)*- extendedWaitUntil:\n    notVisible:\n      id: "screen-group-edit"[\s\S]*?- waitForAnimationToEnd\n[\s\S]*?- tapOn:\n    id: "group-edit"\n- extendedWaitUntil:\n    visible:\n      id: "group-rate-input"[\s\S]*?text: "26.000"\n$/,
+      /id: "group-save"\n(?:- extendedWaitUntil:\n    visible:\n      id: "screen-group-detail"\n    timeout: 5000\n)?(#.*\n)*- extendedWaitUntil:\n    notVisible:\n      id: "screen-group-edit"[\s\S]*?- waitForAnimationToEnd\n[\s\S]*?- tapOn:\n    id: "group-edit"\n- extendedWaitUntil:\n    visible:\n      id: "group-rate-input"[\s\S]*?text: "26\\\\.000"\n$/,
     );
   });
 });
