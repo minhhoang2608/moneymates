@@ -727,10 +727,10 @@ def test_text_and_mate_total_limit_holds(post, post_mate, fake, monkeypatch):
     now = _clock_with_sleep(monkeypatch, fake)
     fake.script["m1"] = _err(503)
     fake.script["m2"] = _err(503)
-    for poster in (post, post_mate):
+    for poster, status in ((post, 502), (post_mate, 503)):
         start = now[0]
         fake.sleeps.clear()
-        assert poster().status_code == 502
+        assert poster().status_code == status
         assert now[0] - start <= 20.0
-        # round 5 would wait 8 s and no longer fit after 1+2+4 s of waits
+        # the attempt cap (8 requests) ends the call before the 8 s wait
         assert fake.sleeps == [1.0, 2.0, 4.0]
