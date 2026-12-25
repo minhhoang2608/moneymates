@@ -1,12 +1,13 @@
 import { sha256 } from "@noble/hashes/sha256";
 import {
-  decrypt,
+  decryptToText,
   defaultRandomBytes,
   deriveKeys,
-  encrypt,
+  encryptText,
   equalBytes,
   fromBase64,
   toBase64,
+  yieldToEventLoop,
   type RandomBytes,
 } from "./crypto";
 import { FORMAT_VERSION, KDF_ITERATIONS, MAGIC, NONCE_BYTES, SALT_BYTES, type BackupHeader } from "./format";
@@ -22,16 +23,30 @@ export type BackupError = "wrong_password" | "damaged" | "newer_version";
 export type ReadBackupResult =
   { ok: true; header: BackupHeader; snapshot: BackupSnapshot } | { ok: false; error: BackupError };
 
+export type BackupStep = "key" | "decrypt" | "parse";
+/** Reports how long a step took, for the perf table. */
+export type StepTimer = (step: BackupStep, ms: number) => void;
+
 export interface BuildOptions {
   appVersion?: string;
   randomBytes?: RandomBytes;
   iterations?: number;
+  onStep?: StepTimer;
 }
 
 const te = new TextEncoder();
 const td = new TextDecoder("utf-8", { fatal: true });
 const PREFIX = MAGIC.length + 4;
 const DIGEST = 32;
+
+async function timed<T>(onStep: StepTimer | undefined, step: BackupStep, fn: () => Promise<T> | T): Promise<T> {
+  const t0 = Date.now();
+  try {
+    return await fn();
+  } finally {
+    onStep?.(step, Date.now() - t0);
+  }
+}
 
 export async function buildBackup(
   snapshot: BackupSnapshot,
@@ -43,7 +58,7 @@ export async function buildBackup(
   const iterations = opts.iterations ?? KDF_ITERATIONS;
   const salt = random(SALT_BYTES);
   const nonce = random(NONCE_BYTES);
-  const { key, check } = await deriveKeys(password, salt, iterations);
+  const { key, check } = await timed(opts.onStep, "key", () => deriveKeys(password, salt, iterations));
   const header: BackupHeader = {
     formatVersion: FORMAT_VERSION,
     appVersion: opts.appVersion ?? "0.0.0",
@@ -54,7 +69,9 @@ export async function buildBackup(
     check: toBase64(check),
   };
   const headerBytes = te.encode(JSON.stringify(header));
-  const body = encrypt(key, nonce, headerBytes, te.encode(JSON.stringify(snapshot)));
+  const body = await timed(opts.onStep, "decrypt", () =>
+    encryptText(key, nonce, headerBytes, JSON.stringify(snapshot)),
+  );
   key.fill(0);
   const out = new Uint8Array(PREFIX + headerBytes.length + DIGEST + body.length);
   out.set(te.encode(MAGIC), 0);
@@ -111,7 +128,7 @@ export function readBackupHeader(bytes: Uint8Array): BackupHeader | null {
   return parse(bytes)?.header ?? null;
 }
 
-export async function readBackup(bytes: Uint8Array, password: string): Promise<ReadBackupResult> {
+export async function readBackup(bytes: Uint8Array, password: string, onStep?: StepTimer): Promise<ReadBackupResult> {
   const parsed = parse(bytes);
   if (!parsed) return { ok: false, error: "damaged" };
   const { header, headerBytes, body } = parsed;
@@ -126,18 +143,20 @@ export async function readBackup(bytes: Uint8Array, password: string): Promise<R
     return { ok: false, error: "damaged" };
   }
   if (nonce.length !== NONCE_BYTES || salt.length === 0) return { ok: false, error: "damaged" };
-  const { key, check } = await deriveKeys(password, salt, header.kdf.iterations);
+  const { key, check } = await timed(onStep, "key", () => deriveKeys(password, salt, header.kdf.iterations));
   try {
     if (!equalBytes(check, expectedCheck)) return { ok: false, error: "wrong_password" };
-    let plain: Uint8Array;
+    await yieldToEventLoop();
+    let text: string;
     try {
-      plain = decrypt(key, nonce, headerBytes, body);
+      text = await timed(onStep, "decrypt", () => decryptToText(key, nonce, headerBytes, body));
     } catch {
       return { ok: false, error: "damaged" };
     }
+    await yieldToEventLoop();
     let snapshot: BackupSnapshot;
     try {
-      snapshot = upgradeSnapshot(JSON.parse(td.decode(plain)), header.formatVersion);
+      snapshot = await timed(onStep, "parse", () => upgradeSnapshot(JSON.parse(text), header.formatVersion));
     } catch {
       return { ok: false, error: "damaged" };
     }

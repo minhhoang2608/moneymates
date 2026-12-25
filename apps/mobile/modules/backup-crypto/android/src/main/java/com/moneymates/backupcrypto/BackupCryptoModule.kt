@@ -1,9 +1,15 @@
 package com.moneymates.backupcrypto
 
 import android.util.Base64
+import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
+import javax.crypto.AEADBadTagException
+import javax.crypto.Cipher
 import javax.crypto.Mac
+import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 class BackupCryptoModule : Module() {
@@ -38,6 +44,32 @@ class BackupCryptoModule : Module() {
         block++
       }
       Base64.encodeToString(out, Base64.NO_WRAP)
+    }
+
+    // AES-256-GCM (16-byte tag appended to the body, same layout as @noble/ciphers) on a background queue.
+    // Typed arrays cross JSI directly, so the ~15 MB buffers are never base64-encoded or decoded in JS.
+    AsyncFunction("aesGcmDecryptUtf8") { key: ByteArray, nonce: ByteArray, aad: ByteArray, body: ByteArray ->
+      val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+      cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
+      cipher.updateAAD(aad)
+      val plain = try {
+        cipher.doFinal(body)
+      } catch (e: AEADBadTagException) {
+        throw CodedException("bad_tag", "authentication failed", e)
+      }
+      // A strict decoder, like TextDecoder with fatal: true. Invalid UTF-8 is an error, not a replacement char.
+      Charsets.UTF_8.newDecoder()
+        .onMalformedInput(CodingErrorAction.REPORT)
+        .onUnmappableCharacter(CodingErrorAction.REPORT)
+        .decode(ByteBuffer.wrap(plain))
+        .toString()
+    }
+
+    AsyncFunction("aesGcmEncryptUtf8") { key: ByteArray, nonce: ByteArray, aad: ByteArray, plain: String ->
+      val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+      cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
+      cipher.updateAAD(aad)
+      cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
     }
   }
 }

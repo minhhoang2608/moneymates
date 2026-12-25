@@ -128,6 +128,78 @@ export const encrypt = (key: Uint8Array, nonce: Uint8Array, aad: Uint8Array, dat
 export const decrypt = (key: Uint8Array, nonce: Uint8Array, aad: Uint8Array, data: Uint8Array) =>
   gcm(key, nonce, aad).decrypt(data);
 
+/** null = not checked yet. The native AES-GCM is trusted only after it agrees with noble on a fixed case. */
+let nativeGcmOk: boolean | null = null;
+
+/** Test hook: forget the cached self-check result. */
+export const resetNativeGcmCheck = () => {
+  nativeGcmOk = null;
+};
+
+type Native = Required<NonNullable<ReturnType<typeof loadBackupCrypto>>>;
+
+async function gcmNative(): Promise<Native | null> {
+  if (nativeGcmOk === false) return null;
+  const native = loadBackupCrypto();
+  if (!native?.aesGcmDecryptUtf8 || !native.aesGcmEncryptUtf8) return null;
+  if (nativeGcmOk === null) {
+    try {
+      const key = Uint8Array.from({ length: 32 }, (_, i) => i);
+      const nonce = Uint8Array.from({ length: 12 }, (_, i) => 100 + i);
+      const aad = enc.encode("aad");
+      const text = "Khôi phục 🔒";
+      const expected = gcm(key, nonce, aad).encrypt(enc.encode(text));
+      const sealed = await native.aesGcmEncryptUtf8(key, nonce, aad, text);
+      const opened = await native.aesGcmDecryptUtf8(key, nonce, aad, expected);
+      nativeGcmOk = equalBytes(new Uint8Array(sealed), expected) && opened === text;
+    } catch {
+      nativeGcmOk = false;
+    }
+    if (!nativeGcmOk) return null;
+  }
+  return native as Native;
+}
+
+/**
+ * Decrypts and decodes UTF-8 (strict). Native on Android, so neither the AES pass nor the 15 MB decode runs on the
+ * JS thread. Throws when the tag or the text is bad.
+ */
+export async function decryptToText(
+  key: Uint8Array,
+  nonce: Uint8Array,
+  aad: Uint8Array,
+  data: Uint8Array,
+): Promise<string> {
+  const native = await gcmNative();
+  if (native) {
+    try {
+      return await native.aesGcmDecryptUtf8(key, nonce, aad, data);
+    } catch (e) {
+      if ((e as { code?: string } | null)?.code === "bad_tag") throw e;
+      // Any other native failure: the JS path decides (it throws for real damage).
+    }
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(decrypt(key, nonce, aad, data));
+}
+
+/** UTF-8 encode + encrypt. Native on Android, noble elsewhere. */
+export async function encryptText(
+  key: Uint8Array,
+  nonce: Uint8Array,
+  aad: Uint8Array,
+  text: string,
+): Promise<Uint8Array> {
+  const native = await gcmNative();
+  if (native) {
+    try {
+      return new Uint8Array(await native.aesGcmEncryptUtf8(key, nonce, aad, text));
+    } catch {
+      // fall through to JS
+    }
+  }
+  return encrypt(key, nonce, aad, enc.encode(text));
+}
+
 export function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
