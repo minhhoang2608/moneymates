@@ -32,12 +32,15 @@ class FakeOpenRouter:
         self.script = {}
         self.calls = []
         self.bodies = []
+        self.sleeps = []
 
     def __call__(self, url, **kwargs):
         model = kwargs["json"]["model"]
         self.calls.append(model)
         self.bodies.append(kwargs["json"])
         result = self.script.get(model, reply(GOOD))
+        if isinstance(result, list):  # one entry per call to this model; the last one repeats
+            result = result.pop(0) if len(result) > 1 else result[0]
         if isinstance(result, Exception):
             raise result
         result.request = httpx.Request("POST", url)
@@ -59,6 +62,7 @@ def _isolate(settings, monkeypatch, db):
     settings.AI_LIMIT_PER_DAY = 50
     fake = FakeOpenRouter()
     monkeypatch.setattr(httpx, "post", fake)
+    monkeypatch.setattr(client.time, "sleep", fake.sleeps.append)
 
     def no_network(*a, **k):
         raise AssertionError("real network call attempted")

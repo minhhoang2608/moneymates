@@ -267,6 +267,23 @@ describe("Chụp bill", () => {
     expect(screen.queryByTestId("bill-photo-card")).toBeNull();
   });
 
+  it("keeps the reading state while the server retries, and a late failure after Nhập tay changes nothing", async () => {
+    let fail: (e: unknown) => void = () => {};
+    postMultipart.mockReturnValue(new Promise((_, rej) => (fail = rej)));
+    await openBill();
+    await capture();
+    expect(await screen.findByTestId("bill-reading")).toBeTruthy();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(screen.getByTestId("bill-reading")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("bill-manual-instead"));
+    expect(screen.queryByTestId("bill-reading")).toBeNull();
+    await act(async () => fail(new ApiError("ai_unavailable", 502)));
+    expect(screen.queryByTestId("bill-reading")).toBeNull();
+    expect(screen.queryByTestId("bill-photo-card")).toBeNull();
+  });
+
   it("asks before the first photo is sent to the AI", async () => {
     const { db } = await openBill({ accepted: false });
     await toBill();

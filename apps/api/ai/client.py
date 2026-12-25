@@ -11,6 +11,9 @@ logger = logging.getLogger(__name__)
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 OVERALL_DEADLINE_S = 20.0
 MIN_ATTEMPT_S = 2.0
+RETRY_WAIT_S = 1.0
+MAX_RETRY_WAIT_S = 5.0
+TRANSIENT_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
 
 
 class AIUnavailable(Exception):
@@ -101,6 +104,24 @@ def _outcome(exc):
     return "malformed"
 
 
+def _is_transient(exc):
+    """True for failures that may go away on their own: temporary HTTP errors, network, timeouts."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code in TRANSIENT_STATUSES
+    return isinstance(exc, httpx.HTTPError)
+
+
+def _retry_after_s(exc):
+    """Seconds from a Retry-After header (numeric form only), or None."""
+    if not isinstance(exc, httpx.HTTPStatusError):
+        return None
+    try:
+        value = float(exc.response.headers.get("Retry-After"))
+    except (TypeError, ValueError):
+        return None
+    return value if 0 <= value < float("inf") else None
+
+
 def _ms(seconds):
     return int(seconds * 1000)
 
@@ -119,6 +140,9 @@ def call_openrouter(
     times out still leaves room for a second attempt.
     With malformed_ok, if no model returned a JSON object but at least one answered
     HTTP 200 with malformed content, return {} instead of raising.
+    If every model failed and at least one failure was temporary (429, 5xx, network, timeout),
+    a second round goes through those models after a short wait (Retry-After when present),
+    as long as it fits in the total limit.
     """
     if endpoint not in ENDPOINTS:
         raise ValueError("unknown endpoint")
@@ -127,58 +151,91 @@ def call_openrouter(
     start = time.monotonic()
     malformed = False
     attempts = 0
-    for model in models if models is not None else settings.OPENROUTER_MODELS:
-        remaining = total - (time.monotonic() - start)
-        if remaining < MIN_ATTEMPT_S:
-            logger.warning(
-                "openrouter model=%s outcome=skipped_deadline latency_ms=0 endpoint=%s",
-                model,
-                endpoint,
-            )
-            break
-        per_model = min(model_limit, total / 2, remaining)
-        timeout = httpx.Timeout(per_model, connect=min(5.0, per_model))
-        attempts += 1
-        t0 = time.monotonic()
-        try:
-            try:
-                data = _call_model(model, messages, timeout, _wants_reasoning_field(model))
-            except httpx.HTTPStatusError as exc:
-                if exc.response.status_code not in (400, 422) or not _wants_reasoning_field(model):
-                    raise
+    pending = list(models if models is not None else settings.OPENROUTER_MODELS)
+    rounds = 0
+    retry_after = None
+    for round_no in (1, 2):
+        if round_no == 2:
+            wait = max(retry_after, RETRY_WAIT_S) if retry_after is not None else RETRY_WAIT_S
+            left = total - (time.monotonic() - start)
+            if not pending or wait > MAX_RETRY_WAIT_S or wait + MIN_ATTEMPT_S > left:
+                break
+            logger.warning("openrouter retry_round wait_ms=%d endpoint=%s", _ms(wait), endpoint)
+            time.sleep(wait)
+        rounds = round_no
+        transient = []
+        retry_after = None
+        out_of_time = False
+        for model in pending:
+            remaining = total - (time.monotonic() - start)
+            if remaining < MIN_ATTEMPT_S:
                 logger.warning(
-                    "openrouter model=%s outcome=reasoning_rejected latency_ms=%d endpoint=%s",
+                    "openrouter model=%s round=%d outcome=skipped_deadline "
+                    "latency_ms=0 endpoint=%s",
                     model,
+                    round_no,
+                    endpoint,
+                )
+                out_of_time = True
+                break
+            per_model = min(model_limit, total / 2, remaining)
+            timeout = httpx.Timeout(per_model, connect=min(5.0, per_model))
+            attempts += 1
+            t0 = time.monotonic()
+            try:
+                try:
+                    data = _call_model(model, messages, timeout, _wants_reasoning_field(model))
+                except httpx.HTTPStatusError as exc:
+                    if exc.response.status_code not in (400, 422) or not _wants_reasoning_field(
+                        model
+                    ):
+                        raise
+                    logger.warning(
+                        "openrouter model=%s round=%d outcome=reasoning_rejected "
+                        "latency_ms=%d endpoint=%s",
+                        model,
+                        round_no,
+                        _ms(time.monotonic() - t0),
+                        endpoint,
+                    )
+                    retry_s = min(per_model, max(total - (time.monotonic() - start), 0.5))
+                    retry_timeout = httpx.Timeout(retry_s, connect=min(5.0, retry_s))
+                    t0 = time.monotonic()
+                    data = _call_model(model, messages, retry_timeout, False)
+                    _reasoning_rejected.add(model)
+            except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
+                logger.warning(
+                    "openrouter model=%s round=%d outcome=%s latency_ms=%d endpoint=%s",
+                    model,
+                    round_no,
+                    _outcome(exc),
                     _ms(time.monotonic() - t0),
                     endpoint,
                 )
-                retry_s = min(per_model, max(total - (time.monotonic() - start), 0.5))
-                retry_timeout = httpx.Timeout(retry_s, connect=min(5.0, retry_s))
-                t0 = time.monotonic()
-                data = _call_model(model, messages, retry_timeout, False)
-                _reasoning_rejected.add(model)
-        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
-            logger.warning(
-                "openrouter model=%s outcome=%s latency_ms=%d endpoint=%s",
+                malformed = malformed or isinstance(exc, MalformedContent)
+                if _is_transient(exc):
+                    transient.append(model)
+                    after = _retry_after_s(exc)
+                    if after is not None:
+                        retry_after = after if retry_after is None else max(retry_after, after)
+                continue
+            logger.info(
+                "openrouter model=%s round=%d outcome=ok latency_ms=%d endpoint=%s",
                 model,
-                _outcome(exc),
+                round_no,
                 _ms(time.monotonic() - t0),
                 endpoint,
             )
-            malformed = malformed or isinstance(exc, MalformedContent)
-            continue
-        logger.info(
-            "openrouter model=%s outcome=ok latency_ms=%d endpoint=%s",
-            model,
-            _ms(time.monotonic() - t0),
-            endpoint,
-        )
-        return data
+            return data
+        pending = transient
+        if out_of_time:
+            break
     if malformed_ok and malformed:
         return {}
     logger.warning(
-        "openrouter all_models_failed attempts=%d elapsed_ms=%d endpoint=%s",
+        "openrouter all_models_failed attempts=%d rounds=%d elapsed_ms=%d endpoint=%s",
         attempts,
+        rounds,
         _ms(time.monotonic() - start),
         endpoint,
     )
