@@ -28,6 +28,15 @@ appId: com.moneymates.app
 - assertVisible:
     id: "amount-pad-value"
     text: "2.000.000đ"
+- pressKey: Back
+- assertNotVisible:
+    id: "amount-pad"
+- assertNotVisible:
+    id: "discard-popup"
+- assertVisible:
+    id: "amount-preview"
+- tapOn:
+    id: "amount-input"
 - tapOn:
     id: "amount-continue"
 - tapOn:
