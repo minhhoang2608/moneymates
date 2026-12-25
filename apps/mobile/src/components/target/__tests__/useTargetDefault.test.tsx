@@ -64,11 +64,19 @@ describe("useTargetDefault.reselect", () => {
 
   it("without an id goes back to the last used group", async () => {
     const { result, a, b } = await setup();
+    // Hà Giang was created last, so it is the last used group.
+    await act(async () => void result.current.reselect(a.id));
+    expect(result.current.target).toMatchObject({ groupId: a.id });
+    await act(async () => void result.current.reselect());
+    await waitFor(() => expect(result.current.target).toMatchObject({ kind: "group", groupId: b.id }));
+  });
+
+  it("sees a group used after the first load", async () => {
+    const { result, a, b } = await setup();
+    await act(async () => result.current.choose(pick(a.id, "Đà Lạt")));
     await act(async () => void result.current.reselect(b.id));
     await act(async () => void result.current.reselect());
-    expect(result.current.target).toMatchObject({ kind: "group" });
-    expect(result.current.target).not.toMatchObject({ groupId: "" });
-    expect([a.id, b.id]).toContain((result.current.target as { groupId: string }).groupId);
+    await waitFor(() => expect(result.current.target).toMatchObject({ kind: "group", groupId: a.id }));
   });
 
   it("reloads when the id is not loaded yet", async () => {

@@ -94,18 +94,18 @@ export function useTargetDefault(opts: { fromGroupId?: string; clock?: Clock; en
   };
   /**
    * Forget a manual choice and resolve the default again, for a chat that stays mounted while the page behind it
-   * changes. Resolves at once from what is loaded; an id not in the list (a group made a moment ago) reloads.
+   * changes. Resolves at once from what is loaded, then reloads so the last used group is fresh.
    */
   const reselect = (groupId?: string): Target | null => {
     chosen.current = false;
     const s = snapshot.current;
-    if (!s || (groupId && !s.groups.some((g) => g.id === groupId))) {
-      if (enabled) load(groupId);
-      return null;
-    }
+    const known = !!s && (!groupId || s.groups.some((g) => g.id === groupId));
+    // The snapshot can be stale (an expense recorded or a group picked since it was read), so always reload.
+    if (enabled) load(groupId);
+    if (!s || !known) return null;
     const next = resolveDefaultTarget({
       lastUsed: s.lastUsed,
-      lastUsedByGroup: s.byGroup,
+      lastUsedByGroup: mergeRecent(s.byGroup, picks.current),
       groups: s.groups,
       now: clock(),
       fromGroupId: groupId,

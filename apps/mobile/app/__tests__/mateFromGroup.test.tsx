@@ -103,3 +103,37 @@ it("AC4: opened again from another group's page, Mate uses that group and keeps 
   await say("coffee 5");
   expect(await screen.findByText("Đã thêm vào Test USD")).toBeTruthy();
 });
+
+it("AC2: from Home, an ended last used group is not preselected", async () => {
+  const repo = createGroupRepository(db());
+  await repo.createGroup({ name: "Tokyo", members: ["An"], currency: "JPY" });
+  await repo.createGroup({ name: "Cũ", members: ["An"], start_date: "2020-01-01", end_date: "2020-01-05" });
+  await openMateAt("/groups");
+  expect(header()).toHaveTextContent("Tokyo");
+});
+
+it("AC2: after recording on a group's page, Home reopens Mate on that group", async () => {
+  const { tokyo } = await seed();
+  await openMateAt("/groups");
+  expect(header()).toHaveTextContent("Test USD");
+  await act(async () => useMate.getState().closePopup());
+  await act(async () => router.push(`/group/${tokyo}`));
+  await act(async () => useMate.getState().openPopup());
+  await waitFor(() => expect(header()).toHaveTextContent("Tokyo"));
+  await say("ramen 1500");
+  await screen.findByText("Đã thêm vào Tokyo");
+  await act(async () => useMate.getState().closePopup());
+  await act(async () => router.push("/groups"));
+  await act(async () => useMate.getState().openPopup());
+  await waitFor(() => expect(header()).toHaveTextContent("Tokyo"));
+});
+
+it("AC3: a sentence naming another group still records there", async () => {
+  const { tokyo, usd } = await seed();
+  await openMateAt(`/group/${tokyo}`);
+  await say("coffee 5 vào nhóm Test USD");
+  expect(await screen.findByText("Đã thêm vào Test USD")).toBeTruthy();
+  const r = await rows();
+  expect(r).toHaveLength(1);
+  expect(r[0]).toMatchObject({ group_id: usd });
+});
