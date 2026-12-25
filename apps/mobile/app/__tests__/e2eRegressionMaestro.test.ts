@@ -153,6 +153,18 @@ describe("e2e regression maestro flows (#618)", () => {
   });
 });
 
+describe("history-stats-unconverted (#991)", () => {
+  it("scrolls to overview-stats-link before every tap on it", () => {
+    const src = read("history-stats-unconverted");
+    const taps = src.split('- tapOn:\n    id: "overview-stats-link"').length - 1;
+    expect(taps).toBe(2);
+    const scrolls = src.match(
+      /scrollUntilVisible:\s*\n\s*element:\s*\n\s*id: "overview-stats-link"[\s\S]*?- tapOn:\s*\n\s*id: "overview-stats-link"/g,
+    );
+    expect(scrolls).toHaveLength(2);
+  });
+});
+
 describe("small emulator (#680)", () => {
   it.each([
     ["group-bill", "payer-picker"],
@@ -163,6 +175,7 @@ describe("small emulator (#680)", () => {
     ["group-expense", "split-summary"],
     ["group-expense", "group-recap"],
     ["stats", "overview-stats-link"],
+    ["history-stats-unconverted", "overview-stats-link"],
   ])("%s scrolls to %s before using it", (f, id) => {
     const src = read(f);
     expect(src.slice(0, src.indexOf(`id: "${id}"`))).toMatch(/scrollUntilVisible:\s*\n\s*element:\s*\n\s*$/);

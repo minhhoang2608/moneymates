@@ -1,4 +1,5 @@
 # Lịch sử and Thống kê: a USD group without a rate shows "Chưa quy đổi"; adding the rate in Sửa nhóm clears it (#898).
+# Home's stats link sits below the calendar and the Chưa quy đổi row, so the flow scrolls to it first (#991).
 # The launch URL is read once from the initial URL, so the app must be stopped first.
 appId: com.moneymates.app
 ---
@@ -45,6 +46,15 @@ appId: com.moneymates.app
 - assertVisible: "Chưa quy đổi: 60,00 USD"
 - tapOn:
     id: "bottom-tab-home"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "overview-stats-link"
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: "overview-stats-link"
 - assertVisible:
@@ -64,6 +74,15 @@ appId: com.moneymates.app
     id: "history-unconverted-row"
 - tapOn:
     id: "bottom-tab-home"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "overview-stats-link"
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: "overview-stats-link"
 - assertNotVisible:
