@@ -1,4 +1,5 @@
-# Home: a USD group without a rate shows "Chưa quy đổi"; adding the rate in Sửa nhóm moves it into the month (#897).
+# Home: a USD group without a rate shows "Chưa quy đổi" (my share: 60,00 USD of 180 over 3 members); adding the rate in Sửa nhóm moves it into the month (#897).
+# #1026: the old flow asserted 120,00 USD (a 2-member assumption) and did not scroll to the row; both fixed.
 # Cause (#954): after clearState the emulator sometimes kills the new process and leaves a blank screen, so the launch is retried (as in onboarding.yaml).
 # The launch URL is read once from the initial URL, so the app must be stopped first.
 appId: com.moneymates.app

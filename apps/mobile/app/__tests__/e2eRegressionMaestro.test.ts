@@ -529,3 +529,29 @@ describe("FX summary flows (#1003)", () => {
     },
   );
 });
+
+describe("home-unconverted row (#1026)", () => {
+  const usd = { code: "USD", minorDigits: 2 };
+  it("asserts my share (180 USD over Tôi, An, Bình), not the whole amount", () => {
+    const seed = fs.readFileSync(path.join(__dirname, "..", "..", "src", "e2e", "fxSeed.ts"), "utf8");
+    expect(seed).toContain('members: ["An", "Bình"]');
+    const expected = `Chưa quy đổi: ${formatMoney(18000 / 3, usd)}`;
+    expect(expected).toBe("Chưa quy đổi: 60,00 USD");
+    expect(body("home-unconverted")).toContain(`text: "${expected}"`);
+    expect(body("home-unconverted")).not.toContain("120,00 USD");
+  });
+
+  it("scrolls to the row before tapping it", () => {
+    const src = body("home-unconverted");
+    expect(src).toMatch(
+      /scrollUntilVisible:\s*\n\s*element:\s*\n\s*text: "Chưa quy đổi: 60,00 USD"\s*\n\s*direction: DOWN/,
+    );
+    expect(src.indexOf("scrollUntilVisible")).toBeLessThan(src.indexOf('id: "home-unconverted-row"'));
+  });
+
+  it("the row disappears from Home after the rate is saved", () => {
+    const src = body("home-unconverted");
+    expect(src.indexOf('id: "group-save"')).toBeLessThan(src.lastIndexOf("assertNotVisible"));
+    expect(src).toMatch(/assertNotVisible:\s*\n\s*id: "home-unconverted-row"/);
+  });
+});
