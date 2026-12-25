@@ -33,13 +33,35 @@ appId: com.moneymates.app
 - assertVisible:
     id: "screen-group-summary"
 - assertVisible: "Chưa có tỷ giá"
+- scrollUntilVisible:
+    element: "Bình trả Tôi 35,50 USD"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - assertVisible: "Bình trả Tôi 35,50 USD"
 - takeScreenshot: FxSummaryNoRate
 - assertVisible:
     id: "summary-send"
     enabled: false
+- scrollUntilVisible:
+    element:
+      id: "summary-add-rate"
+    direction: UP
+    timeout: 20000
+    centerElement: true
 - tapOn:
     id: "summary-add-rate"
+- extendedWaitUntil:
+    visible:
+      id: "screen-group-edit"
+    timeout: 10000
+# Tỷ giá sits below Tiền tệ, off screen on a 640dp screen (#1031).
+- scrollUntilVisible:
+    element:
+      id: "group-rate-input"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - extendedWaitUntil:
     visible:
       id: "group-rate-input"
@@ -62,5 +84,14 @@ appId: com.moneymates.app
     timeout: 10000
 - assertVisible:
     id: "screen-group-summary"
+- scrollUntilVisible:
+    element: "Bình trả Tôi 923.000đ"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - assertVisible: "Bình trả Tôi 923.000đ"
+- scrollUntilVisible:
+    element: "1 USD = 26.000đ"
+    direction: UP
+    timeout: 20000
 - assertVisible: "1 USD = 26.000đ"

@@ -33,8 +33,24 @@ appId: com.moneymates.app
 - assertVisible:
     id: "screen-group-summary"
 - extendedWaitUntil:
+    visible:
+      id: "screen-group-summary"
+    timeout: 10000
+# The debt list is below the fold on a 640dp screen (#1031).
+- scrollUntilVisible:
+    element: "Bình trả Tôi 923.000đ"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- extendedWaitUntil:
     visible: "Bình trả Tôi 923.000đ"
     timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "qr-.*"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn:
     id: "qr-.*"
     index: 0
@@ -50,6 +66,12 @@ appId: com.moneymates.app
 - takeScreenshot: FxQrPopup
 - tapOn:
     id: "qr-popup-close"
+- scrollUntilVisible:
+    element:
+      id: "mark-paid-.*"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn:
     id: "mark-paid-.*"
     index: 0
@@ -65,11 +87,32 @@ appId: com.moneymates.app
 - waitForAnimationToEnd
 - tapOn:
     id: "partial-pay-save"
+- scrollUntilVisible:
+    element: "Bình trả Tôi 423.000đ"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - extendedWaitUntil:
     visible: "Bình trả Tôi 423.000đ"
     timeout: 10000
+- scrollUntilVisible:
+    element: "Đã trả 500.000đ"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - assertVisible: "Đã trả 500.000đ"
+- scrollUntilVisible:
+    element: "16,27 USD"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - assertVisible: "16,27 USD"
+- scrollUntilVisible:
+    element:
+      id: "qr-.*"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn:
     id: "qr-.*"
     index: 0
@@ -80,9 +123,20 @@ appId: com.moneymates.app
 - assertVisible: "423.000đ"
 - tapOn:
     id: "qr-popup-close"
+- scrollUntilVisible:
+    element:
+      id: "undo-paid-.*"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn:
     id: "undo-paid-.*"
     index: 0
+- scrollUntilVisible:
+    element: "Bình trả Tôi 923.000đ"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - extendedWaitUntil:
     visible: "Bình trả Tôi 923.000đ"
     timeout: 10000
