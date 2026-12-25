@@ -16,6 +16,7 @@ enabled_roles() {
 # Why <role> cannot take a new ticket now; prints nothing when it can.
 # A ticket the Dev has to work on (new, sent back or needing a rebase) keeps it busy. PRs that only wait for CI,
 # review or merge do not, up to MAX_PRS_WAITING_PER_DEV of them.
+# shellcheck disable=SC2016 # $l is a jq variable
 busy_reason_for_role() {
   local n status waiting=0 max="${MAX_PRS_WAITING_PER_DEV:-1}"
   while read -r n status; do
