@@ -1,5 +1,5 @@
 import { parseAmount } from "../money";
-import { findBankByName } from "../vietqr/banks";
+import { findBankInText } from "./bankNames";
 
 /** Lowercase, diacritic-free form used for label matching. */
 export function fold(text: string): string {
@@ -21,6 +21,25 @@ export function extractAmount(text: string): number | null {
   return result.ok ? result.vnd : null;
 }
 
+const CURRENCY_AFTER = /(\d[\d.,\s]*\d|\d)\s*(?:vn[dđ]|[đ₫])/i;
+const CURRENCY_BEFORE = /(?:vn[dđ]|[đ₫])\s*(\d[\d.,\s]*\d|\d)/i;
+
+/**
+ * An amount written with its currency, before or after the number and with an optional sign:
+ * "VND 10,000", "10.000 VND", "10.000đ", "-10,000 VND", "+ 10.000 ₫". Integer đồng or null.
+ */
+export function extractCurrencyAmount(line: string): number | null {
+  const m = CURRENCY_AFTER.exec(line) ?? CURRENCY_BEFORE.exec(line);
+  return m ? extractAmount(m[1]) : null;
+}
+
+/** A line that is only an account number: 6-19 digits, spaces or dots allowed. "****1234" is rejected. */
+export function isAccountNumberLine(line: string): boolean {
+  const t = line.trim();
+  if (/^\d{1,3}(\.\d{3})+$/.test(t)) return false; // "1.250.000" is an amount
+  return /^\d[\d .]*\d$/.test(t) && normaliseAccount(t) !== null;
+}
+
 /** Digits only, 6-19 digits, else null. */
 export function normaliseAccount(text: string): string | null {
   const digits = text.replace(/[\s.\-]/g, "");
@@ -36,7 +55,7 @@ export function extractBankAccount(line: string): { bankName: string | null; acc
   if (!m) return null;
   const accountNumber = normaliseAccount(m[2]);
   if (!accountNumber) return null;
-  const bank = m[1].trim() ? findBankByName(m[1].trim()) : undefined;
+  const bank = m[1].trim() ? findBankInText(m[1].trim()) : undefined;
   return { bankName: bank ? bank.shortName : null, accountNumber };
 }
 
