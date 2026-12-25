@@ -34,10 +34,11 @@ appId: com.moneymates.app
     timeout: 5000
 - tapOn:
     id: "group-rate-input"
-- inputText: "26.000"
+# Digits only: the decimal-pad separator depends on the emulator locale, and "," would be read as a decimal.
+- inputText: "26000"
 - assertVisible:
     id: "group-rate-input"
-    text: "26.000"
+    text: "26000"
 # Enter only blurs the field and closes the keyboard; it never saves (#932).
 - pressKey: Enter
 - waitForAnimationToEnd
@@ -66,4 +67,4 @@ appId: com.moneymates.app
     timeout: 5000
 - assertVisible:
     id: "group-rate-input"
-    text: "26.000"
+    text: "26\\.000"
