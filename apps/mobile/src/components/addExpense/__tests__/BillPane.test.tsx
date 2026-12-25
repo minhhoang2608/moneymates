@@ -147,15 +147,57 @@ describe("Chụp bill", () => {
     expect(screen.queryByTestId(/^check-/)).toBeNull();
   });
 
-  it("when a second photo can't be read, the values of the first bill all say Kiểm tra lại", async () => {
+  it("#977 AC1/AC2/AC6: when a second photo can't be read, nothing of the first bill is left", async () => {
     await openBill();
     await capture();
+    await screen.findByTestId("bill-photo-card");
     await fireEvent.press(await screen.findByTestId("bill-retake"));
     postMultipart.mockRejectedValue(new ApiError("timeout"));
     await fireEvent.press(screen.getByTestId("bill-pick"));
     await screen.findByTestId("bill-notice");
+    expect(screen.getByTestId("bill-photo").props.source.uri).toBe("file:///pick-thumb.jpg");
+    expect(screen.getByTestId("amount-input").props.value).toBe("");
+    expect(screen.getByTestId("note-input").props.value).toBe("");
+    expect(screen.queryByTestId(/^check-/)).toBeNull();
+  });
+
+  it("#977 AC3/AC6: a second bill without a shop does not keep the first name", async () => {
+    await openBill();
+    await capture();
+    await screen.findByTestId("bill-photo-card");
+    expect(screen.getByTestId("note-input").props.value).toBe("Bánh căn Nhà Chung");
+    await fireEvent.press(await screen.findByTestId("bill-retake"));
+    postMultipart.mockResolvedValue({ ...BILL, shop: null, amount: 20_000, uncertain: [] });
+    await fireEvent.press(screen.getByTestId("bill-pick"));
+    await waitFor(() => expect(screen.getByTestId("amount-input").props.value).toBe("20000"));
+    expect(screen.getByTestId("note-input").props.value).toBe("");
+  });
+
+  it("#977 AC4: a name typed by hand stays after Chụp lại", async () => {
+    postMultipart.mockResolvedValue({ ...BILL, shop: null, uncertain: [] });
+    await openBill();
+    await fireEvent.changeText(screen.getByTestId("note-input"), "Cơm trưa");
+    await capture();
+    await screen.findByTestId("bill-photo-card");
+    await fireEvent.press(await screen.findByTestId("bill-retake"));
+    postMultipart.mockRejectedValue(new ApiError("timeout"));
+    await fireEvent.press(screen.getByTestId("bill-pick"));
+    await screen.findByTestId("bill-notice");
+    expect(screen.getByTestId("note-input").props.value).toBe("Cơm trưa");
+    expect(screen.getByTestId("amount-input").props.value).toBe("");
+  });
+
+  it("#977 AC5: closing the picker without a photo leaves the form as it was", async () => {
+    await openBill();
+    await capture();
+    await screen.findByTestId("bill-photo-card");
+    await fireEvent.press(await screen.findByTestId("bill-retake"));
+    setBillImageSource({ capture: jest.fn(), pick: async () => null });
+    await fireEvent.press(screen.getByTestId("bill-pick"));
+    await fireEvent.press(screen.getByTestId("entry-mode-manual"));
     expect(screen.getByTestId("amount-input").props.value).toBe("345000");
-    expect(screen.getAllByTestId(/^check-/)).toHaveLength(4);
+    expect(screen.getByTestId("note-input").props.value).toBe("Bánh căn Nhà Chung");
+    expect(postMultipart).toHaveBeenCalledTimes(1);
   });
 
   it("#810 AC1/AC2/AC5: Đọc lại resends the same photo without the camera and keeps typed values", async () => {

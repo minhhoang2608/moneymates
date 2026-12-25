@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { BILL_FIELDS, type BillField, type ParseBillResponse } from "@/api/parseBill";
+import { type BillField, type ParseBillResponse } from "@/api/parseBill";
 import type { ExpenseBillInput } from "@/db/repositories";
 import { forgetPeople, itemsFromBill, type ItemForm } from "@/lib/bill/itemSplit";
 import { EQUAL_SPLIT, type SplitForm } from "@/lib/group/splitForm";
@@ -34,6 +34,8 @@ export type AddExpenseFields = {
   voiceText: string;
   /** Asked when the bill is in another currency than the group's; the amount stays empty until the user types it. */
   billQuestion: string | null;
+  /** Fields whose current value was written by a bill read (not typed by hand); a new photo clears them. */
+  fromBill: BillField[];
 };
 
 type State = AddExpenseFields & {
@@ -56,6 +58,8 @@ type State = AddExpenseFields & {
     currency?: { minorDigits: number },
     question?: string | null,
   ) => void;
+  /** A different photo is about to be read: clears what bill A wrote, keeps what the user typed. */
+  newBillPhoto: (uri: string) => void;
   /** The bill could not be read: keeps the photo and the draft, says why, and goes back to Nhập tay. */
   billFailed: (photoUri: string, notice: string) => void;
   /** After "Lưu, thêm tiếp": clears the entry. The group card lives in useTargetDefault, so it stays. */
@@ -81,6 +85,7 @@ const empty: AddExpenseFields = {
   itemBill: null,
   voiceText: "",
   billQuestion: null,
+  fromBill: [],
 };
 
 /** Which bill field an edit settles. */
@@ -103,6 +108,7 @@ export const useAddExpenseDraft = create<State>((set) => ({
         ({
           [key]: value,
           toCheck: s.toCheck.filter((f) => f !== BILL_FIELD[key]),
+          fromBill: s.fromBill.filter((f) => f !== BILL_FIELD[key]),
           ...(key === "amountText" ? { billQuestion: null } : {}),
         }) as Partial<State>,
     ),
@@ -110,33 +116,56 @@ export const useAddExpenseDraft = create<State>((set) => ({
   groupChanged: () => set((s) => ({ split: EQUAL_SPLIT, itemBill: null, items: s.items && forgetPeople(s.items) })),
   applyBill: (photoUri, bill, categoryId, currency, question = null) => {
     const day = bill.date?.slice(0, 10);
-    set((s) => ({
-      mode: "manual",
-      photoUri,
-      billNotice: null,
-      billQuestion: question,
-      items: question ? null : itemsFromBill(bill),
-      // The items of the previous photo no longer explain the split.
-      ...(s.itemBill ? { split: EQUAL_SPLIT, itemBill: null } : {}),
-      toCheck: question ? ["amount"] : bill.uncertain,
-      ...(question
-        ? { amountText: "", amountVnd: null }
-        : bill.amount
-          ? { amountText: minorToInputText(bill.amount, currency?.minorDigits ?? 0), amountVnd: bill.amount }
-          : {}),
-      ...(bill.shop ? { name: bill.shop } : {}),
-      ...(isLocalDate(day) ? { occurredAt: localDateToDate(day) } : {}),
-      ...(categoryId ? { categoryId, categoryTouched: true } : {}),
-    }));
+    set((s) => {
+      const wrote: BillField[] = [];
+      if (!question && bill.amount) wrote.push("amount");
+      if (bill.shop) wrote.push("shop");
+      if (isLocalDate(day)) wrote.push("date");
+      if (categoryId) wrote.push("category");
+      return {
+        fromBill: [...s.fromBill.filter((f) => !wrote.includes(f)), ...wrote],
+        mode: "manual",
+        photoUri,
+        billNotice: null,
+        billQuestion: question,
+        items: question ? null : itemsFromBill(bill),
+        // The items of the previous photo no longer explain the split.
+        ...(s.itemBill ? { split: EQUAL_SPLIT, itemBill: null } : {}),
+        toCheck: question ? ["amount"] : bill.uncertain,
+        ...(question
+          ? { amountText: "", amountVnd: null }
+          : bill.amount
+            ? { amountText: minorToInputText(bill.amount, currency?.minorDigits ?? 0), amountVnd: bill.amount }
+            : {}),
+        ...(bill.shop ? { name: bill.shop } : {}),
+        ...(isLocalDate(day) ? { occurredAt: localDateToDate(day) } : {}),
+        ...(categoryId ? { categoryId, categoryTouched: true } : {}),
+      };
+    });
   },
+  newBillPhoto: (uri) =>
+    set((s) => {
+      if (uri === s.photoUri) return {};
+      const from = new Set(s.fromBill);
+      return {
+        ...(from.has("amount") ? { amountText: "", amountVnd: null } : {}),
+        ...(from.has("shop") ? { name: "" } : {}),
+        ...(from.has("date") ? { occurredAt: null } : {}),
+        ...(from.has("category") ? { categoryId: null, categoryTouched: false } : {}),
+        items: null,
+        ...(s.itemBill ? { split: EQUAL_SPLIT, itemBill: null } : {}),
+        toCheck: [],
+        billNotice: null,
+        billQuestion: null,
+        fromBill: [],
+      };
+    }),
   billFailed: (photoUri, billNotice) =>
-    set((s) => ({
+    set(() => ({
       mode: "manual",
       photoUri,
       billNotice,
       billQuestion: null,
-      // The values of an earlier bill may not fit the new photo, so all of them need a look.
-      toCheck: s.photoUri && !s.billNotice ? [...BILL_FIELDS] : s.toCheck,
     })),
   resetKeepGroup: () => set({ ...empty, mode: "manual", billReread: null }),
   loadForEdit: (fields) => set({ ...empty, ...fields, mode: "manual", billReread: null }),
