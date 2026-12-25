@@ -2,6 +2,7 @@ export { parseReceipt } from "./parseReceipt";
 export type { ParsedReceipt } from "./parseReceipt";
 export { extractAmount, normaliseAccount } from "./fields";
 export { recognizeText } from "./recognizeText";
+export { ReceiptReadError } from "./readError";
 export type { TextRecognizer } from "./textRecognizer";
 export { matchReceipt, toPendingHandOff } from "./match";
 export type { PendingHandOff } from "./match";

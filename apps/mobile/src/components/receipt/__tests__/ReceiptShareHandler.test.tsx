@@ -141,6 +141,15 @@ describe("ReceiptShareHandler", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
+  it("#1078: a recognition failure shows the unreadable toast instead of an empty sheet", async () => {
+    const { recognize } = await setup({ pending: false, lines: LINES });
+    recognize.mockRejectedValue(new Error("x"));
+    await share();
+    expect(await screen.findByText("Không đọc được ảnh được chia sẻ. Hãy thử lại.")).toBeTruthy();
+    expect(useReceiptSheet.getState().current).toBeNull();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
   it("AC4: Sửa opens the form prefilled, Bỏ qua saves nothing", async () => {
     const { transactions } = await setup({ pending: false, lines: LINES });
     await share();
