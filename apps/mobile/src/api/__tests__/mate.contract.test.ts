@@ -128,9 +128,46 @@ describe("#902: group currency in the contract", () => {
     expect(keys(sentBody())).toEqual([...contract.requestKeys].sort());
   });
 
+  it("the request keys are the contract's", async () => {
+    await askMate(withCurrency);
+    expect(keys(sentBody())).toEqual([...contract.currencyRequestKeys].sort());
+  });
+
+  it.each(Object.entries(currencyAnswers))("live adapter keeps the real %s answer", async (_n, raw) => {
+    fetchMock.mockResolvedValue(ok(raw));
+    const got = await askMate(withCurrency);
+    const { expense } = raw as { expense: { amount: number | null; other_currency: string | null } };
+    expect(got).toMatchObject({ intent: "add_expense", expense: { amount: expense.amount } });
+    expect(keys(expense)).toEqual([...contract.currencyExpenseKeys].sort());
+    expect((got as { expense: { other_currency?: string } }).expense.other_currency ?? null).toBe(
+      expense.other_currency,
+    );
+  });
+
+  it("refuses a currency that is not a 3-letter code", () => {
+    const e = currencyAnswers.usdAmount.expense;
+    expect(readMateAnswer({ intent: "add_expense", expense: { ...e, currency: "dollar" } })).toEqual({
+      intent: "refuse",
+    });
+  });
+
+  it("E2E mock answer for a USD group passes the same guard as the real one", async () => {
+    process.env.EXPO_PUBLIC_E2E = "1";
+    registerE2eMateFixtures();
+    const got = await askMate({ ...withCurrency, sentence: "lẩu 25" });
+    expect(got).toMatchObject({ intent: "add_expense", expense: { amount: 2500 } });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("accepts amount null only with a 3-letter other_currency", () => {
-    expect(readMateAnswer(currencyAnswers.otherCurrency)).toEqual(currencyAnswers.otherCurrency);
-    expect(readMateAnswer(currencyAnswers.usdAmount)).toEqual(currencyAnswers.usdAmount);
+    // The client drops the group's `currency` and a null `other_currency`.
+    const rebuilt = (a: { expense: Record<string, unknown> }) => {
+      const { currency: _c, ...rest } = a.expense;
+      if (rest.other_currency === null) delete rest.other_currency;
+      return { intent: "add_expense", expense: rest };
+    };
+    expect(readMateAnswer(currencyAnswers.otherCurrency)).toEqual(rebuilt(currencyAnswers.otherCurrency));
+    expect(readMateAnswer(currencyAnswers.usdAmount)).toEqual(rebuilt(currencyAnswers.usdAmount));
     const bad = (expense: object) =>
       readMateAnswer({ intent: "add_expense", expense: { ...currencyAnswers.usdAmount.expense, ...expense } });
     expect(bad({ amount: null })).toEqual({ intent: "refuse" });

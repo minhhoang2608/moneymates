@@ -107,7 +107,11 @@ export function readMateAnswer(raw: unknown): MateAiAnswer {
   }
   if (raw.intent !== "add_expense" || !isRecord(raw.expense)) return REFUSE;
   const { amount, name, payer, category, split, date } = raw.expense;
-  if (hasFreeText(raw.expense, ["name", "payer", "category", "split", "date", "other_currency"])) return REFUSE;
+  if (hasFreeText(raw.expense, ["name", "payer", "category", "split", "date", "other_currency", "currency"]))
+    return REFUSE;
+  // A non-VND group's answer also carries the group's `currency` code; the client already knows it, so it is dropped.
+  const code = raw.expense.currency ?? null;
+  if (code !== null && (typeof code !== "string" || !/^[A-Z]{3}$/.test(code))) return REFUSE;
   // `other_currency` is a 3-letter code; with it the amount is null, without it the amount is a positive integer.
   const other = raw.expense.other_currency ?? null;
   if (other !== null && (typeof other !== "string" || !/^[A-Z]{3}$/.test(other))) return REFUSE;

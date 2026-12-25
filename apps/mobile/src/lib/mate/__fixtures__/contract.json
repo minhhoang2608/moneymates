@@ -10,5 +10,7 @@
   },
   "intents": ["add_expense", "query", "refuse"],
   "queryTypes": ["owed_to_me", "i_owe", "group_total", "by_category", "by_person", "by_day", "recent"],
-  "expenseKeys": ["amount", "name", "payer", "category", "split", "date"]
+  "expenseKeys": ["amount", "name", "payer", "category", "split", "date"],
+  "currencyRequestKeys": ["sentence", "categories", "members", "currency", "decimals"],
+  "currencyExpenseKeys": ["amount", "name", "payer", "category", "split", "date", "currency", "other_currency"]
 }

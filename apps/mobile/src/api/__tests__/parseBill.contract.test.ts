@@ -78,6 +78,28 @@ describe("parseBill contract", () => {
     });
   });
 
+  it.each([
+    ["responseUsd", fixture.responseUsd],
+    ["responseOther", fixture.responseOther],
+  ])("#905: group-currency %s survives normalisation with the contract keys", async (_n, res) => {
+    fetchMock.mockResolvedValue(ok(res));
+    const out = await parseBill("file:///bill.jpg", [...CATEGORIES], { code: "USD", minorDigits: 2 });
+    expect(out).toEqual(res);
+    expect(Object.keys(out).sort()).toEqual([...contract.responseKeys].sort());
+  });
+
+  it("#905: a USD group sends the optional currency and decimals fields", async () => {
+    fetchMock.mockResolvedValue(ok(fixture.responseUsd));
+    const append = jest.spyOn(FormData.prototype, "append");
+    try {
+      await parseBill("file:///bill.jpg", CATEGORIES, { code: "USD", minorDigits: 2 });
+      const fields = append.mock.calls.map((c) => c[0]);
+      expect(fields).toEqual([...contract.fields, ...contract.optionalFields]);
+    } finally {
+      append.mockRestore();
+    }
+  });
+
   it("AC4: E2E mode never hits the network", async () => {
     process.env.EXPO_PUBLIC_E2E = "1";
     const source = createE2eBillImageSource();

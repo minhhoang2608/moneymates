@@ -2,6 +2,7 @@
   "otherCurrency": {
     "intent": "add_expense",
     "expense": {
+      "currency": "EUR",
       "amount": null,
       "other_currency": "EUR",
       "name": "lẩu",
@@ -14,12 +15,14 @@
   "usdAmount": {
     "intent": "add_expense",
     "expense": {
+      "currency": "USD",
       "amount": 2500,
       "name": "lẩu",
       "payer": null,
       "category": "Ăn uống",
       "split": "equal",
-      "date": null
+      "date": null,
+      "other_currency": null
     }
   }
 }
