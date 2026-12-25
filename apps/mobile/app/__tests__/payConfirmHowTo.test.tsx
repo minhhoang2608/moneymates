@@ -155,6 +155,21 @@ describe("pay-confirm how-to line", () => {
     useToast.getState().hide();
   });
 
+  it("a direct-share app whose share and open both fail still shows the open-failed toast", async () => {
+    mockHandOff.mockImplementation(async () => ({
+      opened: false,
+      mode: "direct",
+      decision: "direct-share",
+      share: "share_failed",
+      qrStorage: "album",
+      qrAssetId: "a1",
+    }));
+    await renderRouter("./app", { initialUrl: urlFor(qr.dynamic) });
+    await fireEvent.press(await screen.findByTestId("pay-submit"));
+    await waitFor(() => expect(useToast.getState().text).toBe("Không mở được TPBank. Khoản chi đã được lưu."));
+    useToast.getState().hide();
+  });
+
   it("howToText joins the parts", () => {
     expect(vi.payConfirm.howToText("TPBank")).toBe(
       "Trong TPBank: Quét QR → Ảnh → chọn ảnh đầu tiên. Ảnh QR tạm tự xoá khi bạn quay lại.",
