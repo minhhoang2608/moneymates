@@ -40,12 +40,26 @@ appId: com.moneymates.app
     enabled: false
 - tapOn:
     id: "summary-add-rate"
+- extendedWaitUntil:
+    visible:
+      id: "group-rate-input"
+    timeout: 10000
 - tapOn:
     id: "group-rate-input"
 - inputText: "26000"
-- hideKeyboard
+# Enter only blurs the field; Back with the keyboard closed would leave the page (#1010).
+- pressKey: Enter
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: "group-save"
+    timeout: 10000
 - tapOn:
     id: "group-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "screen-group-edit"
+    timeout: 10000
 - assertVisible:
     id: "screen-group-summary"
 - assertVisible: "Bình trả Tôi 923.000đ"
