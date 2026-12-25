@@ -4,15 +4,27 @@ import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
 import { deleteCaption } from "@/lib/group/expenseLine";
-import { formatVnd } from "@/lib/money";
+import { currencyOf } from "@/lib/currency";
+import { formatMoney } from "@/lib/money";
 import { describeDeleteImpact, impactMessage } from "@/lib/settlement";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { useToast } from "@/stores/toast";
 
 /** What the popup needs to know about the expense being deleted. */
-export type DeletableExpense = { id: string; group_id: string | null; title: string; amount: number };
+export type DeletableExpense = {
+  id: string;
+  group_id: string | null;
+  title: string;
+  amount: number;
+  currency?: string;
+};
 
-type Pending = { row: DeletableExpense; caption?: string; warnings: string[] };
+type Pending = {
+  row: DeletableExpense;
+  caption?: string;
+  warnings: string[];
+  currency: ReturnType<typeof currencyOf>;
+};
 
 /**
  * Shared delete flow of the three expense screens: popup (with the paid-balance consequence) -> optimistic
@@ -35,11 +47,13 @@ export function useExpenseDelete({
     async (row: DeletableExpense) => {
       let warnings: string[] = [];
       let caption: string | undefined;
+      let currency = currencyOf(row.currency);
       if (row.group_id) {
         try {
           const [group, saved] = await Promise.all([groups.getGroup(row.group_id), transactions.getById(row.id)]);
           const payer = group.members.find((m) => m.id === saved?.paid_by_member_id);
           caption = deleteCaption(group.name, payer);
+          currency = currencyOf(group.currency);
         } catch {
           caption = undefined; // group not found: delete without a caption
         }
@@ -52,7 +66,7 @@ export function useExpenseDelete({
           warnings = []; // group or expense not found: delete without a consequence note
         }
       }
-      setPending({ row, caption, warnings });
+      setPending({ row, caption, warnings, currency });
     },
     [groups, transactions, settlements],
   );
@@ -95,7 +109,7 @@ export function useExpenseDelete({
         title={vi.expenseDelete.title}
         itemName={pending?.row.title ?? ""}
         itemCaption={pending?.caption}
-        amount={pending ? formatVnd(pending.row.amount) : undefined}
+        amount={pending ? formatMoney(pending.row.amount, pending.currency) : undefined}
         warning={pending?.warnings}
         message={vi.expenseDelete.recalc}
         confirmLabel={vi.expenseDelete.delete}
