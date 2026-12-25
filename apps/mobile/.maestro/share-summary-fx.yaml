@@ -1,0 +1,54 @@
+# Gửi tổng kết of a USD group with a rate (#887): VND amount bold, original below, rate once, QR switch, share.
+# The seed "New York" has the rate, two expenses and a receiving account. The launch URL is read once, so stop the app first.
+appId: com.moneymates.app
+---
+- clearState
+- stopApp
+- openLink: "moneymates:///?e2e_fx_group=pay"
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 60000
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    id: "group-card-[0-9a-f-]+"
+- extendedWaitUntil:
+    visible:
+      id: "screen-group-detail"
+    timeout: 10000
+- tapOn:
+    id: "group-summary"
+- assertVisible:
+    id: "screen-group-summary"
+# Go to the end of the page, where the footer buttons are not behind the Mate button (#680).
+- scroll
+- tapOn:
+    id: "summary-send"
+- assertVisible:
+    id: "screen-share-summary"
+- assertVisible: "923.000đ"
+- assertVisible: "35,50 USD"
+- assertVisible: "1 USD = 26.000đ"
+- takeScreenshot: ShareSummaryFx
+- scroll
+- tapOn:
+    id: "share-summary-with-qr"
+- assertNotVisible:
+    id: "summary-image-qr"
+- tapOn:
+    id: "share-summary-with-qr"
+- extendedWaitUntil:
+    visible:
+      id: "summary-image-qr"
+    timeout: 10000
+- tapOn:
+    id: "share-summary-share"
+- extendedWaitUntil:
+    visible: "Đã mở bảng chia sẻ \\(E2E\\)"
+    timeout: 10000

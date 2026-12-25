@@ -30,6 +30,9 @@ appId: com.moneymates.app
 - assertVisible: "Chưa có tỷ giá"
 - assertVisible: "Bình trả Tôi 35,50 USD"
 - takeScreenshot: FxSummaryNoRate
+- assertVisible:
+    id: "summary-send"
+    enabled: false
 - tapOn:
     id: "summary-add-rate"
 - tapOn:

@@ -36,7 +36,7 @@ function amountText(m: SummaryMember): string | null {
  */
 export function SummaryImage({ data, collectorName }: { data: SettlementSummaryData; collectorName: string }) {
   const styles = useThemedStyles(makeStyles);
-  const { members, qr } = data;
+  const { members, qr, fx } = data;
   const sameShare = members.length > 0 && members.every((m) => m.share === members[0].share);
   const rows = sameShare ? members.filter((m) => !m.isMe) : members;
   const message = toAsciiText(data.groupName);
@@ -48,12 +48,26 @@ export function SummaryImage({ data, collectorName }: { data: SettlementSummaryD
         <View style={styles.headerText}>
           <Text style={styles.group}>{data.groupName}</Text>
           <Text style={styles.people} testID="summary-image-people">
-            {sameShare ? t.peopleEach(data.memberCount, formatVnd(members[0].share)) : t.people(data.memberCount)}
+            {sameShare
+              ? t.peopleEach(data.memberCount, fx?.shareText ?? formatVnd(members[0].share))
+              : t.people(data.memberCount)}
           </Text>
         </View>
-        <Text style={styles.total} testID="summary-image-total">
-          {formatVnd(data.totalSpent)}
-        </Text>
+        {fx ? (
+          <View style={styles.fxTotal}>
+            <Text style={styles.total} testID="summary-image-total">
+              {fx.totalText}
+            </Text>
+            <Text style={styles.people}>{fx.totalVnd}</Text>
+            <Text style={styles.people} testID="summary-image-rate">
+              {fx.rate}
+            </Text>
+          </View>
+        ) : (
+          <Text style={styles.total} testID="summary-image-total">
+            {formatVnd(data.totalSpent)}
+          </Text>
+        )}
       </View>
 
       <View style={styles.body}>
@@ -64,9 +78,20 @@ export function SummaryImage({ data, collectorName }: { data: SettlementSummaryD
             <View key={m.memberId} style={styles.row} testID={`summary-image-row-${m.memberId}`}>
               <View style={styles.person}>
                 <Text style={styles.name}>{m.name}</Text>
-                {sameShare ? null : <Text style={styles.share}>{t.share(formatVnd(m.share))}</Text>}
+                {sameShare ? null : (
+                  <Text style={styles.share}>
+                    {fx && m.shareText && m.shareVnd ? t.shareFx(m.shareText, m.shareVnd) : t.share(formatVnd(m.share))}
+                  </Text>
+                )}
               </View>
-              {amount ? <Text style={[styles.amount, m.status === "paid" && styles.paid]}>{amount}</Text> : null}
+              <View style={styles.amountCol}>
+                {amount ? <Text style={[styles.amount, m.status === "paid" && styles.paid]}>{amount}</Text> : null}
+                {fx && m.originalLine ? (
+                  <Text style={styles.share} testID={`summary-image-row-${m.memberId}-original`}>
+                    {m.originalLine}
+                  </Text>
+                ) : null}
+              </View>
             </View>
           );
         })}
@@ -100,6 +125,8 @@ const makeStyles = ({ colors }: Theme) =>
     headerText: { flex: 1, gap: 2 },
     group: { fontFamily: fontFamily.bold, fontSize: fontSize.title, color: colors.onPrimary },
     people: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.onPrimary },
+    fxTotal: { alignItems: "flex-end", gap: 2 },
+    amountCol: { alignItems: "flex-end", gap: 1 },
     total: { fontFamily: fontFamily.bold, fontSize: 22, color: colors.onPrimary },
     body: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4 },
     heading: {

@@ -121,3 +121,50 @@ describe("buildSummary", () => {
     expect(() => buildSummary({ ...base, summary })).toThrow(RangeError);
   });
 });
+
+describe("buildSummary with fx (#887)", () => {
+  const usd = { code: "USD", minorDigits: 2 } as never;
+  const fxMembers = [
+    { id: "me", displayName: "Tôi", isMe: true },
+    { id: "binh", displayName: "Bình", isMe: false },
+  ];
+  const fxSummary: GroupSettlementSummary = {
+    rows: [row("me", 7_100, 3_550, 3_550), row("binh", 0, 3_550, 3_550)],
+    items: [item("binh", "pay_to_me", 3_550, 0)],
+  };
+  const fx = (paid = 0) => ({
+    currency: usd,
+    rateX10000: 260_000_000,
+    vnd: [item("binh", "pay_to_me", 923_000, paid)],
+  });
+
+  it("Bình's remaining is 923.000đ with original 35,50 USD; rate text 1 USD = 26.000đ", () => {
+    const r = buildSummary({ ...base, members: fxMembers, summary: fxSummary, fx: fx() });
+    const binh = r.members.find((m) => m.memberId === "binh")!;
+    expect(binh).toMatchObject({ status: "to_send", remaining: 923_000, originalLine: "35,50 USD" });
+    expect(binh.shareVnd).toBe("≈ 923.000đ");
+    expect(r.fx).toMatchObject({ totalText: "71,00 USD", totalVnd: "≈ 1.846.000đ", rate: "1 USD = 26.000đ" });
+    expect(r.fx?.shareText).toBe("35,50 USD");
+  });
+
+  it("a partial payment keeps VND status and converts the remaining back", () => {
+    const r = buildSummary({ ...base, members: fxMembers, summary: fxSummary, fx: fx(300_000) });
+    const binh = r.members.find((m) => m.memberId === "binh")!;
+    expect(binh).toMatchObject({ status: "to_send", paidAmount: 300_000, remaining: 623_000 });
+    expect(binh.originalLine).toBe("23,96 USD");
+  });
+
+  it("unequal shares leave shareText null", () => {
+    const s: GroupSettlementSummary = {
+      rows: [row("me", 7_100, 5_000, 2_100), row("binh", 0, 2_100, 2_100)],
+      items: [item("binh", "pay_to_me", 2_100, 0)],
+    };
+    expect(buildSummary({ ...base, members: fxMembers, summary: s, fx: fx() }).fx?.shareText).toBeNull();
+  });
+
+  it("without fx the output has no fx key", () => {
+    const r = buildSummary({ ...base, summary: dalat() });
+    expect("fx" in r).toBe(false);
+    expect(r.members.every((m) => !("originalLine" in m))).toBe(true);
+  });
+});
