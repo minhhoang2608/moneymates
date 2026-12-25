@@ -83,7 +83,14 @@ export function useBackupActions() {
 
   const restore = useCallback(
     async (snapshot: BackupSnapshot, formatVersion: number): Promise<void> => {
-      await backup.restoreSnapshot(snapshot, formatVersion);
+      const steps: Record<string, number> = {};
+      await backup.restoreSnapshot(snapshot, formatVersion, {
+        onStep: (step, ms) => {
+          steps[step] = ms;
+        },
+      });
+      // Timings only (step names and ms), readable from a release build with `adb logcat -s ReactNativeJS`.
+      console.info("[backup] restore", steps);
       useGroupsVersion.getState().bump();
       useExpenseChanges.getState().bump();
       // A restore replaces app_setting, so the stores that cache settings are reloaded from it.

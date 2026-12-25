@@ -382,6 +382,48 @@ describe("restore chunk sizing", () => {
       for (let i = 1; i < calls.length; i++) expect(calls[i]![0]).toBeGreaterThanOrEqual(calls[i - 1]![0]);
     });
 
+    it("reports timings for delete, each non-empty table, yields, settings and total (#1071)", async () => {
+      const a = openTestDb();
+      await seed(a.db as unknown as AnyDb, 20);
+      const snap = JSON.parse(JSON.stringify(await createBackupRepository(a.db as unknown as AnyDb).exportSnapshot()));
+      const b = openTestDb();
+      const steps: Record<string, number> = {};
+      await createBackupRepository(b.db as unknown as AnyDb).restoreSnapshot(snap, 1, {
+        onStep: (s, ms) => (steps[s] = ms),
+      });
+      for (const k of ["delete", "yield", "settings", "total"]) expect(steps[k]).toBeGreaterThanOrEqual(0);
+      for (const t of BACKUP_TABLES) {
+        if (snap.tables[t]?.length) expect(steps[`insert ${t}`]).toBeGreaterThanOrEqual(0);
+      }
+    });
+
+    it("values of every type round-trip exactly through the JSON insert (#1071)", async () => {
+      const a = openTestDb();
+      const d = a.db as unknown as AnyDb;
+      const snap = await createBackupRepository(d).exportSnapshot();
+      const now = "2026-03-10T05:00:00.000Z";
+      snap.tables.groups = [
+        {
+          id: "g1",
+          created_at: now,
+          updated_at: now,
+          deleted_at: null,
+          owner_id: null,
+          name: "Nhóm \"ăn\" 🍜 \\ 'x'",
+          currency: "VND",
+        } as any,
+      ];
+      snap.tables.group_members = [
+        { id: "m1", created_at: now, updated_at: now, group_id: "g1", name: "0123456789", is_me: 1 } as any,
+      ];
+      const b = openTestDb();
+      await createBackupRepository(b.db as unknown as AnyDb).restoreSnapshot(snap, 1);
+      const g = b.sqlite.prepare("select name, deleted_at from groups where id = 'g1'").get() as any;
+      expect(g).toEqual({ name: "Nhóm \"ăn\" 🍜 \\ 'x'", deleted_at: null });
+      const m = b.sqlite.prepare("select name, typeof(name) t, is_me from group_members where id = 'm1'").get() as any;
+      expect(m).toEqual({ name: "0123456789", t: "text", is_me: 1 });
+    });
+
     it("a failure in a later table keeps the old data and last_backup_at", async () => {
       const a = openTestDb();
       await seed(a.db as unknown as AnyDb, 4);
