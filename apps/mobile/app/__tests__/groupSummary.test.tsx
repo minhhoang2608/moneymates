@@ -20,7 +20,7 @@ import {
   createSettlementRepository,
   createTransactionRepository,
 } from "@/db/repositories";
-import { layout } from "@/theme";
+import { layout, radii } from "@/theme";
 import { StyleSheet } from "react-native";
 import { loadOverview } from "@/lib/stats/loadOverview";
 import type { AnyDb } from "@/db/seed";
@@ -336,6 +336,9 @@ describe("Tổng kết nhóm", () => {
       expect(layout.screenPadding + style.paddingRight).toBeGreaterThanOrEqual(
         layout.mateRight + layout.mateButtonSize,
       );
+      // #1060: VND groups keep the GroupSummary box, not the compact FX pill.
+      expect(screen.queryByTestId("summary-remaining-box")).toBeNull();
+      expect(style).toMatchObject({ justifyContent: "space-between", padding: 16, borderRadius: radii.card });
     });
 
     it("AC4: Hoàn tác removes only the latest payment; paying to 0đ clears the row, which can be undone", async () => {

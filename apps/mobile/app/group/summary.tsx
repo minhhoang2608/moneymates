@@ -349,23 +349,26 @@ export default function GroupSummaryScreen() {
               ))}
             </View>
 
-            <View style={styles.remaining}>
-              <Text style={styles.remainingLabel}>{t.remaining}</Text>
-              {fx ? (
-                <View style={styles.remainingRight}>
-                  <Text style={styles.remainingValue} testID="summary-remaining">
-                    {formatMoney(view.toCollect, currencyOf("VND"))}
-                  </Text>
-                  <Text style={styles.remainingOriginal} testID="summary-remaining-original">
+            {foreign ? (
+              <View style={styles.remainingFx} testID="summary-remaining-box">
+                <Text style={styles.remainingFxLabel}>{t.remaining}</Text>
+                <Text style={styles.remainingFxValue} testID="summary-remaining">
+                  {fx ? formatMoney(view.toCollect, currencyOf("VND")) : formatMoney(view.toCollect, cur)}
+                </Text>
+                {fx ? (
+                  <Text style={styles.remainingFxOriginal} testID="summary-remaining-original">
                     {view.toCollectOriginal}
                   </Text>
-                </View>
-              ) : (
+                ) : null}
+              </View>
+            ) : (
+              <View style={styles.remaining}>
+                <Text style={styles.remainingLabel}>{t.remaining}</Text>
                 <Text style={styles.remainingValue} testID="summary-remaining">
                   {formatMoney(view.toCollect, cur)}
                 </Text>
-              )}
-            </View>
+              </View>
+            )}
           </ScrollView>
           <View style={styles.footer} onLayout={onFooterLayout}>
             <View style={styles.footerButtons}>
@@ -479,8 +482,23 @@ const makeStyles = ({ colors }: Theme) =>
     addRateText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
     lockedBtn: { backgroundColor: colors.segmentBg, borderColor: colors.segmentBg },
     lockedText: { color: colors.textMuted },
-    remainingRight: { alignItems: "flex-end" },
-    remainingOriginal: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.primary },
+    // FxSummary design: compact one-row pill (9x14, radius 14), baseline aligned, left aligned.
+    remainingFx: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      flexWrap: "wrap",
+      columnGap: 8,
+      backgroundColor: colors.primarySoft,
+      borderRadius: radii.button,
+      paddingVertical: 9,
+      paddingLeft: 14,
+      // Keep the amounts left of the Mate button column.
+      paddingRight: Math.max(14, layout.mateColumn - layout.screenPadding),
+    },
+    remainingFxLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.primary },
+    // 16px per the FxSummary design (no matching token).
+    remainingFxValue: { fontFamily: fontFamily.bold, fontSize: 16, color: colors.primary },
+    remainingFxOriginal: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.primary },
     headText: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     name: { fontFamily: fontFamily.semibold, fontSize: fontSize.secondary, color: colors.text },
     num: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.text },

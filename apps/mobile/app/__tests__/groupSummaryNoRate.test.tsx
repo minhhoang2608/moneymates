@@ -14,6 +14,7 @@ import {
 } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
 import { StyleSheet } from "react-native";
+import { layout } from "@/theme";
 import { lightColors } from "@/theme/tokens";
 import { openTestDb } from "@/db/testing/testDb";
 
@@ -135,6 +136,32 @@ describe("Tổng kết nhóm ngoại tệ chưa có tỷ giá (#881)", () => {
       expect(num.props.numberOfLines).toBe(1);
       expect(num.props.adjustsFontSizeToFit).toBe(true);
     }
+  });
+
+  it("#1060: Còn phải thu is the compact pill with the original amount only", async () => {
+    const { g, me, binh } = await setup();
+    await expense(g.id, me, 7100, [me, binh], "Taxi");
+    await open(g.id);
+    await waitFor(() => expect(screen.getByTestId("summary-remaining-box")).toBeTruthy());
+    const box = screen.getByTestId("summary-remaining-box");
+    const style = StyleSheet.flatten(box.props.style);
+    expect(style).toMatchObject({
+      flexDirection: "row",
+      alignItems: "baseline",
+      paddingVertical: 9,
+      paddingLeft: 14,
+      borderRadius: 14,
+      backgroundColor: lightColors.primarySoft,
+    });
+    expect(style.justifyContent).toBeUndefined();
+    expect(layout.screenPadding + style.paddingRight).toBeGreaterThanOrEqual(layout.mateRight + layout.mateButtonSize);
+    expect(screen.queryByTestId("summary-remaining-original")).toBeNull();
+    const kids = within(box).getAllByText(/.*/);
+    expect(kids.map((n) => String(n.props.children))).toEqual(["Còn phải thu", "35,50 USD"]);
+    expect(StyleSheet.flatten(screen.getByTestId("summary-remaining").props.style)).toMatchObject({
+      fontSize: 16,
+      color: lightColors.primary,
+    });
   });
 
   it("AC2: Thêm tỷ giá opens Sửa nhóm; with a rate the VND view returns", async () => {
