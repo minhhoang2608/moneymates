@@ -15,6 +15,7 @@ import { Avatar } from "@/components/group/Avatar";
 import { GroupGlyph } from "@/components/group/GroupIconTile";
 import { DateTimeField } from "@/components/transaction/DateTimeField";
 import { CurrencyPicker } from "@/components/currency/CurrencyPicker";
+import { ExchangeRateField } from "@/components/group/ExchangeRateField";
 import { LockIcon } from "@/components/icons";
 import { useOwnCurrencies } from "@/hooks/useOwnCurrencies";
 import { findCurrency } from "@/lib/currency";
@@ -470,39 +471,22 @@ export default function GroupEditScreen() {
           )}
           {ready && currency !== "VND" && (
             <View style={styles.rateBlock}>
-              <Text testID="group-rate-label" style={styles.label}>
-                {t.rate}
-              </Text>
-              <View style={styles.rateRow}>
-                <Text testID="group-rate-prefix" style={styles.ratePrefix}>
-                  {t.ratePrefix(currency)}
-                </Text>
-                <TextInput
-                  testID="group-rate-input"
-                  style={[styles.input, styles.inputText, styles.rateInput, rateLocked && { color: colors.textMuted }]}
-                  value={rateText}
-                  editable={!rateLocked}
-                  keyboardType="decimal-pad"
-                  placeholder={t.ratePlaceholder}
-                  placeholderTextColor={colors.textMuted}
-                  onChangeText={(v) => {
-                    setRateText(v);
-                    setError(null);
-                  }}
-                  onFocus={() => fieldFocus("rate")}
-                  onBlur={() => fieldBlur("rate")}
-                  returnKeyType="done"
-                  submitBehavior="blurAndSubmit"
-                  onSubmitEditing={finishSubmit}
-                />
-                <Text style={styles.hint}>{t.rateSuffix}</Text>
-              </View>
-              <View style={styles.rateHintRow}>
-                <Text testID="group-rate-hint" style={[styles.hint, styles.accountInfo]}>
-                  {rateLocked ? t.rateLocked : id ? t.rateHintEdit : t.rateHintCreate}
-                </Text>
-                {rateLocked && <LockIcon color={colors.textMuted} size={18} />}
-              </View>
+              <ExchangeRateField
+                currency={currency}
+                value={rateText}
+                label={t.rate}
+                editable={!rateLocked}
+                hint={rateLocked ? t.rateLocked : id ? t.rateHintEdit : t.rateHintCreate}
+                onChangeText={(v) => {
+                  setRateText(v);
+                  setError(null);
+                }}
+                onFocus={() => fieldFocus("rate")}
+                onBlur={() => fieldBlur("rate")}
+                returnKeyType="done"
+                submitBehavior="blurAndSubmit"
+                onSubmitEditing={finishSubmit}
+              />
             </View>
           )}
           <View style={styles.accountRow}>
@@ -756,10 +740,6 @@ const makeStyles = ({ colors }: Theme) =>
     accountInfo: { gap: 2, flex: 1 },
     accountText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
     rateBlock: { gap: 6, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 10 },
-    rateRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-    ratePrefix: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-    rateInput: { flex: 1 },
-    rateHintRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     link: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
     linkText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
     section: { fontFamily: fontFamily.semibold, fontSize: fontSize.row, color: colors.text },

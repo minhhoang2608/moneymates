@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 
 import { ExchangeRateField } from "../ExchangeRateField";
 import { tokensFor } from "@/theme/tokens";
@@ -13,5 +13,23 @@ describe("ExchangeRateField (#972)", () => {
     const box = screen.getByText("đ").parent!;
     expect(box).toHaveStyle({ borderWidth: 1, borderColor: tokensFor(scheme).colors.border });
     expect(within(box).getByTestId("group-rate-input")).toBeTruthy();
+  });
+
+  it("passes submit and focus handlers through to the input", async () => {
+    const onSubmitEditing = jest.fn();
+    const onFocus = jest.fn();
+    await render(
+      <ExchangeRateField
+        currency="USD"
+        value=""
+        onChangeText={() => {}}
+        onSubmitEditing={onSubmitEditing}
+        onFocus={onFocus}
+      />,
+    );
+    await fireEvent(screen.getByTestId("group-rate-input"), "focus");
+    await fireEvent(screen.getByTestId("group-rate-input"), "submitEditing");
+    expect(onFocus).toHaveBeenCalled();
+    expect(onSubmitEditing).toHaveBeenCalled();
   });
 });

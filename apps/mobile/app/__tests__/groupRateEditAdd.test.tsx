@@ -2,10 +2,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import { createGroupRepository, createProfileRepository, createGroupExpenseRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
+import { tokensFor } from "@/theme/tokens";
 import { useThemeStore } from "@/stores/theme";
 import { openTestDb } from "@/db/testing/testDb";
 

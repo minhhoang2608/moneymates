@@ -1,4 +1,4 @@
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
 import { LockIcon } from "@/components/icons";
 import { vi } from "@/i18n/vi";
@@ -20,6 +20,11 @@ type Props = {
   label?: string;
   /** Prefix of the test ids: `<prefix>-input`, `<prefix>-prefix`, `<prefix>-label`, `<prefix>-hint`. */
   testIDPrefix?: string;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  onSubmitEditing?: () => void;
+  returnKeyType?: TextInputProps["returnKeyType"];
+  submitBehavior?: TextInputProps["submitBehavior"];
 };
 
 /** "1 USD = [ Ví dụ 26.000 ] đ": the exchange-rate row shared by the group form and the pay confirmation. */
@@ -31,6 +36,11 @@ export function ExchangeRateField({
   hint,
   label,
   testIDPrefix = "group-rate",
+  onFocus,
+  onBlur,
+  onSubmitEditing,
+  returnKeyType,
+  submitBehavior,
 }: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
@@ -55,6 +65,11 @@ export function ExchangeRateField({
             placeholder={t.ratePlaceholder}
             placeholderTextColor={colors.textMuted}
             onChangeText={onChangeText}
+            onFocus={onFocus}
+            onBlur={onBlur}
+            onSubmitEditing={onSubmitEditing}
+            returnKeyType={returnKeyType}
+            submitBehavior={submitBehavior}
           />
           <Text style={styles.suffix}>{t.rateSuffix}</Text>
         </View>
