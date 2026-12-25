@@ -706,7 +706,7 @@ const makeStyles = ({ colors }: Theme) =>
     closeGlyph: { fontSize: 20, color: colors.text },
     title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: colors.text },
     titleWrap: { flex: 1 },
-    body: { paddingHorizontal: layout.screenPadding, gap: 14, paddingBottom: 140 + layout.mateClearance },
+    body: { paddingHorizontal: layout.screenPadding, gap: 14, paddingBottom: 24 + layout.mateClearance },
     // The footer is hidden while typing.
     bodyTyping: { paddingBottom: 24 },
     card: {
@@ -797,11 +797,8 @@ const makeStyles = ({ colors }: Theme) =>
     addBtnText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.primary },
     hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
     error: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.danger },
+    // In the layout flow (not an overlay): the scroll view ends where the footer starts, so nothing is drawn under "Lưu" (issue 1010).
     footer: {
-      position: "absolute",
-      left: 0,
-      right: 0,
-      bottom: 0,
       backgroundColor: colors.surface,
       borderTopWidth: 1,
       borderTopColor: colors.border,
