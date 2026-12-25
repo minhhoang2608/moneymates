@@ -468,7 +468,7 @@ describe("Tổng kết nhóm in a USD group (#874)", () => {
     await open(g.id);
     expect(rowTexts(`summary-row-${me}`)).toEqual(["Tôi", "10,00", "3,34", "+6,66"]);
     expect(rowTexts(`summary-row-${an}`)).toEqual(["An", "0,00", "3,33", "−3,33"]);
-    expect(screen.getByTestId("summary-subtitle").props.children).toBe("New York · 10,00 USD");
+    expect(screen.getByTestId("summary-subtitle").props.children).toBe("New York · 3 người");
     expect(text("summary-remaining")).toBe("6,66 USD");
     await fireEvent.press(screen.getByTestId(`summary-row-${an}`));
     await screen.findByTestId("member-expenses-sheet");

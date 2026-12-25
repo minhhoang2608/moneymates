@@ -780,6 +780,7 @@ export const vi = {
   },
   groupSummary: {
     title: "Tổng kết",
+    people: (n: number) => `${n} người`,
     person: "Người",
     paid: "Đã chi",
     owed: "Phải chịu",

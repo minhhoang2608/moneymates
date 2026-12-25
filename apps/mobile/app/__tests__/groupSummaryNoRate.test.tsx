@@ -97,6 +97,7 @@ describe("Tổng kết nhóm ngoại tệ chưa có tỷ giá (#881)", () => {
     await open(g.id);
     await waitFor(() => expect(screen.getByTestId(`settle-item-${binh}`)).toBeTruthy());
     expect(rowTexts(`settle-item-${binh}`)).toContain("Bình trả Tôi 35,50 USD");
+    expect(screen.getByTestId("summary-subtitle").props.children).toBe("New York · 3 người");
     expect(screen.queryByText(/đ\b/)).toBeNull();
     expect(screen.queryByText(/≈/)).toBeNull();
     // #972: cells are bare ("35,50"), the first header cell says USD, headers align right like the numbers.

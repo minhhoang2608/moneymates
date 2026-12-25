@@ -178,7 +178,7 @@ export default function GroupSummaryScreen() {
           <Text style={styles.title}>{t.title}</Text>
           {group ? (
             <Text style={styles.subtitle} testID="summary-subtitle">
-              {`${group.name} · ${formatMoney(data?.total ?? 0, currencyOf(data?.group?.currency ?? "VND"))}`}
+              {`${group.name} · ${cur.code === "VND" ? formatMoney(data?.total ?? 0, cur) : t.people(group.members.length)}`}
             </Text>
           ) : null}
         </View>
