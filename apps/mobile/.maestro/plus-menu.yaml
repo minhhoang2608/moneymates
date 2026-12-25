@@ -57,6 +57,10 @@ appId: com.moneymates.app
     id: "plus-menu-scan"
 - assertVisible:
     id: "screen-scan"
+- tapOn:
+    id: "scan-manual-link"
+- assertVisible:
+    id: "add-expense-sheet"
 - back
 - extendedWaitUntil:
     visible:

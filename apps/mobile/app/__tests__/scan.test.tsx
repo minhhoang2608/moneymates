@@ -209,4 +209,31 @@ describe("scan screen", () => {
     await waitFor(() => expect(screen).toHavePathname("/pay-confirm"));
     expect(screen.getByTestId("pay-confirm-bank")).toBeTruthy();
   });
+
+  it("manual link replaces the scan page with the Nhập tay sheet; closing returns to Home", async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId("scan-manual-link"));
+    await screen.findByTestId("add-expense-sheet");
+    expect(screen).toHavePathname("/transaction/new");
+    expect(screen.queryByTestId("screen-scan")).toBeNull();
+    expect(screen.getByTestId("entry-mode-manual").props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId("close-button"));
+    await waitFor(() => expect(screen).toHavePathname("/"));
+    expect(screen.queryByTestId("screen-scan")).toBeNull();
+  });
+
+  it("manual link forwards groupId", async () => {
+    await renderRouter("./app", { initialUrl: "/scan?groupId=g-1" });
+    await fireEvent.press(await screen.findByTestId("scan-manual-link"));
+    await screen.findByTestId("add-expense-sheet");
+    expect(screen).toHaveSearchParams(expect.objectContaining({ groupId: "g-1" }));
+  });
+
+  it("manual link works when camera permission is denied", async () => {
+    cam.permission = { status: "denied", granted: false, canAskAgain: false };
+    await open();
+    await fireEvent.press(screen.getByTestId("scan-manual-link"));
+    await screen.findByTestId("add-expense-sheet");
+    expect(screen).toHavePathname("/transaction/new");
+  });
 });

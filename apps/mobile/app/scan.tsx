@@ -24,6 +24,7 @@ export default function ScanScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { groupId } = useLocalSearchParams<{ groupId?: string }>();
+  const openManual = () => router.replace({ pathname: "/transaction/new", params: groupId ? { groupId } : {} });
   const e2e = isE2E();
   const [permission, setPermission] = useState<PermissionInfo | null>(null);
   const [torch, setTorch] = useState(false);
@@ -154,7 +155,7 @@ export default function ScanScreen() {
         >
           <Text style={styles.galleryText}>{vi.scan.gallery}</Text>
         </PressableScale>
-        <PressableScale testID="scan-manual-link" accessibilityRole="link" onPress={() => router.back()}>
+        <PressableScale testID="scan-manual-link" accessibilityRole="link" onPress={openManual}>
           <Text style={styles.link}>{vi.scan.manual}</Text>
         </PressableScale>
       </View>
