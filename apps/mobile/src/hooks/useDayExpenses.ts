@@ -58,6 +58,7 @@ export function useDayExpenses(date: string | null) {
     queryKey: ["dayExpenses", repoScope(repos), date, version],
     queryFn: () => repos.groupExpenses.getExpensesForDay(date as string),
     enabled: date !== null,
+    staleTime: 30_000, // the key carries both data versions, so a write reads again and nothing else does
     placeholderData: keepPreviousData,
   });
 

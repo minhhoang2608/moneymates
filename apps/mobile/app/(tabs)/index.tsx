@@ -20,6 +20,7 @@ import { prefetchHistoryFirst } from "@/lib/history/loadHistoryFirst";
 import { useGroupFx } from "@/hooks/useGroupFx";
 import { useHomeMonth } from "@/hooks/useHomeMonth";
 import { vi } from "@/i18n/vi";
+import { PREFETCH_AFTER_PAINT_MS } from "@/lib/home/prefetchDelay";
 import { fadeInProps, useReduceMotion } from "@/lib/motion";
 import { currentVnMonth, shiftMonth, vnToday, type YearMonth } from "@/lib/stats/calendarGrid";
 import { monthKeyFor } from "@/lib/stats/homeCalendar";
@@ -31,9 +32,6 @@ import { useDataVersion } from "@/stores/dataVersion";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
-
-/** Prefetches on Home start this long after the first render. */
-const PREFETCH_AFTER_PAINT_MS = 400;
 
 export default function OverviewScreen() {
   const styles = useThemedStyles(makeStyles);
