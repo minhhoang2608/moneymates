@@ -397,6 +397,46 @@ describe("restore chunk sizing", () => {
       }
     });
 
+    it("inserts 2,000 rows per native call and yields rarely (#1071)", async () => {
+      const a = openTestDb();
+      const snap = await createBackupRepository(a.db as unknown as AnyDb).exportSnapshot();
+      const ts = "2026-03-10T05:00:00.000Z";
+      const ROWS = 4500;
+      snap.tables.groups = Array.from({ length: ROWS }, (_, i) => ({
+        id: `g${i}`,
+        created_at: ts,
+        updated_at: ts,
+        deleted_at: null,
+        owner_id: null,
+        name: `Nhóm ${i}`,
+        currency: "VND",
+      })) as any;
+      const b = openTestDb();
+      const stmtProto = Object.getPrototypeOf(b.sqlite.prepare("select 1"));
+      const run = jest.spyOn(stmtProto, "run");
+      const timers = jest.spyOn(globalThis, "setTimeout");
+      const calls: [number, number][] = [];
+      await createBackupRepository(b.db as unknown as AnyDb).restoreSnapshot(snap, 1, {
+        onProgress: (d, t) => calls.push([d, t]),
+      });
+      const yields = timers.mock.calls.filter(([, ms]) => ms === 0).length;
+      // Batched insert executions carry one JSON array of rows.
+      const packed = run.mock.calls.filter(([arg]) => typeof arg === "string" && arg.startsWith("[["));
+      run.mockRestore();
+      timers.mockRestore();
+
+      const chunks = Math.ceil(ROWS / 2000);
+      expect(b.sqlite.prepare("select count(*) c from groups").get()).toEqual({ c: ROWS });
+      expect(packed.length).toBeLessThanOrEqual(chunks + BACKUP_TABLES.length);
+      expect(packed.length).toBeGreaterThanOrEqual(chunks);
+      // One progress call per chunk, plus the initial 0, ending at the total.
+      expect(calls.length).toBe(packed.length + 1);
+      const total = calls[0]![1];
+      expect(calls[calls.length - 1]).toEqual([total, total]);
+      // The whole restore takes a few ms in memory, so it must not yield once per chunk.
+      expect(yields).toBeLessThan(packed.length);
+    });
+
     it("values of every type round-trip exactly through the JSON insert (#1071)", async () => {
       const a = openTestDb();
       const d = a.db as unknown as AnyDb;
