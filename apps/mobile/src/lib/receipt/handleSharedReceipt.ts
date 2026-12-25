@@ -10,23 +10,24 @@ export type SharedReceiptDeps = {
 
 export type SharedReceiptOutcome =
   | { kind: "matched"; recipient: string; undo: UndoHandle }
-  | { kind: "new"; draft: ReceiptDraft; parsed: ParsedReceipt };
+  | { kind: "new"; draft: ReceiptDraft; parsed: ParsedReceipt }
+  | { kind: "unreadable" };
 
 /**
  * A shared receipt image end to end, fully offline and without navigation:
  * read text → parse → match a pending payment or draft a new transaction.
- * An unreadable image yields a draft with empty fields.
+ * An image with no text yields a draft with empty fields; an image that cannot be read is `unreadable`.
  */
 export async function handleSharedReceipt(
   deps: SharedReceiptDeps,
   uri: string,
   now: Date = new Date(),
 ): Promise<SharedReceiptOutcome> {
-  let lines: string[] = [];
+  let lines: string[];
   try {
     lines = await deps.recognize(uri);
   } catch {
-    lines = [];
+    return { kind: "unreadable" };
   }
   const parsed = lines.length > 0 ? parseReceipt(lines) : { ...EMPTY_RECEIPT };
   const result = await applyReceipt(deps.receipt, { uri, parsed, now });

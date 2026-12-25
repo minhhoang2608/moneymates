@@ -47,6 +47,8 @@ export function ReceiptShareHandler({ deps }: { deps?: Partial<SharedReceiptDeps
                 label: vi.receipt.undo,
                 onPress: () => void undoReceipt(resolved.receipt, out.undo).catch((e) => console.warn(e)),
               });
+            } else if (out.kind === "unreadable") {
+              showUnreadable();
             } else {
               useReceiptSheet.getState().open({ draft: out.draft, parsed: out.parsed });
             }
