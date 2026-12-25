@@ -289,6 +289,43 @@ describe("Tạo/sửa nhóm", () => {
     expect(screen.queryByTestId("discard-popup")).toBeNull();
   });
 
+  it("after Enter, a keyboard still visible with no focused field is dismissed again (#993)", async () => {
+    freshFile();
+    jest.useFakeTimers();
+    try {
+      const kb = mockKeyboardEvents();
+      const dismiss = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
+      await renderEdit();
+      const name = screen.getByTestId("group-name");
+      await fireEvent(name, "focus");
+      await kb.show();
+      await fireEvent(name, "blur");
+      await fireEvent(name, "submitEditing", { nativeEvent: { text: "Đà Lạt" } });
+      expect(dismiss).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        jest.advanceTimersByTime(350);
+      });
+      expect(dismiss).toHaveBeenCalledTimes(2);
+      expect(screen.getByTestId("group-save")).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("focus jumping to the member field right after Enter does not hide Lưu nhóm (#993)", async () => {
+    freshFile();
+    const kb = mockKeyboardEvents();
+    await renderEdit();
+    const name = screen.getByTestId("group-name");
+    await fireEvent(name, "focus");
+    await kb.show();
+    await fireEvent(name, "submitEditing", { nativeEvent: { text: "Đà Lạt" } });
+    await fireEvent(name, "blur");
+    await fireEvent(screen.getByTestId("member-add-input"), "focus");
+    await kb.show();
+    expect(screen.getByTestId("group-save")).toBeTruthy();
+  });
+
   it("moving focus from the name to the member field keeps Lưu nhóm hidden (#950)", async () => {
     freshFile();
     const kb = mockKeyboardEvents();
@@ -418,8 +455,11 @@ describe("Tạo/sửa nhóm", () => {
     scrollToEnd.mockClear();
     await hide();
     expect(scrollToEnd).not.toHaveBeenCalled();
-    // Member add field: closing the keyboard still reveals the add row (#819).
+    // Member add field: closing the keyboard still reveals the add row (#819). A real tap comes later than
+    // the 400 ms window in which focus jumping after Enter is ignored (#993).
+    const now = jest.spyOn(Date, "now").mockReturnValue(Date.now() + 1000);
     await fireEvent(screen.getByTestId("member-add-input"), "focus");
+    now.mockRestore();
     scrollToEnd.mockClear();
     await hide();
     expect(scrollToEnd).toHaveBeenCalled();
