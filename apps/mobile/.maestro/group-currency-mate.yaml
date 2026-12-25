@@ -1,18 +1,22 @@
 # Mate in a JPY group (#902): "ramen 1500" adds 1.500 JPY. The seed creates "Tokyo" (JPY).
+# Cause (#954): after clearState the emulator sometimes kills the new process and leaves a blank screen, so the launch is retried (as in onboarding.yaml).
 appId: com.moneymates.app
 ---
 - clearState
-- stopApp
-- openLink: "moneymates:///?e2e_fx_group=tokyo"
-- runFlow:
-    when:
-      visible: ".*isn't responding.*"
+- retry:
+    maxRetries: 2
     commands:
-      - tapOn: "Wait"
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 60000
+      - stopApp
+      - openLink: "moneymates:///?e2e_fx_group=tokyo"
+      - runFlow:
+          when:
+            visible: ".*isn't responding.*"
+          commands:
+            - tapOn: "Wait"
+      - extendedWaitUntil:
+          visible:
+            id: "screen-overview"
+          timeout: 60000
 - tapOn:
     id: "mate-button"
 - tapOn:

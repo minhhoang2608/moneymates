@@ -1,19 +1,23 @@
 # Gửi tổng kết of a USD group with a rate (#887): VND amount bold, original below, rate once, QR switch, share.
 # The seed "New York" has the rate, two expenses and a receiving account. The launch URL is read once, so stop the app first.
+# Cause (#954): after clearState the emulator sometimes kills the new process and leaves a blank screen, so the launch is retried (as in onboarding.yaml).
 appId: com.moneymates.app
 ---
 - clearState
-- stopApp
-- openLink: "moneymates:///?e2e_fx_group=pay"
-- runFlow:
-    when:
-      visible: ".*isn't responding.*"
+- retry:
+    maxRetries: 2
     commands:
-      - tapOn: "Wait"
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 60000
+      - stopApp
+      - openLink: "moneymates:///?e2e_fx_group=pay"
+      - runFlow:
+          when:
+            visible: ".*isn't responding.*"
+          commands:
+            - tapOn: "Wait"
+      - extendedWaitUntil:
+          visible:
+            id: "screen-overview"
+          timeout: 60000
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:

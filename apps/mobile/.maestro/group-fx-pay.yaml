@@ -1,20 +1,24 @@
 # Pay back a USD group in VND (#882): QR with the VND amount and the original below, partial payment, Hoàn tác.
 # The group is opened by its card id (#1003).
 # The seed creates "New York" with the rate, two expenses and a receiving bank account. The app must be stopped first.
+# Cause (#954): after clearState the emulator sometimes kills the new process and leaves a blank screen, so the launch is retried (as in onboarding.yaml).
 appId: com.moneymates.app
 ---
 - clearState
-- stopApp
-- openLink: "moneymates:///?e2e_fx_group=pay"
-- runFlow:
-    when:
-      visible: ".*isn't responding.*"
+- retry:
+    maxRetries: 2
     commands:
-      - tapOn: "Wait"
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 60000
+      - stopApp
+      - openLink: "moneymates:///?e2e_fx_group=pay"
+      - runFlow:
+          when:
+            visible: ".*isn't responding.*"
+          commands:
+            - tapOn: "Wait"
+      - extendedWaitUntil:
+          visible:
+            id: "screen-overview"
+          timeout: 60000
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:
