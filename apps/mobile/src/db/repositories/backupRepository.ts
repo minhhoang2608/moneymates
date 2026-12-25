@@ -10,8 +10,11 @@ import type { AnyDb } from "../seed";
 import { createAppSettingRepository } from "./appSettingRepository";
 
 export const LAST_BACKUP_KEY = "last_backup_at";
-/** SQLite binds at most 999 variables per statement on older builds. */
-const MAX_VARIABLES = 999;
+/** Rows per native insert call (one JSON array parameter, so the variable limit does not apply). */
+const ROWS_PER_CHUNK = 2000;
+/** The JS thread yields at most once per frame. */
+const YIELD_EVERY_MS = 16;
+const now = () => Date.now();
 
 const TABLES: Record<string, SQLiteTable> = {};
 for (const value of Object.values(schema)) {
@@ -25,6 +28,8 @@ for (const value of Object.values(schema)) {
 export interface RestoreOptions {
   /** Rows written so far out of the total, after every chunk. */
   onProgress?: (done: number, total: number) => void;
+  /** Timing per step in ms: "delete", "insert <table>", "yield" (total time spent yielding), "settings", "total". */
+  onStep?: (step: string, ms: number) => void;
 }
 
 interface Statement {
@@ -134,12 +139,17 @@ export function createBackupRepository(db: AnyDb) {
       const exec: Exec | null = client ? execFor(client) : null;
       if (!exec) throw new Error("restoreSnapshot needs a sqlite client");
 
+      const startAll = now();
+      let lastYield = startAll;
+      let yieldMs = 0;
       await exec(async (tx) => {
         const kept = (await tx.all("select * from app_setting where key = ? and deleted_at is null", [
           LAST_BACKUP_KEY,
         ])) as BackupRow[];
 
+        const delStart = now();
         for (const name of [...BACKUP_TABLES].reverse()) await tx.run(`delete from ${q(name)}`, []);
+        opts.onStep?.("delete", now() - delStart);
 
         for (const name of BACKUP_TABLES) {
           const table = TABLES[name];
@@ -149,34 +159,36 @@ export function createBackupRepository(db: AnyDb) {
             .map((c) => c.name)
             .filter((c) => rows.some((r) => r[c] !== undefined));
           if (columns.length === 0) continue;
-          const chunkSize = Math.max(1, Math.floor(MAX_VARIABLES / columns.length));
-          const head = `insert into ${q(name)} (${columns.map(q).join(", ")}) values `;
-          const tuple = `(${columns.map(() => "?").join(", ")})`;
-          const statements = new Map<number, Statement>();
+          const select = columns.map((_, i) => `json_extract(value, '$[${i}]')`).join(", ");
+          const stmt = await tx.prepare(
+            `insert into ${q(name)} (${columns.map(q).join(", ")}) select ${select} from json_each(?)`,
+          );
+          const tableStart = now();
           try {
-            for (let i = 0; i < rows.length; i += chunkSize) {
-              const n = Math.min(chunkSize, rows.length - i);
-              let stmt = statements.get(n);
-              if (!stmt) {
-                stmt = await tx.prepare(head + Array(n).fill(tuple).join(", "));
-                statements.set(n, stmt);
+            for (let i = 0; i < rows.length; i += ROWS_PER_CHUNK) {
+              const n = Math.min(ROWS_PER_CHUNK, rows.length - i);
+              const packed: unknown[][] = new Array(n);
+              for (let r = 0; r < n; r++) {
+                const row = rows[i + r]!;
+                packed[r] = columns.map((c) => (row[c] === undefined ? null : row[c]));
               }
-              const params: unknown[] = new Array(n * columns.length);
-              let k = 0;
-              for (let r = i; r < i + n; r++) {
-                const row = rows[r]!;
-                for (const c of columns) params[k++] = row[c] === undefined ? null : row[c];
-              }
-              await stmt.run(params);
+              await stmt.run([JSON.stringify(packed)]);
               done += n;
               opts.onProgress?.(done, total);
-              await yieldToEventLoop();
+              if (now() - lastYield >= YIELD_EVERY_MS) {
+                const y = now();
+                await yieldToEventLoop();
+                yieldMs += now() - y;
+                lastYield = now();
+              }
             }
           } finally {
-            for (const stmt of statements.values()) await stmt.finalize();
+            await stmt.finalize();
+            opts.onStep?.(`insert ${name}`, now() - tableStart);
           }
         }
 
+        const setStart = now();
         await tx.run("delete from app_setting where key = ?", [LAST_BACKUP_KEY]);
         for (const row of kept) {
           await tx.run(
@@ -184,7 +196,10 @@ export function createBackupRepository(db: AnyDb) {
             [row.id, row.created_at, row.updated_at, row.deleted_at ?? null, row.owner_id ?? null, row.key, row.value],
           );
         }
+        opts.onStep?.("settings", now() - setStart);
       });
+      opts.onStep?.("yield", yieldMs);
+      opts.onStep?.("total", now() - startAll);
     },
 
     getLastBackupAt(): Promise<string | null> {

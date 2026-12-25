@@ -24,7 +24,9 @@ it("times the backup steps on the §9 data set", async () => {
 
   const dst = openTestDb();
   const t0 = Date.now();
-  await createBackupRepository(dst.db as unknown as AnyDb).restoreSnapshot(res.snapshot);
+  await createBackupRepository(dst.db as unknown as AnyDb).restoreSnapshot(res.snapshot, undefined, {
+    onStep: (step, t) => (ms[`restore ${step}`] = t),
+  });
   ms["restore insert"] = Date.now() - t0;
 
   const table = Object.entries(ms).map(([k, v]) => `${k.padEnd(18)} ${String(v).padStart(7)} ms`);
