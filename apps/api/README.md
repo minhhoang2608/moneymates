@@ -31,7 +31,7 @@ Errors are the same as parse-text. Models come from `OPENROUTER_VISION_MODELS` (
 
 Env vars: `OPENROUTER_VISION_MODELS`, `AI_BILL_MAX_BYTES`, `OPENROUTER_API_KEY`, `OPENROUTER_MODELS` (comma-separated, tried in order), `OPENROUTER_TIMEOUT_S` (per model, default 10, capped at half of the 20 s overall deadline so a second model always gets an attempt), `AI_BILL_MODEL_TIMEOUT_S` (bill per model, default 20) and `AI_BILL_TOTAL_TIMEOUT_S` (bill total, default 45; the app timeout must be above it), `AI_LIMIT_PER_MINUTE` (20), `AI_LIMIT_PER_DAY` (50), `APP_SHARED_SECRET`.
 
-Attempt log lines end with `endpoint=text|bill|mate`, e.g. `openrouter model=m1 round=1 outcome=timeout latency_ms=123 endpoint=bill`. If every model fails and at least one failure was temporary (408/429/5xx, network, timeout), a second round goes through those models only, after a wait of 1 s (or `Retry-After`, at most 5 s), and only if it fits in the endpoint's total limit; 400/401/402/403/404 are never retried. Model answers wrapped in a code fence or prose are accepted if they contain a JSON object.
+Attempt log lines end with `endpoint=text|bill|mate`, e.g. `openrouter model=m1 round=1 outcome=timeout latency_ms=123 endpoint=bill`. If every model fails and at least one failure was temporary (408/429/5xx, network, timeout), more rounds (up to 5, at most 8 requests) go through those models only, after waits of 1, 2, 4, 8 s (or `Retry-After` when longer, at most 10 s), and only while they fit in the endpoint's total limit; 400/401/402/403/404 are never retried. Model answers wrapped in a code fence or prose are accepted if they contain a JSON object.
 
 ## Deploy on Hawk Host
 

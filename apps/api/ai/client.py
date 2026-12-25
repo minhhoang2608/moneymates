@@ -12,7 +12,9 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 OVERALL_DEADLINE_S = 20.0
 MIN_ATTEMPT_S = 2.0
 RETRY_WAIT_S = 1.0
-MAX_RETRY_WAIT_S = 5.0
+MAX_RETRY_WAIT_S = 10.0
+MAX_ROUNDS = 5
+MAX_ATTEMPTS = 8
 TRANSIENT_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
 
 
@@ -81,6 +83,20 @@ def _request_body(model, messages, reasoning):
     return body
 
 
+def _raise_for_error_body(resp, body):
+    """OpenRouter can answer HTTP 200 with {"error": {"code": N}}. Read only the numeric code."""
+    error = body.get("error") if isinstance(body, dict) else None
+    if not isinstance(error, dict):
+        return
+    code = error.get("code")
+    if isinstance(code, int) and not isinstance(code, bool) and 400 <= code <= 599:
+        raise httpx.HTTPStatusError(
+            "upstream error",
+            request=resp.request,
+            response=httpx.Response(code, request=resp.request),
+        )
+
+
 def _call_model(model, messages, timeout, reasoning=False):
     resp = httpx.post(
         OPENROUTER_URL,
@@ -89,7 +105,9 @@ def _call_model(model, messages, timeout, reasoning=False):
         timeout=timeout,
     )
     resp.raise_for_status()
-    content = resp.json()["choices"][0]["message"]["content"]
+    body = resp.json()
+    _raise_for_error_body(resp, body)
+    content = body["choices"][0]["message"]["content"]
     return _extract_object(content)
 
 
@@ -141,8 +159,10 @@ def call_openrouter(
     With malformed_ok, if no model returned a JSON object but at least one answered
     HTTP 200 with malformed content, return {} instead of raising.
     If every model failed and at least one failure was temporary (429, 5xx, network, timeout),
-    a second round goes through those models after a short wait (Retry-After when present),
-    as long as it fits in the total limit.
+    further rounds go through those models only. Round N >= 2 waits RETRY_WAIT_S * 2**(N-2)
+    (1, 2, 4, 8 s) or Retry-After when longer, as long as the wait is at most MAX_RETRY_WAIT_S
+    and the round fits in the total limit. A call makes at most MAX_ROUNDS rounds and
+    MAX_ATTEMPTS HTTP requests.
     """
     if endpoint not in ENDPOINTS:
         raise ValueError("unknown endpoint")
@@ -154,19 +174,39 @@ def call_openrouter(
     pending = list(models if models is not None else settings.OPENROUTER_MODELS)
     rounds = 0
     retry_after = None
-    for round_no in (1, 2):
-        if round_no == 2:
-            wait = max(retry_after, RETRY_WAIT_S) if retry_after is not None else RETRY_WAIT_S
+    round_no = 0
+    while True:
+        round_no += 1
+        if round_no > 1:
+            if round_no > MAX_ROUNDS:
+                break
+            if attempts >= MAX_ATTEMPTS:
+                logger.warning(
+                    "openrouter round=%d outcome=skipped_attempt_cap endpoint=%s",
+                    round_no,
+                    endpoint,
+                )
+                break
+            wait = RETRY_WAIT_S * 2 ** (round_no - 2)
+            if retry_after is not None:
+                wait = max(wait, retry_after)
             left = total - (time.monotonic() - start)
             if not pending or wait > MAX_RETRY_WAIT_S or wait + MIN_ATTEMPT_S > left:
                 break
-            logger.warning("openrouter retry_round wait_ms=%d endpoint=%s", _ms(wait), endpoint)
+            logger.warning(
+                "openrouter retry_round round=%d wait_ms=%d endpoint=%s",
+                round_no,
+                _ms(wait),
+                endpoint,
+            )
             time.sleep(wait)
         rounds = round_no
         transient = []
         retry_after = None
         out_of_time = False
         for model in pending:
+            if attempts >= MAX_ATTEMPTS:
+                break
             remaining = total - (time.monotonic() - start)
             if remaining < MIN_ATTEMPT_S:
                 logger.warning(
@@ -198,6 +238,7 @@ def call_openrouter(
                         _ms(time.monotonic() - t0),
                         endpoint,
                     )
+                    attempts += 1
                     retry_s = min(per_model, max(total - (time.monotonic() - start), 0.5))
                     retry_timeout = httpx.Timeout(retry_s, connect=min(5.0, retry_s))
                     t0 = time.monotonic()
