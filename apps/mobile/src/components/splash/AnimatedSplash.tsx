@@ -15,9 +15,8 @@ import {
   RISE_MS,
   TOTAL_MS,
 } from "./splashTiming";
+import { SPLASH_BACKGROUND, SPLASH_GRADIENT_FROM, SPLASH_GRADIENT_TO } from "./splashColors";
 
-const GRADIENT_FROM = "#00836B";
-const GRADIENT_TO = "#3E63E6";
 const SIZE = 200;
 /** Above the bottom bar (zIndex 1, elevation 8) and the Mate button (elevation 6). */
 export const SPLASH_Z = 1000;
@@ -81,8 +80,8 @@ export function AnimatedSplash({ onDone, onReady }: Props) {
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id="mm-bg" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={GRADIENT_FROM} />
-            <Stop offset="1" stopColor={GRADIENT_TO} />
+            <Stop offset="0" stopColor={SPLASH_GRADIENT_FROM} />
+            <Stop offset="1" stopColor={SPLASH_GRADIENT_TO} />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill="url(#mm-bg)" />
@@ -126,7 +125,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
-    backgroundColor: GRADIENT_FROM,
+    backgroundColor: SPLASH_BACKGROUND,
   },
   logo: { width: SIZE, height: SIZE },
   wordmark: {

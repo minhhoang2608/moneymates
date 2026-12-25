@@ -16,6 +16,7 @@ import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 import { statusBarStyleFor } from "@/theme/statusBar";
 
 import { AnimatedSplash } from "@/components/splash/AnimatedSplash";
+import { NATIVE_SPLASH_FADE_MS } from "@/components/splash/splashTiming";
 import { BottomBarHost } from "@/components/BottomBarHost";
 import { MateButtonHost } from "@/components/mate/MateButtonHost";
 import { MateHost } from "@/components/mate/MateHost";
@@ -37,6 +38,12 @@ import { isE2E } from "@/e2e/isE2E";
 import { PerfSeedGate } from "@/e2e/PerfSeedGate";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
+try {
+  // Fade the native splash out over the animated overlay that is already drawn underneath.
+  SplashScreen.setOptions({ fade: true, duration: NATIVE_SPLASH_FADE_MS });
+} catch {
+  // An older native module without setOptions: hide without a fade.
+}
 registerE2eMateFixtures();
 registerE2eParseTextFixtures();
 

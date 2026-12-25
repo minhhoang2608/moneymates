@@ -2,7 +2,9 @@ import { act, render } from "@testing-library/react-native";
 import { Appearance, StyleSheet, Text, View } from "react-native";
 
 import { AnimatedSplash, SPLASH_Z } from "../AnimatedSplash";
-import { COIN_OFFSET, FADE_OUT_MS, TOTAL_MS } from "../splashTiming";
+import { SPLASH_BACKGROUND } from "../splashColors";
+import { COIN_OFFSET, FADE_OUT_MS, NATIVE_SPLASH_FADE_MS, TOTAL_MS } from "../splashTiming";
+import appJson from "../../../../app.json";
 
 let mockReduce = false;
 jest.mock("@/lib/motion", () => ({ useReduceMotion: () => mockReduce }));
@@ -52,6 +54,29 @@ describe("AnimatedSplash", () => {
     expect(style.elevation).toBe(SPLASH_Z);
     expect(SPLASH_Z).toBeGreaterThan(8);
     expect(style.position).toBe("absolute");
+  });
+
+  it("#1045: the root shares the native splash background, never the flat brand green", async () => {
+    const screen = await render(<AnimatedSplash onDone={() => {}} />);
+    const style = StyleSheet.flatten(screen.getByTestId("animated-splash").props.style);
+    const cfg = appJson.expo.plugins.find((p) => Array.isArray(p) && p[0] === "expo-splash-screen") as unknown as [
+      string,
+      { backgroundColor: string },
+    ];
+    expect(style.backgroundColor).toBe(SPLASH_BACKGROUND);
+    expect(style.backgroundColor).toBe(cfg[1].backgroundColor);
+  });
+
+  it("#1045: reduce motion keeps the shared background", async () => {
+    mockReduce = true;
+    const screen = await render(<AnimatedSplash onDone={() => {}} />);
+    const style = StyleSheet.flatten(screen.getByTestId("animated-splash").props.style);
+    expect(style.backgroundColor).toBe(SPLASH_BACKGROUND);
+  });
+
+  it("#1045: the animation and the native fade stay within budget", () => {
+    expect(TOTAL_MS).toBeLessThanOrEqual(800);
+    expect(NATIVE_SPLASH_FADE_MS).toBeLessThanOrEqual(250);
   });
 
   it("AC2: reduce motion shows the final frame and finishes at once", async () => {

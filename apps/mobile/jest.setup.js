@@ -157,4 +157,5 @@ jest.mock("react-native-safe-area-context", () => require("react-native-safe-are
 jest.mock("expo-splash-screen", () => ({
   preventAutoHideAsync: jest.fn(async () => true),
   hideAsync: jest.fn(async () => true),
+  setOptions: jest.fn(),
 }));
