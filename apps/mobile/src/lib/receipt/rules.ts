@@ -60,12 +60,16 @@ const LABELS: Record<LabelKey, string[]> = {
     "nguoi thu huong",
     "ten thu huong",
     "chuyen den",
+    "cua hang",
+    "diem ban",
+    "don vi thu huong",
+    "nha cung cap",
     "toi",
     "den",
   ],
   bank: ["ngan hang nhan", "ngan hang thu huong", "ngan hang nguoi nhan", "ngan hang dich", "ngan hang"],
-  account: ["tai khoan nhan", "so tai khoan nhan", "so tai khoan", "stk"],
-  message: ["noi dung chuyen khoan", "noi dung giao dich", "noi dung", "dien giai", "loi nhan"],
+  account: ["tai khoan nhan", "so tai khoan nhan", "so tai khoan", "so the/tk", "so tk", "stk"],
+  message: ["noi dung chuyen khoan", "noi dung giao dich", "noi dung", "dien giai", "loi nhan", "tin nhan", "ghi chu"],
   time: ["thoi gian giao dich", "thoi gian", "ngay gio giao dich", "ngay gio"],
   txid: ["ma giao dich", "ma gd", "so tham chieu", "ref"],
   source: [
@@ -87,13 +91,14 @@ const LABELS: Record<LabelKey, string[]> = {
     "tong phi",
     "phi dich vu",
     "tong tien",
+    "tong",
   ],
   /** A recipient section: the account, the bank and the name follow, each on its own line or cell. */
   block: ["tai khoan thu huong", "so tai khoan thu huong"],
   /** A shop or service name; it is the recipient only when nothing else names one. */
   service: ["dich vu"],
   /** Labels whose values are never used. They must still count as labels, so they are never another label's value. */
-  other: ["trang thai", "ma tra soat", "loai giao dich", "ma don hang"],
+  other: ["trang thai", "ma tra soat", "loai giao dich", "ma don hang", "danh muc", "dia chi", "thuong xu"],
 };
 
 /** Labels that may be followed by their value on the same line without a colon ("Tới NGUYEN VAN A"). */
@@ -132,6 +137,8 @@ const PREFIX_LABELS: [LabelKey, string][] = (
     ["account", "tai khoan nhan"],
     ["account", "so tai khoan nhan"],
     ["account", "so tai khoan"],
+    ["account", "so the/tk"],
+    ["account", "so tk"],
     ["bank", "ngan hang nhan"],
     ["bank", "ngan hang thu huong"],
     ["bank", "ngan hang"],
@@ -140,6 +147,8 @@ const PREFIX_LABELS: [LabelKey, string][] = (
     ["message", "noi dung"],
     ["message", "dien giai"],
     ["message", "loi nhan"],
+    ["message", "tin nhan"],
+    ["message", "ghi chu"],
     ["block", "tai khoan thu huong"],
     ["block", "so tai khoan thu huong"],
     ["service", "dich vu"],
@@ -243,15 +252,38 @@ type Analysis = {
   block: boolean[];
   /** The line continues the previous line's cell. */
   cont: boolean[];
+  /** The wrapped second line of an id or message value ("Mã đơn hàng: AB_12" / "00000001"). Never an account. */
+  wrapped: boolean[];
 };
+
+/** Labels whose values wrap onto the next line as a bare token (ids and free text). */
+const WRAP_KEYS: LabelKey[] = ["txid", "message", "other"];
+
+/** A line that can only be the tail of a wrapped value: an id-like token or lowercase continuation text. */
+function looksWrapped(line: string): boolean {
+  if (matchLabel(line) || isStructural(line) || findBankInText(line)) return false;
+  return /^[A-Za-z0-9_\-]+$/.test(line) || /^\p{Ll}/u.test(line);
+}
 
 function analyse(lines: string[], cont: boolean[]): Analysis {
   const sender = lines.map(() => false);
   const ignored = lines.map(() => false);
   const block = lines.map(() => false);
+  const wrapped = lines.map(() => false);
   lines.forEach((line, i) => {
     const m = matchLabel(line);
     if (!m) return;
+    if (WRAP_KEYS.includes(m.key)) {
+      for (let j = i + 1; j < lines.length; j++) {
+        if (j === i + 1 && !m.rest) {
+          if (matchLabel(lines[j])) break;
+          wrapped[j] = true;
+          continue;
+        }
+        if (!looksWrapped(lines[j])) break;
+        wrapped[j] = true;
+      }
+    }
     if (m.key === "ignoredAmount") {
       ignored[i] = true;
       if (!m.rest && i + 1 < lines.length && !matchLabel(lines[i + 1])) ignored[i + 1] = true;
@@ -278,7 +310,7 @@ function analyse(lines: string[], cont: boolean[]): Analysis {
       sender[j] = true;
     }
   });
-  return { sender, ignored, block, cont };
+  return { sender, ignored, block, cont, wrapped };
 }
 
 export function normaliseLines(lines: unknown): string[] {
@@ -360,7 +392,7 @@ function blockPieces(lines: string[], an: Analysis): BlockPiece[] {
     if (!an.block[i]) return;
     const m = matchLabel(line);
     const text = m ? (m.key === "block" ? m.rest : "") : line;
-    if (text) out.push(classifyPiece(text));
+    for (const cell of text.split(" | ")) if (cell.trim()) out.push(classifyPiece(cell.trim()));
   });
   return out;
 }
@@ -425,22 +457,27 @@ function unlabelledAmount(lines: string[], an: Analysis): number | null {
   return found.size === 1 ? [...found][0] : null;
 }
 
+/** A logo or footer row ("momo | Thanh toán nhanh chóng"): a bank's name and text, with no digits to pair. */
+function isBrandRow(line: string): boolean {
+  return line.includes(" | ") && !/\d/.test(line);
+}
+
 type AccountCandidate = { accountNumber: string; bankName: string | null; bankLine: number };
 
 /** "<Bank> - <digits>" lines, and a bank line next to a bare account-number line (either order). */
 function accountCandidates(lines: string[], an: Analysis): AccountCandidate[] {
   const out: AccountCandidate[] = [];
   lines.forEach((line, i) => {
-    if (an.sender[i] || matchLabel(line)) return;
+    if (an.sender[i] || an.wrapped[i] || matchLabel(line)) return;
     const ba = extractBankAccount(line);
     if (ba?.accountNumber) {
       out.push({ accountNumber: ba.accountNumber, bankName: ba.bankName, bankLine: i });
       return;
     }
     const bank = findBankInText(line);
-    if (!bank || isAccountNumberLine(line)) return;
+    if (!bank || isAccountNumberLine(line) || isBrandRow(line)) return;
     for (const j of [i + 1, i - 1]) {
-      if (j < 0 || j >= lines.length || an.sender[j]) continue;
+      if (j < 0 || j >= lines.length || an.sender[j] || an.wrapped[j]) continue;
       const num = isAccountNumberLine(lines[j]) ? normaliseAccount(lines[j]) : null;
       if (num) out.push({ accountNumber: num, bankName: bank.shortName, bankLine: i });
     }

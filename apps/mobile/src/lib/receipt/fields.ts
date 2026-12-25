@@ -14,6 +14,7 @@ export function extractAmount(text: string): number | null {
     .normalize("NFC")
     .toLowerCase()
     .replace(CURRENCY, "")
+    .replace(/(?<=\d)\s?d$/, "")
     .replace(/[+\-−–]/g, "")
     .replace(/\s+/g, "");
   if (!cleaned) return null;
@@ -22,6 +23,9 @@ export function extractAmount(text: string): number | null {
 }
 
 const CURRENCY_AFTER = /(\d[\d.,\s]*\d|\d)\s*(?:vn[dđ]|[đ₫])/i;
+// Text recognition can lose the stroke of "đ". A bare "d" counts only right after a number that does not
+// start inside a word or an id, with nothing alphanumeric after it ("-50.000d", not "0a0b0d" or "100d0").
+const CURRENCY_AFTER_D = /(?<![\p{L}\d_])(\d{1,3}(?:[.,]\d{3})+|\d+)\s?d(?![\p{L}\d_])/u;
 const CURRENCY_BEFORE = /(?:vn[dđ]|[đ₫])\s*(\d[\d.,\s]*\d|\d)/i;
 
 /**
@@ -29,7 +33,7 @@ const CURRENCY_BEFORE = /(?:vn[dđ]|[đ₫])\s*(\d[\d.,\s]*\d|\d)/i;
  * "VND 10,000", "10.000 VND", "10.000đ", "-10,000 VND", "+ 10.000 ₫". Integer đồng or null.
  */
 export function extractCurrencyAmount(line: string): number | null {
-  const m = CURRENCY_AFTER.exec(line) ?? CURRENCY_BEFORE.exec(line);
+  const m = CURRENCY_AFTER.exec(line) ?? CURRENCY_BEFORE.exec(line) ?? CURRENCY_AFTER_D.exec(line);
   return m ? extractAmount(m[1]) : null;
 }
 
