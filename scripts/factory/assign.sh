@@ -13,19 +13,31 @@ enabled_roles() {
   tr ',' '\n' <<<"${DEV_ROLES_PRIORITY:-dev-fullstack,dev-be,dev-fe,dev-4,dev-5}" | head -n "${MAX_PARALLEL_DEVS:-5}" | tr '\n' ' '
 }
 
-busy_issue_for_role() { # role -> issue number holding the role, if any
-  gh issue list --state open --label "agent:$1" --limit 50 --json number,labels \
-    --jq ".[] | select([.labels[].name] | index(\"needs-human\") | not)
-               | select([.labels[].name] | any(. as \$l | \"$ACTIVE_DEV_STATUSES\" | split(\" \") | index(\$l)))
-               | .number" | head -n1
+# Why <role> cannot take a new ticket now; prints nothing when it can.
+# A ticket the Dev has to work on (new, sent back or needing a rebase) keeps it busy. PRs that only wait for CI,
+# review or merge do not, up to MAX_PRS_WAITING_PER_DEV of them.
+busy_reason_for_role() {
+  local n status waiting=0 max="${MAX_PRS_WAITING_PER_DEV:-1}"
+  while read -r n status; do
+    [[ -z "$n" ]] && continue
+    if [[ "$status" == status:review ]]; then
+      waiting=$((waiting + 1))
+    elif is_in_list "$status" "$ACTIVE_DEV_STATUSES"; then
+      echo "works on #$n ($status)"
+      return 0
+    fi
+  done < <(gh issue list --state open --label "agent:$1" --limit 100 --json number,labels \
+    --jq '.[] | [.labels[].name] as $l | select($l | index("needs-human") | not)
+              | "\(.number) \([$l[] | select(startswith("status:"))][0] // "")"')
+  if ((waiting > max)); then echo "has $waiting PRs waiting (MAX_PRS_WAITING_PER_DEV=$max)"; fi
 }
 
 collect() {
   mkdir -p .factory
   local role idle="" busy
   for role in $(enabled_roles); do
-    busy="$(busy_issue_for_role "$role")"
-    if [[ -z "$busy" ]]; then idle="$idle $role"; else log "$role busy with #$busy"; fi
+    busy="$(busy_reason_for_role "$role")"
+    if [[ -z "$busy" ]]; then idle="$idle $role"; else log "$role is busy: $busy"; fi
   done
   idle="${idle# }"
 
