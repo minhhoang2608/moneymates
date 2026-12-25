@@ -1,5 +1,5 @@
 import { contrastRatio } from "../contrast";
-import { brand, darkColors, lightColors, pastels } from "../tokens";
+import { brand, camera, darkColors, lightColors, pastels } from "../tokens";
 
 describe.each([
   ["light", lightColors],
@@ -20,5 +20,17 @@ describe.each([
   });
   it("every pastel pair", () => {
     for (const p of Object.values(pastels[scheme])) expect(contrastRatio(p.fg, p.bg)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("scan screen scrim", () => {
+  // Worst case: a pure white camera image under the scrim.
+  const a = camera.scrimOpacity;
+  const ch = Math.round(255 * (1 - a));
+  const hex = ch.toString(16).padStart(2, "0");
+  const blended = `#${hex}${hex}${hex}`;
+  it("hint, title and link stay readable over white", () => {
+    expect(contrastRatio(camera.muted, blended)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(camera.text, blended)).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -67,7 +67,7 @@ function ThemedStack({ reduceMotion }: { reduceMotion: boolean }) {
       screenOptions={{ ...stackScreenOptions(reduceMotion), contentStyle: { backgroundColor: colors.background } }}
     >
       <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="scan" options={{ presentation: "modal" }} />
+      <Stack.Screen name="scan" options={{ animation: "slide_from_bottom" }} />
       <Stack.Screen name="pay-confirm" />
       <Stack.Screen name="bank-accounts" />
       <Stack.Screen name="categories" />

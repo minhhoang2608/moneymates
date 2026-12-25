@@ -7,6 +7,8 @@ import { PressableScale } from "@/components/PressableScale";
 
 import { pickAndDecodeQr } from "@/components/scanner/decodeImage";
 import { ScanFrame } from "@/components/scanner/ScanFrame";
+import { ScanScrim, type ScrimFrame } from "@/components/scanner/ScanScrim";
+import { CloseIcon, FlashIcon, ImageIcon } from "@/components/icons";
 import { e2eQr } from "@/e2e/fixtures";
 import { isE2E } from "@/e2e/isE2E";
 import { vi } from "@/i18n/vi";
@@ -30,6 +32,7 @@ export default function ScanScreen() {
   const [torch, setTorch] = useState(false);
   const [error, setError] = useState(false);
   const [detected, setDetected] = useState(false);
+  const [frame, setFrame] = useState<ScrimFrame | null>(null);
   const handling = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -94,6 +97,7 @@ export default function ScanScreen() {
           onBarcodeScanned={({ data }) => handle(data)}
         />
       ) : null}
+      {showCamera ? <ScanScrim frame={frame} /> : null}
 
       <View style={styles.header}>
         <PressableScale
@@ -103,7 +107,9 @@ export default function ScanScreen() {
           style={styles.round}
           onPress={() => router.back()}
         >
-          <Text style={styles.roundText}>✕</Text>
+          <View testID="scan-close-icon">
+            <CloseIcon color={camera.text} size={22} strokeWidth={2} />
+          </View>
         </PressableScale>
         <Text style={styles.title}>{vi.scan.heading}</Text>
         <PressableScale
@@ -114,11 +120,19 @@ export default function ScanScreen() {
           style={[styles.round, torch && styles.roundOn]}
           onPress={() => setTorch((t) => !t)}
         >
-          <Text style={styles.roundText}>⚡</Text>
+          <View testID="scan-flash-icon" accessibilityState={{ selected: torch }}>
+            <FlashIcon color={torch ? camera.bg : camera.text} size={22} strokeWidth={1.8} />
+          </View>
         </PressableScale>
       </View>
 
-      <View style={styles.frameWrap}>
+      <View
+        style={styles.frameWrap}
+        onLayout={({ nativeEvent: { layout: l } }) => {
+          const w = 280;
+          setFrame({ x: l.x + (l.width - w) / 2, y: l.y, width: w, height: l.height });
+        }}
+      >
         <ScanFrame detected={detected} />
         {/* bare-pressable-ok: invisible E2E-only feed target */}
         {e2e ? <Pressable testID="scan-e2e-feed" style={styles.feed} onPress={() => handle(e2eQr.dynamic)} /> : null}
@@ -153,6 +167,7 @@ export default function ScanScreen() {
           style={styles.gallery}
           onPress={onGallery}
         >
+          <ImageIcon color={camera.text} size={20} />
           <Text style={styles.galleryText}>{vi.scan.gallery}</Text>
         </PressableScale>
         <PressableScale testID="scan-manual-link" accessibilityRole="link" onPress={openManual}>
@@ -181,7 +196,6 @@ const makeStyles = (_: Theme) =>
       backgroundColor: camera.round,
     },
     roundOn: { backgroundColor: camera.accent },
-    roundText: { color: camera.text, fontSize: fontSize.title },
     title: { fontFamily: fontFamily.semibold, fontSize: fontSize.title, color: camera.text },
     frameWrap: { alignItems: "center", marginTop: 120 },
     feed: { position: "absolute", width: 60, height: 60, top: 110 },
@@ -206,7 +220,7 @@ const makeStyles = (_: Theme) =>
       fontFamily: fontFamily.medium,
       fontSize: fontSize.secondary,
     },
-    bottom: { position: "absolute", left: 20, right: 20, bottom: 40, gap: 12, alignItems: "center" },
+    bottom: { position: "absolute", left: 20, right: 20, bottom: 24, gap: 12, alignItems: "center" },
     gallery: {
       alignSelf: "stretch",
       height: 52,
@@ -214,6 +228,8 @@ const makeStyles = (_: Theme) =>
       borderWidth: 1,
       borderColor: camera.galleryBorder,
       backgroundColor: camera.galleryBg,
+      flexDirection: "row",
+      gap: 8,
       alignItems: "center",
       justifyContent: "center",
     },
