@@ -40,7 +40,6 @@ import * as Clipboard from "expo-clipboard";
 import { formatVnd, parseAmount } from "@/lib/money";
 import { DEFAULT_NON_AUTOFILL_MODE, PREF_KEYS, type NonAutofillMode } from "@/lib/preferences/defaults";
 import { useToast } from "@/stores/toast";
-import { useHandOffDiag } from "@/stores/handOffDiag";
 import { useMateFooter } from "@/stores/mateLayout";
 import { usePendingHandOff } from "@/stores/pendingHandOff";
 import { fontFamily, fontSize, layout, radii } from "@/theme";
@@ -256,7 +255,6 @@ export default function PayConfirmScreen() {
           onRow: (id) => usePendingHandOff.getState().setHandOffId(id),
         },
       );
-      useHandOffDiag.getState().set(result.shareDiag ?? null);
       if (!result.opened) useToast.getState().show(vi.handOff.openFailed(selected.name));
     } catch {
       useToast.getState().show(vi.handOff.openFailed(selected.name));

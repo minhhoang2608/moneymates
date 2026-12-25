@@ -62,18 +62,17 @@ export function createNativeDeps(getQrBase64: () => Promise<string | null>): Han
       await openIntentUri(url);
     },
     shareToPackage: async (pkg, albumAssetId) => {
-      let albumError = "";
       if (albumAssetId) {
         try {
-          return await shareMediaImage(albumAssetId, pkg);
+          await shareMediaImage(albumAssetId, pkg);
+          return;
         } catch (e) {
           console.warn("sharing the album QR failed, sending a private copy", e);
-          albumError = `album lỗi (${e instanceof Error ? e.message : String(e)}), `;
         }
       }
       const b64 = await getQrBase64();
       if (!b64) throw new Error("no QR image");
-      return `${albumError}file tạm: ${await sharePng((await toQrJpeg(b64)).base64, pkg, "image/jpeg")}`;
+      await sharePng((await toQrJpeg(b64)).base64, pkg, "image/jpeg");
     },
     setClipboard: async (text) => {
       await Clipboard.setStringAsync(text);
