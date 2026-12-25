@@ -30,7 +30,21 @@ appId: com.moneymates.app
     id: "voice-pane"
 - tapOn:
     id: "voice-stop"
+# Cause (#1027): the question was rendered below the preview grid, off-screen in the fixed-height sheet, so it is now above the grid.
+- extendedWaitUntil:
+    visible:
+      id: "voice-review"
+    timeout: 15000
 # The E2E speech fixture says "ăn phở 50 nghìn": thousands are VND, the group is USD.
 - assertVisible:
     id: "voice-currency-question"
     text: "Nhóm Bangkok dùng USD. Khoản này hết bao nhiêu USD?"
+- assertVisible:
+    id: "voice-preview-payer"
+    text: "Tôi"
+- tapOn:
+    id: "voice-send"
+- assertVisible:
+    id: "voice-currency-question"
+- assertNotVisible:
+    id: "screen-transaction"
