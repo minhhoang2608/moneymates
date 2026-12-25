@@ -1,4 +1,12 @@
-import { extractAmount, extractBankAccount, extractPaidAt, extractTransactionId, normaliseAccount } from "../fields";
+import {
+  extractAmount,
+  extractBankAccount,
+  extractCurrencyAmount,
+  extractPaidAt,
+  extractTransactionId,
+  isAccountNumberLine,
+  normaliseAccount,
+} from "../fields";
 
 describe("extractAmount", () => {
   it.each([
@@ -45,4 +53,37 @@ describe("extractTransactionId", () => {
     expect(extractTransactionId("Mã giao dịch: FT26064123456789")).toBe("FT26064123456789"));
   it("reads bare FT tokens", () => expect(extractTransactionId("ref FT26064123456789 ok")).toBe("FT26064123456789"));
   it("returns null otherwise", () => expect(extractTransactionId("hello")).toBeNull());
+});
+
+describe("extractCurrencyAmount", () => {
+  it.each([
+    ["VND 10,000", 10000],
+    ["10.000 VND", 10000],
+    ["10.000đ", 10000],
+    ["-10,000 VND", 10000],
+    ["+ 10.000 ₫", 10000],
+    ["Số tiền 1.250.000 VND", 1250000],
+  ])("AC1: %s", (text, expected) => {
+    const v = extractCurrencyAmount(text);
+    expect(v).toBe(expected);
+    expect(Number.isInteger(v)).toBe(true);
+  });
+
+  it("AC1: no digits or no currency gives null", () => {
+    expect(extractCurrencyAmount("VND")).toBeNull();
+    expect(extractCurrencyAmount("10.000")).toBeNull();
+  });
+});
+
+describe("isAccountNumberLine", () => {
+  it("accepts bare 6-19 digit numbers", () => {
+    expect(isAccountNumberLine("0123456789")).toBe(true);
+    expect(isAccountNumberLine("0123 4567 89")).toBe(true);
+  });
+  it("rejects masked numbers, amounts and short numbers", () => {
+    expect(isAccountNumberLine("****1234")).toBe(false);
+    expect(isAccountNumberLine("1.250.000")).toBe(false);
+    expect(isAccountNumberLine("12345")).toBe(false);
+    expect(isAccountNumberLine("STK 0123456789")).toBe(false);
+  });
 });
