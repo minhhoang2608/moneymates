@@ -123,6 +123,29 @@ const text = (testID: string) => {
   return flat(screen.getByTestId(testID).props.children);
 };
 
+function expectFxPill(colors: typeof lightColors, original: boolean) {
+  const box = screen.getByTestId("summary-remaining-box");
+  const style = StyleSheet.flatten(box.props.style);
+  expect(style).toMatchObject({
+    flexDirection: "row",
+    alignItems: "baseline",
+    paddingVertical: 9,
+    paddingLeft: 14,
+    borderRadius: 14,
+    backgroundColor: colors.primarySoft,
+  });
+  expect(style.justifyContent).toBeUndefined();
+  expect(layout.screenPadding + style.paddingRight).toBeGreaterThanOrEqual(layout.mateRight + layout.mateButtonSize);
+  const value = StyleSheet.flatten(screen.getByTestId("summary-remaining").props.style);
+  expect(value).toMatchObject({ fontSize: 16, color: colors.primary });
+  const kids = within(box).getAllByText(/.*/);
+  expect(kids).toHaveLength(original ? 3 : 2);
+  expect(StyleSheet.flatten(kids[0].props.style)).toMatchObject({ fontSize: 13, color: colors.primary });
+  if (original) {
+    expect(StyleSheet.flatten(kids[2].props.style)).toMatchObject({ fontSize: 12, color: colors.primary });
+  }
+}
+
 describe("Tổng kết nhóm ngoại tệ (#880)", () => {
   afterEach(() => useThemeStore.setState({ preference: "light", hydrated: true }));
 
@@ -136,6 +159,20 @@ describe("Tổng kết nhóm ngoại tệ (#880)", () => {
     const sub = screen.getByTestId("summary-subtitle");
     expect(sub.props.children).toBe("New York · 3 người");
     expect(StyleSheet.flatten(sub.props.style).color).toBe(colors.textMuted);
+  });
+
+  it.each([
+    ["light", lightColors],
+    ["dark", darkColors],
+  ] as const)("#1060: Còn phải thu is the compact one-row FX pill in %s", async (preference, colors) => {
+    useThemeStore.setState({ preference, hydrated: true });
+    const { g, me, binh } = await setup();
+    await expense(g.id, me, 7100, [me, binh], "Taxi");
+    await open(g.id);
+    await waitFor(() => expect(screen.getByTestId("summary-remaining-box")).toBeTruthy());
+    expectFxPill(colors, true);
+    const kids = within(screen.getByTestId("summary-remaining-box")).getAllByText(/.*/);
+    expect(kids.map((n) => String(n.props.children))).toEqual(["Còn phải thu", "923.000đ", "35,50 USD"]);
   });
 
   it("AC1-AC3: debts in VND with the original below, table dual, rate once", async () => {
