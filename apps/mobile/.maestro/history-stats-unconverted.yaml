@@ -1,6 +1,7 @@
 # Lịch sử and Thống kê: a USD group without a rate shows "Chưa quy đổi"; adding the rate in Sửa nhóm clears it (#898).
 # Home's stats link sits below the calendar and the Chưa quy đổi row, so the flow scrolls to it first (#991).
 # The launch URL is read once from the initial URL, so the app must be stopped first.
+# Cause (#1025): at the bottom edge of a small screen the Mate button took the tap on the stats link, so Thống kê never opened. Fixed by centerElement and the phone-sized screen (#1023); the flow now waits for screen-stats so a mis-tap fails at navigation.
 # Cause (#954): after clearState the emulator sometimes kills the new process and leaves a blank screen, so the launch is retried (as in onboarding.yaml).
 appId: com.moneymates.app
 ---
@@ -63,6 +64,10 @@ appId: com.moneymates.app
     centerElement: true
 - tapOn:
     id: "overview-stats-link"
+- extendedWaitUntil:
+    visible:
+      id: "screen-stats"
+    timeout: 10000
 - assertVisible:
     id: "stats-unconverted-row"
 - assertVisible: "Chưa quy đổi: 60,00 USD"
@@ -93,5 +98,9 @@ appId: com.moneymates.app
     centerElement: true
 - tapOn:
     id: "overview-stats-link"
+- extendedWaitUntil:
+    visible:
+      id: "screen-stats"
+    timeout: 10000
 - assertNotVisible:
     id: "stats-unconverted-row"
