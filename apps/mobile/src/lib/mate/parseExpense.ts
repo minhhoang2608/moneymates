@@ -2,6 +2,7 @@ import { suggestCategory } from "../category";
 import { findGroupAmounts, groupCurrencyQuestion, interpretPadInput, parseAmount } from "../money";
 import { hasNumberWord, normalizeToken, parseNumberWords } from "../voice/numberWords";
 import { cleanExpenseName, spendWordsBeside } from "../expenseName";
+import { findPayerClause, membersMatching } from "../payerPhrase";
 import { parseDayWords } from "./dayWords";
 import { findBareMentions, findGroupPhrase } from "./groupDetect";
 import type { MateGroup, MateMember } from "./groupDetect";
@@ -14,6 +15,7 @@ import {
   createGroupLabel,
   needsAmountReply,
   needsPayerReply,
+  unsurePayerReply,
   SPLIT_FORM_REPLY,
   switchedReply,
   unknownGroupReply,
@@ -74,9 +76,7 @@ export type MateHints = {
   shareIds?: string[] | null;
 };
 
-const PAY_VERBS = new Set(["tra", "chi", "bao"]);
 const SELF_WORDS = new Set(["toi", "minh"]);
-const MAX_NAME_TOKENS = 4;
 
 type Phrase = { start: number; len: number; vnd: number; other?: string | null };
 const strip = (t: string) => t.replace(/[.,;!?]+$/, "");
@@ -150,46 +150,6 @@ function selfPayerTail(shadow: string[]): number {
   return 0;
 }
 
-/** The members (never me) whose name holds the accent-free phrase as consecutive words. */
-function membersMatching(members: readonly MateMember[], phrase: string[]): MateMember[] {
-  return members.filter((m) => {
-    if (m.isMe) return false;
-    const parts = m.name.split(/\s+/).map(normalizeToken).filter(Boolean);
-    for (let s = 0; s + phrase.length <= parts.length; s++) {
-      if (phrase.every((t, k) => parts[s + k] === t)) return true;
-    }
-    return false;
-  });
-}
-
-type Payer = { clauseLen: number; self: boolean; name: string; hits: MateMember[] };
-
-/** "<X> trả|chi|bao" at the start: X is me, one member, no member or several members. */
-function findPayer(tokens: string[], shadow: string[], members: readonly MateMember[]): Payer | null {
-  let verbAt = -1;
-  for (let j = 1; j <= MAX_NAME_TOKENS && j < shadow.length; j++) {
-    if (PAY_VERBS.has(shadow[j])) {
-      verbAt = j;
-      break;
-    }
-  }
-  if (verbAt < 0) return null;
-  const phraseShadow = shadow.slice(0, verbAt);
-  const name = tokens.slice(0, verbAt).join(" ");
-  const clauseLen = verbAt + 1;
-  if (phraseShadow.length === 1 && SELF_WORDS.has(phraseShadow[0])) return { clauseLen, self: true, name, hits: [] };
-
-  const hitsFor = (phrase: string[]) => membersMatching(members, phrase);
-  // An honorific may precede the name: try the trailing sub-phrases, longest first.
-  let hits = hitsFor(phraseShadow);
-  let nameStart = 0;
-  for (let from = 1; hits.length === 0 && from < phraseShadow.length; from++) {
-    hits = hitsFor(phraseShadow.slice(from));
-    if (hits.length > 0) nameStart = from;
-  }
-  return { clauseLen, self: false, name: tokens.slice(nameStart, verbAt).join(" "), hits };
-}
-
 const SHARE_MARKERS = new Set(["chia", "chi", "moi"]);
 const SHARE_SKIP = new Set(["cho", "deu"]);
 const SHARE_FILLERS = new Set(["thoi", "nhe", "nha"]);
@@ -208,12 +168,13 @@ function findShareClause(
   members: readonly MateMember[],
   amounts: Phrase[],
   from: number,
+  skip: ReadonlySet<number>,
 ): ShareClause | null {
   const amountAt = new Set<number>();
   for (const a of amounts) for (let i = 0; i < a.len; i++) amountAt.add(a.start + i);
   const me = members.find((m) => m.isMe);
   for (let at = from; at < shadow.length; at++) {
-    if (!SHARE_MARKERS.has(shadow[at])) continue;
+    if (!SHARE_MARKERS.has(shadow[at]) || skip.has(at)) continue;
     const bare = shadow[at] === "chi";
     let i = at + 1;
     if (shadow[at] === "chia") while (i < shadow.length && SHARE_SKIP.has(shadow[i])) i++;
@@ -344,13 +305,15 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
   const shadow = tokens.map(normalizeToken);
 
   const amounts = findAmountsIn(group, tokens, shadow);
-  const payer = findPayer(tokens, shadow, group.members);
-  const share = findShareClause(tokens, shadow, group.members, amounts, payer?.clauseLen ?? 1);
+  const payer = findPayerClause(tokens, shadow, group.members);
+  const payerAt = new Set<number>();
+  if (payer) for (let i = 0; i < payer.len; i++) payerAt.add(payer.start + i);
+  const share = findShareClause(tokens, shadow, group.members, amounts, payer?.start === 0 ? payer.len : 1, payerAt);
   if (share && share.unresolved.length > 0) {
     return { kind: "needs_form", groupId: group.id, reply: SPLIT_FORM_REPLY };
   }
   const drop = new Set<number>();
-  for (let i = 0; i < (payer?.clauseLen ?? 0); i++) drop.add(i);
+  for (const i of payerAt) drop.add(i);
   if (share) {
     for (let i = 0; i < share.len; i++) drop.add(share.start + i);
     const before = shadow[share.start - 1];
@@ -370,8 +333,9 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
     share && share.ids.length > 0 ? group.members.filter((m) => share.ids.includes(m.id)).map((m) => m.id) : null;
   const name = cleanExpenseName(tokens.filter((_, i) => !drop.has(i)).join(" "));
   const me = group.members.find((m) => m.isMe) ?? null;
-  const payerQuestion: PayerQuestion | null =
-    payer && !payer.self && payer.hits.length !== 1
+  const payerQuestion: PayerQuestion | null = payer?.unsure
+    ? { name: "", options: [...group.members], addLabel: "", reply: unsurePayerReply }
+    : payer && !payer.self && payer.hits.length !== 1
       ? {
           name: payer.name,
           options: payer.hits.length > 1 ? payer.hits : [...group.members],
@@ -385,13 +349,19 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
       groupId: group.id,
       sentence: body.trim(),
       name,
-      payerId: payer?.self ? (me?.id ?? null) : payer?.hits.length === 1 ? payer.hits[0].id : null,
+      payerId: payer?.unsure
+        ? null
+        : payer?.self
+          ? (me?.id ?? null)
+          : payer?.hits.length === 1
+            ? payer.hits[0].id
+            : null,
       payerQuestion,
       date: day.consumed.size > 0 ? day.date : null,
       shareIds: shareIds,
     },
   };
-  if (amounts.length > 1 || !name) return needsAi;
+  if (amounts.length > 1 || !name || payer?.unsure) return needsAi;
 
   const suggested = suggestCategory(null, name);
   const categoryRow = suggested

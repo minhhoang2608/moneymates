@@ -445,6 +445,7 @@ export const vi = {
     voiceUnknown: "—",
     voiceAgain: "Nói lại",
     voiceSend: "Gửi",
+    voiceNoPayer: "Chưa rõ ai là người trả. Hãy sửa câu nói rồi bấm Gửi.",
     voiceNoAmount: "Chưa nghe rõ số tiền. Hãy sửa câu nói rồi bấm Gửi.",
     voiceSaveError: "Không thể lưu chi tiêu. Vui lòng thử lại.",
     voiceNoGroup: "Chọn nhóm để tiếp tục",

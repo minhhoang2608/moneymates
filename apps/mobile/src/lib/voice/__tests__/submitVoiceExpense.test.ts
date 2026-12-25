@@ -233,4 +233,42 @@ describe("submitVoiceExpense", () => {
   it("#839: an AI note that is only hết does not overwrite the name", async () => {
     expect(await patchedName("hết")).not.toMatch(/hết/i);
   });
+
+  describe("#1020: an unsure payer is never saved as me", () => {
+    const text = "An đã kịp trả 800k taxi";
+    const run = async (aiAvailable: boolean, parseTextFn: jest.Mock) => {
+      const { s, preview } = await base(text);
+      expect(preview.unknown.has("payer")).toBe(true);
+      const r = await submitVoiceExpense({
+        text,
+        preview,
+        groupId: s.groupId,
+        members: s.members,
+        categories: s.categories,
+        groupExpenses: s.repo,
+        aiAvailable,
+        parseTextFn,
+      });
+      return { s, r };
+    };
+
+    it("saves nothing when the AI is unavailable", async () => {
+      const { s, r } = await run(false, jest.fn());
+      expect(r).toEqual({ ok: false, error: "no_payer" });
+      expect(await s.rows()).toHaveLength(0);
+    });
+
+    it("saves nothing when the AI names no payer", async () => {
+      const { s, r } = await run(true, jest.fn().mockResolvedValue({ amount: 800_000, payer: null }));
+      expect(r).toEqual({ ok: false, error: "no_payer" });
+      expect(await s.rows()).toHaveLength(0);
+    });
+
+    it("saves with the AI's payer", async () => {
+      const { s, r } = await run(true, jest.fn().mockResolvedValue({ amount: 800_000, payer: "An", category: "Khác" }));
+      expect(r.ok).toBe(true);
+      const [row] = await s.rows();
+      expect(row.paid_by_member_id).toBe(s.members.find((m) => m.name === "An")!.id);
+    });
+  });
 });

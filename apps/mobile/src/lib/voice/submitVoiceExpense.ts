@@ -35,7 +35,7 @@ export type SubmitVoiceInput = {
 
 export type SubmitVoiceResult =
   | { ok: true; txnId: string }
-  | { ok: false; error: "no_amount" | "ai_failed" | "save"; aiError?: ApiErrorCode }
+  | { ok: false; error: "no_amount" | "no_payer" | "ai_failed" | "save"; aiError?: ApiErrorCode }
   | { ok: false; error: "other_currency"; code: string };
 
 function aiCode(e: unknown): ApiErrorCode {
@@ -82,7 +82,20 @@ export async function submitVoiceExpense(i: SubmitVoiceInput): Promise<SubmitVoi
   }
 
   const me = members.find((m) => m.isMe) ?? members[0];
-  const payerId = preview.payer.memberId ?? me?.id;
+  let payerId = preview.payer.memberId ?? (preview.unknown.has("payer") ? undefined : me?.id);
+  let payerAsked = false;
+  if (!payerId && preview.unknown.has("payer")) {
+    // The rules were unsure who paid: never save it as "me"; only the AI can name the payer.
+    if (!useAi) return { ok: false, error: "no_payer" };
+    try {
+      const ai = await askAi();
+      payerId = members.find((m) => m.name === ai?.payer)?.id;
+      payerAsked = true;
+    } catch (e) {
+      return { ok: false, error: "ai_failed", aiError: aiCode(e) };
+    }
+    if (!payerId) return { ok: false, error: "no_payer" };
+  }
   if (!payerId) return { ok: false, error: "save" };
   const split = evaluateSplitDraft({
     amount,
@@ -123,7 +136,7 @@ export async function submitVoiceExpense(i: SubmitVoiceInput): Promise<SubmitVoi
 
   // Background enrichment: patch only fields the rules left unknown. Failures keep what was saved.
   const wantsCategory = !preview.category;
-  const wantsPayer = preview.unknown.has("payer");
+  const wantsPayer = preview.unknown.has("payer") && !payerAsked;
   const wantsName = !preview.name;
   if (useAi && (wantsCategory || wantsPayer || wantsName)) {
     void askAi()

@@ -26,6 +26,8 @@ export const REFUSE_QUESTIONS = ["Ai đang thiếu tiền mình?", "Nhóm đã c
 export const switchedReply = (groupName: string) => `Đã chuyển sang ${groupName}`;
 export const needsAmountReply = (name: string) => `${name} hết bao nhiêu vậy bạn?`;
 export const needsPayerReply = (who: string) => `Nhóm này chưa có ${who}. Ai là người trả?`;
+/** The sentence names a payer the rules are not sure about. */
+export const unsurePayerReply = "Ai là người trả?";
 export const addMemberLabel = (who: string) => `Thêm ${who}`;
 export const unknownGroupReply = (mentioned: string) => `Bạn chưa có nhóm ${mentioned}. Ghi khoản này vào đâu?`;
 export const createGroupLabel = (mentioned: string) => `Tạo nhóm ${mentioned}`;

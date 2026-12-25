@@ -42,3 +42,15 @@ describe("buildVoicePreview", () => {
     expect(p.unknown.has("amount")).toBe(true);
   });
 });
+
+describe("#1020: an unsure payer is unknown, never me", () => {
+  it("An đã kịp trả 800k taxi → payer unknown with no member id", () => {
+    const members = [
+      { id: "me", name: "Tôi", isMe: true },
+      { id: "an", name: "An", isMe: false },
+    ];
+    const p = buildVoicePreview("An đã kịp trả 800k taxi", { categories: [], members, groupName: "Nhóm" });
+    expect(p.payer.memberId).toBeNull();
+    expect(p.unknown.has("payer")).toBe(true);
+  });
+});

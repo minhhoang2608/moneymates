@@ -2,6 +2,7 @@ import { suggestCategory } from "../category";
 import { cleanExpenseName, spendWordsBeside } from "../expenseName";
 import { capitalizeFirst } from "../mate/capitalize";
 import { findGroupAmounts, parseAmount } from "../money";
+import { findPayerClause } from "../payerPhrase";
 import { normalizeToken, parseNumberWords } from "./numberWords";
 
 export type SpokenMember = { id: string; name: string; isMe: boolean };
@@ -26,10 +27,6 @@ export type ParsedSpokenExpense = {
   /** True when the rules were unsure and the caller should ask the AI (or the user). */
   needsAi: boolean;
 };
-
-const PAY_VERBS = new Set(["tra", "chi", "bao"]);
-const SELF_WORDS = new Set(["toi", "minh"]);
-const MAX_NAME_TOKENS = 4;
 
 type Phrase = { start: number; len: number; vnd: number };
 
@@ -69,42 +66,24 @@ function findAmounts(tokens: string[], shadow: string[]): Phrase[] {
   return found;
 }
 
-type PayerResult = { payer: ParsedSpokenExpense["payer"]; clauseLen: number; ambiguous: boolean };
+type PayerResult = { payer: ParsedSpokenExpense["payer"]; start: number; clauseLen: number; ambiguous: boolean };
 
-function findPayer(shadow: string[], members: readonly SpokenMember[] | undefined): PayerResult {
+function findPayer(tokens: string[], shadow: string[], members: readonly SpokenMember[] | undefined): PayerResult {
   const me = members?.find((m) => m.isMe);
   const self = { memberId: me?.id ?? null, name: me?.name ?? "Tôi", matched: false };
-  if (!members) return { payer: self, clauseLen: 0, ambiguous: false };
-
-  let verbAt = -1;
-  for (let j = 1; j <= MAX_NAME_TOKENS && j < shadow.length; j++) {
-    if (PAY_VERBS.has(shadow[j])) {
-      verbAt = j;
-      break;
-    }
+  const none = { payer: self, start: 0, clauseLen: 0, ambiguous: false };
+  if (!members) return none;
+  const clause = findPayerClause(tokens, shadow, members);
+  if (!clause) return none;
+  const base = { start: clause.start, clauseLen: clause.len };
+  // Unsure: the payer stays unmatched and the AI (or the confirm sheet) decides; never silently me.
+  if (clause.unsure) return { ...base, payer: { memberId: null, name: "", matched: false }, ambiguous: true };
+  if (clause.self) return { ...base, payer: self, ambiguous: false };
+  if (clause.hits.length === 1) {
+    const h = clause.hits[0];
+    return { ...base, payer: { memberId: h.id, name: h.name, matched: true }, ambiguous: false };
   }
-  if (verbAt < 0) return { payer: self, clauseLen: 0, ambiguous: false };
-
-  const name = shadow.slice(0, verbAt);
-  const clauseLen = verbAt + 1;
-  if (name.length === 1 && SELF_WORDS.has(name[0])) return { payer: self, clauseLen, ambiguous: false };
-
-  const hitsFor = (phrase: string[]) =>
-    members.filter((m) => {
-      if (m.isMe) return false;
-      const parts = m.name.split(/\s+/).map(normalizeToken).filter(Boolean);
-      for (let s = 0; s + phrase.length <= parts.length; s++) {
-        if (phrase.every((t, k) => parts[s + k] === t)) return true;
-      }
-      return false;
-    });
-  // Speech often puts an honorific or a mis-heard word before the name: try the trailing sub-phrases, longest first.
-  let hits = hitsFor(name);
-  for (let from = 1; hits.length === 0 && from < name.length; from++) hits = hitsFor(name.slice(from));
-  if (hits.length === 1) {
-    return { payer: { memberId: hits[0].id, name: hits[0].name, matched: true }, clauseLen, ambiguous: false };
-  }
-  return { payer: self, clauseLen, ambiguous: hits.length > 1 };
+  return { ...base, payer: self, ambiguous: clause.hits.length > 1 };
 }
 
 /**
@@ -124,10 +103,10 @@ export function parseSpokenExpense(text: string, options: SpokenParseOptions): P
   const otherCurrency = single?.other ?? null;
   const amount = single && !otherCurrency ? single.vnd : null;
 
-  const { payer, clauseLen, ambiguous } = findPayer(shadow, options.members);
+  const { payer, start, clauseLen, ambiguous } = findPayer(tokens, shadow, options.members);
 
   const drop = new Set<number>();
-  for (let i = 0; i < clauseLen; i++) drop.add(i);
+  for (let i = start; i < start + clauseLen; i++) drop.add(i);
   for (const a of amounts) for (let i = 0; i < a.len; i++) drop.add(a.start + i);
   for (const i of spendWordsBeside(shadow, amounts)) drop.add(i);
   const note = capitalizeFirst(cleanExpenseName(tokens.filter((_, i) => !drop.has(i)).join(" ")));
