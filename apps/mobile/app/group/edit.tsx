@@ -1,6 +1,7 @@
 import { KeyboardScrollView } from "@/components/keyboard/KeyboardScrollView";
 import { useDiscardGuard } from "@/hooks/useDiscardGuard";
 import { useGroupsVersion } from "@/stores/groupsVersion";
+import { useExpenseChanges } from "@/stores/expenseChanges";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { haptics } from "@/lib/haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -70,6 +71,8 @@ export default function GroupEditScreen() {
   const [locked, setLocked] = useState(false);
   const [rateText, setRateText] = useState("");
   const [rateLocked, setRateLocked] = useState(false);
+  // Rate and currency as loaded: a save that changes them reloads the screens that show converted totals.
+  const loadedFx = useRef<{ currency: string; rate: number | null } | null>(null);
   const [currencySheet, setCurrencySheet] = useState(false);
   const ownCurrencies = useOwnCurrencies();
   const [items, setItems] = useState<Item[]>([]);
@@ -209,6 +212,7 @@ export default function GroupEditScreen() {
         setEnd(g.end_date);
         setAccountId(g.receiving_account_id);
         setCurrency(g.currency);
+        loadedFx.current = { currency: g.currency, rate: g.exchange_rate ?? null };
         setLocked(await groups.groupHasExpenses(id));
         setRateText(g.exchange_rate ? formatExchangeRate(g.exchange_rate) : "");
         setRateLocked(await groups.groupHasPayments(id));
@@ -302,6 +306,12 @@ export default function GroupEditScreen() {
         for (const m of others) {
           if (m.id && m.name !== m.originalName) await groups.renameMember(m.id, m.name);
           if (!m.id) await groups.addMember(id, m.name);
+        }
+        const before = loadedFx.current;
+        const nextCurrency = locked ? (before?.currency ?? currency) : currency;
+        const nextRate = rateLocked ? (before?.rate ?? null) : rate;
+        if (before && (before.currency !== nextCurrency || before.rate !== nextRate)) {
+          useExpenseChanges.getState().bump();
         }
       } else {
         await groups.createGroup({
