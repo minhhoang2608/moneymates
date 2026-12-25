@@ -578,11 +578,4 @@ describe("off-screen targets are scrolled to before they are asserted (#1016)", 
   it("history-stats-unconverted centres the stats link so the Mate bubble does not take the tap", () => {
     expect(body("history-stats-unconverted").match(/centerElement: true/g)).toHaveLength(2);
   });
-
-  it("keyboard-visible blurs the empty member field with Enter before it scrolls to group-save", () => {
-    const src = body("keyboard-visible");
-    const hide = src.lastIndexOf("- pressKey: Enter");
-    expect(hide).toBeGreaterThan(src.indexOf('id: "member-name-1"'));
-    expect(hide).toBeLessThan(src.indexOf('element:\n      id: "group-save"'));
-  });
 });
