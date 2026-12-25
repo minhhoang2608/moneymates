@@ -37,6 +37,7 @@ async function open(group: { currency?: string; exchange_rate?: number }) {
         paidAt: "2026-12-24T05:03:00.000Z",
         transactionId: null,
       },
+      issuer: null,
     },
   });
   await render(

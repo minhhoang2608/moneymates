@@ -627,3 +627,40 @@ export const techcombankRule: ReceiptRule = {
 };
 
 export const RECEIPT_RULES: ReceiptRule[] = [techcombankRule, tpbankRule];
+
+/**
+ * The bank or wallet that issued the receipt (the sender's app), or null when it is not certain.
+ * A bank named in the sender block wins; otherwise a bank named on a line that is not a receiving
+ * position (not the recipient's bank, not a label value, not message text) counts, e.g. a logo row.
+ * It returns a name only when exactly one distinct bank is found. Never throws.
+ */
+export function findIssuer(input: string[]): string | null {
+  try {
+    const clean = normaliseLines(input);
+    if (clean.length === 0) return null;
+    const { lines, cont } = prepare(clean);
+    const an = analyse(lines, cont);
+    const senderBanks = distinct(
+      lines.flatMap((l, i) => {
+        if (!an.sender[i]) return [];
+        const b = findBankInText(l);
+        return b ? [b.shortName] : [];
+      }),
+    );
+    if (senderBanks.length > 0) return senderBanks.length === 1 ? senderBanks[0] : null;
+    const receiving = new Set<number>();
+    accountCandidates(lines, an).forEach((c) => receiving.add(c.bankLine));
+    const banks: string[] = [];
+    lines.forEach((line, i) => {
+      if (receiving.has(i) || an.block[i] || an.wrapped[i] || an.cont[i] || an.sender[i]) return;
+      if (i > 0 && matchLabel(lines[i - 1]) && !matchLabel(lines[i - 1])?.rest) return;
+      if (matchLabel(line) || extractBankAccount(line) !== null) return;
+      const bank = findBankInText(line);
+      if (bank) banks.push(bank.shortName);
+    });
+    const found = distinct(banks);
+    return found.length === 1 ? found[0] : null;
+  } catch {
+    return null;
+  }
+}

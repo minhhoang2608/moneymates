@@ -2,7 +2,7 @@ import { EMPTY_RECEIPT } from "./rules";
 import { applyReceipt, type ReceiptDeps, type ReceiptDraft, type UndoHandle } from "./apply";
 import { buildRows } from "./buildRows";
 import type { RecognizedLine } from "./textRecognizer";
-import { parseReceipt, type ParsedReceipt } from "./parseReceipt";
+import { findIssuer, parseReceipt, type ParsedReceipt } from "./parseReceipt";
 
 export type SharedReceiptDeps = {
   receipt: ReceiptDeps;
@@ -12,7 +12,7 @@ export type SharedReceiptDeps = {
 
 export type SharedReceiptOutcome =
   | { kind: "matched"; recipient: string; undo: UndoHandle }
-  | { kind: "new"; draft: ReceiptDraft; parsed: ParsedReceipt }
+  | { kind: "new"; draft: ReceiptDraft; parsed: ParsedReceipt; issuer: string | null }
   | { kind: "unreadable" };
 
 /**
@@ -33,6 +33,7 @@ export async function handleSharedReceipt(
   }
   const rows = buildRows(lines);
   const parsed = rows.length > 0 ? parseReceipt(rows) : { ...EMPTY_RECEIPT };
+  const issuer = rows.length > 0 ? findIssuer(rows) : null;
   const result = await applyReceipt(deps.receipt, { uri, parsed, now });
   if (result.kind === "matched") {
     try {
@@ -42,5 +43,5 @@ export async function handleSharedReceipt(
     }
     return { kind: "matched", recipient: parsed.recipient ?? "", undo: result.undo };
   }
-  return { kind: "new", draft: result.draft, parsed };
+  return { kind: "new", draft: result.draft, parsed, issuer };
 }

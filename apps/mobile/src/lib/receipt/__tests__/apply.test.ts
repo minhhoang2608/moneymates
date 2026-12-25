@@ -119,6 +119,25 @@ describe("applyReceipt", () => {
     expect(tx.paid_by_member_id).toBe(g.members.find((m) => m.isMe)?.id);
   });
 
+  it("AC1: the draft note is empty without a message and the recipient is kept", async () => {
+    const { deps } = await setup();
+    const none = await applyReceipt(deps, { uri, parsed: parsed({ amount: 99000, message: null }), now });
+    if (none.kind !== "new") throw new Error("expected new");
+    expect(none.draft).toMatchObject({ note: "", recipient: "QUAN PHO HOA" });
+    const some = await applyReceipt(deps, { uri, parsed: parsed({ amount: 99000, message: "tien an" }), now });
+    if (some.kind !== "new") throw new Error("expected new");
+    expect(some.draft.note).toBe("tien an");
+  });
+
+  it("AC1: saving with an empty note stores the recipient as the expense note", async () => {
+    const { deps, transactions, groups } = await setup();
+    const g = await groups.createGroup({ name: "Đà Lạt", members: ["An", "Bình"] });
+    const r = await applyReceipt(deps, { uri, parsed: parsed({ amount: 99000, message: null }), now });
+    if (r.kind !== "new") throw new Error("expected new");
+    const tx = (await saveReceiptTransaction(deps, r.draft, g.id)) as Awaited<ReturnType<typeof transactions.create>>;
+    expect(tx.note).toBe("QUAN PHO HOA");
+  });
+
   it("refuses to save without a group or with a bad amount", async () => {
     const { deps, groups } = await setup();
     const g = await groups.createGroup({ name: "Đà Lạt", members: ["An"] });

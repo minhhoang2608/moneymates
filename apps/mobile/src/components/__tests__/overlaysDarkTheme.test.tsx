@@ -97,6 +97,7 @@ const receipt = {
     accountNumber: "0123456789",
     message: "PHO HOA BAN 12",
   },
+  issuer: null,
 } as unknown as ReceiptSheetState;
 
 beforeEach(() => {
