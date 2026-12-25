@@ -164,7 +164,7 @@ def test_logs_contain_no_request_text(post, post_mate, fake, caplog):
     fake.script["m2"] = _err(500)
     assert post().status_code == 502
     assert post_mate().status_code == 503
-    assert "all_models_failed attempts=8 rounds=4" in caplog.text
+    assert "all_models_failed reason=attempt_cap attempts=16 rounds=8" in caplog.text
     for secret in ("Bình", "An trả", "200000", "800k", "test-key", "Bearer"):
         assert secret not in caplog.text
 
@@ -323,7 +323,7 @@ def test_bill_logs_contain_no_image_data(post_bill, fake, caplog):
     fake.script["m1"] = httpx.ReadTimeout("boom")
     fake.script["m2"] = _err(500)
     assert post_bill().status_code == 502
-    assert "all_models_failed attempts=8 rounds=4" in caplog.text
+    assert "all_models_failed reason=attempt_cap attempts=16 rounds=8" in caplog.text
     assert base64.b64encode(JPEG).decode() not in caplog.text
     assert "test-key" not in caplog.text
 
@@ -455,14 +455,17 @@ def test_bill_round1_all_429_round2_ok(post_bill, fake):
     assert fake.sleeps == [1.0]
 
 
-def test_round2_respects_retry_after(fake):
+def test_round2_respects_retry_after(fake, monkeypatch):
     from ai.client import call_openrouter
 
+    _clock_with_sleep(monkeypatch, fake)
     r = httpx.Response(429, json={"error": "x"}, headers={"Retry-After": "3"})
     fake.script["m1"] = [r, reply(GOOD)]
     fake.script["m2"] = _err(429)
     call_openrouter([])
-    assert fake.sleeps == [3.0]
+    # m2 is retried after 1 s; m1 is blocked for 3 s and comes back in round 3
+    assert fake.calls == ["m1", "m2", "m2", "m1"]
+    assert fake.sleeps == [1.0, 2.0]
 
 
 def test_retry_after_longer_than_cap_skips_round2(fake):
@@ -539,8 +542,8 @@ def test_bill_both_rounds_fail_ai_unavailable(post_bill, fake):
     r = post_bill()
     assert r.status_code == 502
     assert r.json() == {"error": "ai_unavailable"}
-    assert fake.calls == ["m1", "m2"] * 4
-    assert fake.sleeps == [1.0, 2.0, 4.0]
+    assert fake.calls == ["m1", "m2"] * 8
+    assert fake.sleeps == [1.0, 2.0, 4.0, 8.0, 10.0, 10.0, 10.0]
 
 
 def test_no_second_round_when_no_time_left(fake, monkeypatch):
@@ -595,9 +598,11 @@ def test_attempts_capped(fake, caplog):
     fake.script["m2"] = _err(429)
     with pytest.raises(AIUnavailable):
         call_openrouter([], total_timeout_s=1000.0)
-    rounds = int(re.search(r"all_models_failed attempts=\d+ rounds=(\d+)", caplog.text).group(1))
+    rounds = int(
+        re.search(r"all_models_failed reason=\w+ attempts=\d+ rounds=(\d+)", caplog.text).group(1)
+    )
     assert rounds <= MAX_ROUNDS
-    assert "round=5 outcome=skipped_attempt_cap" in caplog.text
+    assert "all_models_failed reason=attempt_cap" in caplog.text
     assert len(fake.calls) == MAX_ATTEMPTS
     assert len(fake.sleeps) <= MAX_ROUNDS - 1
 
@@ -640,28 +645,106 @@ def test_200_error_body_with_bad_code_is_ignored(fake, code):
     assert fake.calls == ["m1"]
 
 
-def test_retry_after_3_in_round_2_starts_sleeps_at_3(fake):
+def test_retry_after_3_only_blocks_that_model(fake, monkeypatch):
     from ai.client import AIUnavailable, call_openrouter
 
+    _clock_with_sleep(monkeypatch, fake)
     r = httpx.Response(429, json={"error": "x"}, headers={"Retry-After": "3"})
     fake.script["m1"] = r
     fake.script["m2"] = _err(429)
     with pytest.raises(AIUnavailable):
         call_openrouter([], total_timeout_s=1000.0)
-    assert fake.sleeps[0] == 3.0
-    assert fake.sleeps[1:] == [3.0, 4.0]
+    assert fake.sleeps[:3] == [1.0, 2.0, 4.0]
+    assert fake.calls[:4] == ["m1", "m2", "m2", "m1"]
 
 
-def test_retry_after_over_cap_stops_without_sleeping(fake):
+def test_retry_after_long_stops_with_reason_retry_after(fake, caplog, monkeypatch):
     from ai.client import AIUnavailable, call_openrouter
 
+    _clock_with_sleep(monkeypatch, fake)
     r = httpx.Response(429, json={"error": "x"}, headers={"Retry-After": "30"})
     fake.script["m1"] = r
     fake.script["m2"] = r
     with pytest.raises(AIUnavailable):
-        call_openrouter([], total_timeout_s=1000.0)
+        call_openrouter([])
     assert fake.sleeps == []
     assert fake.calls == ["m1", "m2"]
+    assert "all_models_failed reason=retry_after" in caplog.text
+
+
+def test_all_retry_after_30_fits_bill_limit_then_succeeds(fake, monkeypatch):
+    from ai.client import call_openrouter
+
+    _clock_with_sleep(monkeypatch, fake)
+    r = httpx.Response(429, json={"error": "x"}, headers={"Retry-After": "30"})
+    fake.script["m1"] = [r, reply(GOOD)]
+    fake.script["m2"] = r
+    assert call_openrouter([], total_timeout_s=45.0) == GOOD
+    assert len(fake.sleeps) == 1 and 29.5 < fake.sleeps[0] < 30.0
+
+
+def test_four_models_429_for_15s_then_ok_succeeds(fake, monkeypatch):
+    from ai.client import call_openrouter
+
+    models = ["m1", "m2", "m3", "m4"]
+    now = _clock_with_sleep(monkeypatch, fake)
+    start = now[0]
+
+    orig = type(fake).__call__
+
+    def call(self, url, **kwargs):
+        if now[0] >= start + 15:
+            self.script = {}
+        return orig(self, url, **kwargs)
+
+    monkeypatch.setattr(type(fake), "__call__", call)
+    for m in models:
+        fake.script[m] = _err(429)
+    assert call_openrouter([], models=models, total_timeout_s=45.0) == GOOD
+
+
+def test_one_model_retry_after_30_others_recover_round_3(fake, monkeypatch):
+    from ai.client import call_openrouter
+
+    _clock_with_sleep(monkeypatch, fake)
+    r = httpx.Response(429, json={"error": "x"}, headers={"Retry-After": "30"})
+    fake.script["m1"] = r
+    fake.script["m2"] = _err(429)
+    fake.script["m3"] = [_err(429), _err(429), reply(GOOD)]
+    assert call_openrouter([], models=["m1", "m2", "m3"], total_timeout_s=45.0) == GOOD
+    assert fake.calls.count("m1") == 1
+
+
+@pytest.mark.parametrize("n", [2, 3, 4, 5])
+def test_bill_all_429_keeps_trying_until_near_limit(fake, monkeypatch, caplog, n):
+    from ai.client import MAX_ATTEMPTS, AIUnavailable, call_openrouter
+
+    models = [f"m{i}" for i in range(n)]
+    now = _clock_with_sleep(monkeypatch, fake)
+    start = now[0]
+    for m in models:
+        fake.script[m] = _err(429)
+    with pytest.raises(AIUnavailable):
+        call_openrouter([], models=models, total_timeout_s=45.0)
+    assert fake.sleeps == sorted(fake.sleeps)
+    assert len(fake.sleeps) >= 3
+    assert 25 <= now[0] - start <= 45
+    assert len(fake.calls) <= MAX_ATTEMPTS
+    assert set(fake.calls) == set(models)
+    assert "all_models_failed reason=" in caplog.text
+
+
+def test_later_rounds_try_at_most_two_models(fake, monkeypatch):
+    from ai.client import AIUnavailable, call_openrouter
+
+    models = ["m1", "m2", "m3", "m4"]
+    _clock_with_sleep(monkeypatch, fake)
+    for m in models:
+        fake.script[m] = _err(429)
+    with pytest.raises(AIUnavailable):
+        call_openrouter([], models=models, total_timeout_s=45.0)
+    assert fake.calls[:4] == models
+    assert fake.calls[4:8] == ["m1", "m2", "m3", "m4"]
 
 
 def test_recovers_on_round_3_with_logs(fake, caplog):
@@ -732,5 +815,4 @@ def test_text_and_mate_total_limit_holds(post, post_mate, fake, monkeypatch):
         fake.sleeps.clear()
         assert poster().status_code == status
         assert now[0] - start <= 20.0
-        # the attempt cap (8 requests) ends the call before the 8 s wait
-        assert fake.sleeps == [1.0, 2.0, 4.0]
+        assert fake.sleeps == [1.0, 2.0, 4.0, 8.0]

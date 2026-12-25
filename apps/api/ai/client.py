@@ -13,8 +13,9 @@ OVERALL_DEADLINE_S = 20.0
 MIN_ATTEMPT_S = 2.0
 RETRY_WAIT_S = 1.0
 MAX_RETRY_WAIT_S = 10.0
-MAX_ROUNDS = 5
-MAX_ATTEMPTS = 8
+MAX_ROUNDS = 10
+MAX_ATTEMPTS = 16
+LATER_ROUND_MODELS = 2
 TRANSIENT_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
 
 
@@ -152,17 +153,19 @@ def call_openrouter(
     model_timeout_s=None,
     total_timeout_s=None,
 ):
-    """Try each configured model in order; raise AIUnavailable if all fail.
+    """Try the configured models; raise AIUnavailable if the call cannot succeed in time.
 
-    The per-model timeout is capped at half of OVERALL_DEADLINE_S so a first model that
+    The per-model timeout is capped at half of the total limit so a first model that
     times out still leaves room for a second attempt.
     With malformed_ok, if no model returned a JSON object but at least one answered
     HTTP 200 with malformed content, return {} instead of raising.
-    If every model failed and at least one failure was temporary (429, 5xx, network, timeout),
-    further rounds go through those models only. Round N >= 2 waits RETRY_WAIT_S * 2**(N-2)
-    (1, 2, 4, 8 s) or Retry-After when longer, as long as the wait is at most MAX_RETRY_WAIT_S
-    and the round fits in the total limit. A call makes at most MAX_ROUNDS rounds and
-    MAX_ATTEMPTS HTTP requests.
+    Round 1 tries every model. Models that failed with a temporary error (429, 5xx, network,
+    timeout) stay in play. Round N >= 2 waits min(RETRY_WAIT_S * 2**(N-2), MAX_RETRY_WAIT_S)
+    (1, 2, 4, 8, 10, 10 s) and tries at most LATER_ROUND_MODELS of them, least recently tried
+    first. A Retry-After header only blocks the model that sent it, until its time has come;
+    when every remaining model is blocked the call waits for the earliest one. A call stops at
+    permanent errors, at MAX_ATTEMPTS HTTP requests, at MAX_ROUNDS rounds, or when the next
+    round no longer fits in the total limit. The final log line names the reason.
     """
     if endpoint not in ENDPOINTS:
         raise ValueError("unknown endpoint")
@@ -171,27 +174,36 @@ def call_openrouter(
     start = time.monotonic()
     malformed = False
     attempts = 0
-    pending = list(models if models is not None else settings.OPENROUTER_MODELS)
+    alive = list(models if models is not None else settings.OPENROUTER_MODELS)
+    not_before = {}
+    last_tried = {}
     rounds = 0
-    retry_after = None
     round_no = 0
+    reason = "max_rounds"
     while True:
         round_no += 1
-        if round_no > 1:
+        if round_no == 1:
+            batch = list(alive)
+        else:
+            if not alive:
+                reason = "permanent"
+                break
             if round_no > MAX_ROUNDS:
+                reason = "max_rounds"
                 break
             if attempts >= MAX_ATTEMPTS:
-                logger.warning(
-                    "openrouter round=%d outcome=skipped_attempt_cap endpoint=%s",
-                    round_no,
-                    endpoint,
-                )
+                reason = "attempt_cap"
                 break
-            wait = RETRY_WAIT_S * 2 ** (round_no - 2)
-            if retry_after is not None:
-                wait = max(wait, retry_after)
-            left = total - (time.monotonic() - start)
-            if not pending or wait > MAX_RETRY_WAIT_S or wait + MIN_ATTEMPT_S > left:
+            wait = min(RETRY_WAIT_S * 2 ** (round_no - 2), MAX_RETRY_WAIT_S)
+            now = time.monotonic()
+            if not any(not_before.get(m, 0) <= now + wait for m in alive):
+                wait = min(not_before[m] for m in alive) - now
+                blocked = True
+            else:
+                blocked = False
+            left = total - (now - start)
+            if wait + MIN_ATTEMPT_S > left:
+                reason = "retry_after" if blocked else "deadline"
                 break
             logger.warning(
                 "openrouter retry_round round=%d wait_ms=%d endpoint=%s",
@@ -200,11 +212,22 @@ def call_openrouter(
                 endpoint,
             )
             time.sleep(wait)
+            now = time.monotonic()
+            eligible = [m for m in alive if not_before.get(m, 0) <= now]
+            for model in alive:
+                if model not in eligible:
+                    logger.warning(
+                        "openrouter model=%s round=%d outcome=skipped_retry_after "
+                        "latency_ms=0 endpoint=%s",
+                        model,
+                        round_no,
+                        endpoint,
+                    )
+            eligible.sort(key=lambda m: last_tried.get(m, 0))
+            batch = eligible[:LATER_ROUND_MODELS]
         rounds = round_no
-        transient = []
-        retry_after = None
         out_of_time = False
-        for model in pending:
+        for model in batch:
             if attempts >= MAX_ATTEMPTS:
                 break
             remaining = total - (time.monotonic() - start)
@@ -221,6 +244,7 @@ def call_openrouter(
             per_model = min(model_limit, total / 2, remaining)
             timeout = httpx.Timeout(per_model, connect=min(5.0, per_model))
             attempts += 1
+            last_tried[model] = round_no
             t0 = time.monotonic()
             try:
                 try:
@@ -255,10 +279,11 @@ def call_openrouter(
                 )
                 malformed = malformed or isinstance(exc, MalformedContent)
                 if _is_transient(exc):
-                    transient.append(model)
                     after = _retry_after_s(exc)
                     if after is not None:
-                        retry_after = after if retry_after is None else max(retry_after, after)
+                        not_before[model] = time.monotonic() + after
+                else:
+                    alive.remove(model)
                 continue
             logger.info(
                 "openrouter model=%s round=%d outcome=ok latency_ms=%d endpoint=%s",
@@ -268,13 +293,17 @@ def call_openrouter(
                 endpoint,
             )
             return data
-        pending = transient
         if out_of_time:
+            reason = "deadline"
+            break
+        if not alive:
+            reason = "permanent"
             break
     if malformed_ok and malformed:
         return {}
     logger.warning(
-        "openrouter all_models_failed attempts=%d rounds=%d elapsed_ms=%d endpoint=%s",
+        "openrouter all_models_failed reason=%s attempts=%d rounds=%d elapsed_ms=%d endpoint=%s",
+        reason,
         attempts,
         rounds,
         _ms(time.monotonic() - start),
