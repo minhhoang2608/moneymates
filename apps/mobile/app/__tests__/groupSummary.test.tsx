@@ -137,6 +137,17 @@ describe("Tổng kết nhóm", () => {
     expect(screen.getByTestId("summary-subtitle").props.children).toBe("Đà Lạt · 1.200.000đ");
   });
 
+  it("#1032: VND groups keep name flex 1.1, rows of 10 and head of 8", async () => {
+    const { g, me, binh } = await setup();
+    await expense(g.id, me, 900000, [me, binh], "Khách sạn");
+    await open(g.id);
+    const rs = StyleSheet.flatten(screen.getByTestId(`summary-row-${binh}`).props.style);
+    expect(rs.paddingVertical).toBe(10);
+    const head = screen.getByTestId("summary-table");
+    expect(StyleSheet.flatten(head.props.style).paddingVertical).toBe(8);
+    expect(StyleSheet.flatten(within(head).getByText("Người").props.style).flex).toBe(1.1);
+  });
+
   it("AC2: settlement list and QR only for items paid to Tôi", async () => {
     const { g, me, an, binh } = await setup();
     await expense(g.id, binh, 600000, [me, an, binh], "Nhà hàng");

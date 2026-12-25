@@ -13,6 +13,7 @@ import {
   createProfileRepository,
 } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
+import { StyleSheet } from "react-native";
 import { lightColors } from "@/theme/tokens";
 import { openTestDb } from "@/db/testing/testDb";
 
@@ -117,6 +118,23 @@ describe("Tổng kết nhóm ngoại tệ chưa có tỷ giá (#881)", () => {
     await fireEvent.press(screen.getByTestId("summary-send"));
     expect(screen).toHavePathname("/group/summary");
     expect(screen.queryByTestId("qr-popup")).toBeNull();
+  });
+
+  it("#1032: no-rate table uses rows of 9, head 7 and name column 0.8", async () => {
+    const { g, me, binh } = await setup();
+    await expense(g.id, me, 7100, [me, binh], "Taxi");
+    await open(g.id);
+    const rs = StyleSheet.flatten(screen.getByTestId(`summary-row-${binh}`).props.style);
+    expect(rs.paddingVertical).toBe(9);
+    expect(rs.alignItems).toBe("center");
+    const head = screen.getByTestId("summary-table");
+    expect(StyleSheet.flatten(head.props.style).paddingVertical).toBe(7);
+    expect(StyleSheet.flatten(within(head).getByText("USD").props.style).flex).toBe(0.8);
+    for (const part of ["paid", "owed", "balance"]) {
+      const num = screen.getByTestId(`summary-num-${binh}-${part}`);
+      expect(num.props.numberOfLines).toBe(1);
+      expect(num.props.adjustsFontSizeToFit).toBe(true);
+    }
   });
 
   it("AC2: Thêm tỷ giá opens Sửa nhóm; with a rate the VND view returns", async () => {
