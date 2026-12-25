@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
@@ -10,8 +11,10 @@ import { HistoryListRow } from "@/components/history/HistoryListRow";
 import { useExpenseDelete, type DeletableExpense } from "@/components/expense/useExpenseDelete";
 import { SheetPicker, type SheetOption } from "@/components/transaction/SheetPicker";
 import { UnconvertedRow } from "@/components/summary/UnconvertedRow";
+import { repoScope } from "@/db/trackWrites";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { CategoryRow, HistoryCursor, HistoryRowData } from "@/db/repositories";
+import { HISTORY_PAGE_SIZE, historyFirstKey, loadHistoryFirst, unconvertedRange } from "@/lib/history/loadHistoryFirst";
 import { useOwnCurrencies } from "@/hooks/useOwnCurrencies";
 import { vi } from "@/i18n/vi";
 import {
@@ -31,6 +34,7 @@ import type { Unconverted } from "@/lib/stats/fxTotals";
 import { dayBounds } from "@/lib/stats/homeCalendar";
 import { formatVnd } from "@/lib/money";
 import { useReduceMotion } from "@/lib/motion";
+import { useDataVersion } from "@/stores/dataVersion";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize, layout } from "@/theme";
 import { useTheme, type Theme } from "@/theme/ThemeProvider";
@@ -40,8 +44,7 @@ export const historyLayout = { headerGap: 12, listTop: 12, dayGap: 14 } as const
 
 const ALL = "__all__";
 type Picker = "month" | "group" | "category" | null;
-/** Expenses read per page. A page is extended to the end of its last day. */
-export const HISTORY_PAGE_SIZE = 30;
+export { HISTORY_PAGE_SIZE };
 /** Items (rows and day headers) mounted at first, about one and a half screens. */
 export const HISTORY_INITIAL_ITEMS = 15;
 const SEARCH_DEBOUNCE_MS = 150;
@@ -63,19 +66,13 @@ function flatten(rows: HistoryRowData[]): Item[] {
   return items;
 }
 
-/** Date range of the unconverted row: the day, else the month, else all time. */
-function unconvertedRange(f: HistoryFilters): { from: string; to: string } {
-  if (f.day) return dayBounds(f.day);
-  if (f.month) return monthBounds(f.month);
-  return { from: "0000", to: "9999" };
-}
-
 export default function HistoryScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const router = useRouter();
   const reduceMotion = useReduceMotion();
-  const { transactions, categories, groups: groupRepo, groupExpenses } = useRepositories();
+  const repos = useRepositories();
+  const { transactions, categories, groups: groupRepo, groupExpenses } = repos;
   const { own } = useOwnCurrencies();
   const params = useLocalSearchParams<{ date?: string }>();
   const [filters, setFilters] = useState<HistoryFilters>(() => {
@@ -111,31 +108,39 @@ export default function HistoryScreen() {
 
   const effective = useMemo(() => ({ ...filters, search: debouncedSearch }), [filters, debouncedSearch]);
 
+  // The first page goes through the query cache: Home prefetches the unfiltered one after its first paint, so the
+  // first open of this tab renders from it. A focus with the same key as the last load reads nothing.
+  const queryClient = useQueryClient();
+  const dataVersion = useDataVersion((s) => s.version);
+  const loadedKey = useRef<string | null>(null);
   useFocusEffect(
     useCallback(() => {
-      const mine = ++token.current;
       const range = unconvertedRange(effective);
-      void version; // reload after delete / undo
-      Promise.all([
-        transactions.listHistoryPage(toTransactionFilter(effective), null, HISTORY_PAGE_SIZE),
-        categories.listByKind("expense"),
-        groupRepo.listGroups(),
-        groupExpenses.myUnconvertedInRange(range.from, range.to),
-      ]).then(([page, cats, gs, unc]) => {
-        if (mine !== token.current) return; // a newer request replaced this one
-        setRows(page.rows);
-        setUnconverted(effective.groupId ? unc.filter((u) => u.groupId === effective.groupId) : unc);
-        setCursor(page.cursor);
-        setGroupNames(Object.fromEntries(gs.map((g) => [g.id, g.name])));
-        setGroupRates(Object.fromEntries(gs.map((g) => [g.id, g.exchange_rate ?? null])));
-        setAllCategories(cats);
-        setNames(Object.fromEntries(cats.map((c) => [c.id, c.name])));
-        setLoaded(true);
-      });
+      const key = historyFirstKey(repoScope(repos), effective, range, dataVersion, version);
+      if (loadedKey.current === key.join("|")) return;
+      const mine = ++token.current;
+      void queryClient
+        .fetchQuery({
+          queryKey: key,
+          queryFn: () => loadHistoryFirst({ transactions, categories, groupRepo, groupExpenses }, effective, range),
+          staleTime: 30_000,
+        })
+        .then(({ page, cats, gs, unc }) => {
+          if (mine !== token.current) return; // a newer request replaced this one
+          loadedKey.current = key.join("|");
+          setRows(page.rows);
+          setUnconverted(effective.groupId ? unc.filter((u) => u.groupId === effective.groupId) : unc);
+          setCursor(page.cursor);
+          setGroupNames(Object.fromEntries(gs.map((g) => [g.id, g.name])));
+          setGroupRates(Object.fromEntries(gs.map((g) => [g.id, g.exchange_rate ?? null])));
+          setAllCategories(cats);
+          setNames(Object.fromEntries(cats.map((c) => [c.id, c.name])));
+          setLoaded(true);
+        });
       return () => {
         token.current++;
       };
-    }, [transactions, categories, groupRepo, groupExpenses, effective, version]),
+    }, [queryClient, repos, transactions, categories, groupRepo, groupExpenses, effective, version, dataVersion]),
   );
 
   const loadMore = useCallback(() => {

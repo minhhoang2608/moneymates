@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { shiftMonth, type YearMonth } from "@/lib/stats/calendarGrid";
 import { loadHomeMonth } from "@/lib/stats/loadHomeMonth";
+import { useDataVersion } from "@/stores/dataVersion";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 
 const KEY = "home-month";
@@ -43,8 +44,8 @@ export function useHomeMonth({ year, month }: YearMonth) {
     [repos, queryClient],
   );
 
-  // The receivable must never outlive a mount: payments change it. This runs before the first month fetch (effects
-  // would start that fetch first and reuse the old amount), and only marks the entry stale without refetching.
+  // The receivable must never outlive a mount. This runs before the first month fetch (effects would start that
+  // fetch first and reuse the old amount), and only marks the entry stale without refetching.
   useState(() => {
     void queryClient.invalidateQueries({ queryKey: [KEY, "receivable"], refetchType: "none" });
   });
@@ -81,17 +82,17 @@ export function useHomeMonth({ year, month }: YearMonth) {
     void queryClient.invalidateQueries({ queryKey: ["home-year"] });
   }, [queryClient, version]);
 
-  const firstFocus = useRef(true);
-  useFocusEffect(
-    useCallback(() => {
-      if (firstFocus.current) {
-        firstFocus.current = false;
-        return;
-      }
-      void queryClient.invalidateQueries({ queryKey: [KEY] });
-      void queryClient.invalidateQueries({ queryKey: ["home-year"] });
-    }, [queryClient]),
-  );
+  // Any repository write (payments, expenses, groups, rates) bumps the data version. Coming back to the screen
+  // with the same version re-queries nothing.
+  const dataVersion = useDataVersion((s) => s.version);
+  const loadedVersion = useRef(dataVersion);
+  const refresh = useCallback(() => {
+    if (loadedVersion.current === dataVersion) return;
+    loadedVersion.current = dataVersion;
+    void queryClient.invalidateQueries({ queryKey: [KEY] });
+    void queryClient.invalidateQueries({ queryKey: ["home-year"] });
+  }, [queryClient, dataVersion]);
+  useFocusEffect(refresh);
 
   return query;
 }
