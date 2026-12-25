@@ -107,3 +107,37 @@ describe("remainingOriginal (#882)", () => {
     expect(toFxSummaryView(members, s, [done], USD, RATE, "Tôi").items[0].remainingOriginal).toBeUndefined();
   });
 });
+
+describe("toCollectOriginal (#971)", () => {
+  const balances = { me: 666, an: -333, binh: -333 };
+  const run = (items: VndSettlementItem[]) => toFxSummaryView(members, summaryOf(balances), items, USD, RATE, "Tôi");
+  const paid = (it: VndSettlementItem, paidAmount: number): VndSettlementItem => ({
+    ...it,
+    paidAmount,
+    remaining: it.totalAmount - paidAmount,
+    fullyPaid: paidAmount >= it.totalAmount,
+  });
+  const an = item("an", "pay_to_me", 86_580);
+  const binh = item("binh", "pay_to_me", 86_580);
+
+  it("unpaid, fully paid, then undone", () => {
+    expect(run([an, binh]).toCollect).toBe(173_160);
+    expect(run([an, binh]).toCollectOriginal).toBe("6,66 USD");
+    const v = run([paid(an, 86_580), binh]);
+    expect(v.toCollect).toBe(86_580);
+    expect(v.toCollectOriginal).toBe("3,33 USD");
+    expect(run([an, binh]).toCollectOriginal).toBe("6,66 USD");
+  });
+
+  it("partial payment lowers both and matches the member lines", () => {
+    const v = run([paid(an, 40_000), binh]);
+    expect(v.toCollect).toBe(133_160);
+    expect(v.toCollectOriginal).toBe("5,12 USD");
+    expect(v.items.map((i) => i.remainingOriginal)).toEqual(["1,79 USD", "3,33 USD"]);
+  });
+
+  it("ignores items I pay", () => {
+    const v = run([an, item("binh", "pay_from_me", 86_580)]);
+    expect(v.toCollectOriginal).toBe("3,33 USD");
+  });
+});

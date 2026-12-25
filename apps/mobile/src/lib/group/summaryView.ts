@@ -45,7 +45,7 @@ export type SummaryView = {
   rows: SummaryRowView[];
   items: SummaryItemView[];
   toCollect: number;
-  /** Foreign groups: what is still to collect in the group's currency (before payments). */
+  /** Foreign groups: what is still to collect in the group's currency (follows the VND payments). */
   toCollectOriginal?: string;
 };
 
@@ -144,8 +144,19 @@ export function toFxSummaryView(
     balanceVnd: vndLineBare(r.balance, currency, rateX10000, true) ?? undefined,
   }));
   const balanceOf = new Map(summary.rows.map((r) => [r.memberId, r.balance]));
+  let owedToMeOriginal = 0;
   const items = vnd.map<SummaryItemView>((it) => {
     const last = latestPayments?.get(latestPaymentKey(it.memberId, it.direction)) ?? null;
+    const unpaidMinor = Math.abs(balanceOf.get(it.memberId) ?? 0);
+    let remainingMinor = unpaidMinor;
+    let remainingConvertible = true;
+    if (it.fullyPaid) remainingMinor = 0;
+    else if (it.paidAmount > 0) {
+      const conv = vndToGroupCurrency(it.remaining, rateX10000, currency.minorDigits);
+      if (conv.ok) remainingMinor = conv.minor;
+      else remainingConvertible = false;
+    }
+    if (it.to === meId) owedToMeOriginal += remainingMinor;
     const original = formatMinor(Math.abs(balanceOf.get(it.memberId) ?? 0), currency);
     const originalLine = `${original} ${currency.code}`;
     let paidCaption: string | null = null;
@@ -155,13 +166,8 @@ export function toFxSummaryView(
     } else if (it.paidAmount > 0) {
       paidCaption = `${vi.groupSummary.paidSoFar(formatMoney(it.paidAmount, VND))} · ${originalLine}`;
     }
-    let remainingOriginal: string | undefined;
-    if (!it.fullyPaid) {
-      if (it.paidAmount > 0) {
-        const conv = vndToGroupCurrency(it.remaining, rateX10000, currency.minorDigits);
-        remainingOriginal = conv.ok ? `${formatMinor(conv.minor, currency)} ${currency.code}` : undefined;
-      } else remainingOriginal = originalLine;
-    }
+    const remainingOriginal =
+      it.fullyPaid || !remainingConvertible ? undefined : `${formatMinor(remainingMinor, currency)} ${currency.code}`;
     return {
       memberId: it.memberId,
       remainingOriginal,
@@ -177,8 +183,5 @@ export function toFxSummaryView(
     };
   });
   const toCollect = vnd.filter((it) => it.to === meId).reduce((s, it) => s + it.remaining, 0);
-  const owedToMeOriginal = summary.items
-    .filter((it) => it.to === meId && !it.fullyPaid)
-    .reduce((s, it) => s + Math.abs(balanceOf.get(it.memberId) ?? 0), 0);
   return { rows, items, toCollect, toCollectOriginal: `${formatMinor(owedToMeOriginal, currency)} ${currency.code}` };
 }
