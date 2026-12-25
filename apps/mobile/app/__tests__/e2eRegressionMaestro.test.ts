@@ -555,3 +555,17 @@ describe("home-unconverted row (#1026)", () => {
     expect(src).toMatch(/assertNotVisible:\s*\n\s*id: "home-unconverted-row"/);
   });
 });
+
+describe("off-screen targets are scrolled to before they are asserted (#1016)", () => {
+  const scrolled = (f: string, target: string) =>
+    new RegExp(`- scrollUntilVisible:\\n {4}element:(?: "${target}"|\\n {6}id: "${target}")\\n`).test(body(f));
+
+  it.each([
+    ["group-rate", "group-rate-input"],
+    ["groups-unconverted", "group-rate-input"],
+    ["scan-from-group", "target-line"],
+    ["group-currency-voice-mate", "voice-currency-question"],
+  ])("%s scrolls to %s", (flow, target) => {
+    expect(scrolled(flow, target)).toBe(true);
+  });
+});

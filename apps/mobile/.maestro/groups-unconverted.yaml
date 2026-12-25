@@ -52,10 +52,12 @@ appId: com.moneymates.app
 - assertVisible: "Chưa quy đổi: 120,00 USD"
 - tapOn:
     id: "unconverted-row"
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: "group-rate-input"
-    timeout: 5000
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
 - tapOn:
     id: "group-rate-input"
 - inputText: "26.000"

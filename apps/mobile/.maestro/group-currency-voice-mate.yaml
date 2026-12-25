@@ -36,6 +36,12 @@ appId: com.moneymates.app
       id: "voice-review"
     timeout: 15000
 # The E2E speech fixture says "ăn phở 50 nghìn": thousands are VND, the group is USD.
+- scrollUntilVisible:
+    element:
+      id: "voice-currency-question"
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
 - assertVisible:
     id: "voice-currency-question"
     text: "Nhóm Bangkok dùng USD. Khoản này hết bao nhiêu USD?"
