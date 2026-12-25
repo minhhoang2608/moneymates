@@ -56,20 +56,24 @@ jobs:
         # The newest finished (success or failure) e2e.yml run on dev; cancelled runs were superseded and mean nothing.
         # `none` means E2E never ran or never reached the Maestro flows (no artifact).
         run: |
-          run="$(gh run list --workflow e2e.yml --branch dev --status completed --limit 20             --json databaseId,conclusion,headSha             --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")] | .[0] // empty')"
           result=none
           sha=""
-          if [[ -n "$run" ]]; then
-            id="$(jq -r .databaseId <<<"$run")"
-            result="$(jq -r .conclusion <<<"$run")"
-            sha="$(jq -r .headSha <<<"$run")"
-            # The artifact only exists when Maestro produced output. No artifact means the run never reached the
-            # flows (setup or build failure): that is not a product result, so it counts as none, never as a
-            # failure that would open a regression bug.
-            if ! gh run download "$id" --name e2e-results --dir .factory/e2e; then
-              result=none
+          while read -r id conclusion head; do
+            [[ -n "$id" ]] || continue
+            if gh run download "$id" --name e2e-results --dir .factory/e2e; then
+              result="$conclusion"
+              sha="$head"
+              break
             fi
-          fi
+            # The artifact only exists when Maestro produced output. A success without it is a nightly run that was
+            # skipped because dev had not changed: look at the run before it. A failure without it never reached the
+            # flows (setup or build failure): that is not a product result, so it counts as none, never as a failure
+            # that would open a regression bug.
+            if [[ "$conclusion" == failure ]]; then
+              sha="$head"
+              break
+            fi
+          done < <(gh run list --workflow e2e.yml --branch dev --status completed --limit 20 --json databaseId,conclusion,headSha --jq '.[] | select(.conclusion == "success" or .conclusion == "failure") | "\(.databaseId) \(.conclusion) \(.headSha)"')
           echo "E2E_RESULT=$result" >>"$GITHUB_ENV"
           echo "E2E_SHA=$sha" >>"$GITHUB_ENV"
       - name: Live dev API smoke
