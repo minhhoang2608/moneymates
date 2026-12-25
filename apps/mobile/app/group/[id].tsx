@@ -439,27 +439,29 @@ const ExpenseRow = memo(function ExpenseRow({
 }) {
   const styles = useThemedStyles(makeStyles);
   return (
-    <View style={styles.cardMiddle}>
+    <View style={styles.cardRow} testID={`group-expense-card-${row.id}`}>
       <SwipeableRow
         id={row.id}
         testIDPrefix="group-expense"
         onEdit={() => onEdit(row.id)}
         onDelete={() => onDelete({ id: row.id, group_id: row.group_id, title, amount: row.amount })}
       >
-        <View style={styles.row} testID={`group-expense-${row.id}`}>
-          <View style={styles.rowText}>
-            <Text style={styles.rowTitle}>{title}</Text>
-            <Text style={styles.rowMeta}>
-              {expenseLine({ payerName, payerIsMe, splitMode: row.split_mode, shareCount: row.share_count })}
-            </Text>
+        <View style={styles.rowInner} testID={`group-expense-content-${row.id}`}>
+          <View style={styles.row} testID={`group-expense-${row.id}`}>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>{title}</Text>
+              <Text style={styles.rowMeta}>
+                {expenseLine({ payerName, payerIsMe, splitMode: row.split_mode, shareCount: row.share_count })}
+              </Text>
+            </View>
+            <DualAmount
+              amount={row.amount}
+              currency={row.currency}
+              rateX10000={rateX10000}
+              mainStyle={styles.rowAmount}
+              testID={`group-expense-amount-${row.id}`}
+            />
           </View>
-          <DualAmount
-            amount={row.amount}
-            currency={row.currency}
-            rateX10000={rateX10000}
-            mainStyle={styles.rowAmount}
-            testID={`group-expense-amount-${row.id}`}
-          />
         </View>
       </SwipeableRow>
     </View>
@@ -543,6 +545,8 @@ const makeStyles = ({ colors, pastels }: Theme) =>
       borderTopRightRadius: radii.card,
     },
     cardMiddle: { paddingHorizontal: 16, backgroundColor: colors.surface },
+    cardRow: { backgroundColor: colors.surface, overflow: "hidden" },
+    rowInner: { paddingHorizontal: 16, backgroundColor: colors.surface },
     cardBottom: {
       height: radii.card,
       marginBottom: 14,
