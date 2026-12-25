@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { Alert } from "react-native";
 
-import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import * as MediaLibrary from "expo-media-library/legacy";
 import * as Sharing from "expo-sharing";
@@ -90,5 +90,21 @@ describe("group-fx-summary flow against the real E2E seed (#957)", () => {
     await screen.findByTestId("screen-groups");
     await waitFor(() => expect(screen.getAllByText(/New York/).length).toBeGreaterThanOrEqual(2));
     expect(screen.getAllByTestId(/^group-card-/)).toHaveLength(1);
+  });
+});
+
+describe("group detail → Tổng kết with the pay seed (#1003)", () => {
+  it("opens the summary from the detail hero and shows the debt with an account", async () => {
+    await createProfileRepository(d()).setDisplayName("Hoàng");
+    await seedFxGroup(d(), true, true, true);
+    const [g] = await createGroupRepository(d()).listGroups();
+    await renderRouter("./app", { initialUrl: `/group/${g.id}` });
+    fireEvent.press(await screen.findByTestId("group-summary"));
+    await screen.findByTestId("screen-group-summary");
+    await waitFor(() => expect(screen.getByText("Bình trả Tôi 923.000đ")).toBeTruthy());
+    expect(screen.getAllByTestId(/^qr-/).length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId(/^mark-paid-/).length).toBeGreaterThan(0);
+    screen.unmount();
+    await act(async () => {});
   });
 });

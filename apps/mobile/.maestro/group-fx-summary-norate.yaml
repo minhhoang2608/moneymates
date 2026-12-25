@@ -19,9 +19,10 @@ appId: com.moneymates.app
     id: "bottom-tab-groups"
 - tapOn:
     id: "group-card-[0-9a-f-]+"
+    retryTapIfNoChange: false
 - extendedWaitUntil:
     visible:
-      id: "screen-group-detail"
+      id: "group-summary"
     timeout: 10000
 - tapOn:
     id: "group-summary"
