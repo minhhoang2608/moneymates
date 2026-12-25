@@ -158,6 +158,8 @@ export const camera = {
   accent: "#3DD6B0",
   text: "#FFFFFF",
   muted: "#D5D9DF",
+  scrim: "#000000",
+  scrimOpacity: 0.65,
   danger: "#B3261E",
   round: "rgba(255,255,255,0.14)",
   galleryBg: "rgba(255,255,255,0.08)",

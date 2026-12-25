@@ -13,6 +13,8 @@ appId: com.moneymates.app
     id: "screen-scan"
 - assertVisible:
     id: "scan-frame"
+- assertVisible:
+    id: "bottom-bar"
 - tapOn:
     id: "scan-e2e-feed"
 - assertVisible:

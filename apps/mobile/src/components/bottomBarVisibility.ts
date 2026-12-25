@@ -1,7 +1,7 @@
 import type { BottomBarRoute } from "./BottomBar";
 
 /** Routes that cover the whole screen (onboarding) or open above the bar. */
-const HIDDEN_PREFIXES = ["/onboarding", "/transaction/new", "/scan"];
+const HIDDEN_PREFIXES = ["/onboarding", "/transaction/new"];
 
 function matches(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);

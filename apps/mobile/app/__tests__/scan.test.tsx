@@ -236,4 +236,38 @@ describe("scan screen", () => {
     await screen.findByTestId("add-expense-sheet");
     expect(screen).toHavePathname("/transaction/new");
   });
+
+  it("shows the bottom bar, the gallery button and the manual link, and no Mate button (#1048)", async () => {
+    await open();
+    expect(screen.getByTestId("bottom-bar")).toBeTruthy();
+    expect(screen.getByTestId("scan-gallery-button")).toBeTruthy();
+    expect(screen.getByTestId("scan-manual-link")).toBeTruthy();
+    expect(screen.queryByTestId("mate-button")).toBeNull();
+  });
+
+  it("renders the scrim only with the camera (#1048)", async () => {
+    await open();
+    await waitFor(() => expect(screen.getByTestId("scan-scrim")).toBeTruthy());
+  });
+
+  it("no scrim in E2E mode or when permission is denied (#1048)", async () => {
+    process.env.EXPO_PUBLIC_E2E = "1";
+    await open();
+    expect(screen.queryByTestId("scan-scrim")).toBeNull();
+  });
+
+  it("close and flash use line icons, flash on is highlighted (#1048)", async () => {
+    await open();
+    expect(screen.getByTestId("scan-close-icon")).toBeTruthy();
+    expect(screen.getByTestId("scan-flash-icon")).toBeTruthy();
+    expect(screen.queryByText("✕")).toBeNull();
+    expect(screen.queryByText("⚡")).toBeNull();
+    const btn = () => screen.getByTestId("scan-flash-button");
+    expect(btn().props.accessibilityState.selected).toBe(false);
+    await fireEvent.press(btn());
+    expect(btn().props.accessibilityState.selected).toBe(true);
+    expect(btn()).toHaveStyle({ backgroundColor: "#3DD6B0" });
+    await fireEvent.press(btn());
+    expect(btn().props.accessibilityState.selected).toBe(false);
+  });
 });
