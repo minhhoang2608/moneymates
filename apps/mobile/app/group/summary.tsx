@@ -100,7 +100,7 @@ export default function GroupSummaryScreen() {
       total,
       fx: fxView && rate ? { rate, lockedBy } : null,
       noRate,
-      view: fxView ?? toSummaryView(group.members, summary, vi.groups.me, latestPayments, cur),
+      view: fxView ?? toSummaryView(group.members, summary, vi.groups.me, latestPayments, cur, { bareCells: noRate }),
       account: account ?? null,
       accountLabel: account ? `${account.bank_name} •••• ${account.account_no.slice(-4)}` : null,
       categoryNames: new Map(cats.map((c) => [c.id, c.name])),
@@ -242,9 +242,9 @@ export default function GroupSummaryScreen() {
             <View style={styles.card}>
               <View style={[styles.grid, styles.gridHead]}>
                 <Text style={[styles.cell1, styles.headText]}>{fx || noRate ? cur.code : t.person}</Text>
-                <Text style={[styles.cell, styles.headText]}>{t.paid}</Text>
-                <Text style={[styles.cell, styles.headText]}>{t.owed}</Text>
-                <Text style={[styles.cell2, styles.headText]}>{t.balance}</Text>
+                <Text style={[styles.cell, styles.headText, styles.right]}>{t.paid}</Text>
+                <Text style={[styles.cell, styles.headText, styles.right]}>{t.owed}</Text>
+                <Text style={[styles.cell2, styles.headText, styles.right]}>{t.balance}</Text>
               </View>
               {view.rows.map((r, i) => (
                 <PressableScale

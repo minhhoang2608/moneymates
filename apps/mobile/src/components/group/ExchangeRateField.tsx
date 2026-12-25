@@ -45,17 +45,19 @@ export function ExchangeRateField({
         <Text testID={`${testIDPrefix}-prefix`} style={styles.prefix}>
           {t.ratePrefix(currency)}
         </Text>
-        <TextInput
-          testID={`${testIDPrefix}-input`}
-          style={[styles.input, !editable && { color: colors.textMuted }]}
-          value={value}
-          editable={editable}
-          keyboardType="decimal-pad"
-          placeholder={t.ratePlaceholder}
-          placeholderTextColor={colors.textMuted}
-          onChangeText={onChangeText}
-        />
-        <Text style={styles.hint}>{t.rateSuffix}</Text>
+        <View style={styles.box}>
+          <TextInput
+            testID={`${testIDPrefix}-input`}
+            style={[styles.input, !editable && { color: colors.textMuted }]}
+            value={value}
+            editable={editable}
+            keyboardType="decimal-pad"
+            placeholder={t.ratePlaceholder}
+            placeholderTextColor={colors.textMuted}
+            onChangeText={onChangeText}
+          />
+          <Text style={styles.suffix}>{t.rateSuffix}</Text>
+        </View>
       </View>
       {hint ? (
         <View style={styles.hintRow}>
@@ -75,13 +77,22 @@ const makeStyles = ({ colors }: Theme) =>
     label: { fontFamily: fontFamily.regular, fontSize: fontSize.secondary, color: colors.textMuted },
     row: { flexDirection: "row", alignItems: "center", gap: 8 },
     prefix: { fontFamily: fontFamily.semibold, fontSize: fontSize.body, color: colors.text },
-    input: {
+    box: {
       flex: 1,
       height: 44,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
       borderRadius: radii.sm,
       borderWidth: 1,
       borderColor: colors.border,
       paddingHorizontal: 12,
+    },
+    suffix: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted },
+    input: {
+      flex: 1,
+      padding: 0,
+      backgroundColor: "transparent",
       fontFamily: fontFamily.regular,
       fontSize: fontSize.body,
       color: colors.text,
