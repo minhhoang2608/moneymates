@@ -181,6 +181,20 @@ def _strict_amount(value):
     return None
 
 
+def _fee_sum(value, parse):
+    """One fee value, or the sum of several fee lines when the model returns a list."""
+    if not isinstance(value, list):
+        return parse(value)
+    parts = []
+    for entry in value:
+        if isinstance(entry, dict):
+            entry = entry.get("amount")
+        amount = parse(entry)
+        if amount is not None:
+            parts.append(amount)
+    return sum(parts) if parts else None
+
+
 def _items(value):
     """Valid line items only: a short name and a non-negative integer amount; at most 100."""
     if not isinstance(value, list):
@@ -239,7 +253,7 @@ def _bill_money(raw, code, decimals):
         "currency": code,
         "other_currency": None,
         "items": items,
-        "service_fee": to_minor(raw.get("service_fee"), decimals),
+        "service_fee": _fee_sum(raw.get("service_fee"), lambda v: to_minor(v, decimals)),
         "tax": to_minor(raw.get("tax"), decimals),
         "discount": to_minor(raw.get("discount"), decimals),
     }
@@ -281,7 +295,7 @@ class ParseBillView(_AIView):
                 "currency": "VND",
                 "other_currency": NO_FIELD,
                 "items": _items(raw.get("items")),
-                "service_fee": _strict_amount(raw.get("service_fee")),
+                "service_fee": _fee_sum(raw.get("service_fee"), _strict_amount),
                 "tax": _strict_amount(raw.get("tax")),
                 "discount": _strict_amount(raw.get("discount")),
             }
