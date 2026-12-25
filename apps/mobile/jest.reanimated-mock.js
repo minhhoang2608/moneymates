@@ -23,6 +23,7 @@ module.exports = (() => {
       createAnimatedComponent,
     },
     createAnimatedComponent,
+    LayoutAnimationConfig: ({ children }) => children,
     useSharedValue: (init) => {
       const ref = React.useRef({ value: init, get: () => ref.current.value, set: (v) => (ref.current.value = v) });
       return ref.current;
