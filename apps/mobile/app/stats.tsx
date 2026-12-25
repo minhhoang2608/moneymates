@@ -1,7 +1,8 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { donutCenterPadding, donutTotalFontSize, usableWidth } from "@/components/stats/donutTotalLayout";
 import { PressableScale } from "@/components/PressableScale";
 import Svg, { Circle, G } from "react-native-svg";
 
@@ -56,6 +57,7 @@ export default function StatsScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { fontScale } = useWindowDimensions();
   const repos = useRepositories();
   const [now] = useState(() => new Date());
   const months = useMemo(() => recentMonths(now), [now]);
@@ -143,8 +145,19 @@ export default function StatsScreen() {
                   <View style={styles.donut}>
                     <Donut breakdown={breakdown} itemColors={itemColors} />
                     <View style={styles.donutCenter} pointerEvents="none">
-                      <Text style={styles.donutLabel}>{vi.stats.totalExpense}</Text>
-                      <Text style={styles.donutTotal} testID="stats-total" numberOfLines={1} adjustsFontSizeToFit>
+                      <Text style={styles.donutLabel} numberOfLines={1}>
+                        {vi.stats.totalExpense}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.donutTotal,
+                          { fontSize: donutTotalFontSize(formatVnd(breakdown.total), fontScale) },
+                        ]}
+                        testID="stats-total"
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.5}
+                      >
                         {formatVnd(breakdown.total)}
                       </Text>
                     </View>
@@ -252,10 +265,16 @@ const makeStyles = ({ colors }: Theme) =>
       bottom: 0,
       alignItems: "center",
       justifyContent: "center",
-      padding: 22,
+      paddingHorizontal: donutCenterPadding(),
     },
-    donutLabel: { fontFamily: fontFamily.regular, fontSize: 11, color: colors.textMuted },
-    donutTotal: { fontFamily: fontFamily.bold, fontSize: 15, color: colors.text, textAlign: "center" },
+    donutLabel: { fontFamily: fontFamily.regular, fontSize: 11, color: colors.textMuted, maxWidth: usableWidth() },
+    donutTotal: {
+      fontFamily: fontFamily.bold,
+      fontSize: 15,
+      color: colors.text,
+      textAlign: "center",
+      maxWidth: usableWidth(),
+    },
     legend: { flex: 1, gap: 8 },
     legendRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     dot: { width: 10, height: 10, borderRadius: 3 },
