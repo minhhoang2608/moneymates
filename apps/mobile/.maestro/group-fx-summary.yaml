@@ -62,6 +62,9 @@ appId: com.moneymates.app
     direction: UP
     timeout: 20000
 - assertVisible: "1 USD = 26.000đ"
+# The ≈ lines are single-line Text nodes (#1032).
+- assertVisible:
+    id: "summary-sub-.*-balance"
 - scrollUntilVisible:
     element: "Bình trả Tôi 923.000đ"
     direction: DOWN

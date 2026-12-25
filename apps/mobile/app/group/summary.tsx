@@ -39,6 +39,9 @@ type Loaded = {
   noRate: boolean;
 };
 
+/** Table cells stay on one line (CSS `white-space: nowrap`) and shrink instead of wrapping or clipping. */
+const oneLine = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.8 } as const;
+
 const EMPTY_VIEW: SummaryView = { rows: [], items: [], toCollect: 0 };
 
 export default function GroupSummaryScreen() {
@@ -161,6 +164,7 @@ export default function GroupSummaryScreen() {
   const cur = currencyOf(group?.currency ?? "VND");
   const fx = data?.fx ?? null;
   const noRate = data?.noRate ?? false;
+  const foreign = fx !== null || noRate;
 
   return (
     <View style={styles.root} testID="screen-group-summary">
@@ -233,9 +237,11 @@ export default function GroupSummaryScreen() {
                 </PressableScale>
               </View>
             ) : null}
-            <View style={styles.card}>
-              <View style={[styles.grid, styles.gridHead]}>
-                <Text style={[styles.cell1, styles.headText]}>{fx || noRate ? cur.code : t.person}</Text>
+            <View style={[styles.card, fx && styles.cardFx]}>
+              <View style={[styles.grid, styles.gridHead, foreign && styles.gridHeadFx]} testID="summary-table">
+                <Text style={[styles.cell1, foreign && styles.cell1Fx, styles.headText]}>
+                  {fx || noRate ? cur.code : t.person}
+                </Text>
                 <Text style={[styles.cell, styles.headText, styles.right]}>{t.paid}</Text>
                 <Text style={[styles.cell, styles.headText, styles.right]}>{t.owed}</Text>
                 <Text style={[styles.cell2, styles.headText, styles.right]}>{t.balance}</Text>
@@ -246,18 +252,34 @@ export default function GroupSummaryScreen() {
                   testID={`summary-row-${r.memberId}`}
                   accessibilityRole="button"
                   onPress={() => openMember(r.memberId, r.name)}
-                  style={[styles.grid, i < view.rows.length - 1 && styles.gridBorder]}
+                  style={[
+                    styles.grid,
+                    fx ? styles.gridRowFx : noRate ? styles.gridRowNoRate : null,
+                    i < view.rows.length - 1 && styles.gridBorder,
+                  ]}
                 >
-                  <Text style={[styles.cell1, styles.name]} numberOfLines={1}>
+                  <Text style={[styles.cell1, foreign && styles.cell1Fx, styles.name]} numberOfLines={1}>
                     {r.name}
                   </Text>
                   <View style={styles.cell}>
-                    <Text style={[styles.right, styles.num]}>{r.paid}</Text>
-                    {r.paidVnd ? <Text style={[styles.right, styles.sub]}>{r.paidVnd}</Text> : null}
+                    <Text style={[styles.right, styles.num]} {...oneLine}>
+                      {r.paid}
+                    </Text>
+                    {r.paidVnd ? (
+                      <Text style={[styles.right, styles.sub]} {...oneLine} testID={`summary-sub-${r.memberId}-paid`}>
+                        {r.paidVnd}
+                      </Text>
+                    ) : null}
                   </View>
                   <View style={styles.cell}>
-                    <Text style={[styles.right, styles.num]}>{r.owed}</Text>
-                    {r.owedVnd ? <Text style={[styles.right, styles.sub]}>{r.owedVnd}</Text> : null}
+                    <Text style={[styles.right, styles.num]} {...oneLine}>
+                      {r.owed}
+                    </Text>
+                    {r.owedVnd ? (
+                      <Text style={[styles.right, styles.sub]} {...oneLine} testID={`summary-sub-${r.memberId}-owed`}>
+                        {r.owedVnd}
+                      </Text>
+                    ) : null}
                   </View>
                   <View style={styles.cell2}>
                     <Text
@@ -268,10 +290,19 @@ export default function GroupSummaryScreen() {
                         r.tone === "negative" && styles.negative,
                         r.tone === "zero" && styles.zero,
                       ]}
+                      {...oneLine}
                     >
                       {r.balance}
                     </Text>
-                    {r.balanceVnd ? <Text style={[styles.right, styles.sub]}>{r.balanceVnd}</Text> : null}
+                    {r.balanceVnd ? (
+                      <Text
+                        style={[styles.right, styles.sub]}
+                        {...oneLine}
+                        testID={`summary-sub-${r.memberId}-balance`}
+                      >
+                        {r.balanceVnd}
+                      </Text>
+                    ) : null}
                   </View>
                 </PressableScale>
               ))}
@@ -428,9 +459,14 @@ const makeStyles = ({ colors }: Theme) =>
     grid: { flexDirection: "row", gap: 6, paddingVertical: 10 },
     gridHead: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.divider },
     gridBorder: { borderBottomWidth: 1, borderBottomColor: colors.divider },
+    cardFx: { paddingTop: 4, paddingBottom: 8 },
+    gridHeadFx: { paddingVertical: 7 },
+    gridRowFx: { paddingVertical: 6, alignItems: "center" },
+    gridRowNoRate: { paddingVertical: 9, alignItems: "center" },
     cell1: { flex: 1.1 },
-    cell: { flex: 1 },
-    cell2: { flex: 1.1 },
+    cell1Fx: { flex: 0.8 },
+    cell: { flex: 1, alignItems: "flex-end", gap: 1, minWidth: 0 },
+    cell2: { flex: 1.1, alignItems: "flex-end", gap: 1, minWidth: 0 },
     right: { textAlign: "right" },
     sub: { fontFamily: fontFamily.regular, fontSize: 11, color: colors.textMuted },
     totalCard: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 14, gap: 12 },

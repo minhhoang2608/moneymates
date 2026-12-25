@@ -164,6 +164,41 @@ describe("Tổng kết nhóm ngoại tệ (#880)", () => {
     expect(text("summary-remaining-original")).toBe("35,50 USD");
   });
 
+  it.each([
+    ["light", lightColors],
+    ["dark", darkColors],
+  ] as const)("#1032: ≈ lines are one muted line in %s", async (preference, colors) => {
+    useThemeStore.setState({ preference, hydrated: true });
+    const { g, me, binh } = await setup();
+    await expense(g.id, me, 7100, [me, binh], "Taxi");
+    await open(g.id);
+    for (const part of ["paid", "owed", "balance"]) {
+      const sub = screen.getByTestId(`summary-sub-${binh}-${part}`);
+      const style = StyleSheet.flatten(sub.props.style);
+      expect(sub.props.numberOfLines).toBe(1);
+      expect(sub.props.adjustsFontSizeToFit).toBe(true);
+      expect(style.fontSize).toBe(11);
+      expect(style.color).toBe(colors.textMuted);
+      expect(String(sub.props.children)).toMatch(/^≈ /);
+    }
+  });
+
+  it("#1032: fx table follows FxSummary.dc.html (columns 0.8/1/1/1.1, rows 6, head 7)", async () => {
+    const { g, me, binh } = await setup();
+    await expense(g.id, me, 7100, [me, binh], "Taxi");
+    await open(g.id);
+    const row = screen.getByTestId(`summary-row-${binh}`);
+    const rs = StyleSheet.flatten(row.props.style);
+    expect(rs.paddingVertical).toBe(6);
+    expect(rs.gap).toBe(6);
+    expect(rs.alignItems).toBe("center");
+    const cells = within(row).getByTestId(`summary-sub-${binh}-paid`).parent!;
+    expect(StyleSheet.flatten(cells.props.style)).toMatchObject({ flex: 1, alignItems: "flex-end", gap: 1 });
+    const head = screen.getByTestId("summary-table");
+    expect(StyleSheet.flatten(head.props.style).paddingVertical).toBe(7);
+    expect(StyleSheet.flatten(within(head).getByText("USD").props.style).flex).toBe(0.8);
+  });
+
   it("member sheet shows each amount with its ≈ line and one caption", async () => {
     const { g, me, binh } = await setup();
     await expense(g.id, me, 7100, [me, binh], "Taxi");
