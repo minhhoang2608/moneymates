@@ -361,4 +361,43 @@ describe("restore chunk sizing", () => {
     await createBackupRepository(a).restoreSnapshot(restoreV1 as unknown as BackupSnapshot);
     expect(await createCustomCurrencyRepository(a).list()).toEqual([]);
   });
+
+  describe("batched restore (#1050)", () => {
+    it("restores a large snapshot identically with at most two prepared statements per table", async () => {
+      const a = openTestDb();
+      await seed(a.db as unknown as AnyDb, 300);
+      const snap = JSON.parse(JSON.stringify(await createBackupRepository(a.db as unknown as AnyDb).exportSnapshot()));
+      const b = openTestDb();
+      const prepare = jest.spyOn(b.sqlite, "prepare");
+      const calls: [number, number][] = [];
+      await createBackupRepository(b.db as unknown as AnyDb).restoreSnapshot(snap, 1, {
+        onProgress: (d, t) => calls.push([d, t]),
+      });
+      expect(dump(b.sqlite)).toEqual(dump(a.sqlite));
+      const inserts = prepare.mock.calls.filter(([s]) => String(s).startsWith("insert into")).length;
+      expect(inserts).toBeLessThanOrEqual(BACKUP_TABLES.length * 2);
+      const total = calls[0]![1];
+      expect(calls[0]![0]).toBe(0);
+      expect(calls[calls.length - 1]).toEqual([total, total]);
+      for (let i = 1; i < calls.length; i++) expect(calls[i]![0]).toBeGreaterThanOrEqual(calls[i - 1]![0]);
+    });
+
+    it("a failure in a later table keeps the old data and last_backup_at", async () => {
+      const a = openTestDb();
+      await seed(a.db as unknown as AnyDb, 4);
+      const snap = await createBackupRepository(a.db as unknown as AnyDb).exportSnapshot();
+      const b = openTestDb();
+      const bdb = b.db as unknown as AnyDb;
+      await createGroupRepository(bdb).createGroup({ name: "Giữ lại", members: ["Y"] });
+      const repo = createBackupRepository(bdb);
+      await repo.recordBackup("2026-02-01T00:00:00.000Z");
+      const before = dump(b.sqlite);
+      const bad: BackupSnapshot = JSON.parse(JSON.stringify(snap));
+      const last = [...BACKUP_TABLES].reverse().find((t) => bad.tables[t]?.length)!;
+      bad.tables[last]![0]!.id = null;
+      await expect(repo.restoreSnapshot(bad)).rejects.toThrow();
+      expect(dump(b.sqlite)).toEqual(before);
+      expect(await repo.getLastBackupAt()).toBe("2026-02-01T00:00:00.000Z");
+    });
+  });
 });

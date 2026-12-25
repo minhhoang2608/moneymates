@@ -97,4 +97,81 @@ describe("native PBKDF2", () => {
     const res = await readBackup(file, "matkhau");
     expect(res.ok).toBe(true);
   });
+
+  describe("native AES-GCM", () => {
+    const aes = () => {
+      const run = (mode: "enc" | "dec") => (key: Uint8Array, nonce: Uint8Array, aad: Uint8Array, data: any) => {
+        if (mode === "enc") {
+          const c = nodeCrypto.createCipheriv("aes-256-gcm", key, nonce);
+          c.setAAD(aad);
+          const ct = Buffer.concat([c.update(data, "utf8"), c.final()]);
+          return Promise.resolve(new Uint8Array(Buffer.concat([ct, c.getAuthTag()])));
+        }
+        const d = nodeCrypto.createDecipheriv("aes-256-gcm", key, nonce);
+        d.setAAD(aad);
+        d.setAuthTag(Buffer.from(data.subarray(data.length - 16)));
+        try {
+          return Promise.resolve(
+            Buffer.concat([d.update(data.subarray(0, data.length - 16)), d.final()]).toString("utf8"),
+          );
+        } catch {
+          return Promise.reject(Object.assign(new Error("tag"), { code: "bad_tag" }));
+        }
+      };
+      return {
+        pbkdf2Sha256: fake(),
+        aesGcmEncryptUtf8: jest.fn(run("enc") as any),
+        aesGcmDecryptUtf8: jest.fn(run("dec") as any),
+      };
+    };
+    const key = new Uint8Array(32).fill(5);
+    const nonce = new Uint8Array(12).fill(9);
+    const aad = enc.encode("hdr");
+    const text = JSON.stringify({ ghi_chú: "Bữa tối 🍜" });
+
+    afterEach(() => crypto.resetNativeGcmCheck());
+
+    it("uses native after the self-check and interoperates with noble both ways", async () => {
+      const native = aes();
+      jest.spyOn(mod, "loadBackupCrypto").mockReturnValue(native as any);
+      const sealed = await crypto.encryptText(key, nonce, aad, text);
+      expect(native.aesGcmEncryptUtf8).toHaveBeenCalled();
+      expect(await crypto.decryptToText(key, nonce, aad, crypto.encrypt(key, nonce, aad, enc.encode(text)))).toBe(text);
+      expect(new TextDecoder().decode(crypto.decrypt(key, nonce, aad, sealed))).toBe(text);
+      expect(native.aesGcmDecryptUtf8).toHaveBeenCalled();
+    });
+
+    it("falls back to noble when the module is missing, old, or fails the self-check", async () => {
+      const sealed = crypto.encrypt(key, nonce, aad, enc.encode(text));
+      jest.spyOn(mod, "loadBackupCrypto").mockReturnValue(null);
+      expect(await crypto.decryptToText(key, nonce, aad, sealed)).toBe(text);
+      jest.spyOn(mod, "loadBackupCrypto").mockReturnValue({ pbkdf2Sha256: fake() });
+      expect(await crypto.decryptToText(key, nonce, aad, sealed)).toBe(text);
+      const bad = aes();
+      bad.aesGcmDecryptUtf8.mockResolvedValue("wrong" as never);
+      jest.spyOn(mod, "loadBackupCrypto").mockReturnValue(bad as any);
+      expect(await crypto.decryptToText(key, nonce, aad, sealed)).toBe(text);
+      expect(await crypto.encryptText(key, nonce, aad, text)).toEqual(sealed);
+    });
+
+    it("falls back when native throws on the real call", async () => {
+      const native = aes();
+      jest.spyOn(mod, "loadBackupCrypto").mockReturnValue(native as any);
+      await crypto.encryptText(key, nonce, aad, "warm");
+      native.aesGcmEncryptUtf8.mockRejectedValue(new Error("boom") as never);
+      const out = await crypto.encryptText(key, nonce, aad, text);
+      expect(new TextDecoder().decode(crypto.decrypt(key, nonce, aad, out))).toBe(text);
+    });
+
+    it("a bad tag rejects and readBackup reports damaged", async () => {
+      const { buildBackup, readBackup } = require("../index") as typeof import("../index");
+      const snapshot = require("../__fixtures__/snapshot").makeSnapshot();
+      jest.spyOn(mod, "loadBackupCrypto").mockReturnValue(aes() as any);
+      const file = await buildBackup(snapshot, "matkhau", new Date(0), { iterations: 1000 });
+      expect((await readBackup(file, "matkhau")).ok).toBe(true);
+      const broken = file.slice();
+      broken[broken.length - 3]! ^= 1;
+      expect(await readBackup(broken, "matkhau")).toEqual({ ok: false, error: "damaged" });
+    });
+  });
 });
