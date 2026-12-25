@@ -161,7 +161,7 @@ def test_logs_contain_no_request_text(post, post_mate, fake, caplog):
     fake.script["m2"] = _err(500)
     assert post().status_code == 502
     assert post_mate().status_code == 503
-    assert "all_models_failed attempts=4 rounds=2" in caplog.text
+    assert "all_models_failed attempts=8 rounds=4" in caplog.text
     for secret in ("Bình", "An trả", "200000", "800k", "test-key", "Bearer"):
         assert secret not in caplog.text
 
@@ -320,7 +320,7 @@ def test_bill_logs_contain_no_image_data(post_bill, fake, caplog):
     fake.script["m1"] = httpx.ReadTimeout("boom")
     fake.script["m2"] = _err(500)
     assert post_bill().status_code == 502
-    assert "all_models_failed attempts=4 rounds=2" in caplog.text
+    assert "all_models_failed attempts=8 rounds=4" in caplog.text
     assert base64.b64encode(JPEG).decode() not in caplog.text
     assert "test-key" not in caplog.text
 
@@ -536,7 +536,8 @@ def test_bill_both_rounds_fail_ai_unavailable(post_bill, fake):
     r = post_bill()
     assert r.status_code == 502
     assert r.json() == {"error": "ai_unavailable"}
-    assert fake.calls == ["m1", "m2", "m1", "m2"]
+    assert fake.calls == ["m1", "m2"] * 4
+    assert fake.sleeps == [1.0, 2.0, 4.0]
 
 
 def test_no_second_round_when_no_time_left(fake, monkeypatch):
@@ -572,3 +573,24 @@ def test_text_and_mate_retry_within_their_limit(post, post_mate, fake):
     fake.script["m1"] = [_err(503), reply(GOOD)]
     assert post_mate().status_code in (200, 502, 503)
     assert fake.calls[:3] == ["m1", "m2", "m1"]
+
+
+def test_backoff_doubles_1_2_4(fake):
+    from ai.client import AIUnavailable, call_openrouter
+
+    fake.script["m1"] = _err(429)
+    fake.script["m2"] = _err(429)
+    with pytest.raises(AIUnavailable):
+        call_openrouter([], total_timeout_s=1000.0)
+    assert fake.sleeps[:3] == [1.0, 2.0, 4.0]
+
+
+def test_attempts_capped(fake):
+    from ai.client import MAX_ATTEMPTS, MAX_ROUNDS, AIUnavailable, call_openrouter
+
+    fake.script["m1"] = _err(429)
+    fake.script["m2"] = _err(429)
+    with pytest.raises(AIUnavailable):
+        call_openrouter([], total_timeout_s=1000.0)
+    assert len(fake.calls) == MAX_ATTEMPTS
+    assert len(fake.sleeps) <= MAX_ROUNDS - 1
