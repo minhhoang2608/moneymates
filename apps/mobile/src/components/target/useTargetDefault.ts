@@ -19,6 +19,11 @@ export function useTargetDefault(opts: { fromGroupId?: string; clock?: Clock; en
   const [now, setNow] = useState(() => clock());
   const chosen = useRef(false);
   const picks = useRef<RecentMap>({});
+  const snapshot = useRef<{
+    lastUsed: Awaited<ReturnType<typeof transactions.lastUsedTarget>>;
+    byGroup: Map<string, string>;
+    groups: GroupSummary[];
+  } | null>(null);
 
   const alive = useRef(true);
   useEffect(() => {
@@ -28,27 +33,39 @@ export function useTargetDefault(opts: { fromGroupId?: string; clock?: Clock; en
     };
   }, []);
 
-  const load = useCallback(() => {
-    Promise.all([
-      groupRepo.listGroups(),
-      transactions.lastUsedTarget(),
-      transactions.lastRecordedAtByGroup(),
-      appSettings.get<RecentMap>(PICKS_KEY),
-    ]).then(([gs, lastUsed, recorded, saved]) => {
-      if (!alive.current) return;
-      const at = clock();
-      setNow(at);
-      setGroups(gs);
-      picks.current = { ...(saved ?? {}), ...picks.current };
-      const byGroup = mergeRecent(recorded, picks.current);
-      setLastUsedByGroup(byGroup);
-      // A manual choice is kept; an unresolved ("none") target picks up a group created meanwhile.
-      if (!chosen.current)
-        setTargetState(resolveDefaultTarget({ lastUsed, lastUsedByGroup: byGroup, groups: gs, now: at, fromGroupId }));
-      setLoaded(true);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupRepo, transactions, appSettings, fromGroupId]);
+  const load = useCallback(
+    (forGroupId?: string) => {
+      Promise.all([
+        groupRepo.listGroups(),
+        transactions.lastUsedTarget(),
+        transactions.lastRecordedAtByGroup(),
+        appSettings.get<RecentMap>(PICKS_KEY),
+      ]).then(([gs, lastUsed, recorded, saved]) => {
+        if (!alive.current) return;
+        const at = clock();
+        setNow(at);
+        setGroups(gs);
+        picks.current = { ...(saved ?? {}), ...picks.current };
+        const byGroup = mergeRecent(recorded, picks.current);
+        setLastUsedByGroup(byGroup);
+        snapshot.current = { lastUsed, byGroup, groups: gs };
+        // A manual choice is kept; an unresolved ("none") target picks up a group created meanwhile.
+        if (!chosen.current)
+          setTargetState(
+            resolveDefaultTarget({
+              lastUsed,
+              lastUsedByGroup: byGroup,
+              groups: gs,
+              now: at,
+              fromGroupId: forGroupId ?? fromGroupId,
+            }),
+          );
+        setLoaded(true);
+      });
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    },
+    [groupRepo, transactions, appSettings, fromGroupId],
+  );
 
   useEffect(() => {
     if (enabled) load();
@@ -75,6 +92,27 @@ export function useTargetDefault(opts: { fromGroupId?: string; clock?: Clock; en
     setLastUsedByGroup((m) => mergeRecent(m, picks.current));
     void appSettings.set(PICKS_KEY, picks.current);
   };
+  /**
+   * Forget a manual choice and resolve the default again, for a chat that stays mounted while the page behind it
+   * changes. Resolves at once from what is loaded; an id not in the list (a group made a moment ago) reloads.
+   */
+  const reselect = (groupId?: string): Target | null => {
+    chosen.current = false;
+    const s = snapshot.current;
+    if (!s || (groupId && !s.groups.some((g) => g.id === groupId))) {
+      if (enabled) load(groupId);
+      return null;
+    }
+    const next = resolveDefaultTarget({
+      lastUsed: s.lastUsed,
+      lastUsedByGroup: s.byGroup,
+      groups: s.groups,
+      now: clock(),
+      fromGroupId: groupId,
+    });
+    setTargetState(next);
+    return next;
+  };
   const memberCounts = new Map(groups.map((g) => [g.id, g.members.length]));
-  return { loaded, groups, lastUsedByGroup, memberCounts, now, target, setTarget, choose };
+  return { loaded, groups, lastUsedByGroup, memberCounts, now, target, setTarget, choose, reselect };
 }

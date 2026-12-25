@@ -38,3 +38,47 @@ describe("useTargetDefault.choose", () => {
     expect(again.result.current.target).toMatchObject({ kind: "group", groupId: hg.id });
   });
 });
+
+describe("useTargetDefault.reselect", () => {
+  async function setup() {
+    const { db } = openTestDb();
+    const d = db as unknown as AnyDb;
+    const groups = createGroupRepository(d);
+    const a = await groups.createGroup({ name: "Đà Lạt", members: ["An"] });
+    const b = await groups.createGroup({ name: "Hà Giang", members: ["An"] });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <RepositoriesProvider db={d}>{children}</RepositoriesProvider>
+    );
+    const hook = await renderHook(() => useTargetDefault(), { wrapper });
+    await waitFor(() => expect(hook.result.current.loaded).toBe(true));
+    return { ...hook, a, b, groups };
+  }
+  const pick = (id: string, name: string) => ({ kind: "group" as const, groupId: id, name, icon: "x", ended: false });
+
+  it("replaces a manual choice with the group of the page", async () => {
+    const { result, a, b } = await setup();
+    await act(async () => result.current.choose(pick(a.id, "Đà Lạt")));
+    await act(async () => void result.current.reselect(b.id));
+    expect(result.current.target).toMatchObject({ kind: "group", groupId: b.id });
+  });
+
+  it("without an id goes back to the last used group", async () => {
+    const { result, a, b } = await setup();
+    await act(async () => void result.current.reselect(b.id));
+    await act(async () => void result.current.reselect());
+    expect(result.current.target).toMatchObject({ kind: "group" });
+    expect(result.current.target).not.toMatchObject({ groupId: "" });
+    expect([a.id, b.id]).toContain((result.current.target as { groupId: string }).groupId);
+  });
+
+  it("reloads when the id is not loaded yet", async () => {
+    const { result, groups } = await setup();
+    const c = await groups.createGroup({ name: "Tokyo", members: ["An"] });
+    let next: unknown = "unset";
+    await act(async () => {
+      next = result.current.reselect(c.id);
+    });
+    expect(next).toBeNull();
+    await waitFor(() => expect(result.current.target).toMatchObject({ kind: "group", groupId: c.id }));
+  });
+});
