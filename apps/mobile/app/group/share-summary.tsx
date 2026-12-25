@@ -11,6 +11,8 @@ import { SkeletonCard } from "@/components/Skeleton";
 import { SummaryImage } from "@/components/summary/SummaryImage";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import type { BankAccountRow, GroupSettlementSummary, GroupWithMembers } from "@/db/repositories";
+import { currencyOf } from "@/lib/currency";
+import type { VndSettlementItem } from "@/lib/settlement";
 import { useShareView } from "@/hooks/useShareView";
 import { vi } from "@/i18n/vi";
 import { buildSummary } from "@/lib/summary";
@@ -21,7 +23,15 @@ import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.shareSummary;
 
-type Loaded = { group: GroupWithMembers; summary: GroupSettlementSummary; accounts: BankAccountRow[] } | null;
+type Loaded = {
+  group: GroupWithMembers;
+  summary: GroupSettlementSummary;
+  accounts: BankAccountRow[];
+  /** Foreign groups with a rate: the VND settlement. */
+  vnd: VndSettlementItem[] | null;
+  /** Foreign group without a usable rate: nothing can be shared. */
+  noRate: boolean;
+} | null;
 
 /** "Gửi tổng kết": preview of the summary image, the QR switch and the share button. */
 export default function ShareSummaryScreen() {
@@ -43,7 +53,13 @@ export default function ShareSummaryScreen() {
     useCallback(() => {
       let alive = true;
       Promise.all([groups.getGroup(groupId), settlements.getGroupSummary(groupId), bankAccounts.listAccounts()])
-        .then(([group, summary, accounts]) => (group ? { group, summary, accounts } : null))
+        .then(async ([group, summary, accounts]): Promise<Loaded> => {
+          if (!group) return null;
+          const foreign = currencyOf(group.currency).code !== "VND";
+          const result = foreign && group.exchange_rate ? await settlements.getVndSettlement(groupId) : null;
+          const vnd = result?.kind === "vnd" ? result.items : null;
+          return { group, summary, accounts, vnd, noRate: foreign && !vnd };
+        })
         .catch(() => null)
         .then((loaded) => {
           if (alive) setData(loaded);
@@ -58,7 +74,7 @@ export default function ShareSummaryScreen() {
   const collectorName = data?.group.members.find((m) => m.isMe)?.displayName || vi.groups.me;
   const summary = useMemo(
     () =>
-      data
+      data && !data.noRate
         ? buildSummary({
             groupName: data.group.name,
             members: data.group.members,
@@ -66,6 +82,10 @@ export default function ShareSummaryScreen() {
             account: data.accounts.find((a) => a.id === data.group.receiving_account_id),
             withQr,
             meLabel: collectorName,
+            fx:
+              data.vnd && data.group.exchange_rate
+                ? { currency: currencyOf(data.group.currency), rateX10000: data.group.exchange_rate, vnd: data.vnd }
+                : undefined,
           })
         : null,
     [data, withQr, collectorName],
@@ -98,6 +118,23 @@ export default function ShareSummaryScreen() {
       {data === undefined ? (
         <View style={styles.content}>
           <SkeletonCard testID="share-summary-skeleton" />
+        </View>
+      ) : null}
+
+      {data?.noRate ? (
+        <View style={styles.content}>
+          <View style={[styles.card, styles.suggestion]} testID="share-summary-no-rate">
+            <Text style={styles.cardTitle}>{t.noRate}</Text>
+            <Text style={styles.cardHint}>{t.noRateHint}</Text>
+            <PressableScale
+              testID="share-summary-add-rate"
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: "/group/edit", params: { id: groupId } })}
+              style={styles.outlineBtn}
+            >
+              <Text style={styles.outlineText}>{vi.groupSummary.addRate}</Text>
+            </PressableScale>
+          </View>
         </View>
       ) : null}
 
