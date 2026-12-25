@@ -140,6 +140,16 @@ describe("performance targets on the seeded data set (#580)", () => {
       });
     expect(parse()).toMatchObject({ kind: "ready", draft: { amount: 800_000 } });
     await check("Mate rules", PERF_TARGET_MS.mateRules, parse);
+    // The payer in the middle of the sentence (#1020) is just as fast.
+    const midPayer = () =>
+      parseMateExpense("Taxi ra sân bay An trả hết 800k", {
+        groups: mateGroups,
+        currentGroupId: mateGroups[0].id,
+        categories,
+        now: NOW,
+      });
+    expect(midPayer().kind).not.toBe("no_group");
+    await check("Mate rules, payer in the middle", PERF_TARGET_MS.mateRules, midPayer);
   });
 
   it("Mate answers number questions within their target", async () => {

@@ -164,15 +164,19 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
             echo: true,
             run: () => saveWith(m.id, group),
           })),
-          {
-            label: q.addLabel,
-            echo: true,
-            run: async () => {
-              const added = await repos.groups.addMember(group.id, q.name);
-              const fresh = (await loadGroups()).find((g) => g.id === group.id) as MateGroup;
-              return saveWith(added.id, fresh);
-            },
-          },
+          ...(q.name
+            ? [
+                {
+                  label: q.addLabel,
+                  echo: true,
+                  run: async () => {
+                    const added = await repos.groups.addMember(group.id, q.name);
+                    const fresh = (await loadGroups()).find((g) => g.id === group.id) as MateGroup;
+                    return saveWith(added.id, fresh);
+                  },
+                },
+              ]
+            : []),
         ],
       },
     ];
