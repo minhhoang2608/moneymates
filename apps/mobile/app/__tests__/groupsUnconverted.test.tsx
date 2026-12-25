@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
+import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 
 import { createGroupExpenseRepository, createGroupRepository } from "@/db/repositories";
 import type { AnyDb } from "@/db/seed";
@@ -80,5 +80,17 @@ describe("Nhóm page with foreign groups (#896)", () => {
     await renderList();
     expect(await screen.findByText("Còn được nhận 50.000đ")).toBeTruthy();
     expect(screen.queryByTestId("unconverted-row")).toBeNull();
+  });
+
+  it("AC (#989): saving the rate from the row clears it and adds the VND total", async () => {
+    await seed("New York", "USD", null, 24_000);
+    await renderList();
+    await fireEvent.press(await screen.findByTestId("unconverted-row"));
+    await screen.findByTestId("screen-group-edit");
+    await fireEvent.changeText(screen.getByTestId("group-rate-input"), "26.000");
+    await fireEvent.press(screen.getByTestId("group-save"));
+    await screen.findByTestId("screen-groups");
+    await waitFor(() => expect(screen.queryByTestId("unconverted-row")).toBeNull());
+    expect(screen.getByTestId("groups-receivable-amount")).toHaveTextContent("3.120.000đ");
   });
 });

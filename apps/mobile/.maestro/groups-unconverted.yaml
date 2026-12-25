@@ -1,19 +1,25 @@
 # Nhóm: a USD group without a rate shows "Chưa quy đổi"; adding the rate in Sửa nhóm moves it into the totals (#896).
+# Cause (#989): the flow tapped group-save right after Enter, while the keyboard was still closing (group-save only renders without the keyboard).
+# The missed tap left the rate unsaved, and the bottom bar on /group/edit still let the next tab tap pass, so the row stayed visible. Each step now waits.
+# Cause (#954): after clearState the emulator sometimes kills the new process and leaves a blank screen, so the launch is retried.
 # The launch URL is read once from the initial URL, so the app must be stopped first.
 appId: com.moneymates.app
 ---
 - clearState
-- stopApp
-- openLink: "moneymates:///?e2e_fx_group=1"
-- runFlow:
-    when:
-      visible: ".*isn't responding.*"
+- retry:
+    maxRetries: 2
     commands:
-      - tapOn: "Wait"
-- extendedWaitUntil:
-    visible:
-      id: "screen-overview"
-    timeout: 60000
+      - stopApp
+      - openLink: "moneymates:///?e2e_fx_group=1"
+      - runFlow:
+          when:
+            visible: ".*isn't responding.*"
+          commands:
+            - tapOn: "Wait"
+      - extendedWaitUntil:
+          visible:
+            id: "screen-overview"
+          timeout: 60000
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:
@@ -46,14 +52,35 @@ appId: com.moneymates.app
 - assertVisible: "Chưa quy đổi: 120,00 USD"
 - tapOn:
     id: "unconverted-row"
+- extendedWaitUntil:
+    visible:
+      id: "group-rate-input"
+    timeout: 5000
 - tapOn:
     id: "group-rate-input"
 - inputText: "26.000"
+- assertVisible:
+    id: "group-rate-input"
+    text: "26.000"
 - pressKey: Enter
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: "group-save"
+    timeout: 5000
 - tapOn:
     id: "group-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "screen-group-edit"
+    timeout: 5000
+- waitForAnimationToEnd
 - tapOn:
     id: "bottom-tab-groups"
+- extendedWaitUntil:
+    visible:
+      id: "screen-groups"
+    timeout: 5000
 - assertNotVisible:
     id: "unconverted-row"
 - assertVisible:
