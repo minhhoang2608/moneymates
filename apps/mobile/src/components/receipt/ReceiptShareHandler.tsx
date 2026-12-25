@@ -50,7 +50,7 @@ export function ReceiptShareHandler({ deps }: { deps?: Partial<SharedReceiptDeps
             } else if (out.kind === "unreadable") {
               showUnreadable();
             } else {
-              useReceiptSheet.getState().open({ draft: out.draft, parsed: out.parsed });
+              useReceiptSheet.getState().open({ draft: out.draft, parsed: out.parsed, issuer: out.issuer });
             }
           })
           .catch((e) => {

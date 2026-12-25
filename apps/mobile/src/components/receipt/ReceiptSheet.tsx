@@ -86,7 +86,7 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
   const { groups, groupExpenses, categories } = useRepositories();
   const targetState = useTargetDefault();
   const { target } = targetState;
-  const { draft, parsed } = current;
+  const { draft, parsed, issuer } = current;
   const [amountText, setAmountText] = useState(draft.amount === null ? "" : String(draft.amount));
   const [recipient, setRecipient] = useState(draft.recipient);
   const [message, setMessage] = useState(draft.note);
@@ -170,7 +170,7 @@ function ReceiptSheetBody({ current, onEdit }: { current: ReceiptSheetState; onE
           <View style={styles.headText}>
             <Text style={styles.title}>{vi.receipt.sheetTitle}</Text>
             <Text style={styles.sub} testID="receipt-sheet-from">
-              {parsed.bankName ? vi.receipt.from(parsed.bankName) : vi.receipt.fromUnknown}
+              {issuer ? vi.receipt.from(issuer) : vi.receipt.fromUnknown}
             </Text>
           </View>
         </View>
@@ -329,6 +329,9 @@ const makeStyles = ({ colors }: Theme) =>
       fontSize: fontSize.body,
       color: colors.text,
       paddingVertical: 6,
+      paddingHorizontal: 0,
+      includeFontPadding: false,
+      textAlignVertical: "center",
     },
     notice: {
       backgroundColor: colors.background,

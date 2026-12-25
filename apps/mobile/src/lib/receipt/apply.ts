@@ -76,7 +76,7 @@ export async function applyReceipt(
       uri,
       amount: parsed.amount,
       recipient,
-      note: parsed.message ?? recipient,
+      note: parsed.message ?? "",
       categoryId: pickInitialCategory(categories, parsed.recipient, parsed.message).id,
       occurredAt,
     },
@@ -114,7 +114,7 @@ export async function saveReceiptTransaction(
     shares: g.members.map((m) => ({ memberId: m.id })),
     occurredAt: draft.occurredAt,
     categoryId: draft.categoryId,
-    note: draft.note,
+    note: draft.note.trim() || draft.recipient,
     source: "receipt",
     attachmentUri: draft.uri,
   });

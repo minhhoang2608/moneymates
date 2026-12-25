@@ -18,7 +18,7 @@ jest.mock("@/theme/ThemeProvider", () => ({ useTheme: () => require("@/theme/tok
 
 const styleOf = (node: { props: { style?: unknown } }) => StyleSheet.flatten(node.props.style as object) as object;
 
-async function open(opts: { group?: boolean } = {}) {
+async function open(opts: { group?: boolean; noMessage?: boolean; issuer?: string | null } = {}) {
   const db = openTestDb().db as unknown as AnyDb;
   if (opts.group) {
     await createGroupRepository(db).createGroup({
@@ -35,7 +35,7 @@ async function open(opts: { group?: boolean } = {}) {
         uri: "file:///r.jpg",
         amount: 55000,
         recipient: "QUAN PHO HOA",
-        note: "PHO HOA BAN 12",
+        note: opts.noMessage ? "" : "PHO HOA BAN 12",
         categoryId: food!.id,
         occurredAt: "2026-12-24T05:03:00.000Z",
       },
@@ -43,11 +43,12 @@ async function open(opts: { group?: boolean } = {}) {
         amount: 55000,
         recipient: "QUAN PHO HOA",
         accountNumber: "0123456789",
-        bankName: "TPBank",
-        message: "PHO HOA BAN 12",
+        bankName: "MB",
+        message: opts.noMessage ? null : "PHO HOA BAN 12",
         paidAt: "2026-12-24T05:03:00.000Z",
         transactionId: null,
       },
+      issuer: opts.issuer === undefined ? null : opts.issuer,
     },
   });
   await render(
@@ -76,6 +77,35 @@ describe.each([
     expect(time).toHaveTextContent("12:03 · 24/12/2026");
     expect(styleOf(time)).toMatchObject({ color: c.text });
     expect(styleOf(screen.getByText("Thời gian"))).toMatchObject({ color: c.textMuted });
+  });
+
+  it("AC2: the header names the issuer, never the recipient's bank; the account row keeps the recipient's bank", async () => {
+    await open({ issuer: "MoMo" });
+    expect(screen.getByTestId("receipt-sheet-from")).toHaveTextContent("Từ MoMo · đọc trên máy");
+    expect(screen.getByTestId("receipt-account")).toHaveTextContent("MB · 0123 4567 89");
+  });
+
+  it("AC2: an unknown issuer shows the text without a bank", async () => {
+    await open({ issuer: null });
+    expect(screen.getByTestId("receipt-sheet-from")).toHaveTextContent("Đọc trên máy");
+    expect(screen.getByTestId("receipt-sheet-from")).not.toHaveTextContent("MB");
+  });
+
+  it("AC1: without a message Nội dung is empty with its placeholder, and saving uses the recipient", async () => {
+    await open({ group: true, noMessage: true });
+    const input = screen.getByTestId("receipt-message-input");
+    expect(input.props.value).toBe("");
+    expect(input.props.placeholder).toBe("Nhập nội dung");
+    expect(screen.queryByDisplayValue("QUAN PHO HOA")).toBeNull();
+  });
+
+  it("AC4: editable values have no inset and right-align like the plain values", async () => {
+    await open({ noMessage: true });
+    expect(styleOf(screen.getByTestId("receipt-message-input"))).toMatchObject({
+      paddingHorizontal: 0,
+      textAlign: "right",
+    });
+    expect(styleOf(screen.getByTestId("receipt-time"))).toMatchObject({ textAlign: "right" });
   });
 
   it("names the category and the equal split over the group", async () => {

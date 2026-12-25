@@ -110,7 +110,7 @@ describe("ReceiptShareHandler", () => {
     const { transactions } = await setup({ pending: false, lines: LINES, group: true });
     await share();
     expect(await screen.findByText("Biên lai chuyển khoản")).toBeTruthy();
-    expect(screen.getByTestId("receipt-sheet-from")).toHaveTextContent("Từ TPBank · đọc trên máy");
+    expect(screen.getByTestId("receipt-sheet-from")).toHaveTextContent("Đọc trên máy");
     expect(screen.getByTestId("receipt-amount")).toHaveTextContent("55.000đ");
     expect(screen.getByTestId("receipt-recipient")).toHaveTextContent("QUAN PHO HOA");
     expect(screen.getByTestId("receipt-account")).toHaveTextContent("TPBank · 0123 4567 89");

@@ -32,6 +32,27 @@ describe("handleSharedReceipt read failures", () => {
   });
 });
 
+describe("handleSharedReceipt issuer", () => {
+  it("carries the issuer separately from the recipient's bank", async () => {
+    const out = await handleSharedReceipt(
+      deps(async () => ["55.000 VND", "momo | Thanh toán nhanh", "QUAN PHO HOA", "MB - 0900000001"]),
+      "file:///a.png",
+    );
+    if (out.kind !== "new") throw new Error("expected new");
+    expect(out.issuer).toBe("MoMo");
+    expect(out.parsed.bankName).toBe("MB");
+  });
+
+  it("is null for an image with no text", async () => {
+    const out = await handleSharedReceipt(
+      deps(async () => []),
+      "file:///a.png",
+    );
+    if (out.kind !== "new") throw new Error("expected new");
+    expect(out.issuer).toBeNull();
+  });
+});
+
 describe("handleSharedReceipt row rebuild", () => {
   afterEach(() => jest.restoreAllMocks());
   const box = (x: number, y: number) => ({ x, y, width: 100, height: 20 });

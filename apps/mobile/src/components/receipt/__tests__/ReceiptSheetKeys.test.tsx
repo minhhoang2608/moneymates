@@ -38,6 +38,7 @@ async function open(editable: boolean, amountOnly = false) {
         paidAt: null,
         transactionId: null,
       },
+      issuer: null,
     } as never,
   });
   await render(

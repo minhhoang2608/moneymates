@@ -2,6 +2,7 @@ import { EMPTY_RECEIPT, genericRule, normaliseLines } from "./rules";
 import type { ParsedReceipt } from "./rules";
 
 export type { ParsedReceipt } from "./rules";
+export { findIssuer } from "./rules";
 
 /**
  * Parses recognised receipt text lines with one label-based rule set that works for every bank
