@@ -63,6 +63,12 @@ export function formatSigned(n: number, currency: Currency = VND): string {
   return `${n > 0 ? "+" : MINUS}${formatMoney(Math.abs(n), currency)}`;
 }
 
+/** Signed balance without the currency suffix: `+165,00`, `−15,00`, `0,00`. */
+function formatSignedBare(n: number, currency: Currency): string {
+  if (n === 0) return formatMinor(0, currency);
+  return `${n > 0 ? "+" : MINUS}${formatMinor(Math.abs(n), currency)}`;
+}
+
 /** What is still to collect for me: the remaining of every settlement item paid to me. */
 export function toCollectTotal(summary: Pick<GroupSettlementSummary, "items">, meId: string | undefined): number {
   return summary.items.filter((it) => it.to === meId).reduce((s, it) => s + it.remaining, 0);
@@ -74,7 +80,9 @@ export function toSummaryView(
   meLabel: string,
   latestPayments?: Map<string, Pick<SettlementPaymentRow, "id" | "paid_at">>,
   currency: Currency = VND,
+  opts: { bareCells?: boolean } = {},
 ): SummaryView {
+  const bare = opts.bareCells === true;
   const nameOf = (id: string) => {
     const m = members.find((x) => x.id === id);
     return m?.isMe ? meLabel : (m?.displayName ?? "");
@@ -84,9 +92,9 @@ export function toSummaryView(
     memberId: r.memberId,
     name: nameOf(r.memberId),
     isMe: r.isMe,
-    paid: formatMoney(r.paid, currency),
-    owed: formatMoney(r.owed, currency),
-    balance: formatSigned(r.balance, currency),
+    paid: bare ? formatMinor(r.paid, currency) : formatMoney(r.paid, currency),
+    owed: bare ? formatMinor(r.owed, currency) : formatMoney(r.owed, currency),
+    balance: bare ? formatSignedBare(r.balance, currency) : formatSigned(r.balance, currency),
     tone: r.balance > 0 ? "positive" : r.balance < 0 ? "negative" : "zero",
   }));
   const items = summary.items.map<SummaryItemView>((it) => {
@@ -134,10 +142,7 @@ export function toFxSummaryView(
     isMe: r.isMe,
     paid: formatMinor(r.paid, currency),
     owed: formatMinor(r.owed, currency),
-    balance:
-      r.balance === 0
-        ? formatMinor(0, currency)
-        : `${r.balance > 0 ? "+" : MINUS}${formatMinor(Math.abs(r.balance), currency)}`,
+    balance: formatSignedBare(r.balance, currency),
     tone: r.balance > 0 ? "positive" : r.balance < 0 ? "negative" : "zero",
     paidVnd: vndLineBare(r.paid, currency, rateX10000, false) ?? undefined,
     owedVnd: vndLineBare(r.owed, currency, rateX10000, false) ?? undefined,

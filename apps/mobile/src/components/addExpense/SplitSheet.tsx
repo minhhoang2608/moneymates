@@ -21,6 +21,11 @@ import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const t = vi.splitSheet;
 
+/** Number pad for currencies with decimals; 0-decimal currencies keep letters for "50k" / "1tr2". */
+export function amountKeyboard(currency: Currency): { keyboardType?: "decimal-pad" } {
+  return currency.minorDigits > 0 ? { keyboardType: "decimal-pad" } : {};
+}
+
 const MODES: { mode: DraftMode; label: string }[] = [
   { mode: "equal", label: t.equal },
   { mode: "amount", label: t.amount },
@@ -154,7 +159,8 @@ export function SplitSheet({
                 {on && form.mode === "amount" ? (
                   <TextInput
                     testID={`split-amount-${m.id}`}
-                    {...keys.field(`amount:${m.id}`, keyMode(`amount:${m.id}`))}
+                    {...keys.field(`amount:${m.id}`, { ...keyMode(`amount:${m.id}`), ...amountKeyboard(currency) })}
+                    {...amountKeyboard(currency)}
                     accessibilityLabel={t.amountOf(name)}
                     value={view.amountInputs[m.id] ?? ""}
                     onChangeText={(text) => onChange(typeSplitValue(form, view, m.id, text))}

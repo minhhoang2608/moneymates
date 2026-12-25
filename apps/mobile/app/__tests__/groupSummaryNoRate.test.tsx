@@ -99,6 +99,11 @@ describe("Tổng kết nhóm ngoại tệ chưa có tỷ giá (#881)", () => {
     expect(rowTexts(`settle-item-${binh}`)).toContain("Bình trả Tôi 35,50 USD");
     expect(screen.queryByText(/đ\b/)).toBeNull();
     expect(screen.queryByText(/≈/)).toBeNull();
+    // #972: cells are bare ("35,50"), the first header cell says USD, headers align right like the numbers.
+    expect(rowTexts(`summary-row-${binh}`).some((x) => x.includes("USD"))).toBe(false);
+    expect(screen.getByText("Đã chi")).toHaveStyle({ textAlign: "right" });
+    expect(screen.getByText("Phải chịu")).toHaveStyle({ textAlign: "right" });
+    expect(screen.getByText("Chênh lệch")).toHaveStyle({ textAlign: "right" });
     expect(screen.queryByTestId(`qr-${binh}`)).toBeNull();
     expect(screen.queryByTestId(`mark-paid-${binh}`)).toBeNull();
     expect(screen.queryByTestId(`mark-paid-${an}`)).toBeNull();

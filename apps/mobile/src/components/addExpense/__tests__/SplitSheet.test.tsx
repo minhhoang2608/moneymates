@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-
 import { Platform, StyleSheet, TextInput } from "react-native";
 
 import { AddExpenseSheet } from "../AddExpenseSheet";
+import { amountKeyboard } from "../SplitSheet";
 import { createGroupRepository } from "@/db/repositories";
 import { expenseShares, transactions } from "@/db/schema";
 import type { AnyDb } from "@/db/seed";
@@ -222,5 +223,13 @@ describe("SplitSheet", () => {
       expect(screen.getByTestId(`split-percent-${ids[0]}`).props.inputAccessoryViewID).toBeTruthy();
       expect(screen.getByTestId("keyboard-accessory")).toBeTruthy();
     });
+  });
+});
+
+describe("amountKeyboard (#972)", () => {
+  it("uses the decimal pad only for currencies with decimals", () => {
+    expect(amountKeyboard({ code: "USD", nameVi: "", minorDigits: 2 })).toEqual({ keyboardType: "decimal-pad" });
+    expect(amountKeyboard({ code: "VND", nameVi: "", minorDigits: 0 })).toEqual({});
+    expect(amountKeyboard({ code: "JPY", nameVi: "", minorDigits: 0 })).toEqual({});
   });
 });

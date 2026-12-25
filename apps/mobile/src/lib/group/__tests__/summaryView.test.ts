@@ -142,3 +142,25 @@ describe("in a USD group (#874)", () => {
     expect(formatSigned(0, usd)).toBe("0,00 USD");
   });
 });
+
+describe("toSummaryView bareCells (#972)", () => {
+  const usd = { code: "USD", nameVi: "Đô la Mỹ", minorDigits: 2 as const };
+  const summary = {
+    rows: [
+      { memberId: "me", isMe: true, paid: 1000, owed: 835, balance: 165, remaining: 165, fullyPaid: false },
+      { memberId: "an", isMe: false, paid: 0, owed: 15, balance: -15, remaining: 15, fullyPaid: false },
+      { memberId: "binh", isMe: false, paid: 0, owed: 0, balance: 0, remaining: 0, fullyPaid: true },
+    ],
+    items: [],
+  } as unknown as Parameters<typeof toSummaryView>[1];
+  it("drops the currency suffix from the row cells only when asked", () => {
+    const bare = toSummaryView(members, summary, "Tôi", undefined, usd, { bareCells: true });
+    expect(bare.rows.map((r) => [r.paid, r.owed, r.balance])).toEqual([
+      ["10,00", "8,35", "+1,65"],
+      ["0,00", "0,15", "−0,15"],
+      ["0,00", "0,00", "0,00"],
+    ]);
+    const plain = toSummaryView(members, summary, "Tôi", undefined, usd);
+    expect(plain.rows[0].paid).toBe("10,00 USD");
+  });
+});
