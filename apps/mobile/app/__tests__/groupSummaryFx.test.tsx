@@ -22,6 +22,8 @@ import {
 } from "@/db/repositories";
 import { settlementPayments } from "@/db/schema";
 import { layout } from "@/theme";
+import { useThemeStore } from "@/stores/theme";
+import { darkColors, lightColors } from "@/theme/tokens";
 import { StyleSheet } from "react-native";
 import { loadOverview } from "@/lib/stats/loadOverview";
 import type { AnyDb } from "@/db/seed";
@@ -122,6 +124,20 @@ const text = (testID: string) => {
 };
 
 describe("Tổng kết nhóm ngoại tệ (#880)", () => {
+  afterEach(() => useThemeStore.setState({ preference: "light", hydrated: true }));
+
+  it.each([
+    ["light", lightColors],
+    ["dark", darkColors],
+  ] as const)("#1017: subtitle shows the member count in %s", async (preference, colors) => {
+    useThemeStore.setState({ preference, hydrated: true });
+    const { g } = await setup();
+    await open(g.id);
+    const sub = screen.getByTestId("summary-subtitle");
+    expect(sub.props.children).toBe("New York · 3 người");
+    expect(StyleSheet.flatten(sub.props.style).color).toBe(colors.textMuted);
+  });
+
   it("AC1-AC3: debts in VND with the original below, table dual, rate once", async () => {
     const { g, me, an, binh } = await setup();
     await expense(g.id, me, 7100, [me, binh], "Taxi");
