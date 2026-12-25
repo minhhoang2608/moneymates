@@ -40,7 +40,7 @@ export type AiDraft = Omit<MateDraft, "groupSwitched" | "payerId"> & {
 
 /** Builds the draft from a validated AI answer. Every value is checked against the app's own data again. */
 export function draftFromAi(
-  ai: MateAiExpense,
+  ai: MateAiExpense & { amount: number },
   hints: MateHints,
   group: MateGroup,
   categories: readonly MateCategory[],
@@ -60,7 +60,7 @@ export function draftFromAi(
     groupId: group.id,
     name,
     amount: ai.amount,
-    currency: "VND",
+    currency: group.currency?.code ?? "VND",
     payerId,
     split: { mode: "equal", memberIds: hints.shareIds ?? group.members.map((m) => m.id) },
     categoryId,

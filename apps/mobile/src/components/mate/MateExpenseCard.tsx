@@ -6,7 +6,8 @@ import { PressableScale } from "@/components/PressableScale";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
 import { dayLabel, loadMateCard, type MateCard } from "@/lib/mate";
-import { formatVnd } from "@/lib/money";
+import { VND } from "@/lib/currency";
+import { formatMoney } from "@/lib/money";
 import { useExpenseChanges } from "@/stores/expenseChanges";
 import { fontFamily, fontSize } from "@/theme";
 import type { Theme } from "@/theme/ThemeProvider";
@@ -56,7 +57,7 @@ export function MateExpenseCard({ card, onFix }: { card: MateCard; onFix: (txnId
           {shown.name}
         </Text>
         <Text style={styles.amount} testID="mate-card-amount">
-          {formatVnd(shown.amount)}
+          {formatMoney(shown.amount, shown.currency ?? VND)}
         </Text>
       </View>
       <Text style={styles.meta} testID="mate-card-meta">

@@ -53,6 +53,8 @@ describe("maestro flow syntax (#656)", () => {
           "group-fx-pay.yaml",
           "share-summary-fx.yaml",
           "scan-from-group.yaml",
+          "group-currency-voice-mate.yaml",
+          "group-currency-mate.yaml",
         ].includes(f),
     ),
   )("%s starts through launch-fresh (#680)", (flow) => {

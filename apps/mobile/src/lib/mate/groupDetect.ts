@@ -1,7 +1,9 @@
 import { normalizeToken } from "../voice/numberWords";
 
 export type MateMember = { id: string; name: string; isMe: boolean };
-export type MateGroup = { id: string; name: string; members: MateMember[] };
+export type MateGroupCurrency = { code: string; minorDigits: number };
+/** `currency` is VND when absent. */
+export type MateGroup = { id: string; name: string; members: MateMember[]; currency?: MateGroupCurrency };
 
 /** Group name without a trailing "MM/YYYY" or date suffix ("Long An 01/2027" → "Long An"). */
 export function shortGroupName(name: string): string {

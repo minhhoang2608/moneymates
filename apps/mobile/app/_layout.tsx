@@ -20,6 +20,7 @@ import { BottomBarHost } from "@/components/BottomBarHost";
 import { MateButtonHost } from "@/components/mate/MateButtonHost";
 import { MateHost } from "@/components/mate/MateHost";
 import { registerE2eMateFixtures } from "@/e2e/mateFixtures";
+import { registerE2eParseTextFixtures } from "@/e2e/parseTextFixtures";
 import { Toast } from "@/components/Toast";
 import { AppLockGate } from "@/components/appLock/AppLockGate";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
@@ -37,6 +38,7 @@ import { PerfSeedGate } from "@/e2e/PerfSeedGate";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 registerE2eMateFixtures();
+registerE2eParseTextFixtures();
 
 function StatusBarSync() {
   const pathname = usePathname();

@@ -1,5 +1,5 @@
 import { suggestCategory } from "../category";
-import { interpretPadInput, parseAmount } from "../money";
+import { findGroupAmounts, groupCurrencyQuestion, interpretPadInput, parseAmount } from "../money";
 import { hasNumberWord, normalizeToken, parseNumberWords } from "../voice/numberWords";
 import { cleanExpenseName, spendWordsBeside } from "../expenseName";
 import { parseDayWords } from "./dayWords";
@@ -31,7 +31,8 @@ export type MateDraft = {
   groupId: string;
   name: string;
   amount: number;
-  currency: "VND";
+  /** The group currency; `amount` is in its minor units. */
+  currency: string;
   payerId: string;
   split: { mode: "equal"; memberIds: string[] };
   categoryId: string | null;
@@ -44,6 +45,8 @@ export type MatePartial = Omit<MateDraft, "amount" | "payerId"> & { amount: numb
 export type MateResult =
   | { kind: "ready"; draft: MateDraft; reply: string | null }
   | { kind: "needs_amount"; partial: MatePartial; reply: string }
+  /** The sentence names another currency than the group's: ask for the amount in `currency`, keep the rest. */
+  | { kind: "needs_currency"; groupId: string; sentence: string; otherCurrency: string; reply: string }
   | ({ kind: "needs_payer"; partial: MatePartial } & PayerQuestion)
   | { kind: "ambiguous_group"; options: MateGroup[]; reply: string }
   | { kind: "unknown_group"; mentioned: string; reply: string; createLabel: string; otherLabel: string }
@@ -75,7 +78,7 @@ const PAY_VERBS = new Set(["tra", "chi", "bao"]);
 const SELF_WORDS = new Set(["toi", "minh"]);
 const MAX_NAME_TOKENS = 4;
 
-type Phrase = { start: number; len: number; vnd: number };
+type Phrase = { start: number; len: number; vnd: number; other?: string | null };
 const strip = (t: string) => t.replace(/[.,;!?]+$/, "");
 
 /** Bare digits are only an amount from 1 000 up ("2 người" is not money). */
@@ -90,6 +93,15 @@ function digitAmount(tokens: string[], i: number): { vnd: number; len: number } 
   if (!r.ok) return null;
   if (/^\d+$/.test(first) && r.vnd < 1000) return null;
   return { vnd: r.vnd, len: 1 };
+}
+
+const foreignOf = (group: MateGroup) => (group.currency && group.currency.code !== "VND" ? group.currency : null);
+
+/** Amounts of a sentence in the group's currency: minor units, or the other currency a phrase names. */
+function findAmountsIn(group: MateGroup, tokens: string[], shadow: string[]): Phrase[] {
+  const foreign = foreignOf(group);
+  if (!foreign) return findAmounts(tokens, shadow);
+  return findGroupAmounts(tokens, foreign).map((a) => ({ start: a.start, len: a.len, vnd: a.amount, other: a.other }));
 }
 
 function findAmounts(tokens: string[], shadow: string[]): Phrase[] {
@@ -255,16 +267,29 @@ function findShareClause(
 
 const ANSWER_FILLERS = new Set("het la khoang tam tong cong dong d thoi nhe nha a".split(" "));
 
-/** The amount in an answer to "… hết bao nhiêu vậy bạn?" ("200k", "hết 200k", "200"), or null when it says more. */
-export function parseAmountAnswer(text: string): number | null {
+/** What an answer to "… hết bao nhiêu vậy bạn?" holds: the amount (minor units and its words), or another currency. */
+export type AmountAnswer = { amount: number; text: string } | { other: string };
+
+/** The amount in an answer ("200k", "hết 200k", "200"; in a group currency "25", "12,5"), or null when it says more. */
+export function parseAmountAnswer(text: string, group?: MateGroup): number | null {
+  const a = readAmountAnswer(text, group);
+  return a && "amount" in a ? a.amount : null;
+}
+
+export function readAmountAnswer(text: string, group?: MateGroup): AmountAnswer | null {
   const tokens = text.normalize("NFC").trim().split(/\s+/).filter(Boolean);
-  // Up to three digits mean thousands, as on the amount pad.
-  if (tokens.length === 1 && /^\d{1,3}$/.test(strip(tokens[0]))) return interpretPadInput(strip(tokens[0])).vnd;
+  const foreign = group ? foreignOf(group) : null;
+  // Up to three digits mean thousands, as on the amount pad (VND only).
+  if (!foreign && tokens.length === 1 && /^\d{1,3}$/.test(strip(tokens[0]))) {
+    const { vnd } = interpretPadInput(strip(tokens[0]));
+    return vnd === null ? null : { amount: vnd, text: String(vnd) };
+  }
   const shadow = tokens.map(normalizeToken);
-  const amounts = findAmounts(tokens, shadow);
+  const amounts = group ? findAmountsIn(group, tokens, shadow) : findAmounts(tokens, shadow);
   if (amounts.length !== 1) return null;
-  const { start, len, vnd } = amounts[0];
-  return shadow.every((t, i) => (i >= start && i < start + len) || ANSWER_FILLERS.has(t)) ? vnd : null;
+  const { start, len, vnd, other } = amounts[0];
+  if (!shadow.every((t, i) => (i >= start && i < start + len) || ANSWER_FILLERS.has(t))) return null;
+  return other ? { other } : { amount: vnd, text: tokens.slice(start, start + len).join(" ") };
 }
 
 /**
@@ -318,7 +343,7 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
   const tokens = allTokens.filter((_, i) => !day.consumed.has(i));
   const shadow = tokens.map(normalizeToken);
 
-  const amounts = findAmounts(tokens, shadow);
+  const amounts = findAmountsIn(group, tokens, shadow);
   const payer = findPayer(tokens, shadow, group.members);
   const share = findShareClause(tokens, shadow, group.members, amounts, payer?.clauseLen ?? 1);
   if (share && share.unresolved.length > 0) {
@@ -376,7 +401,7 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
   const base = {
     groupId: group.id,
     name,
-    currency: "VND" as const,
+    currency: group.currency?.code ?? "VND",
     split: { mode: "equal" as const, memberIds: shareIds ?? group.members.map((m) => m.id) },
     categoryId,
     date: day.date,
@@ -396,6 +421,19 @@ export function parseMateExpense(text: string, ctx: MateCtx): MateResult {
         payerId: payer?.self === false && payer.hits.length === 1 ? payer.hits[0].id : (me?.id ?? null),
       },
       reply: needsAmountReply(name),
+    };
+  }
+  if (amounts[0].other) {
+    // Everything but the amount stays: the answer is added to this sentence and read again.
+    const keep = new Set(Array.from({ length: amounts[0].len }, (_, i) => amounts[0].start + i));
+    const left = tokens.filter((_, i) => !keep.has(i));
+    const dayTokens = allTokens.filter((_, i) => day.consumed.has(i));
+    return {
+      kind: "needs_currency",
+      groupId: group.id,
+      sentence: [...left, ...dayTokens].join(" "),
+      otherCurrency: amounts[0].other,
+      reply: groupCurrencyQuestion(group.name, group.currency?.code ?? "VND"),
     };
   }
   const amount = amounts[0].vnd;

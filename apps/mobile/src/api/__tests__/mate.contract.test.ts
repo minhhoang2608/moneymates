@@ -1,6 +1,7 @@
 import { registerE2eMateFixtures } from "@/e2e/mateFixtures";
 import { clearE2eApiFixtures } from "@/e2e/apiAdapter";
 import answers from "@/lib/mate/__fixtures__/answers.json";
+import currencyAnswers from "@/lib/mate/__fixtures__/answersCurrency.json";
 import contract from "@/lib/mate/__fixtures__/contract.json";
 
 import { configureDeviceIdStore } from "../deviceId";
@@ -113,5 +114,27 @@ describe("request limits", () => {
 
   it("waits longer than the 20 s the server may take", () => {
     expect(MATE_TIMEOUT_MS).toBeGreaterThan(20_000);
+  });
+});
+
+describe("#902: group currency in the contract", () => {
+  const withCurrency = { ...REQUEST, currency: "USD", decimals: 2 };
+
+  it("sends currency and decimals only for a non-VND group", async () => {
+    await askMate(withCurrency);
+    expect(sentBody()).toMatchObject({ currency: "USD", decimals: 2 });
+    fetchMock.mockClear();
+    await askMate({ ...REQUEST, currency: "VND", decimals: 0 });
+    expect(keys(sentBody())).toEqual([...contract.requestKeys].sort());
+  });
+
+  it("accepts amount null only with a 3-letter other_currency", () => {
+    expect(readMateAnswer(currencyAnswers.otherCurrency)).toEqual(currencyAnswers.otherCurrency);
+    expect(readMateAnswer(currencyAnswers.usdAmount)).toEqual(currencyAnswers.usdAmount);
+    const bad = (expense: object) =>
+      readMateAnswer({ intent: "add_expense", expense: { ...currencyAnswers.usdAmount.expense, ...expense } });
+    expect(bad({ amount: null })).toEqual({ intent: "refuse" });
+    expect(bad({ amount: null, other_currency: "euro" })).toEqual({ intent: "refuse" });
+    expect(bad({ amount: 100, other_currency: "EUR" })).toEqual({ intent: "refuse" });
   });
 });

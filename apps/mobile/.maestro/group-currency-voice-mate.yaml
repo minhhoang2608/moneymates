@@ -1,0 +1,32 @@
+# Voice and Mate in a USD group (#902): another currency gets the question and saves nothing. The seed creates "Bangkok" (USD).
+# The launch URL is read once from the initial URL, so the app must be stopped first.
+appId: com.moneymates.app
+---
+- clearState
+- stopApp
+- openLink: "moneymates:///?e2e_fx_group=bangkok"
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 60000
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    text: "Bangkok"
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-voice"
+- assertVisible:
+    id: "voice-pane"
+- tapOn:
+    id: "voice-stop"
+# The E2E speech fixture says "ăn phở 50 nghìn": thousands are VND, the group is USD.
+- assertVisible:
+    id: "voice-currency-question"
+    text: "Nhóm Bangkok dùng USD. Khoản này hết bao nhiêu USD?"

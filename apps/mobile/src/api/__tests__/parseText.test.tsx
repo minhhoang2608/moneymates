@@ -1,5 +1,5 @@
 import { DEFAULT_TIMEOUT_MS } from "../constants";
-import { suggestCategoryByAi } from "../parseText";
+import { parseText, suggestCategoryByAi } from "../parseText";
 
 const original = global.fetch;
 beforeEach(() => {
@@ -52,5 +52,16 @@ describe("suggestCategoryByAi", () => {
   it("unknown category name → null", async () => {
     mock(async () => ({ ok: true, status: 200, json: async () => body("Lạ") }));
     await expect(suggestCategoryByAi("x", ["Khác"])).resolves.toBeNull();
+  });
+});
+
+describe("#902: group currency in the request", () => {
+  it("sends currency and decimals for USD and nothing for VND", async () => {
+    const f = mock(() => ({ ok: true, status: 200, json: async () => body("Khác") }));
+    const sent = (n: number) => JSON.parse((f.mock.calls as unknown as [string, { body: string }][])[n][1].body);
+    await parseText("lẩu 20 euro", ["Khác"], ["An"], { currency: "USD", decimals: 2 });
+    expect(sent(0)).toMatchObject({ currency: "USD", decimals: 2 });
+    await parseText("lẩu 200k", ["Khác"], ["An"], { currency: "VND", decimals: 0 });
+    expect(sent(1)).toEqual({ text: "lẩu 200k", categories: ["Khác"], members: ["An"] });
   });
 });

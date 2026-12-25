@@ -21,3 +21,6 @@ export { parseGroupAmount } from "./parseGroupAmount";
 export type { GroupAmountResult } from "./parseGroupAmount";
 export { groupCurrencyQuestion } from "./currencyQuestion";
 export { vndLine, rateLine, formatMinor, vndLineBare } from "./fxLabel";
+export { findGroupAmounts } from "./groupPhrases";
+export type { GroupAmountPhrase } from "./groupPhrases";
+export { isAmountWord } from "./parseGroupAmount";

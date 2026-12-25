@@ -38,7 +38,11 @@ export async function answerMateQuery(
   const day = (date: string) => dayLabel(date, now) ?? t.today;
   const card = (parts: (string | false | undefined)[], rest: Omit<MateAnswer, "title">): MateReply => ({
     text: "",
-    answer: { title: [nameGroup && group.name, ...parts].filter(Boolean).join(" · "), ...rest },
+    answer: {
+      title: [nameGroup && group.name, ...parts].filter(Boolean).join(" · "),
+      ...(group.currency && group.currency.code !== "VND" ? { currency: group.currency } : {}),
+      ...rest,
+    },
   });
   const openSummary = { groupId: group.id, label: t.openSummary };
 

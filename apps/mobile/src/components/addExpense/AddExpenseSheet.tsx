@@ -508,6 +508,7 @@ export function AddExpenseSheet({
               <VoicePane
                 groupId={targetGroupId}
                 groupName={target.kind === "group" ? target.name : null}
+                currency={currency}
                 members={members}
                 categories={list}
                 occurredAt={occurredAtDraft ?? startAt}

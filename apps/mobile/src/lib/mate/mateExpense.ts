@@ -2,6 +2,8 @@ import { capitalizeFirst } from "./capitalize";
 import type { MateAiAnswer, MateAiRequest } from "../../api/mate";
 import type { Repositories } from "../../db/RepositoriesProvider";
 import { vi } from "../../i18n/vi";
+import { currencyOf } from "../currency";
+import { groupCurrencyQuestion, isAmountWord } from "../money";
 import { localDateToDate } from "../stats/dayPopup";
 import { draftFromAi } from "./aiExpense";
 import type { MateReply } from "./chat";
@@ -13,7 +15,7 @@ import { loadMateCard } from "./mateCard";
 import {
   hasAmount,
   hasSpendVerb,
-  parseAmountAnswer,
+  readAmountAnswer,
   parseMateExpense,
   type MateCtx,
   type MateDraft,
@@ -42,7 +44,8 @@ import {
 } from "./replies";
 
 export type MateExpenseDeps = {
-  repos: Pick<Repositories, "transactions" | "groups" | "groupExpenses" | "categories" | "settlements">;
+  repos: Pick<Repositories, "transactions" | "groups" | "groupExpenses" | "categories" | "settlements"> &
+    Partial<Pick<Repositories, "customCurrencies">>;
   now: () => Date;
   isOnline: () => boolean;
   askAi: (body: MateAiRequest, opts?: { signal?: AbortSignal }) => Promise<MateAiAnswer>;
@@ -75,6 +78,20 @@ type Draft = Omit<MateDraft, "groupSwitched">;
 const withoutPrefix = (sentence: string, groups: readonly MateGroup[]) =>
   findGroupPhrase(sentence, groups)?.rest ?? sentence;
 
+/** The sentence without its numbers and their unit words ("lẩu 20 euro" → "lẩu"), so an answer can be added to it. */
+function withoutAmounts(sentence: string): string {
+  const out: string[] = [];
+  const words = sentence.normalize("NFC").trim().split(/\s+/).filter(Boolean);
+  for (let i = 0; i < words.length; i++) {
+    if (!/\d/.test(words[i])) {
+      out.push(words[i]);
+      continue;
+    }
+    if (i + 1 < words.length && isAmountWord(words[i + 1].replace(/[.,;!?]+$/, ""))) i++;
+  }
+  return out.join(" ");
+}
+
 /** Answers spending questions and adds expenses: on-device rules first, the AI only when they fail, then a card. */
 export function createMateExpense(d: MateExpenseDeps): MateExpense {
   const { repos } = d;
@@ -83,9 +100,11 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
 
   async function loadGroups(): Promise<MateGroup[]> {
     const rows = await repos.groups.listGroups();
+    const own = rows.some((g) => g.currency !== "VND") ? ((await repos.customCurrencies?.list()) ?? []) : [];
     return rows.map((g) => ({
       id: g.id,
       name: g.name,
+      currency: (({ code, minorDigits }) => ({ code, minorDigits }))(currencyOf(g.currency, own)),
       // Without a profile name my display name is empty, which the server refuses for the whole request.
       members: g.members.map((m) => ({ id: m.id, name: m.displayName || vi.groups.me, isMe: m.isMe })),
     }));
@@ -238,6 +257,9 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
           sentence: hints.sentence,
           categories: categories.map((c) => c.name),
           members: group.members.map((m) => m.name),
+          ...(group.currency && group.currency.code !== "VND"
+            ? { currency: group.currency.code, decimals: group.currency.minorDigits }
+            : {}),
         },
         { signal: controller.signal },
       );
@@ -257,7 +279,19 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
       return [await reply(queryOfType(answer.type, hints.sentence, group, ctx), group, ctx, true)];
     }
     if (question) return [{ text: vi.mate.error }];
-    const { payerId, ...draft } = draftFromAi(answer.expense, hints, group, categories, d.now());
+    if (answer.expense.amount === null) {
+      if (!group.currency || group.currency.code === "VND") return [{ text: vi.mate.error }];
+      // The AI saw another currency: ask for the group's, keep the sentence, save nothing.
+      waiting = { sentence: withoutAmounts(hints.sentence), groupId: group.id };
+      return [{ text: groupCurrencyQuestion(group.name, group.currency?.code ?? "VND") }];
+    }
+    const { payerId, ...draft } = draftFromAi(
+      { ...answer.expense, amount: answer.expense.amount },
+      hints,
+      group,
+      categories,
+      d.now(),
+    );
     if (payerId) return save({ ...draft, payerId }, group);
     return hints.payerQuestion ? askPayer(draft, group, hints.payerQuestion) : [{ text: vi.mate.error }];
   }
@@ -375,6 +409,10 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
         waiting = { sentence: rest, groupId: r.partial.groupId };
         return [...(await moveTo(groupOf(r.partial.groupId))), { text: r.reply }];
       }
+      case "needs_currency": {
+        waiting = { sentence: r.sentence, groupId: r.groupId };
+        return [...(await moveTo(groupOf(r.groupId))), { text: r.reply }];
+      }
       case "needs_payer": {
         const { partial } = r;
         return askPayer({ ...partial, amount: partial.amount as number }, groupOf(partial.groupId), r);
@@ -411,9 +449,15 @@ export function createMateExpense(d: MateExpenseDeps): MateExpense {
     const question = waiting;
     waiting = null;
     if (isOutOfScope(sentence)) return [refusal()];
-    const amount = question ? parseAmountAnswer(sentence) : null;
+    const group = question ? (await loadGroups()).find((g) => g.id === question.groupId) : undefined;
+    const answer = question ? readAmountAnswer(sentence, group) : null;
+    // Another currency again: ask once more, nothing is saved.
+    if (question && group && answer && "other" in answer) {
+      waiting = question;
+      return [{ text: groupCurrencyQuestion(group.name, group.currency?.code ?? "VND") }];
+    }
     // Read again as one sentence, so a payer who is not in the group is still asked about.
-    if (question && amount !== null) return run(`${question.sentence} ${amount}`, question.groupId);
+    if (question && answer && "text" in answer) return run(`${question.sentence} ${answer.text}`, question.groupId);
     return run(sentence);
   }
 

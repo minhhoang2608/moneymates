@@ -17,7 +17,8 @@ import { useRepositories } from "@/db/RepositoriesProvider";
 import type { CategoryRow, GroupMember } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import { haptics } from "@/lib/haptics";
-import { formatVnd } from "@/lib/money";
+import { VND, type Currency } from "@/lib/currency";
+import { formatMoney, groupCurrencyQuestion } from "@/lib/money";
 import { useReduceMotion } from "@/lib/motion";
 import { buildVoicePreview, notifyVoiceSaved, submitVoiceExpense } from "@/lib/voice";
 import { useAddExpenseDraft } from "@/stores/addExpenseDraft";
@@ -44,6 +45,8 @@ type Phase = "idle" | "listening" | "review";
 type Props = {
   groupId: string | undefined;
   groupName: string | null;
+  /** The group's currency (VND by default). */
+  currency?: Currency;
   members: readonly GroupMember[];
   categories: readonly CategoryRow[];
   /** Set when a day was picked for this expense (Home calendar, "Thời gian"); otherwise the time of "Gửi" is used. */
@@ -54,7 +57,16 @@ type Props = {
 };
 
 /** Voice tab of the "Thêm chi tiêu" sheet: listen, review what Mate understood, then "Gửi". Nothing is saved before. */
-export function VoicePane({ groupId, groupName, members, categories, occurredAt, available, onSaved }: Props) {
+export function VoicePane({
+  groupId,
+  groupName,
+  currency = VND,
+  members,
+  categories,
+  occurredAt,
+  available,
+  onSaved,
+}: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
@@ -79,8 +91,11 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
   const spokenMembers = useMemo(() => members.map((m) => ({ id: m.id, name: m.displayName, isMe: m.isMe })), [members]);
   const spokenCats = useMemo(() => categories.map((c) => ({ id: c.id, name: c.name, type: c.type })), [categories]);
   const preview = useMemo(
-    () => (text.trim() ? buildVoicePreview(text, { categories: spokenCats, members: spokenMembers, groupName }) : null),
-    [text, spokenCats, spokenMembers, groupName],
+    () =>
+      text.trim()
+        ? buildVoicePreview(text, { categories: spokenCats, members: spokenMembers, groupName, currency })
+        : null,
+    [text, spokenCats, spokenMembers, groupName, currency],
   );
 
   // Ends the session too: text that arrives once the review is shown must not overwrite the user's edits.
@@ -173,6 +188,7 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
       groupExpenses,
       aiAvailable: ai.available,
       parseTextFn: parseText,
+      decimals: currency.minorDigits,
       now: occurredAt,
       currentRow: transactions.getById,
       onPatched: () => useExpenseChanges.getState().bump(),
@@ -180,6 +196,10 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
     setSending(false);
     if (!r.ok) {
       haptics.error();
+      if (r.error === "other_currency") {
+        setError(groupCurrencyQuestion(groupName ?? "", currency.code));
+        return;
+      }
       setError(r.error === "save" ? vi.addExpense.voiceSaveError : vi.addExpense.voiceNoAmount);
       return;
     }
@@ -267,14 +287,14 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
   }
 
   const cells: [string, string, string | null][] = [
-    ["amount", vi.addExpense.voiceAmount, preview?.amount ? formatVnd(preview.amount) : null],
+    ["amount", vi.addExpense.voiceAmount, preview?.amount ? formatMoney(preview.amount, currency) : null],
     ["name", vi.addExpense.voiceName, preview?.name || null],
     ["payer", vi.addExpense.voicePayer, preview?.payer.name ?? null],
     ["category", vi.addExpense.voiceCategory, preview?.category?.name ?? null],
     ["split", vi.addExpense.voiceSplit, preview ? vi.addExpense.voiceSplitEqual(preview.split.count) : null],
     ["group", vi.addExpense.voiceGroup, groupName],
   ];
-  const canSend = !!preview && !!groupId && members.length > 0 && !sending;
+  const canSend = !!preview && !preview.otherCurrency && !!groupId && members.length > 0 && !sending;
 
   return (
     <View style={styles.review} testID="voice-review">
@@ -302,6 +322,11 @@ export function VoicePane({ groupId, groupName, members, categories, occurredAt,
             </View>
           ))}
         </View>
+        {preview?.question ? (
+          <Text testID="voice-currency-question" style={styles.error}>
+            {preview.question}
+          </Text>
+        ) : null}
         {error ? (
           <Text testID="voice-error" style={styles.error}>
             {error}
