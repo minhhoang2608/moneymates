@@ -4,7 +4,8 @@ import { ConfirmPopup } from "@/components/ConfirmPopup";
 import { useRepositories } from "@/db/RepositoriesProvider";
 import { vi } from "@/i18n/vi";
 import { deleteCaption } from "@/lib/group/expenseLine";
-import { formatVnd } from "@/lib/money";
+import { currencyOf } from "@/lib/currency";
+import { formatMoney } from "@/lib/money";
 import { describeEditImpact, impactMessage, type GroupExpense } from "@/lib/settlement";
 
 type EditRequest = {
@@ -16,7 +17,7 @@ type EditRequest = {
   save: () => Promise<void>;
 };
 
-type Pending = EditRequest & { caption?: string; warnings: string[] };
+type Pending = EditRequest & { caption?: string; warnings: string[]; currency: ReturnType<typeof currencyOf> };
 
 /**
  * Runs `save` at once, or first asks when the edit changes the balance of somebody who already paid.
@@ -34,6 +35,7 @@ export function useExpenseEditCheck() {
       running.current = true;
       let warnings: string[] = [];
       let caption: string | undefined;
+      let currency = currencyOf("VND");
       try {
         const state = await settlements.getGroupState(request.groupId);
         const names = new Map(state.members.map((m) => [m.id, m.name]));
@@ -42,6 +44,7 @@ export function useExpenseEditCheck() {
         );
         if (warnings.length > 0) {
           const group = await groups.getGroup(request.groupId);
+          currency = currencyOf(group.currency);
           caption = deleteCaption(
             group.name,
             group.members.find((m) => m.id === request.edited.paidBy),
@@ -52,7 +55,7 @@ export function useExpenseEditCheck() {
       }
       try {
         if (warnings.length === 0) await request.save();
-        else setPending({ ...request, caption, warnings });
+        else setPending({ ...request, caption, warnings, currency });
       } finally {
         running.current = false;
       }
@@ -77,7 +80,7 @@ export function useExpenseEditCheck() {
         title={vi.expenseEdit.confirmTitle}
         itemName={pending?.title ?? ""}
         itemCaption={pending?.caption}
-        amount={pending ? formatVnd(pending.edited.amount) : undefined}
+        amount={pending ? formatMoney(pending.edited.amount, pending.currency) : undefined}
         warning={pending?.warnings}
         message={vi.expenseDelete.recalc}
         confirmLabel={vi.addExpense.saveEdit}

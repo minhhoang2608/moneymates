@@ -15,6 +15,7 @@ import type { GroupExpenseListRow, GroupWithMembers } from "@/db/repositories";
 import { vi } from "@/i18n/vi";
 import { expenseLine } from "@/lib/group/expenseLine";
 import { groupByDay } from "@/lib/history";
+import { removeDeletedExpense } from "@/lib/group/removeDeletedExpense";
 import { toCollectTotal } from "@/lib/group/summaryView";
 import { currencyOf } from "@/lib/currency";
 import { DualAmount } from "@/components/money/DualAmount";
@@ -82,21 +83,7 @@ export default function GroupDetailScreen() {
   const version = useExpenseChanges((s) => s.version); // reload after delete / Hoàn tác
 
   const { request: requestDelete, popup: deletePopup } = useExpenseDelete({
-    onDeleted: (row) =>
-      setData((d) => {
-        if (!d) return d;
-        const gone = d.expenses.find((e) => e.id === row.id);
-        const paidBy = new Map(d.paidBy);
-        if (gone?.paid_by_member_id)
-          paidBy.set(gone.paid_by_member_id, (paidBy.get(gone.paid_by_member_id) ?? 0) - row.amount);
-        return {
-          ...d,
-          expenses: d.expenses.filter((e) => e.id !== row.id),
-          total: d.total - row.amount,
-          count: d.count - 1,
-          paidBy,
-        };
-      }),
+    onDeleted: (row) => setData((d) => (d ? removeDeletedExpense(d, row) : d)),
   });
   // A reload (focus, delete, undo) reads as many expenses as are on screen, so the scroll position stays valid.
   const shown = useRef(0);
