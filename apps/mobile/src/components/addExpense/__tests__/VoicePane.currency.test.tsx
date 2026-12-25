@@ -80,3 +80,21 @@ it("AC3: 'lẩu 20 euro' shows the question, keeps the name and saves nothing", 
   await fireEvent.press(screen.getByTestId("voice-send"));
   expect(await count()).toBe(0);
 });
+
+it("#1027: 'ăn phở 50 nghìn' shows the question before the preview grid and saves nothing", async () => {
+  const count = await mount();
+  await act(() => handlers?.onText("ăn phở 50 nghìn"));
+  await fireEvent.press(screen.getByTestId("voice-stop"));
+  const ids: string[] = [];
+  const walk = (n: any) => {
+    if (!n || typeof n === "string") return;
+    if (n.props?.testID) ids.push(n.props.testID);
+    (n.children ?? []).forEach(walk);
+  };
+  walk(screen.toJSON());
+  expect(ids.indexOf("voice-currency-question")).toBeGreaterThan(-1);
+  expect(ids.indexOf("voice-currency-question")).toBeLessThan(ids.indexOf("voice-preview-amount"));
+  await fireEvent.press(screen.getByTestId("voice-send"));
+  expect(screen.getByTestId("voice-currency-question")).toBeTruthy();
+  expect(await count()).toBe(0);
+});

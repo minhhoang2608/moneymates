@@ -312,6 +312,11 @@ export function VoicePane({
           <MateRobot size={26} active={!reduceMotion} testID="voice-mate-review" />
           <Text style={styles.label}>{vi.addExpense.voiceUnderstood}</Text>
         </View>
+        {preview?.question ? (
+          <Text testID="voice-currency-question" style={styles.error}>
+            {preview.question}
+          </Text>
+        ) : null}
         <View style={styles.grid}>
           {cells.map(([key, label, value]) => (
             <View key={key} style={styles.cell}>
@@ -322,11 +327,6 @@ export function VoicePane({
             </View>
           ))}
         </View>
-        {preview?.question ? (
-          <Text testID="voice-currency-question" style={styles.error}>
-            {preview.question}
-          </Text>
-        ) : null}
         {error ? (
           <Text testID="voice-error" style={styles.error}>
             {error}
