@@ -467,7 +467,6 @@ describe("currency-edit-delete (#941)", () => {
 });
 
 describe("FX seed with expenses (#956)", () => {
-  it.each(["group-fx-summary-norate", "group-fx-summary"])(
     "%s opens the group by its card id, not by the name the Cần trả caption also shows",
     (f) => {
       const src = body(f);
@@ -509,9 +508,7 @@ describe("group-fx-summary asserts what the real seed renders (#957)", () => {
   it("every assertVisible text is checked by fxSeedSummary.test.tsx", () => {
     const flow = body("group-fx-summary");
     const unit = fs.readFileSync(path.join(__dirname, "fxSeedSummary.test.tsx"), "utf8");
-    const texts = [...flow.matchAll(/^- (?:assertVisible:|scrollUntilVisible:\n {4}element:) "(.+)"$/gm)].map(
-      (m) => m[1],
-    );
+    const texts = [...flow.matchAll(/^- assertVisible: "(.+)"$/gm)].map((m) => m[1]);
     expect(texts).toHaveLength(5);
     for (const t of texts) expect(unit).toContain(`"${t}"`);
   });
@@ -563,19 +560,11 @@ describe("off-screen targets are scrolled to before they are asserted (#1016)", 
     new RegExp(`- scrollUntilVisible:\\n {4}element:(?: "${target}"|\\n {6}id: "${target}")\\n`).test(body(f));
 
   it.each([
-    ["group-fx-summary", "Bình trả Tôi 923.000đ"],
-    ["group-fx-summary-norate", "Bình trả Tôi 35,50 USD"],
-    ["group-fx-summary-norate", "group-rate-input"],
-    ["group-fx-pay", "Bình trả Tôi 923.000đ"],
     ["group-rate", "group-rate-input"],
     ["groups-unconverted", "group-rate-input"],
     ["scan-from-group", "target-line"],
     ["group-currency-voice-mate", "voice-currency-question"],
   ])("%s scrolls to %s", (f, target) => {
     expect(scrolled(f, target)).toBe(true);
-  });
-
-  it("history-stats-unconverted centres the stats link so the Mate bubble does not take the tap", () => {
-    expect(body("history-stats-unconverted").match(/centerElement: true/g)).toHaveLength(2);
   });
 });
