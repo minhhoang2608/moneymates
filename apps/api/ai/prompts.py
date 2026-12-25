@@ -49,6 +49,14 @@ def build_messages(text, categories, members, currency="VND", decimals=0):
     return [{"role": "system", "content": system}, {"role": "user", "content": text}]
 
 
+_FEE_RULES = (
+    "(service_fee is the tip, gratuity, service charge or phí phục vụ; if the bill has "
+    "several of these lines, add them together into one value; null if none; tax is the "
+    "VAT or tax lines; items are the line items only: never put subtotal, tax, tip, "
+    "gratuity or service charge lines in items) "
+)
+
+
 def build_bill_messages(image_b64, mime, categories, currency="VND", decimals=0):
     if (currency, decimals) != ("VND", 0):
         system = (
@@ -61,7 +69,8 @@ def build_bill_messages(image_b64, mime, categories, currency="VND", decimals=0)
             '"category" (one of the allowed categories or null), '
             '"items" (list of {"name": short name, "amount": line total as decimal string}; '
             'empty list if unreadable), "service_fee" (decimal string or null), '
-            '"tax" (decimal string or null), '
+            + _FEE_RULES
+            + '"tax" (decimal string or null), '
             '"discount" (amount taken off as a positive decimal string, or null), '
             '"uncertain" (list of the key names above you are not sure about). '
             + _currency_rules(currency, decimals)
@@ -78,8 +87,7 @@ def build_bill_messages(image_b64, mime, categories, currency="VND", decimals=0)
         '"category" (one of the allowed categories or null), '
         '"items" (list of line items, each {"name": short dish or product name, '
         '"amount": line total as an integer VND}; empty list if unreadable), '
-        '"service_fee" (integer VND or null), '
-        '"tax" (integer VND or null), '
+        '"service_fee" (integer VND or null), ' + _FEE_RULES + '"tax" (integer VND or null), '
         '"discount" (amount taken off as a positive integer VND, or null), '
         '"uncertain" (list of the key names above you are not sure about). '
         "Never return decimals for amounts. If unsure about a field, use null. "

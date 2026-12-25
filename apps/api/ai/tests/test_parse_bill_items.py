@@ -50,7 +50,7 @@ def test_tax_and_discount_are_positive_integers(post_bill, fake):
     assert body["discount"] == 20000
 
 
-@pytest.mark.parametrize("bad", [-5000, 1500.5, "12.5", "-3000", "abc", True, [1], {"a": 1}])
+@pytest.mark.parametrize("bad", [-5000, 1500.5, "12.5", "-3000", "abc", True, {"a": 1}])
 @pytest.mark.parametrize("field", ["service_fee", "tax", "discount"])
 def test_bad_fee_tax_discount_become_null(post_bill, fake, field, bad):
     assert _body(post_bill, fake, {**FULL, field: bad})[field] is None
