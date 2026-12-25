@@ -76,6 +76,7 @@ describe("payer anywhere in the sentence (#1020)", () => {
       it("Voice leaves the payer open and asks the AI", () => {
         const r = voice(text);
         expect(r.payer.matched).toBe(false);
+        expect(r.payer.memberId).toBeNull();
         expect(r.needsAi).toBe(true);
       });
     },

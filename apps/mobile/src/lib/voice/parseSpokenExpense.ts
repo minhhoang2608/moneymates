@@ -77,7 +77,7 @@ function findPayer(tokens: string[], shadow: string[], members: readonly SpokenM
   if (!clause) return none;
   const base = { start: clause.start, clauseLen: clause.len };
   // Unsure: the payer stays unmatched and the AI (or the confirm sheet) decides; never silently me.
-  if (clause.unsure) return { ...base, payer: self, ambiguous: true };
+  if (clause.unsure) return { ...base, payer: { memberId: null, name: "", matched: false }, ambiguous: true };
   if (clause.self) return { ...base, payer: self, ambiguous: false };
   if (clause.hits.length === 1) {
     const h = clause.hits[0];

@@ -387,6 +387,21 @@ describe("AC6, AC8, AC9: the AI answer", () => {
     });
   });
 
+  it("#1020: an unsure payer with no payer from the AI saves nothing and asks Ai là người trả?", async () => {
+    const w = await trips();
+    post.mockResolvedValue({
+      ...answers.addExpense,
+      expense: { ...answers.addExpense.expense, payer: null },
+    });
+    const replies = await w.mate.submit("An đã kịp trả 800k taxi");
+    expect(await w.rows()).toHaveLength(0);
+    const ask = replies[replies.length - 1];
+    expect(ask.text).toBe("Ai là người trả?");
+    // No name to add, so there is no "Thêm …" button; only the members.
+    expect(labels(ask)?.some((l) => l.startsWith("Thêm"))).toBe(false);
+    expect(labels(ask)).toEqual(expect.arrayContaining(["An", "Bình", "Chi"]));
+  });
+
   it("Tôi stays the payer when the sentence names nobody, and the AI's member wins over the question", async () => {
     const w = await trips();
     post.mockResolvedValue(answers.addExpenseNulls);

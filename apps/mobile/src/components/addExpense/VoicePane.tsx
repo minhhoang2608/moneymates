@@ -200,7 +200,13 @@ export function VoicePane({
         setError(groupCurrencyQuestion(groupName ?? "", currency.code));
         return;
       }
-      setError(r.error === "save" ? vi.addExpense.voiceSaveError : vi.addExpense.voiceNoAmount);
+      setError(
+        r.error === "save"
+          ? vi.addExpense.voiceSaveError
+          : r.error === "no_payer"
+            ? vi.addExpense.voiceNoPayer
+            : vi.addExpense.voiceNoAmount,
+      );
       return;
     }
     haptics.light();
