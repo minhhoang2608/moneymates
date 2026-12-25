@@ -476,6 +476,22 @@ describe("groups-unconverted pad value (#955)", () => {
   });
 });
 
+describe("home-unconverted pad value (#990)", () => {
+  it("asserts the amount pad with the formatted USD amount", () => {
+    const expected = formatMoney(18000, { code: "USD", minorDigits: 2 });
+    expect(expected).toBe("180,00 USD");
+    expect(body("home-unconverted")).toContain(`text: "${expected}"`);
+  });
+
+  it("no flow asserts a USD amount without two decimals", () => {
+    const bad = fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".yaml"))
+      .filter((f) => /"\d+ USD"/.test(fs.readFileSync(path.join(dir, f), "utf8")));
+    expect(bad).toEqual([]);
+  });
+});
+
 describe("group-fx-summary asserts what the real seed renders (#957)", () => {
   it("every assertVisible text is checked by fxSeedSummary.test.tsx", () => {
     const flow = body("group-fx-summary");

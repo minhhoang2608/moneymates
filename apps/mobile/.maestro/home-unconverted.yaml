@@ -36,7 +36,8 @@ appId: com.moneymates.app
     id: "pad-key-0"
 - assertVisible:
     id: "amount-pad-value"
-    text: "180 USD"
+    # USD shows two decimals (#990, as #955)
+    text: "180,00 USD"
 - tapOn:
     id: "amount-continue"
 - tapOn: "Ăn uống"
