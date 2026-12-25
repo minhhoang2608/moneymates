@@ -69,6 +69,21 @@ describe("root layout native splash", () => {
     else process.env.EXPO_PUBLIC_E2E = originalE2E;
   });
 
+  it("#1045: fades the native splash out, with the options set before it is hidden", async () => {
+    delete process.env.EXPO_PUBLIC_E2E;
+    global.fetch = jest.fn(async () => {
+      throw new Error("offline");
+    }) as unknown as typeof fetch;
+    (SplashScreen.hideAsync as jest.Mock).mockClear();
+    await renderRouter("./app", { initialUrl: "/" });
+    await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalled(), { timeout: 3000 });
+    const setOptions = SplashScreen.setOptions as jest.Mock;
+    expect(setOptions).toHaveBeenCalledWith({ fade: true, duration: 200 });
+    expect(setOptions.mock.invocationCallOrder[0]).toBeLessThan(
+      (SplashScreen.hideAsync as jest.Mock).mock.invocationCallOrder[0],
+    );
+  });
+
   it("hides the native splash in E2E mode, where the animated overlay is skipped", async () => {
     process.env.EXPO_PUBLIC_E2E = "1";
     global.fetch = jest.fn(async () => {

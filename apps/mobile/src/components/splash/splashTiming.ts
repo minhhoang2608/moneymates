@@ -9,3 +9,5 @@ export const RISE_MS = 400;
 export const TOTAL_MS = MEET_DELAY_MS + MEET_MS;
 export const FADE_OUT_MS = 150;
 export const COIN_OFFSET = 46;
+/** Fade of the native splash over the overlay, which is already drawn underneath. */
+export const NATIVE_SPLASH_FADE_MS = 200;

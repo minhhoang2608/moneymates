@@ -36,6 +36,12 @@ writeFileSync(out("adaptive-icon.png"), render(foreground, 1024));
 const coinsOnly = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">${inner}</svg>`;
 writeFileSync(out("splash-icon.png"), render(coinsOnly, 1024));
 
+// Blank splash icon: the Android 12+ system splash shows no coins (the animated splash draws them).
+writeFileSync(
+  out("splash-icon-blank.png"),
+  render(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"></svg>`, 1024),
+);
+
 // Adaptive background: the 135 degree gradient of icon.svg, square (the launcher masks it).
 const gradient = svg.match(/<linearGradient[\s\S]*?<\/linearGradient>/)[0];
 const bg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100"><defs>${gradient}</defs><rect width="100" height="100" fill="url(#mm)"/></svg>`;
