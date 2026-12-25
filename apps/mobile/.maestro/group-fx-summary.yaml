@@ -32,9 +32,39 @@ appId: com.moneymates.app
     id: "group-summary"
 - assertVisible:
     id: "screen-group-summary"
+# The 640dp screen shows only the top of the page: scroll to each line before asserting it (#1031).
+- scrollUntilVisible:
+    element: "Bình trả Tôi 923.000đ"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - assertVisible: "Bình trả Tôi 923.000đ"
+- scrollUntilVisible:
+    element: "35,50 USD"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - assertVisible: "35,50 USD"
+- scrollUntilVisible:
+    element: "Tôi trả An 260.000đ"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - assertVisible: "Tôi trả An 260.000đ"
+- scrollUntilVisible:
+    element: "10,00 USD"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - assertVisible: "10,00 USD"
+- scrollUntilVisible:
+    element: "1 USD = 26.000đ"
+    direction: UP
+    timeout: 20000
 - assertVisible: "1 USD = 26.000đ"
+- scrollUntilVisible:
+    element: "Bình trả Tôi 923.000đ"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - takeScreenshot: FxSummary
