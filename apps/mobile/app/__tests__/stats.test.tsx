@@ -3,6 +3,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import * as RN from "react-native";
+import { StyleSheet } from "react-native";
+import { holeDiameter } from "@/components/stats/donutTotalLayout";
 import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import { createGroupExpenseRepository, createGroupRepository, createTransactionRepository } from "@/db/repositories";
@@ -97,8 +100,38 @@ async function renderStats() {
   await screen.findByTestId("screen-stats");
 }
 
+function mockWindow(width: number, height: number, fontScale: number) {
+  jest.spyOn(RN.Dimensions, "get").mockReturnValue({ width, height, scale: 2, fontScale });
+}
+
 describe("Thống kê screen", () => {
   afterEach(() => jest.restoreAllMocks());
+
+  it("AC1 #1021: an 8-digit total shrinks and stays inside the ring hole", async () => {
+    await add(14_763_678, "2025-11-05T03:00:00Z");
+    await renderStats();
+    await waitFor(() => expect(text("stats-total")).toBe("14.763.678đ"));
+    const style = StyleSheet.flatten(screen.getByTestId("stats-total").props.style);
+    expect(style.fontSize).toBeLessThan(15);
+    expect(style.maxWidth).toBeLessThan(holeDiameter());
+  });
+
+  it("AC1 #1021: shrinks further at font scale 1.3", async () => {
+    mockWindow(320, 640, 1.3);
+    await add(14_763_678, "2025-11-05T03:00:00Z");
+    await renderStats();
+    await waitFor(() => expect(text("stats-total")).toBe("14.763.678đ"));
+    const style = StyleSheet.flatten(screen.getByTestId("stats-total").props.style);
+    expect(style.fontSize * 1.3 * 0.6 * 11).toBeLessThanOrEqual(holeDiameter());
+  });
+
+  it("AC2 #1021: a small total keeps the design size", async () => {
+    mockWindow(411, 891, 1);
+    await add(250_000, "2025-11-05T03:00:00Z");
+    await renderStats();
+    await waitFor(() => expect(text("stats-total")).toBe("250.000đ"));
+    expect(StyleSheet.flatten(screen.getByTestId("stats-total").props.style).fontSize).toBe(15);
+  });
 
   it("keeps the header below the status bar", async () => {
     jest.spyOn(safeArea, "useSafeAreaInsets").mockReturnValue({ top: 30, bottom: 0, left: 0, right: 0 });
