@@ -72,6 +72,23 @@ beforeEach(() => {
 afterAll(() => setSpeechRecognizer(null));
 
 describe("VoicePane", () => {
+  it("#1062: the review footer is the last child of the review, outside the scroll area", async () => {
+    await mount();
+    await say("phở 50k");
+    await fireEvent.press(screen.getByTestId("voice-stop"));
+    await waitFor(() => expect(screen.getByTestId("voice-footer")).toBeTruthy());
+    expect(StyleSheet.flatten(screen.getByTestId("voice-review").props.style)).toMatchObject({ flex: 1 });
+    expect(StyleSheet.flatten(screen.getByTestId("voice-review-scroll").props.style)).toMatchObject({ flex: 1 });
+    const footer = StyleSheet.flatten(screen.getByTestId("voice-footer").props.style);
+    expect(footer).toMatchObject({
+      backgroundColor: "#FFFFFF",
+      borderTopWidth: 1,
+      paddingTop: 12,
+      paddingHorizontal: 20,
+    });
+    expect(footer.position).toBeUndefined();
+    expect(footer.paddingBottom).toBeGreaterThanOrEqual(28);
+  });
   it("#838: shows animated bars and a plain 72px stop button without rings", async () => {
     await mount();
     expect(screen.getAllByTestId(/^voice-bar-/, { hidden: true })).toHaveLength(10);

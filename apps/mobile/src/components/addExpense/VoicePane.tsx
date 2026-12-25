@@ -71,7 +71,7 @@ export function VoicePane({
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
   const insetBottom = useSafeAreaInsets().bottom;
-  const footerPadding = useFooterPadding(24);
+  const footerPadding = useFooterPadding(28);
   const layout = voiceListenLayout(available, insetBottom, useWindowDimensions().fontScale);
   const transcript = useRef<ComponentRef<typeof ScrollView>>(null);
   const { groupExpenses, transactions } = useRepositories();
@@ -304,7 +304,11 @@ export function VoicePane({
 
   return (
     <View style={styles.review} testID="voice-review">
-      <KeyboardScrollView contentContainerStyle={styles.reviewBody}>
+      <KeyboardScrollView
+        style={styles.reviewScroll}
+        testID="voice-review-scroll"
+        contentContainerStyle={styles.reviewBody}
+      >
         <Text style={styles.label}>{vi.addExpense.voiceSaid}</Text>
         <TextInput
           testID="voice-text-input"
@@ -339,7 +343,7 @@ export function VoicePane({
           </Text>
         ) : null}
       </KeyboardScrollView>
-      <View style={[styles.footer, { paddingBottom: footerPadding }]}>
+      <View testID="voice-footer" style={[styles.footer, { paddingBottom: footerPadding }]}>
         <PressableScale testID="voice-again" accessibilityRole="button" onPress={again} style={styles.ghost}>
           <MicIcon color={colors.primary} size={18} />
           <Text style={styles.ghostText}>{vi.addExpense.voiceAgain}</Text>
@@ -417,7 +421,8 @@ const makeStyles = ({ colors }: Theme) =>
       color: colors.onPrimary,
       textAlign: "center",
     },
-    review: { flexShrink: 1 },
+    review: { flex: 1 },
+    reviewScroll: { flex: 1 },
     reviewBody: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 16, gap: 10 },
     input: {
       minHeight: 88,

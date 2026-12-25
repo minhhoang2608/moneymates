@@ -51,4 +51,32 @@ describe("VoicePane dark theme", () => {
     useAddExpenseDraft.getState().reset();
     setSpeechRecognizer(null);
   });
+
+  it("the review footer is pinned below a flexing scroll area with the dark surface", async () => {
+    setSpeechRecognizer({ requestPermission: async () => true, start: jest.fn(), stop: jest.fn() });
+    useAddExpenseDraft.getState().setField("voiceText", "phở 50k");
+    const { db } = openTestDb();
+    await render(
+      <RepositoriesProvider db={db}>
+        <VoicePane groupId="g" groupName="Đà Lạt" members={[]} categories={[]} available={580} onSaved={jest.fn()} />
+      </RepositoriesProvider>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId("voice-review").props.style)).toMatchObject({ flex: 1 });
+    expect(StyleSheet.flatten(screen.getByTestId("voice-review-scroll").props.style)).toMatchObject({ flex: 1 });
+    const footer = StyleSheet.flatten(screen.getByTestId("voice-footer").props.style);
+    expect(footer).toMatchObject({
+      backgroundColor: darkColors.surface,
+      borderTopWidth: 1,
+      borderTopColor: darkColors.border,
+      paddingTop: 12,
+      paddingHorizontal: 20,
+    });
+    expect(footer.position).toBeUndefined();
+    expect(footer.paddingBottom).toBeGreaterThanOrEqual(28);
+    const review = screen.getByTestId("voice-review");
+    const kids = Array.isArray(review.props.children) ? review.props.children : [review.props.children];
+    expect(kids[kids.length - 1].props.testID).toBe("voice-footer");
+    useAddExpenseDraft.getState().reset();
+    setSpeechRecognizer(null);
+  });
 });
