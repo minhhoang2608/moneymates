@@ -107,6 +107,7 @@ export default function GroupEditScreen() {
   const blurFrame = useRef<number | null>(null);
   function fieldFocus(id: string) {
     focusedFields.current.add(id);
+    clearSettle();
     if (blurFrame.current !== null) cancelAnimationFrame(blurFrame.current);
     blurFrame.current = null;
   }
@@ -119,9 +120,31 @@ export default function GroupEditScreen() {
     });
   }
 
+  // Enter on a field closes the keyboard (issue 993). Android may hand focus to the next field or leave the
+  // IME open after a closed modal, so: drop focus from the add field if it jumped there on its own, and
+  // dismiss once more when the keyboard is still up with no focused field of this page.
+  const submitAt = useRef(0);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function clearSettle() {
+    if (settleTimer.current !== null) clearTimeout(settleTimer.current);
+    settleTimer.current = null;
+  }
+  function finishSubmit() {
+    submitAt.current = Date.now();
+    Keyboard.dismiss();
+    setKeyboardOpen(false);
+    clearSettle();
+    settleTimer.current = setTimeout(() => {
+      settleTimer.current = null;
+      if (focusedFields.current.size === 0 && Keyboard.isVisible()) Keyboard.dismiss();
+      if (focusedFields.current.size === 0) setKeyboardOpen(false);
+    }, 300);
+  }
+
   useEffect(
     () => () => {
       if (blurFrame.current !== null) cancelAnimationFrame(blurFrame.current);
+      clearSettle();
     },
     [],
   );
@@ -352,10 +375,7 @@ export default function GroupEditScreen() {
               }}
               returnKeyType="next"
               submitBehavior="blurAndSubmit"
-              onSubmitEditing={() => {
-                Keyboard.dismiss();
-                setKeyboardOpen(false);
-              }}
+              onSubmitEditing={finishSubmit}
             />
           </View>
           <View style={styles.field}>
@@ -463,10 +483,7 @@ export default function GroupEditScreen() {
                   onBlur={() => fieldBlur("rate")}
                   returnKeyType="done"
                   submitBehavior="blurAndSubmit"
-                  onSubmitEditing={() => {
-                    Keyboard.dismiss();
-                    setKeyboardOpen(false);
-                  }}
+                  onSubmitEditing={finishSubmit}
                 />
                 <Text style={styles.hint}>{t.rateSuffix}</Text>
               </View>
@@ -568,6 +585,11 @@ export default function GroupEditScreen() {
               onChangeText={setNewName}
               onSubmitEditing={(e) => addMember(e?.nativeEvent?.text)}
               onFocus={() => {
+                if (Date.now() - submitAt.current < 400) {
+                  // Focus jumped here by itself after Enter on another field, not by a tap.
+                  addInputRef.current?.blur();
+                  return;
+                }
                 fieldFocus("add");
                 revealOnHide.current = true;
                 scrollToAddRow();
