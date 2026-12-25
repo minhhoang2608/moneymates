@@ -467,6 +467,7 @@ describe("currency-edit-delete (#941)", () => {
 });
 
 describe("FX seed with expenses (#956)", () => {
+  it.each(["group-fx-summary-norate", "group-fx-summary"])(
     "%s opens the group by its card id, not by the name the Cần trả caption also shows",
     (f) => {
       const src = body(f);
@@ -564,7 +565,7 @@ describe("off-screen targets are scrolled to before they are asserted (#1016)", 
     ["groups-unconverted", "group-rate-input"],
     ["scan-from-group", "target-line"],
     ["group-currency-voice-mate", "voice-currency-question"],
-  ])("%s scrolls to %s", (f, target) => {
-    expect(scrolled(f, target)).toBe(true);
+  ])("%s scrolls to %s", (flow, target) => {
+    expect(scrolled(flow, target)).toBe(true);
   });
 });
