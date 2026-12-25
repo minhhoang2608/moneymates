@@ -26,6 +26,39 @@ describe("addExpenseDraft", () => {
     d.reset();
     expect(useAddExpenseDraft.getState().billReread).toBeNull();
   });
+  it("#977: a new photo clears what the first bill wrote and keeps what the user typed", () => {
+    const bill = {
+      amount: 5010,
+      currency: "USD",
+      shop: "Pike Place Diner",
+      date: "2025-11-22",
+      category: null,
+      uncertain: [],
+      items: [{ name: "Burger", amount: 4000 }],
+      service_fee: 1010,
+    } as never;
+    const s = useAddExpenseDraft.getState();
+    s.applyBill("file:///a.jpg", bill, null, { minorDigits: 2 });
+    expect(useAddExpenseDraft.getState().amountVnd).toBe(5010);
+    s.newBillPhoto("file:///a.jpg");
+    expect(useAddExpenseDraft.getState().name).toBe("Pike Place Diner");
+    s.newBillPhoto("file:///b.jpg");
+    expect(useAddExpenseDraft.getState()).toMatchObject({
+      amountText: "",
+      amountVnd: null,
+      name: "",
+      occurredAt: null,
+      items: null,
+      itemBill: null,
+      split: EQUAL_SPLIT,
+      toCheck: [],
+      fromBill: [],
+    });
+    s.applyBill("file:///b.jpg", bill, null, { minorDigits: 2 });
+    s.setField("amountText", "7,00");
+    s.newBillPhoto("file:///c.jpg");
+    expect(useAddExpenseDraft.getState()).toMatchObject({ amountText: "7,00", name: "" });
+  });
   it("resetKeepGroup clears the entry", () => {
     const s = useAddExpenseDraft.getState();
     s.setField("amountVnd", 5);

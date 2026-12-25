@@ -98,6 +98,7 @@ export function BillPane({
   );
   const read = useCallback(
     (uri: string) => {
+      useAddExpenseDraft.getState().newBillPhoto(uri);
       setReading(uri);
       return send(uri);
     },
