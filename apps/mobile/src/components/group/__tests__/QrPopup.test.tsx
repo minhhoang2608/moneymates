@@ -115,3 +115,29 @@ describe("QrPopup image", () => {
     expect(screen.queryByText(/Ảnh tạm/, h)).toBeNull();
   });
 });
+
+describe("QrPopup original amount (#882)", () => {
+  const withOriginal = (mode: "member" | "group", original?: string) => (
+    <QrPopup
+      visible
+      memberName="An"
+      memberQr={memberQr}
+      groupQr={groupQr}
+      initialMode={mode}
+      memberOriginal={original}
+      onClose={() => {}}
+      onAddAccount={() => {}}
+    />
+  );
+  it("member mode shows the original under the VND amount", async () => {
+    await render(withOriginal("member", "35,50 USD"));
+    expect(screen.getByText("250.000đ")).toBeTruthy();
+    expect(screen.getByTestId("qr-popup-original").props.children).toBe("35,50 USD");
+  });
+  it("group mode and VND groups show no small line", async () => {
+    await render(withOriginal("group", "35,50 USD"));
+    expect(screen.queryByTestId("qr-popup-original")).toBeNull();
+    await screen.rerender(withOriginal("member"));
+    expect(screen.queryByTestId("qr-popup-original")).toBeNull();
+  });
+});

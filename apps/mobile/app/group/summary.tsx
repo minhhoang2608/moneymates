@@ -307,7 +307,13 @@ export default function GroupSummaryScreen() {
                   onQr={() => setQr({ memberId: it.memberId, mode: "member" })}
                   onMarkPaid={() =>
                     setPay((p) => ({
-                      target: { memberId: it.memberId, name: it.name, iPay: it.iPay, remaining: it.amount },
+                      target: {
+                        memberId: it.memberId,
+                        name: it.name,
+                        iPay: it.iPay,
+                        remaining: it.amount,
+                        original: it.remainingOriginal,
+                      },
                       open: true,
                       seq: (p?.seq ?? 0) + 1,
                     }))
@@ -380,6 +386,7 @@ export default function GroupSummaryScreen() {
             : noQr
         }
         groupQr={buildPaybackQr({ groupName: qrGroupName, account: data?.account })}
+        memberOriginal={qrItem?.remainingOriginal ?? null}
         initialMode={qr?.mode ?? "group"}
         onClose={() => setQr(null)}
         onAddAccount={() => {

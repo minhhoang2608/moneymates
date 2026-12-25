@@ -22,6 +22,17 @@ beforeEach(() => {
   mockScheme = "light";
 });
 
+describe("PartialPaySheet original line (#882)", () => {
+  it("shows the original amount under Đang còn when set, nothing otherwise", async () => {
+    await open({ ...binh, remaining: 923000, original: "35,50 USD" });
+    expect(text("partial-pay-original")).toBe("35,50 USD");
+  });
+  it("has no small line without original", async () => {
+    await open();
+    expect(screen.queryByTestId("partial-pay-original")).toBeNull();
+  });
+});
+
 describe("PartialPaySheet", () => {
   it("AC1: opens prefilled with the full remaining amount and the quick amounts", async () => {
     const { onSave } = await open();

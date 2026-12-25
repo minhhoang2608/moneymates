@@ -1,6 +1,7 @@
 import type { GroupSettlementSummary, SettlementPaymentRow } from "../../db/repositories/settlementRepository";
 import { vi } from "../../i18n/vi";
 import { VND, type Currency } from "../currency/catalog";
+import { vndToGroupCurrency } from "../money/exchangeRate";
 import { formatMoney, formatMinor, vndLineBare } from "../money";
 import { formatSettlementItem, latestPaymentKey } from "../settlement";
 import type { VndSettlementItem } from "../settlement";
@@ -36,6 +37,8 @@ export type SummaryItemView = {
   lastPaymentId: string | null;
   /** Foreign groups: the debt in the group's currency ("35,50 USD"), shown under the VND label. */
   originalLine?: string;
+  /** Foreign groups: what is still to pay in the group's currency ("16,27 USD"); follows the VND remaining. */
+  remainingOriginal?: string;
 };
 
 export type SummaryView = {
@@ -152,8 +155,16 @@ export function toFxSummaryView(
     } else if (it.paidAmount > 0) {
       paidCaption = `${vi.groupSummary.paidSoFar(formatMoney(it.paidAmount, VND))} · ${originalLine}`;
     }
+    let remainingOriginal: string | undefined;
+    if (!it.fullyPaid) {
+      if (it.paidAmount > 0) {
+        const conv = vndToGroupCurrency(it.remaining, rateX10000, currency.minorDigits);
+        remainingOriginal = conv.ok ? `${formatMinor(conv.minor, currency)} ${currency.code}` : undefined;
+      } else remainingOriginal = originalLine;
+    }
     return {
       memberId: it.memberId,
+      remainingOriginal,
       label: formatSettlementItem(it.fullyPaid ? { ...it, amount: it.totalAmount } : it, nameOf, VND),
       amount: it.remaining,
       hasQr: !it.fullyPaid && it.to === meId,

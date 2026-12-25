@@ -1,0 +1,75 @@
+# Pay back a USD group in VND (#882): QR with the VND amount and the original below, partial payment, Hoàn tác.
+# The seed creates "New York" with the rate, two expenses and a receiving bank account. The app must be stopped first.
+appId: com.moneymates.app
+---
+- clearState
+- stopApp
+- openLink: "moneymates:///?e2e_fx_group=pay"
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 60000
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    text: "New York"
+- tapOn:
+    id: "group-summary"
+- assertVisible:
+    id: "screen-group-summary"
+- assertVisible: "Bình trả Tôi 923.000đ"
+- tapOn:
+    id: "qr-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "qr-popup-code"
+    timeout: 10000
+- assertVisible: "923.000đ"
+- assertVisible:
+    id: "qr-popup-original"
+    text: "35,50 USD"
+- assertVisible: "Nội dung: New York Binh"
+- takeScreenshot: FxQrPopup
+- tapOn:
+    id: "qr-popup-close"
+- tapOn:
+    id: "mark-paid-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "partial-pay-sheet"
+    timeout: 10000
+- takeScreenshot: FxPartialPay
+- tapOn:
+    id: "partial-pay-input"
+- eraseText: 12
+- inputText: "500000"
+- waitForAnimationToEnd
+- tapOn:
+    id: "partial-pay-save"
+- extendedWaitUntil:
+    visible: "Bình trả Tôi 423.000đ"
+    timeout: 10000
+- assertVisible: "Đã trả 500.000đ"
+- tapOn:
+    id: "qr-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "qr-popup-code"
+    timeout: 10000
+- assertVisible: "423.000đ"
+- tapOn:
+    id: "qr-popup-close"
+- tapOn:
+    id: "undo-paid-.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Bình trả Tôi 923.000đ"
+    timeout: 10000

@@ -66,6 +66,16 @@ it("the Maestro flow launches a stopped app with the seed parameter and checks s
 });
 
 describe("USD group seed (#874)", () => {
+  it("wantsFxPay matches only e2e_fx_group=pay (#882)", () => {
+    const { wantsFxPay, wantsFxSummary, wantsFxRate } = require("../fxSeed");
+    expect(wantsFxPay("moneymates:///?e2e_fx_group=pay")).toBe(true);
+    expect(wantsFxPay("moneymates:///?e2e_fx_group=summary")).toBe(false);
+    expect(wantsFxGroup("moneymates:///?e2e_fx_group=pay")).toBe(true);
+    expect(wantsFxSummary("moneymates:///?e2e_fx_group=pay")).toBe(true);
+    expect(wantsFxRate("moneymates:///?e2e_fx_group=pay")).toBe(true);
+    expect(wantsFxPay(null)).toBe(false);
+  });
+
   it("reads the launch parameter", () => {
     expect(wantsFxGroup("moneymates:///?e2e_fx_group=1")).toBe(true);
     expect(wantsFxGroup("moneymates:///?e2e_fx_group=10")).toBe(false);

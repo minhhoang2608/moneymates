@@ -27,6 +27,7 @@ export function QrPopup({
   initialMode,
   onClose,
   onAddAccount,
+  memberOriginal,
 }: {
   visible: boolean;
   /** Set when opened from a member row; enables the "Theo người" tab. */
@@ -36,6 +37,8 @@ export function QrPopup({
   initialMode: QrMode;
   onClose: () => void;
   onAddAccount: () => void;
+  /** Foreign groups: the remaining debt in the group currency, shown under the VND amount (member mode). */
+  memberOriginal?: string | null;
 }) {
   const styles = useThemedStyles(makeStyles);
   const [picked, setPicked] = useState<QrMode | null>(null);
@@ -135,6 +138,11 @@ export function QrPopup({
               </View>
               <View style={styles.info}>
                 {qr.amount !== null ? <Text style={styles.amount}>{formatVnd(qr.amount)}</Text> : null}
+                {mode === "member" && memberOriginal ? (
+                  <Text style={styles.meta} testID="qr-popup-original">
+                    {memberOriginal}
+                  </Text>
+                ) : null}
                 <Text style={styles.holder}>{`${qr.holder} · ${qr.bankName}`}</Text>
                 <Text style={styles.meta}>{t.account(qr.accountNo)}</Text>
                 {qr.message ? <Text style={styles.meta}>{t.message(qr.message)}</Text> : null}

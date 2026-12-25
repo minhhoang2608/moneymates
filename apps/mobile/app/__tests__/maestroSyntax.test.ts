@@ -26,7 +26,9 @@ describe("maestro flow syntax (#656)", () => {
     const src = fs.readFileSync(path.join(root, flow), "utf8");
     const plus = src.indexOf('id: "plus-menu-manual"');
     if (plus < 0 || !src.includes('id: "save-button"')) return;
-    expect(src.slice(0, plus)).toMatch(/subflows\/create-group\.yaml|id: "group-save"|e2e_fx_group=(1|rate|summary)/);
+    expect(src.slice(0, plus)).toMatch(
+      /subflows\/create-group\.yaml|id: "group-save"|e2e_fx_group=(1|rate|summary|pay)/,
+    );
   });
 
   // The emulator sometimes shows a blank screen after a clear-state launch (#498); the subflow tries again.
@@ -48,6 +50,7 @@ describe("maestro flow syntax (#656)", () => {
           "home-unconverted.yaml",
           "scan-pay-usd.yaml",
           "receipt-share-usd.yaml",
+          "group-fx-pay.yaml",
         ].includes(f),
     ),
   )("%s starts through launch-fresh (#680)", (flow) => {

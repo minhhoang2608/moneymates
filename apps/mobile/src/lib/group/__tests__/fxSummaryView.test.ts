@@ -94,3 +94,16 @@ describe("toFxSummaryView (#880)", () => {
     expect(view.items[0].label).toContain(`${result.items[0].remaining}`.replace(/\B(?=(\d{3})+$)/g, "."));
   });
 });
+
+describe("remainingOriginal (#882)", () => {
+  it("is the exact debt before payment and follows the VND remaining after a partial payment", () => {
+    const s = summaryOf({ binh: -3550, me: 3550 });
+    const fresh = toFxSummaryView(members, s, [item("binh", "pay_to_me", 923_000)], USD, RATE, "Tôi");
+    expect(fresh.items[0].remainingOriginal).toBe("35,50 USD");
+    const partly = { ...item("binh", "pay_to_me", 923_000), paidAmount: 500_000, remaining: 423_000 };
+    const view = toFxSummaryView(members, s, [partly], USD, RATE, "Tôi");
+    expect(view.items[0].remainingOriginal).toBe("16,27 USD");
+    const done = { ...partly, paidAmount: 923_000, remaining: 0, fullyPaid: true };
+    expect(toFxSummaryView(members, s, [done], USD, RATE, "Tôi").items[0].remainingOriginal).toBeUndefined();
+  });
+});
