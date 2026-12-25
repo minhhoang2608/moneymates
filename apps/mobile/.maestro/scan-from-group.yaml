@@ -33,6 +33,12 @@ appId: com.moneymates.app
     visible:
       id: "screen-pay-confirm"
     timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "target-line"
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
 - assertVisible:
     id: "target-line"
     text: ".*New York.*"

@@ -18,7 +18,11 @@ appId: com.moneymates.app
 - inputText: "USD"
 - tapOn:
     id: "currency-option-USD"
-- assertVisible: "Tỷ giá sang tiền Việt (không bắt buộc)"
+- scrollUntilVisible:
+    element: "Tỷ giá sang tiền Việt (không bắt buộc)"
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
 - assertVisible: "1 USD ="
 - tapOn:
     id: "group-save"
@@ -32,6 +36,12 @@ appId: com.moneymates.app
     visible:
       id: "screen-group-edit"
     timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "group-rate-input"
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
 - tapOn:
     id: "group-rate-input"
 # Digits only: the decimal-pad separator depends on the emulator locale, and "," would be read as a decimal.

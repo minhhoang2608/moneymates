@@ -509,7 +509,9 @@ describe("group-fx-summary asserts what the real seed renders (#957)", () => {
   it("every assertVisible text is checked by fxSeedSummary.test.tsx", () => {
     const flow = body("group-fx-summary");
     const unit = fs.readFileSync(path.join(__dirname, "fxSeedSummary.test.tsx"), "utf8");
-    const texts = [...flow.matchAll(/^- assertVisible: "(.+)"$/gm)].map((m) => m[1]);
+    const texts = [...flow.matchAll(/^- (?:assertVisible:|scrollUntilVisible:\n {4}element:) "(.+)"$/gm)].map(
+      (m) => m[1],
+    );
     expect(texts).toHaveLength(5);
     for (const t of texts) expect(unit).toContain(`"${t}"`);
   });
@@ -553,5 +555,34 @@ describe("home-unconverted row (#1026)", () => {
     const src = body("home-unconverted");
     expect(src.indexOf('id: "group-save"')).toBeLessThan(src.lastIndexOf("assertNotVisible"));
     expect(src).toMatch(/assertNotVisible:\s*\n\s*id: "home-unconverted-row"/);
+  });
+});
+
+describe("off-screen targets are scrolled to before they are asserted (#1016)", () => {
+  const scrolled = (f: string, target: string) =>
+    new RegExp(`- scrollUntilVisible:\\n {4}element:(?: "${target}"|\\n {6}id: "${target}")\\n`).test(body(f));
+
+  it.each([
+    ["group-fx-summary", "Bình trả Tôi 923.000đ"],
+    ["group-fx-summary-norate", "Bình trả Tôi 35,50 USD"],
+    ["group-fx-summary-norate", "group-rate-input"],
+    ["group-fx-pay", "Bình trả Tôi 923.000đ"],
+    ["group-rate", "group-rate-input"],
+    ["groups-unconverted", "group-rate-input"],
+    ["scan-from-group", "target-line"],
+    ["group-currency-voice-mate", "voice-currency-question"],
+  ])("%s scrolls to %s", (f, target) => {
+    expect(scrolled(f, target)).toBe(true);
+  });
+
+  it("history-stats-unconverted centres the stats link so the Mate bubble does not take the tap", () => {
+    expect(body("history-stats-unconverted").match(/centerElement: true/g)).toHaveLength(2);
+  });
+
+  it("keyboard-visible blurs the empty member field with Enter before it scrolls to group-save", () => {
+    const src = body("keyboard-visible");
+    const hide = src.lastIndexOf("- pressKey: Enter");
+    expect(hide).toBeGreaterThan(src.indexOf('id: "member-name-1"'));
+    expect(hide).toBeLessThan(src.indexOf('element:\n      id: "group-save"'));
   });
 });
