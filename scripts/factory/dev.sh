@@ -158,6 +158,8 @@ apply() {
   if [[ "$outcome" == no_changes ]]; then
     dispatch tech-lead-review.yml -f pr="$pr"
   fi
+  # While CI and the Tech Lead work on this PR, the Dev can take its next ticket (assign.sh checks the limit).
+  kick_assign
 }
 
 # Save PR context for the agent: latest review feedback and, after a CI failure, the failed log.

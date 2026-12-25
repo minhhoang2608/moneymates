@@ -308,7 +308,7 @@ pr_conversation() {
 }
 
 # Continuous assignment: ask the Tech Lead to assign right away instead of waiting for the 30-minute
-# sweep. Call it whenever a Dev is freed (merge, escalation) or new tickets become ready. The assign
+# sweep. Call it whenever a Dev is freed (PR opened, merge, escalation) or new tickets become ready. The assign
 # workflow only calls Claude when an idle Dev has a compatible ticket, and a pending run is collapsed
 # by its concurrency group, so extra kicks are cheap. Never fails the caller.
 kick_assign() {
