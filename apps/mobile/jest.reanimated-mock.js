@@ -5,11 +5,13 @@
 module.exports = (() => {
   const React = require("react");
   const createAnimatedComponent = (C) => C;
-  const builder = () => {
-    const b = new Proxy(() => b, { get: (_t, key) => (key === "__builder" ? true : () => b) });
+  const builder = (ms) => {
+    const b = new Proxy(() => b, {
+      get: (_t, key) => (key === "__builder" ? true : key === "getDuration" ? () => ms : () => b),
+    });
     return b;
   };
-  const layoutBuilder = () => ({ duration: () => builder() });
+  const layoutBuilder = () => ({ duration: (ms) => builder(ms) });
   return {
     __esModule: true,
     // Lazy: requiring react-native here can re-enter this mock through a circular import.

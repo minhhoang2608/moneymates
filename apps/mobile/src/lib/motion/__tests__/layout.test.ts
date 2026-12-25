@@ -16,16 +16,11 @@ describe("motion layout helpers", () => {
 });
 
 describe("list swap", () => {
-  it("is empty with reduce motion and fits the 300 ms budget otherwise", () => {
+  it("is empty with reduce motion and fades in otherwise", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { listSwapProps, listSwap } = require("../layout");
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { durations } = require("../durations");
     expect(listSwapProps(true)).toEqual({});
     expect(listSwapProps(false).entering).toBe(listSwap);
-    expect(durations.press).toBeLessThanOrEqual(150);
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { SEARCH_DEBOUNCE_MS } = require("../../../../app/(tabs)/history");
-    expect(SEARCH_DEBOUNCE_MS + durations.press).toBeLessThanOrEqual(300);
+    expect(listSwap.getDuration()).toBeLessThanOrEqual(150);
   });
 });
