@@ -1,4 +1,5 @@
 import { handleSharedReceipt, type SharedReceiptDeps } from "../handleSharedReceipt";
+import * as parse from "../parseReceipt";
 import { ReceiptReadError } from "../readError";
 
 function deps(recognize: SharedReceiptDeps["recognize"]) {
@@ -28,5 +29,31 @@ describe("handleSharedReceipt read failures", () => {
       "file:///a.png",
     );
     expect(out.kind).toBe("new");
+  });
+});
+
+describe("handleSharedReceipt row rebuild", () => {
+  afterEach(() => jest.restoreAllMocks());
+  const box = (x: number, y: number) => ({ x, y, width: 100, height: 20 });
+
+  it("AC4: boxed two-column lines are rebuilt into rows before parsing", async () => {
+    const spy = jest.spyOn(parse, "parseReceipt");
+    await handleSharedReceipt(
+      deps(async () => [
+        { text: "TRAN THI B", box: box(200, 102) },
+        { text: "Người nhận", box: box(10, 100) },
+      ]),
+      "file:///a.png",
+    );
+    expect(spy).toHaveBeenCalledWith(["Người nhận | TRAN THI B"]);
+  });
+
+  it("plain strings pass through unchanged", async () => {
+    const spy = jest.spyOn(parse, "parseReceipt");
+    await handleSharedReceipt(
+      deps(async () => ["b", "a"]),
+      "file:///a.png",
+    );
+    expect(spy).toHaveBeenCalledWith(["b", "a"]);
   });
 });

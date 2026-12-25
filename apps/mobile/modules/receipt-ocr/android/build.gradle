@@ -1,0 +1,15 @@
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'com.moneymates.receiptocr'
+version = '0.1.0'
+
+android {
+  namespace "com.moneymates.receiptocr"
+}
+
+dependencies {
+  // Same artifact and version as expo-text-extractor, so the build holds one copy of the model.
+  implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.1'
+}

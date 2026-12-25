@@ -16,7 +16,7 @@ describe("recognizeText", () => {
   it("returns lines in order with diacritics intact", async () => {
     const lines = ["Chuyển tiền thành công", "Số tiền: 55.000 VND"];
     mockExtract.mockResolvedValue(lines);
-    expect(await recognizeText("file:///a.jpg")).toEqual(lines);
+    expect((await recognizeText("file:///a.jpg")).map((l) => l.text)).toEqual(lines);
     expect(mockExtract).toHaveBeenCalledWith("/a.jpg");
   });
 
@@ -29,8 +29,8 @@ describe("recognizeText", () => {
   it("splits multi-line strings, drops empty lines and normalises to NFC", async () => {
     mockExtract.mockResolvedValue(["a\n\n b ", "Chuyển".normalize("NFD")]);
     const out = await recognizeText("file:///a.jpg");
-    expect(out).toEqual(["a", "b", "Chuyển"]);
-    expect(out[2]).toBe("Chuyển".normalize("NFC"));
+    expect(out.map((l) => l.text)).toEqual(["a", "b", "Chuyển"]);
+    expect(out[2].text).toBe("Chuyển".normalize("NFC"));
   });
 
   it("AC1: a failure is an error, not an empty result", async () => {
@@ -58,7 +58,7 @@ describe("recognizeText", () => {
   it("AC4: retries on a re-encoded JPEG copy when the first read fails", async () => {
     jest.spyOn(console, "warn").mockImplementation(() => {});
     mockExtract.mockRejectedValueOnce(new Error("x")).mockResolvedValueOnce(["Số tiền 5.000"]);
-    expect(await recognizeText("file:///a.png")).toEqual(["Số tiền 5.000"]);
+    expect((await recognizeText("file:///a.png")).map((l) => l.text)).toEqual(["Số tiền 5.000"]);
     expect(manipulateAsync).toHaveBeenCalledWith(
       "file:///a.png",
       expect.any(Array),
@@ -70,7 +70,7 @@ describe("recognizeText", () => {
   it("AC4: an empty first read is retried; both empty gives []; both failing throws", async () => {
     jest.spyOn(console, "warn").mockImplementation(() => {});
     mockExtract.mockResolvedValueOnce([]).mockResolvedValueOnce(["ok"]);
-    expect(await recognizeText("file:///a.png")).toEqual(["ok"]);
+    expect((await recognizeText("file:///a.png")).map((l) => l.text)).toEqual(["ok"]);
     mockExtract.mockReset().mockResolvedValue([]);
     expect(await recognizeText("file:///a.png")).toEqual([]);
     mockExtract.mockReset().mockRejectedValue(new Error("x"));
@@ -112,10 +112,28 @@ describe("recognizeText", () => {
 
     it("returns fixture lines for the fixture image only", async () => {
       const lines = await recognizeText(fixture.imageUri);
-      expect(lines).toEqual(fixture.lines);
-      expect(parseReceipt(lines).amount).toBe(55000);
+      const texts = lines.map((l) => l.text);
+      expect(texts).toEqual(fixture.lines);
+      expect(parseReceipt(texts).amount).toBe(55000);
       expect(await recognizeText("file:///other.jpg")).toEqual([]);
       expect(mockExtract).not.toHaveBeenCalled();
     });
+  });
+
+  it("AC1: boxed lines keep their text and box (NFC, trimmed); bad items are dropped", async () => {
+    const box = { x: 1, y: 2, width: 30, height: 10 };
+    mockExtract.mockResolvedValue([
+      { text: " Chuyển\nkhoản ".normalize("NFD"), box },
+      { text: "no box" },
+      { text: "bad box", box: { x: "a" } },
+      { text: "  ", box },
+      { nope: 1 },
+      7,
+    ]);
+    expect(await recognizeText("file:///a.jpg")).toEqual([
+      { text: "Chuyển khoản".normalize("NFC"), box },
+      { text: "no box" },
+      { text: "bad box" },
+    ]);
   });
 });

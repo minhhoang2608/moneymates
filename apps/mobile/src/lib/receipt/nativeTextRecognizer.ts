@@ -1,5 +1,7 @@
 import { extractTextFromImage, isSupported } from "expo-text-extractor";
 
+import { loadReceiptOcr } from "../../../modules/receipt-ocr";
+
 import { ReceiptReadError } from "./readError";
 
 import type { TextRecognizer } from "./textRecognizer";
@@ -23,8 +25,14 @@ export function normaliseImageUri(uri: string): string {
 export function createNativeTextRecognizer(): TextRecognizer {
   return {
     async recognize(uri) {
+      const path = normaliseImageUri(uri);
+      const ocr = loadReceiptOcr();
+      if (ocr) {
+        const items = await ocr.recognize(path);
+        return items.map((i) => ({ text: i.text, box: { x: i.x, y: i.y, width: i.width, height: i.height } }));
+      }
       if (!isSupported) throw new ReceiptReadError("unsupported");
-      return extractTextFromImage(normaliseImageUri(uri));
+      return extractTextFromImage(path);
     },
   };
 }

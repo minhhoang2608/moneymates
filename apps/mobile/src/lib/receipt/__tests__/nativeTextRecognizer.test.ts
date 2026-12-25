@@ -30,4 +30,19 @@ describe("createNativeTextRecognizer", () => {
     await expect(create().recognize("/a.jpg")).rejects.toMatchObject({ code: "unsupported" });
     jest.dontMock("expo-text-extractor");
   });
+
+  it("AC1: uses the ReceiptOcr module when present and returns boxes", async () => {
+    jest.resetModules();
+    jest.doMock("expo-text-extractor", () => ({ isSupported: true, extractTextFromImage: jest.fn() }));
+    const recognize = jest.fn(async () => [{ text: "Số tiền", x: 5, y: 6, width: 70, height: 12 }]);
+    jest.doMock("../../../../modules/receipt-ocr", () => ({ loadReceiptOcr: () => ({ recognize }) }));
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { createNativeTextRecognizer: create } = require("../nativeTextRecognizer");
+    expect(await create().recognize("file:///a%20b.jpg")).toEqual([
+      { text: "Số tiền", box: { x: 5, y: 6, width: 70, height: 12 } },
+    ]);
+    expect(recognize).toHaveBeenCalledWith("/a b.jpg");
+    jest.dontMock("../../../../modules/receipt-ocr");
+    jest.dontMock("expo-text-extractor");
+  });
 });
