@@ -49,7 +49,12 @@ appId: com.moneymates.app
     id: "bottom-tab-groups"
 - tapOn:
     id: "bottom-tab-home"
-- assertVisible: "Chưa quy đổi: 120,00 USD"
+# Home counts my share: 180 USD split equally between Tôi, An and Bình.
+- scrollUntilVisible:
+    element:
+      text: "Chưa quy đổi: 60,00 USD"
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: "home-unconverted-row"
 - tapOn:

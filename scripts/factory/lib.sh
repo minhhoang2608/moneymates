@@ -269,7 +269,7 @@ kick_e2e() {
   fi
   head="$(gh api "repos/$GH_REPO/commits/dev" --jq .sha)"
   # Newest run that reached a result: "<sha> <conclusion> <minutes since it started>".
-  read -r last result age < <(gh run list --workflow e2e.yml --status completed --limit 20 \
+  read -r last result age < <(gh run list --workflow e2e.yml --branch dev --status completed --limit 20 \
     --json headSha,conclusion,createdAt --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0]
       | select(. != null) | "\(.headSha) \(.conclusion) \((now - (.createdAt | fromdateiso8601)) / 60 | floor)"') || true
   if [[ -n "$last" && "$last" == "$head" ]]; then
