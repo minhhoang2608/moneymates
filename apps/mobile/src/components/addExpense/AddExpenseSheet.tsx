@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { BackHandler, Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { useFooterPadding } from "@/lib/useKeyboardInset";
@@ -149,6 +149,24 @@ export function AddExpenseSheet({
   const [rootHeight, setRootHeight] = useState<number | null>(null);
   const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
   const padShown = mode === "manual" && padOpen;
+  const closePad = () => {
+    // Drops the focus, so the next tap on the amount opens the pad again.
+    Keyboard.dismiss();
+    setPadOpen(false);
+  };
+  const closePadRef = useRef(closePad);
+  useEffect(() => {
+    closePadRef.current = closePad;
+  });
+  // The pad is an inline layer, not a Modal: Android Back closes only the pad and keeps the amount (#1054).
+  useEffect(() => {
+    if (!padShown) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      closePadRef.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, [padShown]);
   const paneHeight = Math.floor((rootHeight ?? windowHeight) * SHEET_SHARE - headerHeight);
   const [splitOpen, setSplitOpen] = useState(false);
   const [itemsOpen, setItemsOpen] = useState(false);
@@ -523,11 +541,7 @@ export function AddExpenseSheet({
               text={amountText}
               onChange={setAmountText}
               currency={currency}
-              onDone={() => {
-                // Drops the focus, so the next tap on the amount opens the pad again.
-                Keyboard.dismiss();
-                setPadOpen(false);
-              }}
+              onDone={closePad}
               available={paneHeight}
             />
           ) : null}

@@ -17,3 +17,14 @@ describe("DateTimeField dateOnly", () => {
     expect(view.getByTestId("datetime-picker").props.mode).toBe("date");
   });
 });
+
+describe("DateTimeField dismissed", () => {
+  it("calls onClose once and never onChange", async () => {
+    const onChange = jest.fn();
+    const onClose = jest.fn();
+    const view = await render(<DateTimeField value={new Date(2026, 0, 1, 12)} onChange={onChange} onClose={onClose} />);
+    await fireEvent(view.getByTestId("datetime-picker"), "onChange", { type: "dismissed" }, undefined);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
