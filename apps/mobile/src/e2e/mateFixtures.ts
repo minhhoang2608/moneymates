@@ -19,7 +19,13 @@ export function registerE2eMateFixtures(): void {
       const { expense } = answers.addExpenseNulls;
       return {
         intent: "add_expense",
-        expense: { ...expense, amount: c.amount, ...(c.other_currency ? { other_currency: c.other_currency } : {}) },
+        expense: {
+          ...expense,
+          amount: c.amount,
+          // The real server sends both keys for a non-VND group; `currency` is the other code when there is one.
+          currency: c.other_currency ?? (body as { currency: string }).currency,
+          other_currency: c.other_currency,
+        },
       };
     }
     if (!sentence.includes(E2E_SLOW_MARKER)) return answers.addExpenseNulls;

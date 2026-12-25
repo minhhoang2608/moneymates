@@ -52,6 +52,27 @@ describe("resolveVoiceEntry", () => {
     expect(r).toMatchObject({ amount: 300000, categoryId: "c-other", aiError: code });
   });
 
+  it.each<[string, ApiErrorCode]>([
+    ["timeout", "timeout"],
+    ["429", "quota_exceeded"],
+    ["502/503", "ai_unavailable"],
+  ])("USD group, AI error (%s): offline amount stays, category Khác, no other currency", async (_n, code) => {
+    const parseTextFn = jest.fn(async () => {
+      throw new ApiError(code);
+    });
+    const r = await resolveVoiceEntry("hôm qua đi chơi với mấy đứa hết 12.5", {
+      ...base,
+      currency: { code: "USD", minorDigits: 2 },
+      parseTextFn,
+    });
+    expect(parseTextFn).toHaveBeenCalledWith(expect.any(String), expect.any(Array), expect.any(Array), {
+      currency: "USD",
+      decimals: 2,
+    });
+    expect(r).toMatchObject({ amount: 1250, categoryId: "c-other", aiError: code });
+    expect(r.otherCurrency).toBeFalsy();
+  });
+
   it("AI unavailable → no call, offline only, Khác when unsure", async () => {
     const parseTextFn = jest.fn();
     const r = await resolveVoiceEntry(COMPLEX, { ...base, aiAvailable: false, parseTextFn });

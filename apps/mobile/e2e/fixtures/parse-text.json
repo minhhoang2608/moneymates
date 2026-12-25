@@ -1,0 +1,33 @@
+{
+  "contract": {
+    "path": "/ai/parse-text",
+    "headers": ["X-App-Secret", "X-Device-Id", "Content-Type"],
+    "requestKeys": ["text", "categories", "members"],
+    "currencyRequestKeys": ["text", "categories", "members", "currency", "decimals"],
+    "responseKeys": ["amount", "currency", "note", "category", "payer"],
+    "currencyResponseKeys": ["amount", "currency", "note", "category", "payer", "other_currency"]
+  },
+  "responseVnd": {
+    "amount": 200000,
+    "currency": "VND",
+    "note": "Tiền xăng",
+    "category": "Di chuyển",
+    "payer": "Bình"
+  },
+  "responseUsd": {
+    "amount": 1250,
+    "currency": "USD",
+    "note": "taxi",
+    "category": "Di chuyển",
+    "payer": "An",
+    "other_currency": null
+  },
+  "responseOther": {
+    "amount": null,
+    "currency": "EUR",
+    "note": "lẩu",
+    "category": "Ăn uống",
+    "payer": "An",
+    "other_currency": "EUR"
+  }
+}

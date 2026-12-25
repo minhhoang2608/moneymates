@@ -13,6 +13,7 @@ from .conftest import MATE_BODY, reply
 FIXTURES = Path(__file__).resolve().parents[4] / "apps/mobile/src/lib/mate/__fixtures__"
 ANSWERS = json.loads((FIXTURES / "answers.json").read_text(encoding="utf-8"))
 CONTRACT = json.loads((FIXTURES / "contract.json").read_text(encoding="utf-8"))
+CURRENCY_ANSWERS = json.loads((FIXTURES / "answersCurrency.json").read_text(encoding="utf-8"))
 CATEGORIES = ["Ăn uống", "Khác"]
 MEMBERS = ["Tôi", "An", "Bình"]
 
@@ -74,3 +75,30 @@ def test_limits_are_the_ones_the_app_uses(post_mate, fake, field, over):
 def test_blank_member_is_refused(post_mate):
     """Why the app sends "Tôi" when the user has no profile name."""
     assert post_mate(_body(members=["", "An"])).status_code == 400
+
+
+@pytest.mark.parametrize("name", sorted(CURRENCY_ANSWERS))
+def test_currency_fixture_is_what_a_usd_group_gets(post_mate, fake, name):
+    """A USD group gets the fixture back, with `currency` and `other_currency`."""
+    answer = CURRENCY_ANSWERS[name]
+    model_says = {
+        "intent": "add_expense",
+        "expense": {
+            **answer["expense"],
+            "amount": "25" if name == "usdAmount" else "20",
+            "stated_currency": answer["expense"]["other_currency"],
+        },
+    }
+    fake.script["m1"] = reply(model_says)
+    body = {
+        "sentence": "lẩu 25 hai mươi",
+        "categories": CATEGORIES,
+        "members": MEMBERS,
+        "currency": "USD",
+        "decimals": 2,
+    }
+    r = post_mate(body)
+    assert r.status_code == 200
+    assert r.json() == answer
+    assert sorted(r.json()["expense"]) == sorted(CONTRACT["currencyExpenseKeys"])
+    assert sorted(body) == sorted(CONTRACT["currencyRequestKeys"])
