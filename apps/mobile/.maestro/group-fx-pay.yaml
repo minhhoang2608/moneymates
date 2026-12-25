@@ -72,9 +72,10 @@ appId: com.moneymates.app
     direction: DOWN
     timeout: 20000
     centerElement: true
+# The rows are "Tôi trả An" and then "Bình trả Tôi": pay the second one.
 - tapOn:
     id: "mark-paid-.*"
-    index: 0
+    index: 1
 - extendedWaitUntil:
     visible:
       id: "partial-pay-sheet"
