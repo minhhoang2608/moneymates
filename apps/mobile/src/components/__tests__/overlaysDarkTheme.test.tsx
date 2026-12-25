@@ -238,6 +238,7 @@ describe("#596 sheets with no primary button use the dark tokens", () => {
       backgroundColor: darkColors.surface,
       borderColor: darkColors.border,
     });
+    expect(typeof StyleSheet.flatten(screen.getByTestId("member-expenses-sheet").props.style).maxHeight).toBe("number");
     expect(colorOf("Đóng")).toBe(darkColors.primary);
     expect(screen.queryAllByTestId("svg-stop", hidden)).toEqual([]);
   });

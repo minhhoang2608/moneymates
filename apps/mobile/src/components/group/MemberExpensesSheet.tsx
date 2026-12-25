@@ -1,4 +1,4 @@
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { AnimatedSheet } from "@/components/AnimatedSheet";
 import { PressableScale } from "@/components/PressableScale";
 
@@ -17,6 +17,13 @@ const t = vi.groupSummary;
 /** Rows mounted at first; the sheet shows about ten. */
 export const MEMBER_INITIAL_ITEMS = 12;
 
+/** Sheet cap as a share of the window height (a "%" would resolve against the content-sized parent). */
+export const MEMBER_SHEET_MAX_RATIO = 0.7;
+
+export function memberSheetMaxHeight(windowHeight: number): number {
+  return Math.round(windowHeight * MEMBER_SHEET_MAX_RATIO);
+}
+
 export function MemberExpensesSheet({
   visible,
   name,
@@ -34,6 +41,7 @@ export function MemberExpensesSheet({
   onClose: () => void;
 }) {
   const styles = useThemedStyles(makeStyles);
+  const { height } = useWindowDimensions();
   return (
     <AnimatedSheet
       visible={visible}
@@ -42,7 +50,7 @@ export function MemberExpensesSheet({
       testID="member-expenses-modal"
       backdropLabel={t.close}
     >
-      <View style={styles.sheet} testID="member-expenses-sheet">
+      <View style={[styles.sheet, { maxHeight: memberSheetMaxHeight(height) }]} testID="member-expenses-sheet">
         <Text style={styles.title}>{t.memberExpenses(name)}</Text>
         <FlatList
           testID="member-expenses-list"
@@ -102,7 +110,6 @@ export function MemberExpensesSheet({
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     sheet: {
-      maxHeight: "70%",
       backgroundColor: colors.surface,
       borderTopLeftRadius: radii.sheet,
       borderTopRightRadius: radii.sheet,
