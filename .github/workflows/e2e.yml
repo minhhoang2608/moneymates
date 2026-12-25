@@ -8,7 +8,7 @@
 # run. When it finishes it starts the Tester again, which reads the result. When it fails it files a bug
 # (e2e-report.sh).
 name: E2E
-run-name: E2E on dev
+run-name: E2E on ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
@@ -36,7 +36,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: dev
+          # dev, or the branch it was started for by hand (to try a change of the flows before merging it)
+          ref: ${{ github.ref_name }}
       - id: sha
         # The other jobs must use the flows of this commit, also when dev moves on meanwhile.
         run: echo "sha=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
@@ -132,7 +133,11 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          # The default screen is 320 x 640 dp, smaller than the design (390 x 844) and any phone we target: buttons and
+          # texts the flows look for were below the fold. 411 x 891 dp at density 160 is a common phone and stays cheap
+          # to render.
           script: >-
+            adb shell wm size 411x891 && adb shell wm density 160 &&
             adb install -r e2e-app/app-release.apk &&
             maestro test $FLOWS --format junit --output maestro-results/report.xml --test-output-dir maestro-results
       - name: Upload the results of this shard
@@ -175,14 +180,14 @@ jobs:
           path: maestro-results/
           if-no-files-found: ignore
       - name: File a bug when the flows failed
-        if: needs.build.result == 'failure' || needs.flows.result == 'failure'
+        if: github.ref_name == 'dev' && (needs.build.result == 'failure' || needs.flows.result == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: bash scripts/factory/e2e-report.sh maestro-results/report.xml
       - name: Verify again with the new result
-        if: always()
+        if: always() && github.ref_name == 'dev'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run tester.yml --ref dev --repo "$GITHUB_REPOSITORY"

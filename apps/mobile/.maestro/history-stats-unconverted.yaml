@@ -59,6 +59,8 @@ appId: com.moneymates.app
       id: "overview-stats-link"
     direction: DOWN
     timeout: 20000
+    # Not at the bottom edge: there the floating Mate button takes the tap.
+    centerElement: true
 - tapOn:
     id: "overview-stats-link"
 - assertVisible:
@@ -87,6 +89,8 @@ appId: com.moneymates.app
       id: "overview-stats-link"
     direction: DOWN
     timeout: 20000
+    # Not at the bottom edge: there the floating Mate button takes the tap.
+    centerElement: true
 - tapOn:
     id: "overview-stats-link"
 - assertNotVisible:

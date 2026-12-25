@@ -99,9 +99,12 @@ appId: com.moneymates.app
 - assertVisible:
     id: "member-name-1"
     text: "An"
-- scrollUntilVisible:
-    element:
+# "Thêm" keeps the keyboard open for the next name, and the save button is hidden while it is open.
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
       id: "group-save"
+    timeout: 10000
 - tapOn:
     id: "group-save"
 - assertVisible: "Đà Lạt"
