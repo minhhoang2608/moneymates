@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet, Text } from "react-native";
+import { act } from "@testing-library/react-native";
+import { PanResponder, StyleSheet, Text } from "react-native";
 
-import { SwipeableRow } from "../SwipeableRow";
+import { SwipeableRow, swipeReleaseAction } from "../SwipeableRow";
 
 jest.mock("@/theme/ThemeProvider", () => ({
   useTheme: () => require("@/theme/tokens").tokensFor("light"),
@@ -61,5 +62,83 @@ describe("SwipeableRow", () => {
     await fireEvent(el, "accessibilityAction", { nativeEvent: { actionName: "edit" } });
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+
+  describe("#1042 swipe state", () => {
+    type Handlers = { onPanResponderRelease: (e: unknown, g: { dx: number; dy: number }) => void };
+    let handlers: Handlers;
+    beforeEach(() => {
+      jest.useFakeTimers();
+      const real = PanResponder.create.bind(PanResponder);
+      jest.spyOn(PanResponder, "create").mockImplementation((cfg) => {
+        handlers = cfg as unknown as Handlers;
+        return real(cfg);
+      });
+    });
+    afterEach(() => {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+    });
+    const release = async (dx: number) => {
+      await act(async () => {
+        handlers.onPanResponderRelease({}, { dx, dy: 0 });
+        jest.advanceTimersByTime(400);
+      });
+    };
+
+    it.each(["history", "group-expense"])(
+      "closes after Sửa (%s), the next swipe does not ask to delete",
+      async (prefix) => {
+        const onEdit = jest.fn();
+        const onDelete = jest.fn();
+        await setup({ onEdit, onDelete, testIDPrefix: prefix });
+        await release(-100);
+        await fireEvent.press(screen.getByTestId(`${prefix}-edit-a`));
+        expect(onEdit).toHaveBeenCalledTimes(1);
+        await release(-100);
+        expect(onDelete).not.toHaveBeenCalled();
+      },
+    );
+
+    it("closes after Xoá is tapped (or cancelled)", async () => {
+      const onDelete = jest.fn();
+      await setup({ onDelete });
+      await release(-100);
+      await fireEvent.press(screen.getByTestId("history-delete-a"));
+      expect(onDelete).toHaveBeenCalledTimes(1);
+      await release(-100);
+      expect(onDelete).toHaveBeenCalledTimes(1);
+    });
+
+    it("accessibility actions also close the row", async () => {
+      const onEdit = jest.fn();
+      const onDelete = jest.fn();
+      await setup({ onEdit, onDelete });
+      const el = screen.getByTestId("history-delete-a").parent!.parent!;
+      await release(-100);
+      await fireEvent(el, "accessibilityAction", { nativeEvent: { actionName: "edit" } });
+      await release(-100);
+      expect(onDelete).not.toHaveBeenCalled();
+    });
+
+    it("a swipe from an open row does not ask to delete, a full swipe from closed does", async () => {
+      const onDelete = jest.fn();
+      await setup({ onDelete });
+      await release(-100);
+      await release(-150);
+      expect(onDelete).not.toHaveBeenCalled();
+      await release(220); // close
+      await release(-220);
+      expect(onDelete).toHaveBeenCalledTimes(1);
+    });
+
+    it("swipeReleaseAction", () => {
+      expect(swipeReleaseAction(false, -220)).toEqual({ to: 0, askDelete: true });
+      expect(swipeReleaseAction(false, -100)).toEqual({ to: -144, askDelete: false });
+      expect(swipeReleaseAction(false, -30)).toEqual({ to: 0, askDelete: false });
+      expect(swipeReleaseAction(true, -150)).toEqual({ to: -144, askDelete: false });
+      expect(swipeReleaseAction(true, 100)).toEqual({ to: 0, askDelete: false });
+      expect(swipeReleaseAction(true, -10)).toEqual({ to: -144, askDelete: false });
+    });
   });
 });

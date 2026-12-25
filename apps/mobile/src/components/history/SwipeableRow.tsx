@@ -8,12 +8,20 @@ import type { Theme } from "@/theme/ThemeProvider";
 import { useThemedStyles } from "@/theme/useThemedStyles";
 
 const ACTION_WIDTH = 72;
-const REVEAL = ACTION_WIDTH * 2;
+const REVEAL = 144; // two actions of ACTION_WIDTH
 const FULL_SWIPE = 200;
 
+/** Where a released swipe ends. Only a full swipe from the closed position asks to delete. */
+export function swipeReleaseAction(startOpen: boolean, dx: number): { to: 0 | -144; askDelete: boolean } {
+  const pos = (startOpen ? -REVEAL : 0) + dx;
+  if (!startOpen && pos < -FULL_SWIPE) return { to: 0, askDelete: true };
+  return { to: pos < -REVEAL / 2 ? -144 : 0, askDelete: false };
+}
+
 /**
- * Swipe left to reveal "Sửa" and "Xoá" (design: 144px, two actions). A full swipe only asks to delete
- * (`onDelete` opens the confirm popup), it never deletes by itself. The slide uses the native driver.
+ * Swipe left to reveal "Sửa" and "Xoá" (design: 144px, two actions). A full swipe from the closed position
+ * only asks to delete (`onDelete` opens the confirm popup), it never deletes by itself. Tapping an action
+ * closes the row. The slide uses the native driver.
  */
 function SwipeableRowBase({
   id,
@@ -40,25 +48,32 @@ function SwipeableRowBase({
 
   // Handlers only read refs inside gesture callbacks, never during render.
   // eslint-disable-next-line react-hooks/refs
-  const [pan] = useState(() => {
+  const [{ pan, doEdit, doDelete }] = useState(() => {
     const snap = (to: number) => {
       st.open = to !== 0;
       Animated.timing(st.x, { toValue: to, duration: 150, useNativeDriver: true }).start();
     };
-    return PanResponder.create({
+    const doEdit = () => {
+      snap(0);
+      editRef.current?.();
+    };
+    const doDelete = () => {
+      snap(0);
+      deleteRef.current();
+    };
+    const pan = PanResponder.create({
       onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy),
       onPanResponderMove: (_e, g) => {
         st.x.setValue(Math.min(0, (st.open ? -REVEAL : 0) + g.dx));
       },
       onPanResponderRelease: (_e, g) => {
-        const pos = (st.open ? -REVEAL : 0) + g.dx;
-        if (pos < -FULL_SWIPE) {
-          snap(0);
-          deleteRef.current();
-        } else snap(pos < -REVEAL / 2 ? -REVEAL : 0);
+        const r = swipeReleaseAction(st.open, g.dx);
+        snap(r.to);
+        if (r.askDelete) deleteRef.current();
       },
       onPanResponderTerminate: () => snap(st.open ? -REVEAL : 0),
     });
+    return { pan, doEdit, doDelete };
   });
 
   const actions = [{ name: "delete", label: vi.expenseDelete.delete }];
@@ -69,8 +84,8 @@ function SwipeableRowBase({
       accessible
       accessibilityActions={actions}
       onAccessibilityAction={(e) => {
-        if (e.nativeEvent.actionName === "delete") deleteRef.current();
-        if (e.nativeEvent.actionName === "edit") editRef.current?.();
+        if (e.nativeEvent.actionName === "delete") doDelete();
+        if (e.nativeEvent.actionName === "edit") doEdit();
       }}
     >
       <View style={styles.actions}>
@@ -79,7 +94,7 @@ function SwipeableRowBase({
             testID={`${testIDPrefix}-edit-${id}`}
             accessibilityRole="button"
             accessibilityLabel={vi.expenseDelete.edit}
-            onPress={() => editRef.current?.()}
+            onPress={doEdit}
             style={[styles.action, styles.edit]}
           >
             <Text style={styles.editText}>{vi.expenseDelete.edit}</Text>
@@ -91,7 +106,7 @@ function SwipeableRowBase({
           testID={`${testIDPrefix}-delete-${id}`}
           accessibilityRole="button"
           accessibilityLabel={vi.expenseDelete.delete}
-          onPress={() => deleteRef.current()}
+          onPress={doDelete}
           style={[styles.action, styles.delete]}
         >
           <Text style={styles.deleteText}>{vi.expenseDelete.delete}</Text>
