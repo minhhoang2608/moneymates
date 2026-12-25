@@ -21,7 +21,8 @@ export function swipeReleaseAction(startOpen: boolean, dx: number): { to: 0 | -1
 /**
  * Swipe left to reveal "Sửa" and "Xoá" (design: 144px, two actions). A full swipe from the closed position
  * only asks to delete (`onDelete` opens the confirm popup), it never deletes by itself. Tapping an action
- * closes the row. The slide uses the native driver.
+ * closes the row. The slide uses the native driver. The actions strip is transparent while the row is closed,
+ * so it never shows through the front row while a list fades in (#1051). The buttons stay mounted.
  */
 function SwipeableRowBase({
   id,
@@ -38,7 +39,12 @@ function SwipeableRowBase({
 }) {
   const styles = useThemedStyles(makeStyles);
   // Mutable state lives in a plain object created once, so gesture callbacks can read it.
-  const [st] = useState(() => ({ x: new Animated.Value(0), open: false }));
+  const [st] = useState(() => {
+    const x = new Animated.Value(0);
+    // Closed row (x = 0) hides the actions, any movement shows both at once. Native-driven, no re-render.
+    const actionsOpacity = x.interpolate({ inputRange: [-1, 0], outputRange: [1, 0], extrapolate: "clamp" });
+    return { x, actionsOpacity, open: false };
+  });
   const deleteRef = useRef(onDelete);
   const editRef = useRef(onEdit);
   useEffect(() => {
@@ -88,7 +94,7 @@ function SwipeableRowBase({
         if (e.nativeEvent.actionName === "edit") doEdit();
       }}
     >
-      <View style={styles.actions}>
+      <Animated.View testID={`${testIDPrefix}-actions-${id}`} style={[styles.actions, { opacity: st.actionsOpacity }]}>
         {onEdit ? (
           <PressableScale
             testID={`${testIDPrefix}-edit-${id}`}
@@ -111,7 +117,7 @@ function SwipeableRowBase({
         >
           <Text style={styles.deleteText}>{vi.expenseDelete.delete}</Text>
         </PressableScale>
-      </View>
+      </Animated.View>
       <Animated.View style={[styles.front, { transform: [{ translateX: st.x }] }]} {...pan.panHandlers}>
         {children}
       </Animated.View>

@@ -141,4 +141,63 @@ describe("SwipeableRow", () => {
       expect(swipeReleaseAction(true, -10)).toEqual({ to: -144, askDelete: false });
     });
   });
+
+  describe("#1051 actions hidden while closed", () => {
+    type H = {
+      onPanResponderRelease: (e: unknown, g: { dx: number; dy: number }) => void;
+      onPanResponderMove: (e: unknown, g: { dx: number; dy: number }) => void;
+    };
+    let handlers: H;
+    beforeEach(() => {
+      jest.useFakeTimers();
+      const real = PanResponder.create.bind(PanResponder);
+      jest.spyOn(PanResponder, "create").mockImplementation((cfg) => {
+        handlers = cfg as unknown as H;
+        return real(cfg);
+      });
+    });
+    afterEach(() => {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+    });
+    const opacity = (id: string) => {
+      const o = StyleSheet.flatten(screen.getByTestId(id).props.style).opacity;
+      return typeof o === "number" ? o : (o as { __getValue(): number }).__getValue();
+    };
+    const release = async (dx: number) => {
+      await act(async () => {
+        handlers.onPanResponderRelease({}, { dx, dy: 0 });
+        jest.advanceTimersByTime(400);
+      });
+    };
+
+    it.each(["history", "group-expense"])("a closed row hides its actions (%s)", async (prefix) => {
+      await setup({ onEdit: jest.fn(), testIDPrefix: prefix });
+      expect(opacity(`${prefix}-actions-a`)).toBe(0);
+    });
+
+    it("an open row shows both actions and both are pressable", async () => {
+      const onEdit = jest.fn();
+      const onDelete = jest.fn();
+      await setup({ onEdit, onDelete });
+      await act(async () => {
+        handlers.onPanResponderMove({}, { dx: -100, dy: 0 });
+      });
+      expect(opacity("history-actions-a")).toBe(1);
+      await fireEvent.press(screen.getByTestId("history-edit-a"));
+      expect(onEdit).toHaveBeenCalledTimes(1);
+      await fireEvent.press(screen.getByTestId("history-delete-a"));
+      expect(onDelete).toHaveBeenCalledTimes(1);
+    });
+
+    it("both actions appear as soon as the row moves", async () => {
+      await setup({ onEdit: jest.fn() });
+      await act(async () => {
+        handlers.onPanResponderMove({}, { dx: -20, dy: 0 });
+      });
+      expect(opacity("history-actions-a")).toBe(1);
+      expect(screen.getByText("Sửa")).toBeTruthy();
+      expect(screen.getByText("Xoá")).toBeTruthy();
+    });
+  });
 });
