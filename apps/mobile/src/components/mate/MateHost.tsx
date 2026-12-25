@@ -15,6 +15,7 @@ import { useExpenseChanges } from "@/stores/expenseChanges";
 import { setSubmitHandler, useMate } from "@/stores/mate";
 
 import { MatePopup } from "./MatePopup";
+import { groupIdOfPage } from "./pageGroup";
 
 const EDIT_ROUTE = "/transaction/new";
 const GROUP_ROUTE = "/group/edit";
@@ -52,7 +53,8 @@ function MateChat() {
   const { id: pageId } = useGlobalSearchParams<{ id?: string }>();
   const repos = useRepositories();
   const online = useIsOnline();
-  const target = useTargetDefault();
+  const pageGroup = groupIdOfPage(pathname, pageId);
+  const target = useTargetDefault({ fromGroupId: pageGroup ?? undefined });
   const [picking, setPicking] = useState<Picking | null>(null);
   const trip = useRef<Trip | null>(null);
   const mate = useRef<MateExpense | null>(null);
@@ -64,6 +66,21 @@ function MateChat() {
     live.current = { online, target };
     if (target.loaded) waiters.current.splice(0).forEach((go) => go());
   });
+
+  // The chat stays mounted, so each open looks at the page in front: a group's page chooses that group, other
+  // pages go back to the last used one. The same page context again keeps a "Đổi nhóm" choice.
+  const isOpen = useMate((s) => s.open);
+  const openedFrom = useRef<string | null>(pageGroup);
+  const wasOpen = useRef(isOpen);
+  useEffect(() => {
+    const opening = isOpen && !wasOpen.current;
+    wasOpen.current = isOpen;
+    if (!opening || pageGroup === openedFrom.current) return;
+    openedFrom.current = pageGroup;
+    const next = target.reselect(pageGroup ?? undefined);
+    if (next) live.current = { ...live.current, target: { ...live.current.target, target: next } };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   const leaveFor = useCallback(
     (next: Trip, params: Record<string, string>) => {
