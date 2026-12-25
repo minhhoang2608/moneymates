@@ -1,4 +1,4 @@
-# Expense delete: group expense -> Lịch sử swipe -> Xoá -> popup -> Huỷ (still there) -> Xoá -> confirm -> gone -> Hoàn tác -> back.
+# Expense delete: group expense -> Lịch sử swipe -> Xoá -> popup -> Huỷ (still there, row closed) -> swipe -> Xoá -> confirm -> gone -> Hoàn tác -> back.
 appId: com.moneymates.app
 ---
 - runFlow: subflows/launch-fresh.yaml
@@ -39,6 +39,12 @@ appId: com.moneymates.app
 - assertVisible: "Số tiền mỗi người trong nhóm cần trả sẽ được tính lại."
 - tapOn:
     id: "expense-delete-popup-cancel"
+- assertVisible: "120.000đ"
+# (#1042) Huỷ closes the row, so it has to be swiped open again.
+- swipe:
+    from:
+      id: "history-row-.*"
+    direction: LEFT
 - assertVisible: "120.000đ"
 - tapOn:
     id: "history-delete-.*"
