@@ -1,0 +1,39 @@
+# Quét QR from inside a group preselects it (#973, E2E mode): open the USD group "New York" (no rate), "+" → Quét QR,
+# and the confirm screen records into "New York" and asks for the rate straight away.
+# The launch URL is read once from the initial URL, so the app must be stopped first.
+appId: com.moneymates.app
+---
+- clearState
+- stopApp
+- openLink: "moneymates:///?e2e_fx_group=1"
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "screen-overview"
+    timeout: 60000
+- tapOn:
+    id: "bottom-tab-groups"
+- tapOn:
+    text: "New York"
+- tapOn:
+    id: "bottom-bar-plus"
+- tapOn:
+    id: "plus-menu-scan"
+- tapOn:
+    id: "scan-e2e-feed"
+- extendedWaitUntil:
+    visible:
+      id: "screen-pay-confirm"
+    timeout: 10000
+- assertVisible:
+    id: "target-line"
+    text: ".*New York.*"
+- scrollUntilVisible:
+    element:
+      id: "pay-rate-input"
+    direction: DOWN
+    timeout: 10000

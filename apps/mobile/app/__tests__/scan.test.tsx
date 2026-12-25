@@ -101,6 +101,31 @@ describe("scan screen", () => {
     await waitFor(() => expect(screen).toHavePathname("/pay-confirm"));
   });
 
+  it("camera scan opened from a group passes groupId to /pay-confirm (#973)", async () => {
+    await renderRouter("./app", { initialUrl: "/scan?groupId=g1" });
+    await waitFor(() => expect(screen.getByTestId("screen-scan")).toBeTruthy());
+    await scan(qr.dynamic);
+    await waitFor(() => expect(screen).toHavePathname("/pay-confirm"));
+    expect(screen).toHaveSearchParams(expect.objectContaining({ groupId: "g1" }));
+  });
+
+  it("gallery scan opened from a group passes groupId to /pay-confirm (#973)", async () => {
+    picker.mockResolvedValue({ canceled: false, assets: [{ uri: "file:///x.png" }] });
+    scanFromURL.mockResolvedValue([{ data: qr.dynamic }]);
+    await renderRouter("./app", { initialUrl: "/scan?groupId=g1" });
+    await waitFor(() => expect(screen.getByTestId("screen-scan")).toBeTruthy());
+    await fireEvent.press(screen.getByTestId("scan-gallery-button"));
+    await waitFor(() => expect(screen).toHavePathname("/pay-confirm"));
+    expect(screen).toHaveSearchParams(expect.objectContaining({ groupId: "g1" }));
+  });
+
+  it("scan without a group has no groupId (#973)", async () => {
+    await open();
+    await scan(qr.dynamic);
+    await waitFor(() => expect(screen).toHavePathname("/pay-confirm"));
+    expect(screen).not.toHaveSearchParams(expect.objectContaining({ groupId: expect.anything() }));
+  });
+
   it("gallery cancelled does nothing", async () => {
     picker.mockResolvedValue({ canceled: true, assets: null });
     await open();

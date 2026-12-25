@@ -42,3 +42,21 @@ describe("scanResultToRoute", () => {
     expect(scanResultToRoute(qr.dynamic.slice(0, -1) + "0")).toEqual({ ok: false });
   });
 });
+
+describe("scanResultToRoute groupId (#973)", () => {
+  it("adds groupId when given", () => {
+    const r = scanResultToRoute(qr.dynamic, { groupId: "g1" });
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.href.params.groupId).toBe("g1");
+  });
+
+  it("has no groupId by default", () => {
+    const r = scanResultToRoute(qr.dynamic);
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.href.params.groupId).toBeUndefined();
+  });
+
+  it("an invalid QR is still an error", () => {
+    expect(scanResultToRoute("nope", { groupId: "g1" })).toEqual({ ok: false });
+  });
+});

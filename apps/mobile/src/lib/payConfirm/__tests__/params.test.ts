@@ -43,3 +43,15 @@ describe("parsePayConfirmParams", () => {
     expect(parsePayConfirmParams({}).kind).toBe("other");
   });
 });
+
+describe("parsePayConfirmParams groupId (#973)", () => {
+  it("reads groupId", () => {
+    expect(parsePayConfirmParams({ ...paramsOf(qr.dynamic), groupId: " g1 " }).groupId).toBe("g1");
+    expect(parsePayConfirmParams({ kind: "other", groupId: "g1" }).groupId).toBe("g1");
+  });
+
+  it("ignores a blank groupId", () => {
+    expect(parsePayConfirmParams({ ...paramsOf(qr.dynamic), groupId: "  " }).groupId).toBeUndefined();
+    expect(parsePayConfirmParams(paramsOf(qr.dynamic)).groupId).toBeUndefined();
+  });
+});

@@ -21,6 +21,8 @@ export type TargetLineProps = Omit<TargetPickerSheetProps, "visible" | "selected
   onOpenChange?: (open: boolean) => void;
   /** "card" is the PayConfirm design: icon tile, "Ghi vào · dùng gần nhất" caption, group name and "Đổi ›". */
   variant?: "row" | "card";
+  /** Group the flow started from; its caption is "Ghi vào" rather than "dùng gần nhất". */
+  fromGroupId?: string;
 };
 
 /** "Ghi vào  <tên> ›" form row; tapping opens the target picker sheet. */
@@ -30,6 +32,7 @@ export function TargetLine({
   open: openProp,
   onOpenChange,
   variant = "row",
+  fromGroupId,
   ...sheet
 }: TargetLineProps) {
   const styles = useThemedStyles(makeStyles);
@@ -56,7 +59,11 @@ export function TargetLine({
             <UsersIcon color={colors.primary} size={20} />
           </View>
           <View style={styles.cardText}>
-            <Text style={styles.caption}>{value.kind === "none" ? vi.target.line : vi.target.lineRecent}</Text>
+            <Text style={styles.caption}>
+              {value.kind === "none" || (value.kind === "group" && value.groupId === fromGroupId)
+                ? vi.target.line
+                : vi.target.lineRecent}
+            </Text>
             <Text style={styles.cardTitle} numberOfLines={1}>
               {cardTitle}
             </Text>

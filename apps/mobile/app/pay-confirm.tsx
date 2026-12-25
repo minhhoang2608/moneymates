@@ -65,7 +65,7 @@ export default function PayConfirmScreen() {
     handOffs,
     preferences,
   } = useRepositories();
-  const targetState = useTargetDefault();
+  const targetState = useTargetDefault({ fromGroupId: model.groupId });
   const onFooterLayout = useMateFooter();
   const { target } = targetState;
 
@@ -370,6 +370,7 @@ export default function PayConfirmScreen() {
           memberCounts={targetState.memberCounts}
           now={targetState.now}
           variant="card"
+          fromGroupId={model.groupId}
         />
         {target.kind === "group" ? (
           <Text testID="pay-group-hint" style={styles.hint}>

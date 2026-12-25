@@ -10,6 +10,8 @@ export type PayConfirmModel = {
   isDynamic: boolean;
   /** The scanned QR string, stored as `qr_data`. */
   payload: string;
+  /** The group the scan started from, when any. */
+  groupId?: string;
 };
 
 type Params = Record<string, string | string[] | undefined>;
@@ -24,9 +26,10 @@ export function parsePayConfirmParams(params: Params): PayConfirmModel {
   const amount = Number.isSafeInteger(n) && n > 0 ? n : undefined;
   const bankName = one(params.bankName)?.trim() ?? "";
   const account = one(params.account)?.trim() ?? "";
+  const groupId = one(params.groupId)?.trim() || undefined;
   const isVietQr = one(params.kind) === "vietqr" && bankName !== "" && account !== "";
   if (!isVietQr) {
-    return { kind: "other", bankName: "", bankBin: "", account: "", amount, isDynamic: false, payload };
+    return { kind: "other", bankName: "", bankBin: "", account: "", amount, isDynamic: false, payload, groupId };
   }
   return {
     kind: "vietqr",
@@ -38,5 +41,6 @@ export function parsePayConfirmParams(params: Params): PayConfirmModel {
     message: one(params.message)?.trim() || undefined,
     isDynamic: one(params.isDynamic) === "1",
     payload,
+    groupId,
   };
 }
