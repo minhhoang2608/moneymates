@@ -4,7 +4,7 @@ export type ScanRoute =
   { ok: true; href: { pathname: "/pay-confirm"; params: Record<string, string> } } | { ok: false };
 
 /** Turn a decoded QR string into the /pay-confirm route, or an error. Params are strings (expo-router). */
-export function scanResultToRoute(text: unknown): ScanRoute {
+export function scanResultToRoute(text: unknown, opts: { groupId?: string } = {}): ScanRoute {
   const r = parseVietQr(text);
   if (r.kind === "invalid") return { ok: false };
   const params: Record<string, string> = {};
@@ -23,5 +23,6 @@ export function scanResultToRoute(text: unknown): ScanRoute {
     if (r.amount !== undefined) params.amount = String(r.amount);
     params.payload = String(text).trim();
   }
+  if (opts.groupId) params.groupId = opts.groupId;
   return { ok: true, href: { pathname: "/pay-confirm", params } };
 }

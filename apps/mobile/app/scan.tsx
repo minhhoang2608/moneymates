@@ -1,6 +1,6 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CameraView } from "expo-camera";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { PressableScale } from "@/components/PressableScale";
@@ -23,6 +23,7 @@ export default function ScanScreen() {
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { groupId } = useLocalSearchParams<{ groupId?: string }>();
   const e2e = isE2E();
   const [permission, setPermission] = useState<PermissionInfo | null>(null);
   const [torch, setTorch] = useState(false);
@@ -57,7 +58,7 @@ export default function ScanScreen() {
   function handle(text: string) {
     if (handling.current) return;
     handling.current = true;
-    const route = scanResultToRoute(text);
+    const route = scanResultToRoute(text, { groupId: groupId || undefined });
     if (route.ok) {
       setDetected(true);
       router.replace(route.href);

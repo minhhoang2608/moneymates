@@ -63,6 +63,37 @@ describe("TargetLine", () => {
     expect(screen.getByTestId("target-sheet")).toBeTruthy();
   });
 
+  it("card variant caption is Ghi vào when the group is the one the flow started from (#973)", async () => {
+    await render(
+      <TargetLine
+        value={dalat}
+        onChange={jest.fn()}
+        groups={groups}
+        lastUsedByGroup={new Map()}
+        now={NOW}
+        variant="card"
+        fromGroupId="dalat"
+      />,
+    );
+    expect(screen.getByText("Ghi vào")).toBeTruthy();
+    expect(screen.queryByText("Ghi vào · dùng gần nhất")).toBeNull();
+  });
+
+  it("card variant caption stays dùng gần nhất for another group (#973)", async () => {
+    await render(
+      <TargetLine
+        value={dalat}
+        onChange={jest.fn()}
+        groups={groups}
+        lastUsedByGroup={new Map()}
+        now={NOW}
+        variant="card"
+        fromGroupId="antrua"
+      />,
+    );
+    expect(screen.getByText("Ghi vào · dùng gần nhất")).toBeTruthy();
+  });
+
   it("card variant with no group shows Chọn ›", async () => {
     await render(
       <TargetLine
