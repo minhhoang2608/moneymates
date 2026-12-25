@@ -472,7 +472,7 @@ describe("FX seed with expenses (#956)", () => {
     (f) => {
       const src = body(f);
       expect(src).not.toMatch(/text: "New York"/);
-      const at = ['id: "group-card-[0-9a-f-]+"', 'id: "screen-group-detail"', 'id: "group-summary"'].map((s) =>
+      const at = ['id: "group-card-[0-9a-f-]+"', 'id: "group-summary"', 'id: "screen-group-summary"'].map((s) =>
         src.indexOf(s),
       );
       expect(at).not.toContain(-1);
@@ -513,4 +513,19 @@ describe("group-fx-summary asserts what the real seed renders (#957)", () => {
     expect(texts).toHaveLength(5);
     for (const t of texts) expect(unit).toContain(`"${t}"`);
   });
+});
+
+describe("FX summary flows (#1003)", () => {
+  it.each(["group-fx-summary", "group-fx-summary-norate", "group-fx-pay"])(
+    "%s taps the card once and waits for the loaded hero before tapping group-summary",
+    (f) => {
+      const src = body(f);
+      expect(src).not.toMatch(/text: "New York"/);
+      expect(src).toMatch(/id: "group-card-\[0-9a-f-\]\+"\n {4}retryTapIfNoChange: false/);
+      const wait = src.indexOf('visible:\n      id: "group-summary"');
+      const tap = src.indexOf('- tapOn:\n    id: "group-summary"');
+      expect(wait).toBeGreaterThan(-1);
+      expect(tap).toBeGreaterThan(wait);
+    },
+  );
 });

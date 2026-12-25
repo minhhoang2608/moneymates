@@ -1,4 +1,5 @@
 # Pay back a USD group in VND (#882): QR with the VND amount and the original below, partial payment, Hoàn tác.
+# The group is opened by its card id (#1003).
 # The seed creates "New York" with the rate, two expenses and a receiving bank account. The app must be stopped first.
 appId: com.moneymates.app
 ---
@@ -17,12 +18,19 @@ appId: com.moneymates.app
 - tapOn:
     id: "bottom-tab-groups"
 - tapOn:
-    text: "New York"
+    id: "group-card-[0-9a-f-]+"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: "group-summary"
+    timeout: 10000
 - tapOn:
     id: "group-summary"
 - assertVisible:
     id: "screen-group-summary"
-- assertVisible: "Bình trả Tôi 923.000đ"
+- extendedWaitUntil:
+    visible: "Bình trả Tôi 923.000đ"
+    timeout: 10000
 - tapOn:
     id: "qr-.*"
     index: 0
