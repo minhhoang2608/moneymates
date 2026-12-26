@@ -31,6 +31,8 @@ module.exports = (() => {
       return ref.current;
     },
     useAnimatedStyle: (fn) => fn(),
+    useEvent: () => () => {},
+    useHandler: () => ({ context: {}, doDependenciesDiffer: false, useWeb: false }),
     withTiming: (to, _cfg, cb) => {
       cb?.(true);
       return to;

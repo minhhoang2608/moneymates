@@ -1,4 +1,5 @@
 /* global jest */
+require("react-native-gesture-handler/jestSetup");
 // expo-crypto has no native module under Jest: back randomUUID and getRandomBytes with Node's crypto.
 jest.mock("expo-crypto", () => ({
   randomUUID: () => require("node:crypto").randomUUID(),

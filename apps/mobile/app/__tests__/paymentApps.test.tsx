@@ -5,6 +5,7 @@ import path from "node:path";
 import { Keyboard } from "react-native";
 import * as Linking from "expo-linking";
 import * as safeArea from "react-native-safe-area-context";
+import { getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import { createPaymentAppPrefsRepository } from "@/db/repositories";
@@ -91,41 +92,12 @@ describe("App thanh toán page", () => {
 
   it("AC4: reordering by drag and by accessibility action persists", async () => {
     await open();
-    const mk = (y: number, active: boolean) => {
-      const touch = {
-        touchActive: active,
-        startPageX: 0,
-        startPageY: 0,
-        startTimeStamp: 0,
-        currentPageX: 0,
-        currentPageY: y,
-        currentTimeStamp: 1,
-        previousPageX: 0,
-        previousPageY: 0,
-        previousTimeStamp: 0,
-      };
-      return {
-        nativeEvent: {
-          touches: active ? [{ pageX: 0, pageY: y }] : [],
-          changedTouches: [{ pageX: 0, pageY: y }],
-          pageX: 0,
-          pageY: y,
-          timestamp: 1,
-        },
-        touchHistory: {
-          touchBank: [touch],
-          numberActiveTouches: active ? 1 : 0,
-          indexOfSingleActiveTouch: 0,
-          mostRecentTimeStamp: 1,
-        },
-      };
-    };
-    const handle = screen.getByTestId("payment-app-handle-momo");
     await act(async () => {
-      handle.props.onStartShouldSetResponder(mk(0, true));
-      handle.props.onResponderGrant(mk(0, true));
-      handle.props.onResponderMove(mk(-168, true));
-      handle.props.onResponderRelease(mk(-168, false));
+      const h = (getByGestureTestId("payment-app-pan-momo") as unknown as { handlers: Record<string, Function> })
+        .handlers;
+      h.onBegin({});
+      h.onUpdate({ translationY: -168 });
+      h.onFinalize({}, true);
     });
     await waitFor(() => expect(enabledIds()).toEqual(["momo", "mb", "tpb", "tcb"]));
     await waitFor(async () => expect(await repo().getEnabledApps()).toEqual(["momo", "mb", "tpb", "tcb"]));
