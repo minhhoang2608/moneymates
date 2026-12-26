@@ -9,6 +9,7 @@ KNOWN_LAUNCH = {
     "vcb": ("vietcombankmobile", "com.VCB"),
     "icb": ("vietinbankipay", "com.vietinbank.ipay"),
     "momo": ("momo", None),
+    "nab": (None, "ops.namabank.com.vn"),
 }
 
 # Bank apps missing from VietQR's deeplink registries. A registry entry with the same app_id wins.

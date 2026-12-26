@@ -90,3 +90,9 @@ describe("live rows without launch data (#488)", () => {
     expect(zzz.androidPackage).toBeUndefined();
   });
 });
+
+describe("Nam A Bank package (#1089)", () => {
+  it("has its Android package in the snapshot", () => {
+    expect(registryPayApps("android").find((a) => a.id === "nab")?.androidPackage).toBe("ops.namabank.com.vn");
+  });
+});

@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ContentUris
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.net.Uri
 import android.provider.MediaStore
 import android.util.Base64
@@ -19,6 +21,21 @@ class BankHandOffModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("BankHandOff")
+
+    // True when the package is installed (needs a <queries><package> entry in the manifest on Android 11+).
+    AsyncFunction("isPackageInstalled") { pkg: String ->
+      try {
+        if (Build.VERSION.SDK_INT >= 33) {
+          context.packageManager.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0))
+        } else {
+          @Suppress("DEPRECATION")
+          context.packageManager.getPackageInfo(pkg, 0)
+        }
+        true
+      } catch (e: PackageManager.NameNotFoundException) {
+        false
+      }
+    }
 
     // RN Linking.openURL does not resolve intent:// URIs, so parse and launch them here.
     AsyncFunction("openIntentUri") { uri: String ->

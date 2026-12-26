@@ -221,7 +221,7 @@
         "ios": false
       },
       "ios_scheme": null,
-      "android_package": null
+      "android_package": "ops.namabank.com.vn"
     },
     {
       "app_id": "ncb",
