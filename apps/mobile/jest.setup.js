@@ -130,6 +130,7 @@ jest.mock("@/db/client", () => ({ db: require("./src/db/testing/testDb").openTes
 // Local Android-only native modules have no native side under Jest.
 jest.mock("./modules/backup-save", () => ({ loadBackupSave: jest.fn(() => null) }));
 jest.mock("./modules/bank-hand-off", () => ({
+  isPackageInstalled: jest.fn(async () => false),
   openIntentUri: jest.fn(async () => {}),
   sharePng: jest.fn(async () => {}),
   shareMediaImage: jest.fn(async () => {}),

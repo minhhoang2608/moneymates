@@ -60,7 +60,10 @@
       ],
       [
         "./plugins/withAndroidQueries",
-        { "schemes": ["hydro", "mbbank", "momo", "tcb", "vietcombankmobile", "vietinbankipay"] }
+        {
+          "schemes": ["hydro", "mbbank", "momo", "tcb", "vietcombankmobile", "vietinbankipay"],
+          "packages": ["com.mservice.momotransfer"]
+        }
       ],
       "@react-native-community/datetimepicker",
       "expo-sharing",

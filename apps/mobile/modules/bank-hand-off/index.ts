@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import { requireNativeModule } from "expo-modules-core";
 
 type BankHandOffNative = {
+  isPackageInstalled(pkg: string): Promise<boolean>;
   openIntentUri(uri: string): Promise<void>;
   sharePng(base64: string, pkg: string, mime: string): Promise<void>;
   shareMediaImage(mediaId: string, pkg: string): Promise<void>;
@@ -39,4 +40,11 @@ export async function shareMediaImage(mediaId: string, pkg: string): Promise<voi
   const native = load();
   if (!native) throw new Error("unsupported");
   return native.shareMediaImage(mediaId, pkg);
+}
+
+/** True when the Android package is installed. Rejects off Android or without the native module. */
+export async function isPackageInstalled(pkg: string): Promise<boolean> {
+  const native = load();
+  if (!native) throw new Error("unsupported");
+  return native.isPackageInstalled(pkg);
 }

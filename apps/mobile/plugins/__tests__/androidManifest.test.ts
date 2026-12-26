@@ -1,5 +1,7 @@
 import { resolve } from "path";
 import appJson from "../../app.json";
+import { buildPayApps } from "../../src/lib/payConfirm/apps";
+import SNAPSHOT from "../../src/lib/vietqr/bankApps.snapshot.json";
 
 const BIND = "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE";
 const root = resolve(__dirname, "../..");
@@ -33,5 +35,25 @@ describe("Android manifest declares no notification access (#528)", () => {
   });
   it("still ran the other local plugins (bank queries)", () => {
     expect(manifest.queries[0].intent.length).toBeGreaterThan(0);
+  });
+});
+
+describe("Android manifest package visibility (#1089)", () => {
+  const manifest = runLocalPlugins();
+  const names: string[] = (manifest.queries?.[0]?.package ?? []).map((p: any) => p.$["android:name"]);
+
+  it("lists the package of every pay app", () => {
+    const wanted = buildPayApps(SNAPSHOT as any, "android")
+      .map((a) => a.androidPackage)
+      .filter(Boolean);
+    expect(wanted).toContain("ops.namabank.com.vn");
+    for (const pkg of wanted) expect(names).toContain(pkg);
+  });
+  it("has no duplicate package entries", () => {
+    expect(new Set(names).size).toBe(names.length);
+  });
+  it("does not use QUERY_ALL_PACKAGES", () => {
+    expect(JSON.stringify(manifest)).not.toContain("QUERY_ALL_PACKAGES");
+    expect(JSON.stringify(appJson)).not.toContain("QUERY_ALL_PACKAGES");
   });
 });
