@@ -98,16 +98,23 @@ export class BackupPickError extends Error {
   }
 }
 
-/** Opens the document picker. Null when cancelled. The chosen document is read in place and never deleted. */
+let pickSeq = 0;
+
+/**
+ * Opens the document picker. Null when cancelled. The chosen document is read in place and never deleted.
+ * A pick abandoned without a result (Home, relaunch) is settled as cancelled by patches/expo-document-picker;
+ * a late result from an older pick is ignored here.
+ */
 export async function pickBackupFile(): Promise<Uint8Array | null> {
   if (isE2E()) return e2ePickBackup();
+  const seq = ++pickSeq;
   let res: DocumentPicker.DocumentPickerResult;
   try {
     res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: false, type: "*/*" });
   } catch {
     throw new BackupPickError("picker_unavailable");
   }
-  if (res.canceled || !res.assets?.[0]) return null;
+  if (seq !== pickSeq || res.canceled || !res.assets?.[0]) return null;
   try {
     return await new File(res.assets[0].uri).bytes();
   } catch {

@@ -1,0 +1,18 @@
+diff --git a/node_modules/expo-document-picker/android/src/main/java/expo/modules/documentpicker/DocumentPickerModule.kt b/node_modules/expo-document-picker/android/src/main/java/expo/modules/documentpicker/DocumentPickerModule.kt
+index 6ee5e2d..b438371 100644
+--- a/node_modules/expo-document-picker/android/src/main/java/expo/modules/documentpicker/DocumentPickerModule.kt
++++ b/node_modules/expo-document-picker/android/src/main/java/expo/modules/documentpicker/DocumentPickerModule.kt
+@@ -29,8 +29,11 @@ class DocumentPickerModule : Module() {
+     Name("ExpoDocumentPicker")
+ 
+     AsyncFunction("getDocumentAsync") { options: DocumentPickerOptions, promise: Promise ->
+-      if (pendingPromise != null) {
+-        throw PickingInProgressException()
++      // A picker that went away without a result (Home, then relaunch) must not block new picks:
++      // settle the stale promise as cancelled and start the new pick.
++      pendingPromise?.let { stale ->
++        pendingPromise = null
++        stale.resolve(DocumentPickerResult(canceled = true))
+       }
+ 
+       if (options.type.isEmpty()) {

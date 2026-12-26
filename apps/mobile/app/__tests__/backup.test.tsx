@@ -415,6 +415,24 @@ describe("fileIo", () => {
     await expect(fileIo.pickBackupFile()).rejects.toMatchObject({ kind: "read_failed" });
     expect(del).not.toHaveBeenCalled();
   });
+  it("opens the picker again after an abandoned pick, and ignores the late result of the old one", async () => {
+    const gd = DocumentPicker.getDocumentAsync as jest.Mock;
+    let resolveFirst: (v: unknown) => void = () => {};
+    gd.mockReturnValueOnce(new Promise((r) => (resolveFirst = r)));
+    gd.mockResolvedValueOnce({ canceled: false, assets: [{ uri: "file:///new/b.mmbk" }] });
+    const bytes = jest.spyOn(File.prototype, "bytes").mockResolvedValue(new Uint8Array([7]));
+    const first = fileIo.pickBackupFile();
+    const second = fileIo.pickBackupFile();
+    expect(await second).toEqual(new Uint8Array([7]));
+    resolveFirst({ canceled: false, assets: [{ uri: "file:///old/a.mmbk" }] });
+    expect(await first).toBeNull();
+    expect(gd).toHaveBeenCalledTimes(2);
+    expect(bytes).toHaveBeenCalledTimes(1);
+  });
+  it("treats an abandoned pick settled as cancelled as null, without an error", async () => {
+    (DocumentPicker.getDocumentAsync as jest.Mock).mockResolvedValueOnce({ canceled: true, assets: null });
+    expect(await fileIo.pickBackupFile()).toBeNull();
+  });
   it("names the file moneymates-YYYYMMDD-HHmm.mmbk", () => {
     expect(fileIo.backupFileName(new Date(2026, 11, 5, 9, 7))).toBe("moneymates-20261205-0907.mmbk");
   });
