@@ -70,7 +70,17 @@ const LABELS: Record<LabelKey, string[]> = {
   bank: ["ngan hang nhan", "ngan hang thu huong", "ngan hang nguoi nhan", "ngan hang dich", "ngan hang"],
   account: ["tai khoan nhan", "so tai khoan nhan", "so tai khoan", "so the/tk", "so tk", "stk"],
   message: ["noi dung chuyen khoan", "noi dung giao dich", "noi dung", "dien giai", "loi nhan", "tin nhan", "ghi chu"],
-  time: ["thoi gian giao dich", "thoi gian", "ngay gio giao dich", "ngay gio"],
+  time: [
+    "thoi gian giao dich",
+    "thoi gian thuc hien",
+    "thoi gian chuyen",
+    "thoi gian",
+    "ngay gio giao dich",
+    "ngay gio",
+    "ngay thuc hien",
+    "ngay giao dich",
+    "ngay chuyen",
+  ],
   txid: ["ma giao dich", "ma gd", "so tham chieu", "ref"],
   source: [
     "tai khoan nguon",
@@ -129,6 +139,11 @@ const PREFIX_LABELS: [LabelKey, string][] = (
     ["ignoredAmount", "phi dich vu"],
     ["ignoredAmount", "tong tien"],
     ["time", "thoi gian giao dich"],
+    ["time", "thoi gian thuc hien"],
+    ["time", "thoi gian chuyen"],
+    ["time", "ngay thuc hien"],
+    ["time", "ngay giao dich"],
+    ["time", "ngay chuyen"],
     ["time", "thoi gian"],
     ["time", "ngay gio giao dich"],
     ["time", "ngay gio"],
@@ -265,6 +280,21 @@ function looksWrapped(line: string): boolean {
   return /^[A-Za-z0-9_\-]+$/.test(line) || /^\p{Ll}/u.test(line);
 }
 
+/** A line that is a date/time, an amount or an id on its own: the line before it is then a label for it. */
+function isBareValue(line: string): boolean {
+  if (extractPaidAt(line) !== null || /^\d{1,2}[/.-]\d{1,2}[/.-]\d{4}$/.test(line)) return true;
+  if (extractCurrencyAmount(line) !== null || /^[+\-−]?\d{1,3}([.,]\d{3})+$/.test(line)) return true;
+  return /^[A-Za-z0-9_-]{6,}$/.test(line) && /\d/.test(line);
+}
+
+/** True when line `j` is a label for the bare value on line `j + 1`, so it is not a wrapped tail. */
+function labelsNextValue(lines: string[], cont: boolean[], j: number): boolean {
+  const next = j + 1;
+  if (next >= lines.length || cont[next] || !isBareValue(lines[next])) return false;
+  if (isBareValue(lines[j]) || /^[\p{Ll}_]/u.test(lines[j])) return false;
+  return true;
+}
+
 function analyse(lines: string[], cont: boolean[]): Analysis {
   const sender = lines.map(() => false);
   const ignored = lines.map(() => false);
@@ -277,6 +307,7 @@ function analyse(lines: string[], cont: boolean[]): Analysis {
       for (let j = i + 1; j < lines.length; j++) {
         if (j === i + 1 && !m.rest) {
           if (matchLabel(lines[j])) break;
+          if (m.key !== "txid" && !cont[j] && labelsNextValue(lines, cont, j)) break;
           wrapped[j] = true;
           continue;
         }
@@ -341,6 +372,7 @@ function valueOf(lines: string[], an: Analysis, i: number, m: Match): string | n
       // Only one unmarked line is a wrapped message; an id is only joined from its own cell.
       if (m.key === "txid" || extra >= 1) break;
       if (matchLabel(lines[j]) || an.sender[j] || an.block[j] || isStructural(lines[j])) break;
+      if (labelsNextValue(lines, an.cont, j)) break;
     }
     const glue = m.key === "txid" || lines[j].startsWith("_") ? "" : " ";
     value = `${value}${glue}${lines[j]}`;
